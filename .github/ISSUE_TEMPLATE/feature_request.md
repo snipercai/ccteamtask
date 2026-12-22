@@ -20,7 +20,7 @@ assignees: ''
 
 ## 与设计方案的关系
 
-说明本建议是否属于 [`ccteamtask设计方案V1.5.md`](../../docs/design/ccteamtask设计方案V1.5.md) 已规划范围；如涉及新增或变更设计，请注明相关章节。
+说明本建议是否属于 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 已规划范围；如涉及新增或变更设计，请注明相关章节。
 
 ## 补充信息
 

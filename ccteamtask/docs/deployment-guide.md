@@ -2,7 +2,7 @@
 
 ## 1. 适用范围与当前状态
 
-本文档说明后端模块 `ccteamtask/` 的部署约束、步骤、备份与运维要求，依据 [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)（下称“设计方案”）第四章、第七章、第十章、第十二章整理。前端插件安装说明见 [`../dsh-ccteamtask/installation-guide.md`](../dsh-ccteamtask/installation-guide.md)。
+本文档说明后端模块 `ccteamtask/` 的部署约束、步骤、备份与运维要求，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第四章、第七章、第十章、第十二章整理。前端插件部署与发布指南见 [`../../dsh-ccteamtask/docs/deployment-guide.md`](../../dsh-ccteamtask/docs/deployment-guide.md)。
 
 **当前状态（2026-12-22）**：后端代码、`pyproject.toml`、CLI 与迁移脚本已落地；本地 pytest 66 项通过，真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过。**生产反向代理与 HTTPS、`sqlite3` CLI 在线备份实操尚未验证**（本机未检测到 `sqlite3` 命令）。
 
@@ -94,7 +94,7 @@ SQLite 单文件 ccteamtask.db（WAL），本地磁盘
 
 - 数据库迁移使用 `PRAGMA user_version`（`app/migrations/NNN_*.sql` 只追加，已发布迁移不可修改）；启动时自动执行未应用的迁移。
 - 升级前先按第 7 节备份数据库并验证可恢复。
-- 回滚：恢复升级前备份数据库并部署上一版本代码；若已应用新增迁移，旧版本代码需确认兼容（当前无发布版本与迁移记录，不得编造）。
+- 回滚：恢复升级前备份数据库并部署上一版本代码；若已应用新增迁移，旧版本代码需确认兼容（当前尚无已发布版本；迁移记录以 `app/migrations/` 与 `PRAGMA user_version` 为准）。
 - 涉及数据结构变更必须先说明备份、恢复与兼容影响并取得确认。
 
 ## 9. 安全注意事项
@@ -118,12 +118,17 @@ SQLite 单文件 ccteamtask.db（WAL），本地磁盘
 
 ## 11. 参考资料
 
-- [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
-- [`../../design/ccteamtask/design-overview.md`](../../design/ccteamtask/design-overview.md)
-- [`../../ai/security-standards.md`](../../ai/security-standards.md)
-- [`../../development/ccteamtask/development-guide.md`](../../development/ccteamtask/development-guide.md)
-- [`../../../ccteamtask/README.md`](../../../ccteamtask/README.md)
-- [`../dsh-ccteamtask/installation-guide.md`](../dsh-ccteamtask/installation-guide.md)
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`design-overview.md`](design-overview.md)
+- [`functional-requirements.md`](functional-requirements.md)
+- [`architecture.md`](architecture.md)
+- [`api-design.md`](api-design.md)
+- [`database-design.md`](database-design.md)
+- [`security.md`](security.md)
+- [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)
+- [`development-guide.md`](development-guide.md)
+- [`../README.md`](../README.md)
+- [`../../dsh-ccteamtask/docs/deployment-guide.md`](../../dsh-ccteamtask/docs/deployment-guide.md)
 
 ## 12. 变更记录
 
@@ -131,3 +136,4 @@ SQLite 单文件 ccteamtask.db（WAL），本地磁盘
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用部署指南，覆盖后端部署、配置、备份与运维说明（代码未实现，未验证） |
 | 2026-12-22 | 后端实现后同步：更新实际配置默认值、已验证部署/验证项、备份恢复命令与未验证项（反向代理/HTTPS、sqlite3 CLI 备份实操） |
+| 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |

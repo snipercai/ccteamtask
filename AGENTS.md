@@ -12,8 +12,8 @@
    - 文档：`documentation-standards.md`
    - 安全与敏感操作：`security-standards.md`
    - 规范维护：`maintenance.md`
-4. 与任务相关的设计方案章节与实际代码/配置（如已存在）：[`ccteamtask设计方案V1.5.md`](docs/design/ccteamtask设计方案V1.5.md)、[`README.md`](README.md)
-5. 按任务所属模块查阅对应文档：后端见 [`design/ccteamtask/README.md`](docs/design/ccteamtask/README.md)、[`development/ccteamtask/README.md`](docs/development/ccteamtask/README.md)、[`testing/ccteamtask/README.md`](docs/testing/ccteamtask/README.md)、[`deployment/ccteamtask/README.md`](docs/deployment/ccteamtask/README.md)；前端见 [`design/dsh-ccteamtask/README.md`](docs/design/dsh-ccteamtask/README.md)、[`development/dsh-ccteamtask/README.md`](docs/development/dsh-ccteamtask/README.md)、[`testing/dsh-ccteamtask/README.md`](docs/testing/dsh-ccteamtask/README.md)、[`deployment/dsh-ccteamtask/README.md`](docs/deployment/dsh-ccteamtask/README.md)。公共规范仅在 `docs/ai/`，模块文档不混写。
+4. 与任务相关的设计方案章节与实际代码/配置（如已存在）：[`ccteamtask设计方案V1.5.md`](docs/ccteamtask设计方案V1.5.md)、[`README.md`](README.md)
+5. 按任务所属模块查阅对应文档：后端见 [`ccteamtask/docs/README.md`](ccteamtask/docs/README.md)（功能需求、设计概览、架构、安全、API 设计、数据库设计、开发指南、测试计划、部署指南）；前端见 [`dsh-ccteamtask/docs/README.md`](dsh-ccteamtask/docs/README.md)（功能需求、设计概览、架构、安全、开发指南、测试计划、部署指南）。公共规范仅在 `docs/ai/`，模块文档放在对应模块 `docs/` 下，不混写。
 
 ## 项目关键约束（摘要，权威内容见设计方案与 docs/ai）
 
@@ -25,7 +25,7 @@
 - **高风险操作先确认**：删除、移动、重命名既有文件，修改既有配置/数据库迁移，执行不可逆或影响服务的操作前，先说明原因与影响并取得用户明确授权。
 - **分阶段推进**：按设计方案第十五章 M0–M7 执行，每阶段结束按固定格式汇报；未满足验收不进入下一阶段。
 - **真实交付**：验证结果必须区分已通过 / 未通过 / 未执行及原因；涉及既有文件不得擅自覆盖有效内容。
-- **文档分模块维护**：公共规范与跨模块说明不分模块；设计、开发、测试、部署/安装及模块专属决策分别维护在 `ccteamtask` 与 `dsh-ccteamtask` 各自文档中，不把两个模块内容混写。
+- **文档分模块维护**：公共规范与跨模块说明放在根目录 `docs/`；设计、开发、测试、部署/安装及模块专属决策分别维护在 `ccteamtask/docs/` 与 `dsh-ccteamtask/docs/` 各自文档中，不把两个模块内容混写。
 
 ## 规范优先级
 

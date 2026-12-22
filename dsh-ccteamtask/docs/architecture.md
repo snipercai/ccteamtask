@@ -1,0 +1,188 @@
+# 前端模块架构（dsh-ccteamtask）
+
+## 1. 范围与架构目标
+
+本文档说明 `dsh-ccteamtask` 前端插件的运行架构、模块划分、依赖关系、数据流、本地存储与构建分发方式，是前端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
+
+**当前状态（2026-12-22）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地，`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
+
+架构目标：
+
+- 作为独立 DSH 客户端插件运行，通过原生槽位注册侧栏入口与主面板，不引入独立前端服务或中转服务。
+- 提供个人任务台账与团队协作视图；个人数据仅存本地，团队数据全部通过 `ccteamtask` 服务端 API 读写，服务端是团队数据的唯一权威。
+- 本地个人库与团队缓存库均按 `userId` 隔离；团队服务不可用时个人台账仍可用，团队台账只读并提示数据可能过期。
+- Token 与身份快照由专门模块集中管理；前端权限提示只改善交互，不构成安全边界。
+- 以 esbuild 单 chunk 产出 `lib/client.js`，宿主依赖作为外部模块由 DSH 提供，便于独立分发与版本管理。
+
+## 2. 总体架构
+
+```mermaid
+flowchart TB
+  subgraph HOST["DeepSeek Harness 宿主"]
+    HOSTHALF["index.js（apply）"]
+    LOADER["window.__ModuleLoader__"]
+    SLOTS["槽位系统<br/>sidebar.panellist / main"]
+    LOCALE["locale 服务（可选）"]
+    SESS["ctx.sessions / remote 等宿主服务"]
+  end
+
+  subgraph CLIENT["lib/client.js（esbuild 单 chunk）"]
+    ENTRY["src/client/index.ts"]
+    TEAMROOT["team/TeamRoot.tsx<br/>启动门禁 / 登录 / 401 / 离线降级"]
+    LOGIN["team/views/LoginView.tsx"]
+    WORKBENCH["views/WorkbenchRoot.tsx<br/>标签栏 / 用户栏 / 提醒栏 / 对话区"]
+    TEAMVIEWS["team/views/<br/>TeamLedgerView、MyLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView"]
+    PERSONAL["个人台账视图与逻辑<br/>TaskLedgerView、ReminderView、DashboardView、<br/>SyncView、LedgerChatPanel 等"]
+    TEAMSTORE["teamStore.ts<br/>同步 / 缓存更新 / API 包装"]
+    API["api.ts<br/>fetch 封装 / 401 处理"]
+    TOKEN["auth/tokenStore.ts<br/>唯一接触 Token"]
+    PERM["team/perm.ts<br/>按钮权限提示"]
+    DB["db.ts（Dexie）<br/>个人库 + 团队缓存库"]
+  end
+
+  subgraph STORAGE["浏览器存储"]
+    IDB[("IndexedDB<br/>personal:u&lt;userId&gt; / team:u&lt;userId&gt;")]
+    LS[("localStorage<br/>auth / identity / 个人偏好等")]
+  end
+
+  subgraph BACKEND["ccteamtask 后端（独立服务）"]
+    REST["/api/v1 REST API<br/>Access Token 认证 / 权限 / 审计"]
+    SQLITE[("SQLite ccteamtask.db")]
+  end
+
+  HOSTHALF --> LOADER
+  LOADER --> ENTRY
+  ENTRY -->|ctx.slots.register| SLOTS
+  ENTRY -.-> LOCALE
+  SLOTS --> TEAMROOT
+  TEAMROOT --> LOGIN
+  TEAMROOT --> WORKBENCH
+  WORKBENCH --> TEAMVIEWS
+  WORKBENCH --> PERSONAL
+  TEAMVIEWS --> TEAMSTORE
+  TEAMVIEWS --> PERM
+  TEAMSTORE --> API
+  TEAMSTORE --> DB
+  API --> TOKEN
+  API -->|HTTPS + Bearer Token| REST
+  REST --> SQLITE
+  DB --> IDB
+  TOKEN --> LS
+  TEAMROOT --> DB
+  PERSONAL --> DB
+  PERSONAL -.->|GitLab 同步（个人功能）| LS
+  PERSONAL -.->|宿主会话 / 附件 / 语音等| SESS
+```
+
+## 3. 插件加载与运行
+
+- **Host 半边**：`index.js` 导出 `id` 与空的 `apply()`；`cordis.patch.yml` 声明插件 id、入口与注入关系。实际渲染由客户端模块 `lib/client.js` 完成。
+- **客户端模块**：`build.mjs` 以 `src/client/index.ts` 为入口，输出单 chunk `lib/client.js`，通过 `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })` 注册。
+- **槽位注册**：`src/client/index.ts` 的 `apply(ctx)` 安装日志器、i18n、宿主可选能力桥接与 GitLab 同步调度，并注册 `sidebar.panellist` 与 `main` 槽位；`main` 槽位组件为 `team/TeamRoot.tsx`，槽位注册 id 为 `task-ledger`（历史兼容标识）。
+- **外部模块**：`react`、`react-dom`、`cordis`、`@deepseek-ai/*` 作为外部模块由宿主提供，避免双实例；其余依赖打包进 chunk。
+- **插件 id 一致性**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致。
+- **类型生成**：API 请求类型由 `openapi-typescript` 从后端 OpenAPI 生成到 `src/client/api-types.ts`，不手写共享类型。
+
+## 4. 模块划分与依赖关系
+
+| 模块 | 职责 | 主要依赖 |
+|---|---|---|
+| `index.js`、`cordis.patch.yml` | Host 半边入口与插件声明 | 宿主加载 |
+| `build.mjs`、`lib/client.js` | 构建脚本与单 chunk 产物 | esbuild |
+| `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接 | 视图、i18n、logger |
+| `src/client/team/TeamRoot.tsx` | 启动门禁（boot/login/app）、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、LoginView、WorkbenchRoot |
+| `src/client/team/views/LoginView.tsx` | 登录页：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
+| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：用户栏（当前用户/角色/在线状态/退出登录）、提醒栏、标签页、错误边界、底部对话区 | 各视图、ReminderBar、LedgerChatPanel |
+| `src/client/team/views/TeamLedgerView.tsx` | 团队台账：树形展示、搜索/折叠、负责人用户名、状态徽标、权限按钮提示、新增/编辑/指派/归档入口 | teamStore、perm、TaskDrawer、AssignModal |
+| `src/client/team/views/MyLedgerView.tsx` | 我的台账：个人库任务 + 团队缓存中 `ownerId = 我` 的任务适配为统一行；团队字段只读，可编辑本地 `taskExt` 并清理失联扩展 | db、teamStore |
+| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：业务字段编辑、负责人只读、历史页签（字段级前后对比）、409 冲突刷新与保留草稿 | teamStore、perm |
+| `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
+| `src/client/team/views/ArchiveView.tsx` | 归档视图：展示已归档任务与历史，调用 `/restore` 并处理 409 | teamStore |
+| `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
+| `src/client/team/perm.ts` | 前端按钮权限提示：按服务端同口径计算创建/修改提示，**非安全边界** | tokenStore、db |
+| `src/client/team/teamStyles.ts` | 团队视图样式（使用宿主 `--dsw-alias-*` token） | — |
+| `src/client/api.ts` | fetch 封装：Bearer 头、`credentials: 'omit'`、统一 `ApiRequestError`、401 清理并回调、`verifyLogin` | tokenStore、api-types |
+| `src/client/auth/tokenStore.ts` | `auth` 与 `identity` 快照存取、401/退出清理，**唯一接触 Token 的文件** | localStorage |
+| `src/client/db.ts` | 个人库与团队缓存库定义、按 `userId` 打开/关闭、`db` facade、`nextTaskId` | Dexie、types、compute |
+| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录缓存、API 包装、`kv.lastRev` | api、db |
+| `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
+| `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步、对话助手、日志等（保留） | 个人库、宿主能力 |
+
+依赖原则：
+
+- 团队视图只通过 `teamStore` 读写团队数据；`db.ts` 不依赖视图；`perm.ts` 只做按钮提示。
+- 个人台账逻辑保持独立，不直接触碰团队缓存库。
+- 团队数据写入必须经过 `api.ts`/`teamStore.ts` 调用服务端 API，不在本地伪造或覆盖团队缓存。
+
+## 5. 数据流
+
+### 5.1 启动、登录与退出
+
+1. 宿主加载插件并执行 `src/client/index.ts` 的 `apply(ctx)`：安装日志器、i18n、可选宿主能力桥接、GitLab 同步调度与槽位注册。
+2. `TeamRoot` 挂载后进入 `boot`：若 localStorage 存在 `auth` 与 `identity`（且 `userId` 有效），打开该用户的两库并进入 `app`，渲染本地缓存（个人台账 + 团队缓存只读），同时异步调用 `GET /api/v1/me` 校验身份。
+3. 校验成功：更新 `identity` 快照与 `kv.me`，执行同步（无 `lastRev` 全量，否则增量），启动 30s 定时 + 窗口 `focus` 增量同步循环。
+4. 校验失败：401 由 `api.ts` 调用 `handleUnauthorized` 清理 `auth`/`identity` 并触发 `TeamRoot` 回登录页；网络失败则设置离线状态，保留个人台账与团队缓存只读可用，顶部提示“服务不可用 · 团队数据只读（可能过期）”。
+5. 登录：`LoginView` 用显式服务地址与 Token 调用 `verifyLogin`（`GET /me`，不写入 localStorage），成功后保存 `auth`/`identity`、打开 `u<userId>` 两库并强制全量同步。
+6. 退出登录 / 401：停止同步循环、关闭两库连接（不清库）、清理 `auth` 与 `identity`、回到登录页。
+
+### 5.2 同步与写操作
+
+- **全量同步**：`GET /tasks?since=0`，在单个 Dexie 事务中清空并写入未删除任务，`kv.lastRev` 取 `max(当前值, 响应 rev)`，随后刷新用户目录。
+- **增量同步**：`GET /tasks?since=lastRev`，按响应写入/移除 `teamTasks`（`deletedAt` 非空视为墓碑并删除缓存行），推进 `kv.lastRev`；30s 定时器在页面隐藏时跳过，窗口 `focus` 时触发。
+- **写操作**：创建、修改、指派、归档、恢复均通过 `teamStore` 调用服务端 API；成功后用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；归档/删除任务不删除本地 `taskExt`。
+- **409 冲突**：抽屉保存、指派、恢复遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **离线**：团队写操作要求在线；离线时团队台账只读，个人台账仍可读写；不提供离线写队列。
+
+### 5.3 个人台账与我的台账
+
+- 个人台账视图通过 `db.ts` 的 `db` facade 访问当前用户的个人库；个人库字段沿用个人版 `TaskRecord` 模型，以便复用既有视图、计算与 GitLab 同步。
+- 我的台账从个人库读取个人任务，并从团队缓存读取 `ownerId = 当前用户` 的团队任务，统一适配为台账行；团队字段只读，本地扩展 `taskExt`（备注、下一步、个人状态等）可编辑且永不上传；关联团队任务不在缓存（归档/删除）时标记“关联任务已归档或不可用”并提供手动清理。
+
+## 6. 本地存储架构
+
+### 6.1 IndexedDB（Dexie 两库，均按 `userId` 隔离）
+
+| 库名 | 版本 | 表 | 说明 |
+|---|---|---|---|
+| `dsh-ccteamtask:personal:u<userId>` | `version(1)` 起步，迁移只追加 | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段 |
+| `dsh-ccteamtask:team:u<userId>` | `version(1)` 起步，迁移只追加 | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、本地扩展 |
+
+- `kv` 键：`lastRev`、`users`、`usersFetchedAt`、`me`。
+- `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；仅存本地，永不上传。
+- 切换用户时先关闭旧连接再打开新用户的两库，不清理旧库；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。
+- **旧个人库不打开、不删除、不迁移**；新版个人库与旧库完全独立（设计方案 6.4、6.6、D03、D25、D27）。
+
+### 6.2 localStorage
+
+| 键 | 内容 | 管理模块 |
+|---|---|---|
+| `dsh-ccteamtask:auth` | `{ baseUrl, token }` 认证信息 | `auth/tokenStore.ts`（唯一接触 Token） |
+| `dsh-ccteamtask:identity` | `{ userId, name, role, baseUrl }` 身份快照，用于离线启动渲染 | `auth/tokenStore.ts` |
+| 个人台账的列偏好、筛选条件、提醒打卡、同步配置、日志等键 | 沿用既有键名，本模块未改名 | 对应个人台账模块 |
+
+## 7. 构建与分发架构
+
+- 技术栈：React 18、Dexie 4、Zustand 5、esbuild 0.24（`@tanstack/react-table`、`@tanstack/react-virtual`、`echarts`、`xlsx` 等依赖）。
+- 构建产物：`lib/client.js` 单 chunk，随仓库提交；修改源码后必须重新执行 `node build.mjs`。
+- 打包清单：`package.json` 的 `files` 包含 `index.js`、`lib/client.js`、`cordis.patch.yml`、`locale/*.json`、`docs`、`icon.svg`；`README.md` 与 `package.json` 自动包含。
+- 宿主依赖：`peerDependencies` 声明 `@deepseek-ai/dsh >=0.2.2-rc.5`；`dsh plugin add dsh-ccteamtask` 等方式安装（详见 [`deployment-guide.md`](deployment-guide.md)）。
+- 主题与国际化：团队视图样式引用宿主 `--dsw-alias-*` 语义 token；界面文案通过 i18n 管理，中英文词典保持一致。
+
+## 8. 架构约束
+
+- 不引入新的后端、中转服务或前端服务端渲染；团队数据访问统一走 `ccteamtask` REST API。
+- 前端不实现独立认证、不修改宿主鉴权、不做服务端权限判断；权限提示仅用于按钮显隐。
+- 个人数据与 `taskExt` 永不上传；`teamTasks` 是只读缓存；旧版个人台账遗留库不打开、不迁移、不删除。
+- 不引入设计方案明确排除的流程或技术（待签收/签收/拒绝、团队任务下的个人子任务、离线团队写队列、实时推送等）。
+- 团队台账 v1 使用独立轻量树形表格（搜索、折叠、负责人用户名、状态徽标、权限提示），未复用个人台账的列偏好设置；待界面验收反馈确认是否调整。
+
+## 9. 相关文档
+
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) — 权威设计方案
+- [`functional-requirements.md`](functional-requirements.md) — 前端功能需求（v1）
+- [`security.md`](security.md) — 前端安全设计
+- [`design-overview.md`](design-overview.md) — 前端模块设计概览
+- [`development-guide.md`](development-guide.md) — 前端开发指南
+- [`test-plan.md`](test-plan.md) — 前端测试计划
+- [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
+- [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览

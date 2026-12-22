@@ -1,0 +1,172 @@
+# 后端功能需求（ccteamtask，v1）
+
+## 1. 文档范围与状态
+
+本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
+
+**当前状态（2026-12-22）**：M0–M3 后端功能已实现；`pytest -q` 66 项通过（含真实 uvicorn HTTP/CORS 冒烟）；`sqlite3` CLI 在线备份、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+
+| 分类 | 状态 |
+|---|---|
+| 健康检查、配置加载、SQLite 迁移与 WAL | 已实现，pytest/冒烟通过 |
+| Access Token 认证、Token 生命周期、管理员引导 CLI | 已实现，pytest 通过 |
+| 三级角色与责任范围权限、负责人校验 | 已实现，pytest 通过 |
+| 团队任务 CRUD、树形编号、指派、乐观锁 | 已实现，pytest 通过 |
+| 整树归档/恢复、历史、审计与字段级 diff | 已实现，pytest 通过 |
+| 用户管理、Token 管理、管理审计 API | 已实现，pytest 通过 |
+| 真实双线程并发、归档期间并发修改 | 部分/未执行（见测试计划） |
+| 生产 HTTPS/反向代理、`sqlite3` 在线备份恢复 | 未执行 |
+
+## 2. 用户与角色
+
+- 系统角色固定三级，不可自定义：
+  - `system_admin`（系统管理员）：管理用户与 Token、管理任意任务。
+  - `task_admin`（任务管理员）：新建根任务；管理根任务本身及责任范围内任务。
+  - `task_owner`（任务负责人）：在责任范围内创建子任务、修改/指派任务。
+- 系统管理员不得被指派为任务负责人；负责人必须是启用状态的非系统管理员用户。
+- 所有已认证用户均可查看团队任务、任务历史与归档列表（归档列表按恢复权限过滤）。
+- 操作者身份只来自 Access Token；请求体中的用户字段（如 `created_by`、`actor_id`）不被接受。
+
+## 3. 功能总览
+
+- **服务与配置**：FastAPI 应用、健康检查、`.env`/环境变量配置、CORS、统一错误体、SQLite 迁移。
+- **认证与 Token**：Bearer Access Token 校验、Token 生成/哈希/前缀、创建/重置/禁用/启用/删除。
+- **用户管理**：用户列表（含可指派候选）、创建、修改姓名/角色/状态、软删除、保护规则。
+- **任务管理**：任务树、服务端 `code`、创建/修改/指派、乐观锁、归档/恢复、历史与增量同步。
+- **审计**：任务与用户操作审计、字段级 diff、只追加、管理审计查询。
+- **管理员引导**：CLI `init-admin` / `reset-admin` / `delete-admin`。
+- **运维**：配置、部署、备份与恢复、升级回滚（见部署指南）。
+
+## 4. 服务与配置需求
+
+- 提供 `GET /health`（无需认证）返回 `{"status":"ok"}`。
+- 启动时自动执行未应用的数据库迁移（`PRAGMA user_version`，只追加）。
+- 配置从 `ccteamtask/.env` 读取，进程环境变量优先：
+  - `HOST` 默认 `127.0.0.1`
+  - `PORT` 默认 `8000`
+  - `DB_PATH` 默认 `ccteamtask.db`
+  - `CORS_ORIGINS` 默认 `*`（可配置逗号分隔白名单）
+- 数据库连接启用 WAL、`synchronous=NORMAL`、`busy_timeout=5000`、`foreign_keys=ON`。
+- 单进程运行；不得多 worker 指向同一数据库文件；数据库必须位于本地磁盘。
+- 统一错误体 `{"error":{"code","message"}}`；请求校验失败返回 422；未匹配路由返回 404。
+- 路由使用同步 `def` 与同步 `sqlite3`，不使用 `async def`/`aiosqlite`；不引入 ORM。
+
+## 5. 认证与 Token 需求
+
+- Token 格式：`cct_` + 32 字节密码学安全随机数 base64url；服务端只保存 SHA-256 哈希与前 8 位前缀。
+- Token 明文仅在创建用户、重置 Token 的响应与 CLI `init-admin`/`reset-admin` 输出中出现一次；数据库、审计、日志、错误不出现明文或哈希。
+- 除 `/health` 外所有 `/api/v1` 接口要求 `Authorization: Bearer <token>`；缺失或无效返回 401。
+- 仅当用户 `status='active'` 且 Token `token_status='active'` 时认证通过；用户禁用/删除、Token 禁用/删除/重置后旧 Token 立即失效。
+- 用户管理、Token 管理、管理审计接口仅 `system_admin` 可访问，其他角色返回 403。
+- Token 管理支持重置、禁用、启用、删除；对无 Token 用户启用/禁用返回 409 `no_token`；重复设置同一状态不产生变更/审计。
+
+## 6. 用户管理需求
+
+- 用户列表：支持 `assignable=true` 仅返回启用且非系统管理员用户；默认返回全部用户（含禁用/软删除）；仅系统管理员响应中包含 Token 状态字段。
+- 创建用户：必填 `name`、`role`；用户名在未删除用户中唯一（重复 409 `name_taken`）；创建同时生成 active Token，返回用户 DTO 与一次性明文 Token。
+- 修改用户：可改 `name`、`role`、`status`（`active`/`disabled`）；显式 `null` 返回 422；无变化不增 `rev`、不写审计；姓名/角色变更与状态变更分别写审计（`user.update`、`user.disable`/`user.enable`）。
+- 删除用户：软删除（`status='deleted'`），同时清空 Token；保留其历史任务与审计。
+- 保护规则：
+  - 不得降级、禁用或删除最后一个启用状态的系统管理员（409 `last_admin`）。
+  - 不得删除仍负责未归档任务的用户（409 `user_owns_tasks`）。
+  - 不得将仍负责未归档任务的用户设为系统管理员（409 `user_owns_tasks`）。
+- 管理员 CLI：
+  - `init-admin --name <名字>`：仅在不存在未删除系统管理员时创建首个系统管理员并输出一次性 Token；已存在则拒绝。
+  - `reset-admin --name <名字>`：重置启用系统管理员 Token，旧 Token 失效，输出一次性 Token。
+  - `delete-admin --name <名字>`：软删除系统管理员并清空 Token，保留任务与审计，之后可重新 `init-admin`。
+
+## 7. 团队任务需求
+
+### 7.1 任务模型与编号
+
+- 任务字段：名称、任务类型、任务标签、状态（`待启动`/`进行中`/`已完成`/`暂停`/`取消`，创建默认 `待启动`）、计划日期、实际日期、工时（≥0）、协作人、进展说明、风险与下一步、交付物、负责人、创建/更新/归档审计字段、`rev`。
+- `code` 由服务端生成且不可修改：根任务为全局递增 `root_seq` 字符串；子任务为 `<父 code>.<child_seq>`（父任务 `child_seq` 递增）。
+- 任务树通过 `parent_id` 表达；祖先链与子树使用数据库递归 CTE 实时计算；不引入冗余路径字段。
+- 不引入 `remark`、`sign_*`、`pendingOwnerId` 等已排除/不存在字段；不提供签收/拒绝流程。
+
+### 7.2 创建任务
+
+- 根任务：`system_admin`、`task_admin` 可创建；`task_owner` 返回 403。
+- 子任务：`system_admin` 可在任意父任务下创建；`task_admin`/`task_owner` 需对父任务满足 `own(父) ∨ under(父)`；父任务不存在 404 `parent_not_found`；父任务已归档 409 `parent_archived`。
+- 负责人：`owner_id` 未指定时默认当前操作者；必须是启用状态非系统管理员用户，否则 422 `invalid_owner`（系统管理员创建任务需显式指定负责人）。
+- 创建成功返回 201 任务 DTO，自增全局 `rev` 并写 `create` 审计。
+
+### 7.3 修改与指派
+
+- 修改任务仅允许白名单业务字段（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）与必填 `base_rev`；未知字段（含 `owner_id`、`code`、`parent_id`、`deleted_*`、`rev`）返回 422。
+- 修改权限：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
+- 只更新并审计实际变化字段；无变化直接返回当前 DTO，不增 `rev`、不写审计。
+- 指派通过 `POST /tasks/{id}/assign`（`base_rev`、`owner_id`）：权限同修改；负责人必须有效（422 `invalid_owner`）；指派给当前负责人无变化；成功写 `assign` 审计 `{"owner_id":[旧,新]}`。
+- 已归档任务除恢复、历史、归档列表外视为不存在（404 `task_not_found`）。
+- 乐观锁：`base_rev` 与当前任务 `rev` 不一致返回 409 `rev_conflict` 并附最新任务 DTO；客户端刷新缓存并保留草稿重提，不自动合并。
+
+### 7.4 归档与恢复
+
+- 归档为软删除：整棵未归档子树共享同一 UUID `delete_batch`、同一 `deleted_at`、同一新 `rev`；写一条 `archive` 审计（note 记录任务数量）；不物理删除。
+- 归档权限：`system_admin` 任意；`task_admin` 对根目标任务直接允许，否则整树每个节点需 `can_modify`；`task_owner` 整树每个节点需 `can_modify`；任一节点不满足整体 403，无部分归档。
+- 归档操作要求目标 `base_rev` 匹配，否则 409 `rev_conflict`。
+- 恢复按 `delete_batch` 整批恢复；权限同归档；任务未归档返回 409 `task_not_deleted`；父任务仍归档返回 409 `parent_deleted`；目标 `base_rev` 不匹配返回 409 `rev_conflict`；写一条 `restore` 审计。
+- 归档列表返回已归档任务（按归档时间倒序），系统管理员可见全部，其他用户按整批恢复权限过滤。
+- 历史查询对已归档任务仍可用。
+
+### 7.5 同步查询
+
+- `GET /tasks?since=0` 返回未归档全量任务与当前 `meta.rev`。
+- `GET /tasks?since=<lastRev>` 返回 `rev > lastRev` 的任务（含已归档墓碑），按 `id` 升序；响应 `rev` 为当前全局 `meta.rev`。
+- 任意已认证用户可拉取全量团队任务；不做按用户过滤。
+- 不提供实时推送（WebSocket/SSE）；客户端通过定时与聚焦增量拉取。
+
+## 8. 审计需求
+
+- 审计只追加，不提供修改/删除 API。
+- 记录字段：时间、操作者 id 与姓名快照、动作、实体类型（`task`/`user`）、实体 id、实体标签、字段级 diff（JSON）、备注。
+- 动作覆盖：任务 `create/update/assign/archive/restore`；用户 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`。
+- 字段级 diff 只记录实际变化字段 `[旧, 新]`；无变化不写审计；归档/恢复一条审计记录影响数量。
+- 任务历史接口按实体返回倒序审计；管理审计接口支持按实体类型查询最近条目（limit 1–1000，默认 200）。
+
+## 9. 数据一致性与事务需求
+
+- 所有写操作在同一 `BEGIN IMMEDIATE` 事务内完成：权限校验 → 业务校验 → 乐观锁校验 → 数据修改 → 全局 `rev` 自增 → 审计写入；任一步失败整体回滚。
+- 全局 `meta.rev` 每次成功写操作自增一次（包括用户管理写操作）；任务/归档/恢复行 `rev` 取新值；整树归档/恢复节点共享同一新 `rev`。
+- 无实际变化的写操作不增 `rev`、不写审计。
+- 任务修改/指派 SQL 带 `WHERE id=? AND rev=?` 并校验影响行数，防止并发覆盖。
+- 数据库迁移只追加，已发布迁移不可修改；启动时自动应用未应用迁移。
+
+## 10. 安全需求
+
+- 权限判断只在 `app/permissions.py` 实现；服务端为唯一授权边界。
+- 操作者身份只来自 Token；所有输入由 Pydantic 校验（`extra="forbid"`）；SQL 使用参数绑定，动态列名仅来自白名单常量。
+- 错误响应不泄露 Token、数据库路径、SQL 或内部堆栈；401/403/404/409/422 按 API 设计使用。
+- 生产环境使用 HTTPS（反向代理终结 TLS）；CORS 默认 `*` 仅便于本地/受控环境，公网应收紧来源；`/docs` 等默认文档端点应限制访问。
+- 数据库与备份文件权限仅授予服务进程与授权运维；CLI 仅在服务器本机执行。
+- 详细安全设计与已知风险见 [`security.md`](security.md)。
+
+## 11. 不在范围与已知限制
+
+- 不实现多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、Docker/K8s、分发/签收/拒绝流程、物理删除、离线团队写队列。
+- 不接触个人数据与 `taskExt`；个人数据仅存前端本地，永不上传后端。
+- 无 Token 过期/刷新、登录限流/锁定、应用层字段加密、审计防篡改哈希链；`last_used_at` 当前未更新。
+- 真实双线程并发与归档期间并发修改未做自动化验证（`TC-CONC-01` 为顺序模拟，`TC-CONC-04` 未执行）。
+- 生产 HTTPS/反向代理、日志检查、`sqlite3` CLI 在线备份恢复尚未实操验证。
+
+## 12. 验收要点
+
+- 运行 `pytest -q` 通过（当前 66 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 数据库迁移可在空库自动初始化并创建四表与索引；WAL/PRAGMA 生效。
+- CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
+- API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。
+- 生产部署验证项（HTTPS、反向代理、备份恢复、日志检查）在部署环境执行并记录结果；未执行项不得描述为已通过。
+- 完整测试用例与状态见 [`test-plan.md`](test-plan.md)。
+
+## 13. 相关文档
+
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) — 权威设计方案
+- [`design-overview.md`](design-overview.md) — 后端模块设计概览
+- [`architecture.md`](architecture.md) — 后端模块架构
+- [`api-design.md`](api-design.md) — API 设计
+- [`database-design.md`](database-design.md) — 数据库设计
+- [`security.md`](security.md) — 后端安全设计
+- [`development-guide.md`](development-guide.md) — 后端开发指南
+- [`test-plan.md`](test-plan.md) — 后端测试计划
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南
+- [`../README.md`](../README.md) — 后端模块说明

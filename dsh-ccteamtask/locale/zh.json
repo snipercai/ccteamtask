@@ -2,6 +2,6 @@
   "meta": {
     "title": "团队任务台账",
     "description": "带左侧栏入口的团队任务台账面板：个人任务台账（18 字段树形台账、待办提醒、看板）+ 团队协作（Access Token 登录、团队任务树、负责人指派、归档恢复、操作历史与字段级对比）。",
-    "detail": "docs/design/ccteamtask设计方案V1.5.md"
+    "detail": "docs/ccteamtask设计方案V1.5.md"
   }
 }

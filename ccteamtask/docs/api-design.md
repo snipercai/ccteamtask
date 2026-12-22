@@ -1,0 +1,258 @@
+# API 设计（ccteamtask）
+
+## 1. 范围与当前状态
+
+本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
+
+**当前状态（2026-12-22）**：全部接口已实现；后端 `pytest -q` 66 项通过（含真实 uvicorn HTTP/CORS 冒烟）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+
+## 2. 基本约定
+
+| 项目 | 约定 |
+|---|---|
+| 基础路径 | `/api/v1`；健康检查为 `/health`（无前缀） |
+| 认证 | 除 `/health` 外均需 `Authorization: Bearer <token>`；Token 前缀 `cct_` |
+| 请求字段 | JSON 请求体字段使用 **snake_case**；Pydantic 模型 `extra="forbid"`，未知字段返回 422 |
+| 响应字段 | 任务、用户、审计 DTO 使用 **camelCase**（如 `parentId`、`tokenStatus`、`actorName`） |
+| 时间格式 | UTC ISO-8601 字符串，精确到秒，`Z` 结尾 |
+| 日期字段 | `planned_date`、`actual_date` 格式 `YYYY-MM-DD` |
+| 内容类型 | `Content-Type: application/json` |
+| 错误体 | `{"error":{"code":"...","message":"..."}}`；`409 rev_conflict` 额外在顶层附 `"task": <最新任务 DTO>` |
+| 文档 | FastAPI 默认提供 `/openapi.json`、`/docs`、`/redoc`（部署时应通过反向代理或网络策略限制访问） |
+| CORS | `CORSMiddleware` 允许来源由 `CORS_ORIGINS` 控制（默认 `*`）；允许方法 `GET/POST/PATCH/DELETE/OPTIONS`，允许头 `Authorization`、`Content-Type`，`allow_credentials=False` |
+
+### 2.1 认证流程
+
+1. 管理员通过 `POST /api/v1/admin/users`、`POST /api/v1/admin/users/{id}/token/reset` 或 CLI `init-admin`/`reset-admin` 获取 Token 明文（仅返回/打印一次）。
+2. 前端调用 `GET /api/v1/me` 校验 Token 与身份；成功后才保存凭据。
+3. 后续请求携带 `Authorization: Bearer <token>`；服务端按 `token_hash = SHA-256(token)` 查找 `status='active'` 且 `token_status='active'` 的用户。
+4. 缺少/格式错误 Token、Token 无效、用户被禁用/删除、Token 被禁用/删除/重置时统一返回 401 `unauthorized`。
+
+### 2.2 响应 DTO
+
+**任务 DTO**（`task_to_dto`）：
+
+`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`
+
+**用户 DTO**（`user_to_dto`）：
+
+- 基础字段：`id, name, role, status, createdAt, updatedAt`。
+- Token 字段：`tokenStatus, tokenPrefix, tokenResetAt, lastUsedAt`；**仅当请求者为 `system_admin` 时返回**（包括 `GET /users`、用户管理写接口）。非系统管理员查看用户列表时不返回 Token 字段。
+
+**审计 DTO**（`audit_to_dto`）：
+
+`id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`
+
+其中 `changes` 为字段级 diff 对象（如 `{"owner_id":[旧,新]}`），无 diff 时为 `null`。
+
+## 3. 错误码与状态码
+
+| HTTP | `error.code` | 触发场景 |
+|---|---|---|
+| 401 | `unauthorized` | 缺少 Bearer Token、Token 无效/被禁用/被重置、用户被禁用或删除 |
+| 403 | `forbidden` | 已认证但无权限（非系统管理员访问管理接口、无任务创建/修改/指派/归档/恢复权限） |
+| 404 | `task_not_found` | 任务不存在或已归档（普通任务接口、历史任务行不存在） |
+| 404 | `parent_not_found` | 创建子任务时父任务不存在 |
+| 404 | `user_not_found` | 用户不存在或已软删除（用户管理接口） |
+| 404 | `not_found` | 未匹配路由 |
+| 409 | `rev_conflict` | 乐观锁 `base_rev` 与当前任务 `rev` 不一致；响应顶层附 `task` 最新 DTO |
+| 409 | `parent_archived` | 在已归档父任务下新建子任务 |
+| 409 | `task_not_deleted` | 恢复一个未归档任务 |
+| 409 | `parent_deleted` | 恢复任务时其父任务仍处于归档状态 |
+| 409 | `name_taken` | 创建/改名时非删除用户名重复 |
+| 409 | `last_admin` | 降级、禁用或删除最后一个启用状态的系统管理员 |
+| 409 | `user_owns_tasks` | 删除仍负责未归档任务的用户，或将仍负责未归档任务的用户设为系统管理员 |
+| 409 | `no_token` | 对无 Token（`token_status='none'`）的用户启用/禁用 Token |
+| 422 | `validation_error` | 请求体/查询参数校验失败（字段缺失、未知字段、类型/长度/日期/枚举不合法等） |
+| 422 | `invalid_owner` | 创建/指派时负责人不存在、未启用或为系统管理员 |
+| 其他 | `http_error` | 其他 Starlette HTTP 异常（如 405） |
+
+## 4. 接口清单
+
+### 4.1 健康检查与身份
+
+| 方法与路径 | 认证/权限 | 请求 | 成功响应 |
+|---|---|---|---|
+| `GET /health` | 无 | — | 200 `{"status":"ok"}` |
+| `GET /api/v1/me` | 已认证 | — | 200 `{"id","name","role"}` |
+
+### 4.2 用户与 Token 管理
+
+| 方法与路径 | 认证/权限 | 请求 | 成功响应 |
+|---|---|---|---|
+| `GET /api/v1/users` | 已认证 | 查询 `assignable=true\|false`（默认 `false`） | 200 `{"users":[用户 DTO]}` |
+| `POST /api/v1/admin/users` | `system_admin` | `{name, role}` | 201 `{"user": 用户 DTO（含 Token 字段）, "token": "cct_..."}` |
+| `PATCH /api/v1/admin/users/{id}` | `system_admin` | `{name?, role?, status?}` | 200 `{"user": 用户 DTO}` |
+| `DELETE /api/v1/admin/users/{id}` | `system_admin` | — | 200 `{"user": 用户 DTO}`（软删除） |
+| `POST /api/v1/admin/users/{id}/token/reset` | `system_admin` | — | 200 `{"user": 用户 DTO, "token": "cct_..."}` |
+| `POST /api/v1/admin/users/{id}/token/disable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
+| `POST /api/v1/admin/users/{id}/token/enable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
+| `DELETE /api/v1/admin/users/{id}/token` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
+| `GET /api/v1/admin/audit` | `system_admin` | 查询 `entity_type=user\|task`（默认 `user`）、`limit=1..1000`（默认 200） | 200 `{"audit":[审计 DTO]}` |
+
+要点：
+
+- `GET /users`：默认返回所有用户（含 `disabled`/`deleted`）；`assignable=true` 仅返回 `status='active'` 且 `role<>'system_admin'` 的用户，用于指派候选。系统管理员请求时用户 DTO 含 Token 状态字段，其他角色不含。
+- 创建用户：`name` 1–100 字符、去空白非空；`role` 为三级角色之一；立即生成 `active` Token；`name` 重复返回 409 `name_taken`。
+- 修改用户：`name`/`role`/`status` 均可选，但显式传 `null` 返回 422；`status` 仅接受 `active`/`disabled`（删除走 DELETE）；无变化直接返回当前 DTO；改姓名/角色写 `user.update`，改状态写 `user.disable`/`user.enable`；两者同时变更时写两条审计，仅自增一次 `rev`。降级/禁用最后一个启用系统管理员返回 409 `last_admin`；把仍负责未归档任务的用户设为系统管理员返回 409 `user_owns_tasks`。
+- 删除用户：软删除，需用户不负责未归档任务且不是最后一个启用系统管理员；删除时清空 Token（`token_hash`/`token_prefix` 置 NULL，`token_status='none'`）；返回用户 DTO（含 Token 字段）。
+- Token 重置：为非删除用户生成新 Token，旧 Token 立即失效；响应明文仅此一次；审计 `user.reset_token`。
+- Token 禁用/启用：用户无 Token（`none`）返回 409 `no_token`；状态已是目标值时直接返回，不增 `rev`、不写审计。
+- Token 删除：清空 `token_hash`/`token_prefix` 并置 `token_status='none'`；已是 `none` 且无哈希时直接返回；否则写 `token.delete`。
+- 审计列表：按 `id` 倒序，支持按实体类型过滤（`user` 或 `task`），默认返回最近 200 条、最多 1000 条。
+
+### 4.3 任务接口
+
+| 方法与路径 | 认证/权限 | 请求 | 成功响应 |
+|---|---|---|---|
+| `GET /api/v1/tasks` | 已认证 | 查询 `since`（整数 ≥0，默认 0） | 200 `{"rev": <meta.rev>, "tasks":[任务 DTO]}` |
+| `POST /api/v1/tasks` | 见权限矩阵 | `{name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO |
+| `PATCH /api/v1/tasks/{id}` | `canModify` | `{base_rev, name?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 200 任务 DTO |
+| `POST /api/v1/tasks/{id}/assign` | `canAssign`（同 `canModify`） | `{base_rev, owner_id}` | 200 任务 DTO |
+| `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 200 被归档目标任务的 DTO（含 `deletedAt`/`deletedBy`/`deleteBatch`） |
+| `POST /api/v1/tasks/{id}/restore` | 同归档权限 | `{base_rev}` | 200 恢复后目标任务 DTO |
+| `GET /api/v1/tasks/{id}/history` | 已认证 | — | 200 `{"taskId": <id>, "history":[审计 DTO 倒序]}` |
+| `GET /api/v1/archive` | 已认证 | — | 200 `{"tasks":[已归档任务 DTO]}`（按当前用户恢复权限过滤） |
+
+#### 4.3.1 创建任务（`POST /tasks`）
+
+- 请求字段约束：`name` 1–200 字符去空白非空；`task_type` ≤64；`task_tag` ≤500；`status` 为 `待启动/进行中/已完成/暂停/取消`，默认 `待启动`；`planned_date`/`actual_date` 为 `YYYY-MM-DD`；`workload` ≥0；`co_owners` ≤500；`progress`/`risk_next`/`deliverable` ≤5000；未知字段 422。
+- 父任务：`parent_id` 存在时，父任务不存在返回 404 `parent_not_found`，父任务已归档返回 409 `parent_archived`，并按 `can_create_child` 校验权限；根任务按 `can_create_root` 校验。
+- 负责人：`owner_id` 未指定时默认当前操作者；必须是 `status='active'` 且非 `system_admin` 的用户，否则 422 `invalid_owner`（因此系统管理员新建任务时需显式指定负责人）。
+- 编号与版本：根任务 `code` 取 `meta.root_seq` 自增后的字符串；子任务先将父任务 `child_seq+1`，`code = <父 code>.<child_seq>`；写操作自增全局 `rev` 并赋给新行 `rev`。
+- 审计：写 `create`，`changes` 记录非空业务字段及 `owner_id` 的 `[null, 新值]`。
+- 响应：201 任务 DTO。
+
+#### 4.3.2 修改任务（`PATCH /tasks/{id}`）
+
+- `base_rev` 必填；白名单业务字段可选（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）。
+- 非白名单字段（如 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
+- 已归档/不存在任务返回 404 `task_not_found`；无权限 403；`base_rev` 不匹配返回 409 `rev_conflict` 并附最新 `task`。
+- 只记录并更新实际变化字段；无字段变化直接返回当前 DTO，不自增 `rev`、不写审计。
+- 更新 SQL 带 `WHERE id=? AND rev=?` 二次校验；受影响行数不为 1 时回滚并返回 409 `rev_conflict`（附最新任务）。
+- 成功后写 `update` 审计，`changes` 仅含变化字段的 `[旧, 新]`。
+
+#### 4.3.3 指派负责人（`POST /tasks/{id}/assign`）
+
+- 权限同 `canModify`；任务已归档/不存在 404；负责人必须为启用状态非系统管理员，否则 422 `invalid_owner`。
+- `base_rev` 不匹配 409 `rev_conflict`（附最新任务）。
+- 新负责人与当前负责人相同：直接返回当前 DTO，不自增 `rev`、不写审计。
+- 成功：更新 `owner_id`、自增 `rev`、写 `assign` 审计，`changes={"owner_id":[旧,新]}`；返回任务 DTO。
+
+#### 4.3.4 归档与恢复
+
+- **归档** `DELETE /tasks/{id}`：请求体 `{base_rev}`。
+  - 目标任务不存在或已归档返回 404 `task_not_found`。
+  - 收集目标及其所有未归档后代，按 `can_archive_subtree` 检查整树权限（任一节点不满足整体 403，不产生部分归档）。
+  - 目标 `rev` 与 `base_rev` 不一致返回 409 `rev_conflict`（附目标最新任务）。
+  - 生成 UUID `delete_batch`；所有被归档节点写同一 `deleted_at`、`deleted_by`、`delete_batch`、新 `rev`、`updated_by`、`updated_at`；自增一次全局 `rev`。
+  - 写一条 `archive` 审计（实体为目标任务，`note` 记录“归档子树，共 N 个任务”）；返回目标 DTO。
+- **恢复** `POST /tasks/{id}/restore`：请求体 `{base_rev}`。
+  - 任务不存在返回 404 `task_not_found`；任务未归档返回 409 `task_not_deleted`。
+  - 若任务有 `delete_batch`，取该批次全部节点恢复；否则只恢复该任务。
+  - 按 `can_restore_subtree` 校验权限（同归档规则：任一节点不满足整体 403）。
+  - 若任务的父任务仍处于归档状态返回 409 `parent_deleted`。
+  - 目标 `rev` 与 `base_rev` 不一致返回 409 `rev_conflict`（附目标最新任务）。
+  - 整批清空 `deleted_at`/`deleted_by`/`delete_batch`，写同一新 `rev`、`updated_by`、`updated_at`；自增一次全局 `rev`。
+  - 写一条 `restore` 审计（`note` 记录“恢复子树，共 N 个任务”）；返回目标任务 DTO。
+- **归档列表** `GET /archive`：返回全部已归档任务，按 `deleted_at DESC, id DESC` 排序；系统管理员可见全部，其他用户按每条记录所属 `delete_batch` 的整批恢复权限过滤。
+
+#### 4.3.5 同步查询（`GET /tasks?since=`）
+
+- 响应：`{"rev": <当前 meta.rev>, "tasks": [...]}`。
+- `since=0`（或 `since<=0`）：返回所有未归档任务（`deleted_at IS NULL`），按 `id` 升序；不含归档墓碑。
+- `since>0`：返回 `rev > since` 的任务，包含已归档任务（作为墓碑，客户端按 `deletedAt` 非空从本地缓存移除），按 `id` 升序。
+- 任意已认证用户可拉取全量团队任务；响应包含全部团队任务，不做按用户过滤。
+- 客户端应保存响应 `rev` 为 `lastRev`，下次以 `since=lastRev` 增量拉取。
+
+#### 4.3.6 任务历史（`GET /tasks/{id}/history`）
+
+- 任务行不存在返回 404 `task_not_found`；已归档任务仍可查询历史。
+- 返回该任务 `audit_log`（`entity_type='task' AND entity_id=id`）按 `id` 倒序的全部条目，包含 `create/update/assign/archive/restore`；`changes` 为字段级 diff。
+
+## 5. 权限矩阵（服务端唯一权威）
+
+权限纯函数位于 [`app/permissions.py`](../app/permissions.py)：
+
+- `own(u,t) ≡ t.owner_id = u.id`
+- `under(u,t) ≡ t 的祖先链上存在节点 a 使 own(u,a)`
+- `isRoot(t) ≡ t.parent_id IS NULL`
+
+| 操作 | `system_admin` | `task_admin` | `task_owner` |
+|---|---|---|---|
+| 新建根任务 | 允许 | 允许 | 403 |
+| 新建子任务 | 任意父任务 | `own(父) ∨ under(父)` | `own(父) ∨ under(父)` |
+| 修改/指派任务 | 任意未归档任务 | 根任务本身，或 `own(t) ∨ under(t)` | `own(t) ∨ under(t)` |
+| 整树归档/恢复 | 任意 | 根目标任务直接允许；否则子树/批次内每个节点均需 `can_modify` | 子树/批次内每个节点均需 `can_modify` |
+| 查看任务、历史、归档列表 | 允许 | 允许 | 允许 |
+| 用户管理、Token 管理、管理审计 | 允许 | 403 | 403 |
+
+补充约束：
+
+- 负责人必须是 `status='active'` 且 `role<>'system_admin'` 的用户；创建与指派均校验（422 `invalid_owner`）。
+- 权限校验始终读取服务端最新任务与祖先链；`PATCH` 不允许修改 `owner_id`，负责人变更必须走 `/assign`。
+- 归档/恢复整树权限任一节点不满足即整体 403，不产生部分成功。
+
+## 6. 并发、事务与一致性语义
+
+- 每个写请求在单个 SQLite `BEGIN IMMEDIATE` 事务内完成权限校验、业务校验、`base_rev` 校验、数据修改、全局 `rev` 自增与审计写入；任一步失败整体回滚。
+- `base_rev` 是客户端读取到的任务 `rev`；不匹配返回 409 `rev_conflict` 并在顶层附 `task` 最新 DTO，客户端刷新缓存并保留草稿重提。
+- 任务修改/指派使用 `WHERE id=? AND rev=?` 更新并校验 `rowcount=1`，防止校验后并发覆盖。
+- 归档/恢复整批节点共享同一新 `rev`；目标节点 `base_rev` 用于冲突判断。
+- 无变化写操作（`PATCH` 无字段变化、`/assign` 同负责人、Token 状态重复设置）不增 `rev`、不写审计。
+- 用户管理写操作也自增全局 `meta.rev`；`GET /tasks?since=` 只返回任务变化，用户目录需单独调用 `GET /users` 刷新。
+
+## 7. 请求/响应示例
+
+```json
+// GET /api/v1/me
+{"id": 1, "name": "管理员", "role": "system_admin"}
+```
+
+```json
+// PATCH /api/v1/tasks/12 请求
+{"base_rev": 7, "status": "进行中", "progress": "已完成接口联调"}
+```
+
+```json
+// 409 rev_conflict 响应
+{
+  "error": {"code": "rev_conflict", "message": "任务已被他人修改"},
+  "task": {
+    "id": 12, "code": "3.1", "parentId": 3, "ownerId": 5,
+    "name": "实现任务台账", "status": "进行中",
+    "rev": 9, "createdBy": 1, "createdAt": "2026-12-22T08:00:00Z",
+    "updatedBy": 2, "updatedAt": "2026-12-22T09:00:00Z",
+    "deletedAt": null, "deletedBy": null, "deleteBatch": null
+  }
+}
+```
+
+```json
+// GET /api/v1/tasks?since=7 响应（节选）
+{
+  "rev": 9,
+  "tasks": [
+    {"id": 12, "code": "3.1", "rev": 9, "deletedAt": null, "deletedBy": null, "deleteBatch": null}
+  ]
+}
+```
+
+## 8. 兼容性与演进约定
+
+- 路径版本前缀 `/api/v1`；不破坏既有字段语义的前提下可新增可选字段；删除/重命名字段或改变错误码需同步更新本文件、前端类型与测试。
+- 请求字段保持 snake_case、响应 DTO 保持 camelCase；新增任务业务字段需同时更新 Pydantic 模型、SQL 迁移、白名单 `BUSINESS_FIELDS`、DTO、审计 diff、前端类型与文档。
+- 错误响应统一 `{error:{code,message}}`；新增错误码需登记到第 3 节并补充测试。
+- `GET /tasks` 的增量语义依赖全局 `meta.rev` 与 `tasks.rev`；新增写接口必须遵守同一事务内自增 `rev` 与审计规则。
+
+## 9. 相关文档
+
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) — 权威设计方案（第十章 API、第八章权限）
+- [`database-design.md`](database-design.md) — 数据库设计
+- [`architecture.md`](architecture.md) — 后端模块架构
+- [`security.md`](security.md) — 后端安全设计
+- [`functional-requirements.md`](functional-requirements.md) — 后端功能需求
+- [`development-guide.md`](development-guide.md) — 后端开发指南
+- [`test-plan.md`](test-plan.md) — 后端测试计划
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南
+- [`../README.md`](../README.md) — 后端模块说明

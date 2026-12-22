@@ -2,11 +2,11 @@
 
 ## 1. 文档概述与当前状态
 
-本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、fork 结果、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
+本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、实现现状、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
 
-**当前状态（2026-12-22）**：M0 已从 [`snipercai/dsh-task-ledger`](https://github.com/snipercai/dsh-task-ledger) fork 插件源码与构建链到本目录；M4–M6 团队功能源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由 OpenAPI 生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
+**当前状态（2026-12-22）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`npm pack --dry-run` 打包清单校验通过；`api-types.ts` 已由 OpenAPI 生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
 
-公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
+公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
 
 ## 2. 开发环境（实际验证）
 
@@ -14,14 +14,14 @@
 |---|---|---|
 | 操作系统 | Windows（本次开发环境） | — |
 | Node.js / npm | v24.13.0 / 11.11.0 | `npm install --legacy-peer-deps` 安装依赖，`node build.mjs` 构建 |
-| 前端技术栈 | React 18 + Dexie 4 + Zustand 5 + esbuild 0.24 | 沿用原插件依赖（`@tanstack/react-table`、`echarts`、`xlsx` 等保留） |
+| 前端技术栈 | React 18 + Dexie 4 + Zustand 5 + esbuild 0.24 | 依赖包括 `@tanstack/react-table`、`echarts`、`xlsx` 等 |
 | DSH 宿主 | 本机有 DeepSeek Harness，但插件未安装到其 profile | 界面验收待执行 |
 | 后端服务 | Python 后端（可选） | 生成 API 类型、联调登录/团队功能；仅使用个人台账需登录过一次获取 `userId` |
 | Git | 已安装 | 仓库：<https://github.com/snipercai/ccteamtask> |
 
 ## 3. Fork 结果与实际项目结构
 
-原插件源码/构建/视图/计算/同步/聊天能力保留在 `dsh-ccteamtask/`，未大规模移动原文件；插件 id 与包名统一改为 `dsh-ccteamtask`，显示名“团队任务台账”。
+既有个人台账源码/构建/视图/计算/同步/聊天能力保留在 `dsh-ccteamtask/`，未大规模移动原有文件；插件 id 与包名为 `dsh-ccteamtask`，显示名“团队任务台账”。
 
 | 路径 | 状态 | 说明 |
 |---|---|---|
@@ -32,7 +32,7 @@
 | `src/client/auth/tokenStore.ts` | 新增 | 唯一接触 Token 的文件 |
 | `src/client/api.ts` | 新增 | fetch 封装、`ApiRequestError`、401 清 Token、`verifyLogin` |
 | `src/client/api-types.ts` | 新增 | `openapi-typescript` 生成的请求类型（响应 DTO 由服务端未声明 `response_model`，未生成） |
-| `src/client/db.ts` | 重写 | 两库定义（按 `userId`）、`openAsync` 打开/关闭、`db` facade（兼容原个人视图）、`nextTaskId` |
+| `src/client/db.ts` | 重写 | 两库定义（按 `userId`）、`openAsync` 打开/关闭、`db` facade（兼容个人台账视图）、`nextTaskId` |
 | `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
@@ -54,9 +54,12 @@
 | 安装依赖 | `npm install --legacy-peer-deps` | `dsh-ccteamtask/` | 已验证 |
 | 构建插件 | `node build.mjs` → `lib/client.js`（构建产物提交） | `dsh-ccteamtask/` | 已验证（构建通过） |
 | 生成 API 类型 | 后端启动后 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`（或传入导出的 openapi.json 文件） | `dsh-ccteamtask/` | 已验证 |
+| 打包清单校验 | `npm pack --dry-run`（当前 16 个文件，含 `docs/*.md` 8 篇文档，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
 | 前端自动化单测 | 无测试框架配置 | — | 未配置 |
-| 插件安装调试 | 按 DSH 安装方式安装；团队版为原个人插件的替代安装 | — | 待执行（本机 DSH profile 未被修改） |
-| 界面手工验收 | 按[前端测试计划](../../testing/dsh-ccteamtask/test-plan.md)逐项验收 | DSH 宿主 | 未执行 |
+| 插件安装调试 | 按[部署与 npm 发布指南](deployment-guide.md)独立安装 | — | 待执行（本机 DSH profile 未被修改，本机未检测到 `dsh` 命令） |
+| 界面手工验收 | 按[前端测试计划](test-plan.md)逐项验收 | DSH 宿主 | 未执行 |
+
+验证方式：每次改动后执行 `node build.mjs`，并确认 `lib/client.js` 首行为 `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", ...`；交付或发布前执行 `npm pack --dry-run` 核对包清单；涉及界面、交互、同步、离线、登录/401/409 等变更时，按[前端测试计划](test-plan.md)在 DSH 宿主手工验证并如实记录结果。当前没有前端自动化测试框架与单测。
 
 ## 6. 已实现的启动与同步行为
 
@@ -70,7 +73,19 @@
 - **我的台账**：个人库任务可新增/编辑（复用 `TaskDetailDrawer`）；团队缓存中 `ownerId = 我` 的任务只读展示，`taskExt` 可编辑；关联任务不在缓存（归档/删除等）的扩展标记“关联任务已归档或不可用”并提供清理。
 - **渲染安全**：不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
 
-## 7. 常见问题与设计约定
+## 7. 开发约束与易错点
+
+- **Token 只走 `auth/tokenStore.ts`**：组件与业务代码不要直接读写 localStorage 中的 `dsh-ccteamtask:auth`；`api.ts` 统一加 Bearer 头、处理 401；不得把 Token 放入 URL query、`console.log`、错误上报或 `fetch` query 参数。
+- **团队数据只走服务端 API**：团队写操作统一调用 `teamStore.ts` 的包装函数；`teamTasks` 是只读缓存，写成功后用响应 DTO 更新缓存并推进 `kv.lastRev`，不要在本地伪造或覆盖团队数据。
+- **409 冲突处理**：遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **用户数据隔离**：两库名包含 `userId`；切换用户时先关闭旧连接再打开新用户两库；`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。旧个人库不得打开、迁移或删除。
+- **`taskExt` 永不上传**：团队任务归档/删除不清理 `taskExt`，仅在用户手动清理时删除；个人库数据同样不上传。
+- **权限仅做按钮提示**：`team/perm.ts` 只按服务端同口径计算按钮显隐，真实授权以服务端 `ccteamtask/app/permissions.py` 为准，不要在前端把提示当安全边界。
+- **插件 id 与构建产物**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `task-ledger`（历史兼容标识）。修改源码后必须重新执行 `node build.mjs` 并提交 `lib/client.js`。
+- **渲染安全与文案**：不使用 `dangerouslySetInnerHTML`；界面文案走 i18n，中英文词典保持一致；`locale/*.json` 的 `meta.detail` 指向根目录 `docs/ccteamtask设计方案V1.5.md`，移动文档时需同步更新。
+- **API 类型同步**：后端请求模型变化后，在后端运行状态下重新执行 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`，不要手写共享类型。
+
+## 8. 常见问题与设计约定
 
 | 问题 | 说明 |
 |---|---|
@@ -82,18 +97,24 @@
 | 切换 Token 会看到上一用户数据吗？ | 不会。两库按 `userId` 隔离；退出/401 关闭旧连接，换用户打开另一组 `u<userId>` 库，并以 `key={userId}` 重挂载工作台 |
 | 为什么没有覆盖列偏好等原表格细节？ | 团队台账使用独立轻量树形表格（保留搜索、折叠、负责人用户名、状态徽标、权限提示），未复用原列偏好设置；属 v1 实现取舍，待界面验收反馈确认 |
 
-## 8. 参考资料
+## 9. 参考资料
 
-- [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
-- [`../../design/dsh-ccteamtask/design-overview.md`](../../design/dsh-ccteamtask/design-overview.md)
-- [`../../ai/coding-standards.md`](../../ai/coding-standards.md)
-- [`../../ai/security-standards.md`](../../ai/security-standards.md)
-- [`../../testing/dsh-ccteamtask/test-plan.md`](../../testing/dsh-ccteamtask/test-plan.md)
-- [`../../deployment/dsh-ccteamtask/installation-guide.md`](../../deployment/dsh-ccteamtask/installation-guide.md)
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`design-overview.md`](design-overview.md)
+- [`architecture.md`](architecture.md)
+- [`security.md`](security.md)
+- [`functional-requirements.md`](functional-requirements.md)
+- [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)
+- [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)
+- [`test-plan.md`](test-plan.md)
+- [`deployment-guide.md`](deployment-guide.md)
 
-## 9. 变更记录
+## 10. 变更记录
 
 | 日期 | 变更内容 |
 |---|---|
-| 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理前端开发环境、fork 要求与规划构建方式（代码尚未实现） |
-| 2026-12-22 | M0、M4–M6 实现后同步：记录 fork 结果、实际结构、两库模型、已验证构建命令、启动/同步/冲突行为与未执行的界面验收 |
+| 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理前端开发环境与规划构建方式（代码尚未实现） |
+| 2026-12-22 | M0、M4–M6 实现后同步：记录实现现状、实际结构、两库模型、已验证构建命令、启动/同步/冲突行为与未执行的界面验收 |
+| 2026-12-22 | 完善：补充打包清单校验、验证方式、开发约束与易错点，并同步部署指南链接 |
+| 2026-12-22 | 文档清理：移除外部项目引用，统一为独立插件说明 |
+| 2026-12-22 | 补充架构、安全与功能需求文档，并同步参考资料索引 |

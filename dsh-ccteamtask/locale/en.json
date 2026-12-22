@@ -2,6 +2,6 @@
   "meta": {
     "title": "Team Task Ledger",
     "description": "Team task ledger panel: personal ledger (18-field tree, reminders, dashboard) plus team collaboration (Access Token login, team task tree, owner assignment, archive and restore, audit history with field-level diff).",
-    "detail": "docs/design/ccteamtask设计方案V1.5.md"
+    "detail": "docs/ccteamtask设计方案V1.5.md"
   }
 }

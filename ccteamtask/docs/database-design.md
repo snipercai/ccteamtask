@@ -1,0 +1,257 @@
+# 数据库设计（ccteamtask）
+
+## 1. 范围与当前状态
+
+本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
+
+**当前状态（2026-12-22）**：初始迁移 `001_init.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 66 项通过；数据库为 SQLite 单文件（默认 `ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
+
+## 2. 数据库与连接约定
+
+| 项目 | 约定 |
+|---|---|
+| 数据库类型 | SQLite 3（Python 标准库 `sqlite3`，同步访问） |
+| 文件位置 | `DB_PATH`，默认 `ccteamtask.db`（相对启动目录）；必须位于本地磁盘，不得放 NFS/SMB |
+| 访问模式 | 单文件、单进程；**不得多 worker 指向同一 `.db`** |
+| 连接参数 | `isolation_level=None`、`timeout=5.0`、`row_factory=sqlite3.Row` |
+| 连接 PRAGMA | `journal_mode=WAL`、`synchronous=NORMAL`、`busy_timeout=5000`、`foreign_keys=ON` |
+| 写事务 | `BEGIN IMMEDIATE`；异常整体 `ROLLBACK`，正常 `COMMIT` |
+| 时间格式 | UTC ISO-8601 字符串，精确到秒，`Z` 结尾（`2026-12-22T08:00:00Z`） |
+| 迁移版本 | `PRAGMA user_version`，脚本位于 `app/migrations/NNN_*.sql`，只追加 |
+| 物理删除 | 不提供任务/用户/审计物理删除；任务使用归档软删除，用户使用 `status='deleted'` 软删除 |
+
+WAL 模式下运行时可能同时存在 `ccteamtask.db-wal` 与 `ccteamtask.db-shm`；备份必须使用 SQLite 在线备份机制（如 `sqlite3 ... ".backup"`），不得直接拷贝 WAL 模式下的 `.db` 文件。
+
+## 3. 表结构总览
+
+```mermaid
+erDiagram
+  USERS ||--o{ TASKS : "owner_id"
+  TASKS ||--o{ TASKS : "parent_id"
+  USERS ||--o{ AUDIT_LOG : "actor_id（逻辑关联，无外键）"
+  TASKS ||--o{ AUDIT_LOG : "entity_id（逻辑关联，无外键）"
+
+  USERS {
+    INTEGER id PK
+    TEXT name
+    TEXT role
+    TEXT status
+    TEXT token_hash UK
+    TEXT token_prefix
+    TEXT token_status
+    TEXT token_reset_at
+    TEXT last_used_at
+    TEXT created_at
+    TEXT updated_at
+  }
+
+  TASKS {
+    INTEGER id PK
+    TEXT code UK
+    INTEGER parent_id FK
+    INTEGER child_seq
+    TEXT name
+    TEXT task_type
+    TEXT task_tag
+    TEXT status
+    TEXT planned_date
+    TEXT actual_date
+    REAL workload
+    TEXT co_owners
+    TEXT progress
+    TEXT risk_next
+    TEXT deliverable
+    INTEGER owner_id FK
+    INTEGER rev
+    INTEGER created_by
+    TEXT created_at
+    INTEGER updated_by
+    TEXT updated_at
+    TEXT deleted_at
+    INTEGER deleted_by
+    TEXT delete_batch
+  }
+
+  AUDIT_LOG {
+    INTEGER id PK
+    TEXT at
+    INTEGER actor_id
+    TEXT actor_name
+    TEXT action
+    TEXT entity_type
+    INTEGER entity_id
+    TEXT entity_label
+    TEXT changes
+    TEXT note
+  }
+
+  META {
+    TEXT key PK
+    INTEGER value
+  }
+```
+
+## 4. 表定义与字段说明
+
+### 4.1 `meta`（全局计数与同步版本）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `key` | TEXT | PRIMARY KEY | 固定键：`rev`、`root_seq` |
+| `value` | INTEGER | NOT NULL | 计数值 |
+
+- 初始值：`rev=0`、`root_seq=0`。
+- `rev`：全局写版本号；每次成功写操作自增一次（用户写与任务写均自增），并写入被修改行的 `rev`；客户端通过 `GET /tasks?since=<rev>` 增量同步。
+- `root_seq`：根任务编号序列；新建根任务时自增并作为 `tasks.code`，删除后不复用。
+
+### 4.2 `users`（用户与 Token）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 用户 id |
+| `name` | TEXT | NOT NULL | 用户名；非删除用户全局唯一（部分唯一索引 `ux_users_name`） |
+| `role` | TEXT | NOT NULL, CHECK IN (`system_admin`,`task_admin`,`task_owner`) | 固定三级角色 |
+| `status` | TEXT | NOT NULL DEFAULT `active`, CHECK IN (`active`,`disabled`,`deleted`) | 用户状态；`deleted` 为软删除 |
+| `token_hash` | TEXT | UNIQUE | Token 的 SHA-256 十六进制；无 Token 时为 NULL；明文永不入库 |
+| `token_prefix` | TEXT | — | Token 前 8 位前缀（`cct_` + 4 字符），用于展示与辨识；无 Token 时为 NULL |
+| `token_status` | TEXT | NOT NULL DEFAULT `none`, CHECK IN (`active`,`disabled`,`none`) | Token 状态 |
+| `token_reset_at` | TEXT | — | 最近一次创建/重置 Token 的时间 |
+| `last_used_at` | TEXT | — | 预留字段；当前认证流程未更新该字段，实际值保持 NULL |
+| `created_at` | TEXT | NOT NULL | 创建时间（UTC ISO） |
+| `updated_at` | TEXT | NOT NULL | 最近更新时间（UTC ISO） |
+
+索引与约束：
+
+- `ux_users_name`：`CREATE UNIQUE INDEX ux_users_name ON users(name) WHERE status <> 'deleted'`，保证未删除用户名唯一，软删除后名字可复用。
+- `token_hash` 唯一索引由 `UNIQUE` 约束隐式创建。
+- 用户删除为 `status='deleted'`，同时清空 `token_hash`、`token_prefix` 并置 `token_status='none'`；历史任务与审计保留。
+
+### 4.3 `tasks`（团队任务）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 任务 id |
+| `code` | TEXT | NOT NULL UNIQUE | 服务端生成的任务编号：根任务为 `root_seq` 字符串，子任务为 `<父 code>.<child_seq>`；创建后不可修改 |
+| `parent_id` | INTEGER | REFERENCES `tasks(id)` | 父任务 id；NULL 表示根任务 |
+| `child_seq` | INTEGER | NOT NULL DEFAULT 0 | 该任务已创建的子任务序号计数；新建子任务时自增，删除不回收 |
+| `name` | TEXT | NOT NULL | 任务名称（1–200 字符，去首尾空白后非空） |
+| `task_type` | TEXT | — | 任务类型（≤64 字符） |
+| `task_tag` | TEXT | — | 任务标签（≤500 字符，按现有模型存字符串） |
+| `status` | TEXT | NOT NULL | 任务状态：`待启动`、`进行中`、`已完成`、`暂停`、`取消`；创建默认 `待启动` |
+| `planned_date` | TEXT | — | 计划日期 `YYYY-MM-DD`（服务端校验格式） |
+| `actual_date` | TEXT | — | 实际日期 `YYYY-MM-DD`（服务端校验格式） |
+| `workload` | REAL | — | 工时/工作量，≥0 |
+| `co_owners` | TEXT | — | 协作人（≤500 字符，按现有模型存字符串） |
+| `progress` | TEXT | — | 进展说明（≤5000 字符） |
+| `risk_next` | TEXT | — | 风险与下一步（≤5000 字符） |
+| `deliverable` | TEXT | — | 交付物（≤5000 字符） |
+| `owner_id` | INTEGER | REFERENCES `users(id)` | 负责人；必须是启用状态的非系统管理员用户 |
+| `rev` | INTEGER | NOT NULL | 行版本号；每次写操作取全局 `meta.rev` 新值；乐观锁 `base_rev` 比较依据 |
+| `created_by` | INTEGER | NOT NULL | 创建人用户 id（逻辑关联，无外键） |
+| `created_at` | TEXT | NOT NULL | 创建时间 |
+| `updated_by` | INTEGER | NOT NULL | 最近更新人用户 id（逻辑关联，无外键） |
+| `updated_at` | TEXT | NOT NULL | 最近更新时间 |
+| `deleted_at` | TEXT | — | 归档时间；非 NULL 表示已归档（软删除） |
+| `deleted_by` | INTEGER | — | 归档操作人用户 id（逻辑关联，无外键） |
+| `delete_batch` | TEXT | — | 归档批次 UUID；同一整树归档的节点共享同一批次，用于整批恢复 |
+
+索引：
+
+- `ix_tasks_parent ON tasks(parent_id)`：子树/祖先链递归查询。
+- `ix_tasks_owner ON tasks(owner_id)`：负责人相关查询与“负责未归档任务”校验。
+- `ix_tasks_rev ON tasks(rev)`：`since>0` 增量同步查询。
+
+数据规则：
+
+- 字段集合以实际个人版任务模型映射为 snake_case；未引入设计方案示例中的 `remark`、`sign_*`、`pendingOwnerId` 等已排除或不存在字段。
+- `owner_id` 只能通过创建时指定或 `/assign` 变更；`PATCH` 白名单不包含 `owner_id`。
+- 已归档任务保留在表中（供同步墓碑、历史、归档列表与恢复）；除恢复、历史、归档列表外，普通任务接口将已归档任务视为不存在（404）。
+- 整树归档：目标节点及其未归档后代共享同一 `delete_batch`、同一 `deleted_at` 与同一新 `rev`；恢复按 `delete_batch` 整批恢复。
+- 祖先链与子树使用递归 CTE 实时查询（`get_ancestors` / `get_subtree`），不维护冗余路径字段。
+
+### 4.4 `audit_log`（审计日志，只追加）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 审计条目 id |
+| `at` | TEXT | NOT NULL | 操作时间（UTC ISO） |
+| `actor_id` | INTEGER | NOT NULL | 操作人用户 id（逻辑关联，无外键；用户删除后仍保留 id） |
+| `actor_name` | TEXT | NOT NULL | 操作时用户名快照 |
+| `action` | TEXT | NOT NULL | 动作编码（见下表） |
+| `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`) | 实体类型 |
+| `entity_id` | INTEGER | NOT NULL | 实体 id（任务 id 或用户 id） |
+| `entity_label` | TEXT | — | 实体标签快照：任务 `code` 或用户名 |
+| `changes` | TEXT | — | 字段级变更 JSON 文本：`{"字段": [旧值, 新值]}`；无字段 diff 时可为 NULL |
+| `note` | TEXT | — | 备注，如归档/恢复影响数量、CLI 操作标记 |
+
+索引：`ix_audit_entity ON audit_log(entity_type, entity_id, id)`，支持按实体倒序查询历史。
+
+动作编码：
+
+| 实体 | `action` | 触发 |
+|---|---|---|
+| `task` | `create` | 创建任务 |
+| `task` | `update` | 修改任务白名单字段（仅实际变化字段） |
+| `task` | `assign` | 指派负责人（`changes={"owner_id":[旧,新]}`） |
+| `task` | `archive` | 整树归档（`note` 记录影响任务数） |
+| `task` | `restore` | 整批恢复（`note` 记录影响任务数） |
+| `user` | `user.create` | 创建用户（API 或 `init-admin`） |
+| `user` | `user.update` | 修改姓名/角色 |
+| `user` | `user.disable` / `user.enable` | 禁用/启用用户 |
+| `user` | `user.delete` | 软删除用户（API 或 `delete-admin`） |
+| `user` | `user.reset_token` | 创建/重置 Token（API 或 `reset-admin`） |
+| `user` | `token.disable` / `token.enable` | 禁用/启用 Token |
+| `user` | `token.delete` | 删除 Token |
+
+- 审计只追加：不提供修改或删除审计的 API。
+- `changes` 只记录实际变化字段；无变化时任务修改/指派、Token 状态重复设置等不写审计、不增 `rev`。
+- 用户更新同时修改姓名/角色与状态时，会分别写入 `user.update` 与 `user.disable`/`user.enable` 两条审计。
+- 审计记录不包含 Token 明文或哈希。
+
+## 5. 关键写事务与版本规则
+
+所有写操作（任务创建/修改/指派/归档/恢复、用户创建/修改/删除、Token 重置/禁用/启用/删除）在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成：
+
+1. 读取服务端最新数据并做权限校验（`app/permissions.py`）与业务校验（负责人、状态、最后管理员、未归档任务等）。
+2. 校验乐观锁 `base_rev`（任务相关写操作）或业务前置条件。
+3. 修改业务行。
+4. 调用 `db.bump_rev(conn)` 自增全局 `meta.rev`，并把新值写入被修改行的 `rev`（归档/恢复整批节点写同一新 `rev`）。
+5. 写入 `audit_log`。
+6. 提交；任一步异常整体回滚，业务修改、`rev` 自增与审计均不生效。
+
+说明：
+
+- 用户管理写操作同样自增全局 `meta.rev`，因此客户端增量同步的 `lastRev` 会推进；但 `GET /tasks?since=...` 只返回 `tasks` 表变化，用户目录需通过 `GET /users` 刷新。
+- 无实际变化的写操作（如 `PATCH` 未改变任何字段、`/assign` 指派给当前负责人、Token 状态已为目标值）直接返回当前 DTO，不自增 `rev`、不写审计。
+- 并发修改同一任务时，先到写事务成功；后到者按 `base_rev` 判定冲突，返回 409 `rev_conflict` 并附最新任务 DTO。
+
+## 6. 迁移机制
+
+- 迁移脚本命名：`app/migrations/NNN_<说明>.sql`（如 `001_init.sql`），按数字前缀升序执行。
+- `app/db.py` 的 `init_db()` 在应用启动（FastAPI lifespan）时执行：读取 `PRAGMA user_version`，对每个版本号大于当前值的脚本，在 `BEGIN ... COMMIT` 内执行脚本并设置 `PRAGMA user_version = <版本号>`。
+- 已发布迁移不可修改，只能追加新脚本；新脚本必须考虑已有数据的兼容与回滚说明。
+- 当前仅 `001_init.sql`（`user_version = 1`），包含 `meta`、`users`、`tasks`、`audit_log` 及全部索引。
+
+## 7. 备份、恢复与数据保留
+
+- 备份：使用 SQLite 在线备份（如 `sqlite3 /path/to/ccteamtask.db ".backup '/path/to/backup/ccteamtask-YYYY-MM-DD.db'"`）；WAL 模式下不得直接拷贝主 `.db` 文件。当前环境未安装 `sqlite3` CLI，备份命令尚未实操验证。
+- 恢复：停服后用备份替换（或使用 SQLite restore 机制），启动服务并验证 `GET /health` 与 `GET /api/v1/me`；恢复前先备份现有库。
+- 数据保留：任务归档、用户软删除、审计只追加；不提供物理删除 API。数据库文件权限仅授予服务进程与授权运维。
+
+## 8. 已知限制与待确认
+
+- `last_used_at` 字段已建表但当前认证流程未更新，是否启用待确认。
+- SQLite 单进程单文件，不支持多节点/多 worker；高可用与容量扩展不在 v1 范围。
+- 无字段级加密与审计防篡改哈希链；依赖数据库文件权限、备份与 HTTPS 传输保护。
+- 生产备份恢复尚未实操验证；`sqlite3` CLI 不可用时可使用其他 SQLite 在线备份方式，但需验证。
+- 旧版个人台账数据不在服务端数据库范围内，后端不接触、不迁移个人数据。
+
+## 9. 相关文档
+
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) — 权威设计方案（第六章、第十六章）
+- [`api-design.md`](api-design.md) — API 设计
+- [`architecture.md`](architecture.md) — 后端模块架构
+- [`security.md`](security.md) — 后端安全设计
+- [`development-guide.md`](development-guide.md) — 后端开发指南
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（备份与恢复）
+- [`../README.md`](../README.md) — 后端模块说明

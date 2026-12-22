@@ -2,8 +2,6 @@
 
 - 文档版本：V1.5
 - 文档性质：产品需求与技术设计、AI 编程开发依据
-- 项目基础：https://github.com/snipercai/dsh-task-ledger
-- 参考项目：https://github.com/cq-guojia/dsh-task-ledger
 - 前端插件 id：`dsh-ccteamtask`
 - 后端程序名：`ccteamtask`
 - 插件显示名：团队任务台账
@@ -14,7 +12,7 @@
 
 ### 1.1 项目背景
 
-现有 DSH 任务台账插件（`snipercai/dsh-task-ledger`）面向个人使用，具备任务记录、树形结构、进度管理能力。现在此基础上增加团队协作能力，开发支持多人使用的团队任务台账插件。
+既有个人任务台账能力面向个人使用，具备任务记录、树形结构、进度管理能力。本项目在此基础上增加团队协作能力，开发支持多人使用的团队任务台账插件。
 
 团队任务采用集中式存储，团队成员通过个人 Access Token 接入，共享任务数据，按角色与任务责任范围执行任务管理。个人任务台账保留原有功能与交互，但本地数据库全新设计，不迁移、不读取旧个人库数据。
 
@@ -70,7 +68,7 @@
 | Token 前缀 | `cct_` |
 | 文档 | 总文档 `docs/ccteamtask-design-v1.5.md`；前端 `dsh-ccteamtask`；后端 `ccteamtask` |
 
-两个 Dexie 库均按 `userId` 隔离，从 `version(1)` 起步；不沿用原个人插件库名与版本链。
+两个 Dexie 库均按 `userId` 隔离，从 `version(1)` 起步；不沿用旧版个人台账库名与版本链。
 
 ---
 
@@ -78,7 +76,7 @@
 
 ```text
 <repo-root>/
-├─ dsh-ccteamtask/                   # 前端模块，fork 自 snipercai/dsh-task-ledger
+├─ dsh-ccteamtask/                   # 前端模块（DSH 插件）
 │  ├─ index.js                       # DSH 插件入口，沿用
 │  ├─ cordis.patch.yml               # 插件 id 改为 dsh-ccteamtask
 │  ├─ build.mjs                      # esbuild 单 chunk，沿用
@@ -124,9 +122,9 @@
 └─ README.md
 ```
 
-**前端 fork 操作要求**：先 fork/clone 现有插件到 `dsh-ccteamtask/`，保留构建、槽位注册、个人台账功能与视图；团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`，不大规模移动原文件。`db.ts` 按第六章重写为两个新库定义。
+**前端实现要求**：在 `dsh-ccteamtask/` 保留既有个人台账的构建、槽位注册、个人台账功能与视图；团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`，不大规模移动原有文件。`db.ts` 按第六章重写为两个新库定义。
 
-**安装方式**：团队版作为原个人插件的**替代安装**，安装团队版后卸载原个人插件。README 写明。
+**安装方式**：团队版作为独立 DSH 插件安装，不依赖其他任务台账插件。README 写明。
 
 **后端运行方式**：在 `ccteamtask/` 目录执行 `uvicorn app.main:app --host 0.0.0.0 --port 8000`；SQLite 文件 `ccteamtask.db` 由 `DB_PATH` 指定。
 
@@ -178,11 +176,11 @@ SQLite 单文件（WAL），单进程，本地磁盘
 
 ## 第五章 参考项目及复用策略
 
-### 5.1 现有个人插件（`snipercai/dsh-task-ledger`）
+### 5.1 既有个人台账实现
 
 开发前必须实际分析当前代码，不得仅根据 README 推断。重点分析：
 
-1. 现有任务数据模型及全部字段（以 `dsh-ccteamtask/src/client/db.ts` 原实现为准）。
+1. 既有任务数据模型及全部字段（以 `dsh-ccteamtask/src/client/db.ts` 实现为准）。
 2. 任务树形结构及父子关系维护。
 3. Dexie / IndexedDB 数据库结构与版本机制。
 4. 任务创建、修改、删除实现。
@@ -212,9 +210,9 @@ SQLite 单文件（WAL），单进程，本地磁盘
 | 团队审计 | 新增 |
 | 团队缓存库 | 新增独立 Dexie 库 |
 
-不得为了实现团队功能而整体重写个人插件；但 `db.ts` 的库定义按第六章新设计重写。
+不得为了实现团队功能而整体重写个人台账模块；但 `db.ts` 的库定义按第六章新设计重写。
 
-### 5.3 借鉴 `cq-guojia/dsh-task-ledger`
+### 5.3 借鉴同类任务台账实践
 
 重点借鉴：状态与正文分离、生命周期操作留痕、统一操作入口、看板与数据操作分离、任务操作有明确执行边界、AI Agent 不得擅自执行未经用户授权的关键操作。不照搬其 JSON + Markdown + Git 存储方式。
 
@@ -332,13 +330,13 @@ token: token.disable / token.enable / token.delete
 ```ts
 // 库名：dsh-ccteamtask:personal:u<userId>
 db.version(1).stores({
-  tasks: '++id, parentId, plannedDate, status'   // 个人独立任务；字段沿用原插件任务模型，去掉 owner/团队字段
-  // kv 表按需；若原插件视图偏好走 localStorage 则不需要
+  tasks: '++id, parentId, plannedDate, status'   // 个人独立任务；字段沿用个人台账任务模型，去掉 owner/团队字段
+  // kv 表按需；若个人台账视图偏好走 localStorage 则不需要
 })
 ```
 
-- `tasks` 字段以原插件任务模型为准裁剪：保留 `name/task_type/task_tag/status/planned_date/workload/co_owners/remark/parent_id` 等；不存 `owner_id/sign_*/deleted_*/rev` 等团队字段。
-- 派生字段（`isLeaf/delayDays` 等）不入库，沿用原插件约定。
+- `tasks` 字段以个人台账任务模型为准裁剪：保留 `name/task_type/task_tag/status/planned_date/workload/co_owners/remark/parent_id` 等；不存 `owner_id/sign_*/deleted_*/rev` 等团队字段。
+- 派生字段（`isLeaf/delayDays` 等）不入库，沿用个人台账约定。
 - 不迁移、不读取旧个人库；用户旧数据在新版中不可见，README 明示。
 - 个人库数据永不上传服务端。
 
@@ -361,7 +359,7 @@ db.version(1).stores({
 **两库共同约束**：
 - 退出登录关闭两个库连接、不清库；换用户打开另一组 `u<userId>` 库，天然隔离。
 - 同浏览器切换 Token 后看不到上一用户的个人任务、个人扩展与团队缓存。
-- 旧个人库（原插件库名）不再打开、不删除、不迁移。
+- 旧个人库（旧版个人台账库名）不再打开、不删除、不迁移。
 
 ### 6.5 离线启动与身份缓存
 
@@ -675,7 +673,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 ## 第十五章 开发实施计划
 
 ### M0 双模块脚手架
-- 目标：`dsh-ccteamtask/` fork 完成并能构建；`ccteamtask/` FastAPI `/health` 可启动；根 README/AGENTS。
+- 目标：`dsh-ccteamtask/` 插件骨架完成并能构建；`ccteamtask/` FastAPI `/health` 可启动；根 README/AGENTS。
 - 验收：`dsh-ccteamtask/node build.mjs` 产出 `lib/client.js`；侧栏出现“团队任务台账”入口；`GET /health` 返回 200。
 
 ### M1 后端用户与认证
@@ -794,7 +792,7 @@ Python 类型检查、前端构建、后端构建、自动化测试通过；核�
 | D13 | 服务端 | Python 3.12 + FastAPI + Pydantic v2 + sqlite3 同步 |
 | D14 | 查询层 | 原生 SQL，不引入 ORM |
 | D15 | 部署 | 团队内服务器独立部署，单进程 |
-| D16 | 前端 | fork 现有插件，替代安装 |
+| D16 | 前端 | 基于既有个人台账能力构建，独立安装 |
 | D17 | 团队缓存库 | `dsh-ccteamtask:team:u<userId>` |
 | D18 | 个人扩展 | `taskExt` 本地存储，永不上传 |
 | D19 | Token 存储 | localStorage 封装，HTTPS |

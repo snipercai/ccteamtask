@@ -29,4 +29,4 @@
 
 - 当前未配置 GitHub Actions 工作流；后续如需 CI，在本目录新增 `workflows/` 并同步更新本 README。
 - 模板为填写指引，提交时请替换占位内容；不要在 Issue/PR 中粘贴真实 Token、密钥、数据库凭据或敏感业务数据。
-- 功能建议涉及设计方案调整时，请先说明与 [`../docs/design/ccteamtask设计方案V1.5.md`](../docs/design/ccteamtask设计方案V1.5.md) 的关系。
+- 功能建议涉及设计方案调整时，请先说明与 [`../docs/ccteamtask设计方案V1.5.md`](../docs/ccteamtask设计方案V1.5.md) 的关系。

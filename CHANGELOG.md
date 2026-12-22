@@ -2,6 +2,95 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-22（文档结构重构与模块文档完善收尾）
+
+### 文档与验证
+
+- 完成模块文档结构重构：后端与前端项目实例化文档分别迁移至 `ccteamtask/docs/` 与 `dsh-ccteamtask/docs/`，根目录 `docs/` 仅保留公共规范、决策与权威设计方案；移除指向已停止维护外部项目的引用。
+- 完善前端模块文档：`functional-requirements.md`、`design-overview.md`、`architecture.md`、`security.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md`（原 `installation-guide.md` 更名）与 `README.md`。
+- 完善后端模块文档：`functional-requirements.md`、`design-overview.md`、`architecture.md`、`security.md`、`api-design.md`、`database-design.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md` 与 `README.md`。
+- 最终验证：后端 `pytest -q` 66 passed；前端 `node build.mjs` 构建通过；`npm pack --dry-run` 清单 16 个文件（含 `docs/*.md` 8 篇，不含 `node_modules`）；全部 41 个 Markdown 文件相对链接校验通过；locale JSON 解析通过。
+- 未执行：DSH 宿主界面手工验收、npm 发布、DSH 插件安装/卸载、生产 HTTPS/反向代理与 `sqlite3` CLI 在线备份恢复。
+
+## 2026-12-22（完善后端模块文档并补充 API/数据库设计）
+
+### 文档
+
+- 新增 `ccteamtask/docs/functional-requirements.md`（后端功能需求 v1）：服务配置、认证与 Token、用户管理、任务管理、归档恢复、审计、事务一致性、安全与验收要点。
+- 新增 `ccteamtask/docs/architecture.md`（后端模块架构）：总体架构、启动运行、模块划分与依赖、请求/写事务/同步/归档/CLI 流程、部署架构与约束。
+- 新增 `ccteamtask/docs/security.md`（后端安全设计）：信任边界、Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输/CORS/部署安全、安全验收与已知风险。
+- 新增 `ccteamtask/docs/api-design.md`（API 设计）：认证与请求/响应约定、全部接口清单、错误码、权限矩阵、并发语义、示例与演进约定。
+- 新增 `ccteamtask/docs/database-design.md`（数据库设计）：SQLite 表结构、字段约束、索引、写事务与版本规则、迁移、备份与保留。
+- 重写 `ccteamtask/docs/design-overview.md` 为概览与文档导航（移除“初始化阶段/规划模块”等过期状态）；修正 `test-plan.md` 中过期的规划/未执行描述，同步 `development-guide.md`、`deployment-guide.md`、`ccteamtask/README.md` 与各索引文档。
+- 同步更新 `docs/README.md`、`AGENTS.md`、`docs/ai/documentation-standards.md` 与根 `README.md` 的文档索引及说明。
+
+## 2026-12-22（补充前端架构与安全文档）
+
+### 文档
+
+- 新增 `dsh-ccteamtask/docs/architecture.md`（前端模块架构）：总体架构图、插件加载与运行、模块划分与依赖、启动/登录/同步/写操作/409/离线/个人与我的台账数据流、IndexedDB 两库与 localStorage 存储、构建分发与架构约束。
+- 新增 `dsh-ccteamtask/docs/security.md`（前端安全设计）：信任边界与资产、身份与 Token 安全、401/退出、权限提示边界、数据隔离与最小化、传输与跨域、渲染/依赖/构建安全、日志导出、管理操作与一次性 Token、数据保留、安全验收要点与已知风险。
+- 精简 `dsh-ccteamtask/docs/design-overview.md` 为概览与文档导航，架构与安全细节分别由 `architecture.md`、`security.md` 维护，避免重复。
+- 同步更新 `dsh-ccteamtask/docs/README.md`、`dsh-ccteamtask/README.md`、`dsh-ccteamtask/docs/` 相关文档、`docs/README.md`、`AGENTS.md`、`docs/ai/documentation-standards.md` 与根 `README.md` 的文档索引及说明。
+
+## 2026-12-22（补充前端功能需求文档）
+
+### 文档
+
+- 新增 `dsh-ccteamtask/docs/functional-requirements.md`（前端功能需求 v1）：覆盖登录与认证、团队任务台账、任务抽屉与历史、指派/归档/恢复、用户管理、我的台账与 `taskExt`、保留的个人台账功能、数据存储与隔离、离线同步与并发、安全与权限、不在范围与验收要点。
+- 同步更新 `dsh-ccteamtask/docs/README.md`、`dsh-ccteamtask/README.md`、`dsh-ccteamtask/docs/design-overview.md`、`docs/README.md`、`AGENTS.md`、`docs/ai/documentation-standards.md` 与根 `README.md` 的文档索引及说明。
+
+## 2026-12-22（前端安装指南更名为部署指南）
+
+### 文档
+
+- 将 `dsh-ccteamtask/docs/installation-guide.md` 重命名为 `dsh-ccteamtask/docs/deployment-guide.md`，标题调整为“前端插件部署与 npm 发布指南（dsh-ccteamtask）”。
+- 同步更新根 `README.md`、`AGENTS.md`、`CHANGELOG.md`、`docs/README.md`、`docs/ai/documentation-standards.md`、`ccteamtask/docs/deployment-guide.md`、`dsh-ccteamtask/README.md` 及 `dsh-ccteamtask/docs/` 中的全部文档链接与索引说明。
+
+## 2026-12-22（文档清理：移除已停止维护的个人台账项目引用）
+
+### 文档
+
+- 移除项目文档中指向已停止维护的外部个人台账项目的链接及“基于外部项目构建”“替代安装/卸载旧插件”等表述；改为“独立插件安装”“基于既有个人台账能力/代码构建”，旧数据保护统一表述为“旧版个人台账遗留库不打开、不迁移、不删除”。
+- 涉及文件：根 `README.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`docs/README.md`、`docs/ai/`（principles、coding-standards、testing-standards）、`docs/ccteamtask设计方案V1.5.md`、`dsh-ccteamtask/README.md` 及 `dsh-ccteamtask/docs/`（README、design-overview、development-guide、test-plan、installation-guide）。
+- 未修改业务代码与既有 localStorage 键名，避免破坏既有本地数据。
+
+## 2026-12-22（完善前端模块 README）
+
+### 文档
+
+- 重写 `dsh-ccteamtask/README.md`：补充当前状态、技术栈、环境要求、四种安装方式与卸载验证、团队协作与个人台账功能、技术要点、项目结构、构建与类型生成、相关文档索引；明确构建与打包校验已验证，DSH 界面验收、npm 发布与安装/卸载未执行。
+
+## 2026-12-22（完善前端模块文档）
+
+### 文档
+
+- 完善 `dsh-ccteamtask/docs/`：
+  - `design-overview.md`：更新为已实现状态；补充系统架构图、实际模块划分与依赖、启动/登录/同步/写操作/409/离线/我的台账数据流、IndexedDB 两库与 localStorage 存储模型、安全设计、决策索引与当前限制。
+  - `development-guide.md`：补充 `npm pack --dry-run` 校验、验证方式、开发约束与易错点（Token、团队数据只走 API、用户隔离、`taskExt`、权限提示、插件 id、渲染安全、API 类型同步）。
+  - `test-plan.md`：更新当前状态与测试执行方式（构建/打包校验已验证，手工用例均未执行），修正环境与风险说明。
+- 同步更新 `dsh-ccteamtask/docs/README.md`、`dsh-ccteamtask/README.md`、`docs/README.md` 与根 `README.md` 的文档索引描述。
+- 验证：文档相对链接校验通过；未执行业务代码变更或界面验收。
+
+## 2026-12-22（完善前端安装与 npm 发布指南）
+
+### 文档
+
+- 完善 `dsh-ccteamtask/docs/deployment-guide.md`：补充插件基本信息、插件市场/npm 命令行/本地源码/tarball 四种安装方式、安装与卸载验证、npm 发布前检查、构建与打包校验、npm 登录/发布/后续版本/撤回回滚，以及验证限制与故障处理。
+- 已验证：`node build.mjs` 构建、`lib/client.js` 模块 ID 为 `dsh-ccteamtask`、`npm pack --dry-run` 打包清单（当前 16 个文件，含 `docs/*.md`，不含 `node_modules`）。未执行：`npm login`/`npm publish`、DSH 安装/卸载与插件市场操作（本机未检测到 `dsh` 命令）。
+- 同步更新 `dsh-ccteamtask/docs/README.md`、`docs/README.md` 与根 `README.md` 中的文档索引说明。
+
+## 2026-12-22（模块文档迁入模块 docs 目录）
+
+### 变更（文档结构）
+
+- 在后端 `ccteamtask/` 与前端 `dsh-ccteamtask/` 下分别创建 `docs/` 目录，将模块实例化文档从根目录 `docs/` 迁入并扁平放置：
+  - `ccteamtask/docs/`：`README.md`、`design-overview.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md`。
+  - `dsh-ccteamtask/docs/`：`README.md`、`design-overview.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md`。
+- 移除根目录 `docs/` 下空的分类目录 `design/`、`development/`、`testing/`、`deployment/` 及其公共 README。
+- 权威设计方案保留在根目录 `docs/` 下，路径调整为 `docs/ccteamtask设计方案V1.5.md`（跨模块文档）。
+- 同步更新根 `README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`docs/README.md`、`docs/ai/` 规范、`docs/decisions/README.md`、两个模块 `README.md`、`dsh-ccteamtask/tests/README.md`、`dsh-ccteamtask/locale/` 元数据与 `.github/` 中的文档路径引用。
+
 ## 2026-12-22（CORS 默认放通）
 
 ### 修改
@@ -52,10 +141,10 @@
 
 ### 新增（前端 `dsh-ccteamtask/`）
 
-- 从 `snipercai/dsh-task-ledger` fork 插件源码/构建链到 `dsh-ccteamtask/`（保留原个人台账视图与功能）；插件 id/包名改为 `dsh-ccteamtask`，显示名改为“团队任务台账”（`cordis.patch.yml`、`index.js`、`build.mjs`、`locale/`、`__ModuleLoader__.load({id})` 一致）。
+- 将既有个人任务台账源码/构建链整理到 `dsh-ccteamtask/`（保留个人台账视图与功能）；插件 id/包名为 `dsh-ccteamtask`，显示名为“团队任务台账”（`cordis.patch.yml`、`index.js`、`build.mjs`、`locale/`、`__ModuleLoader__.load({id})` 一致）。
 - `src/client/auth/tokenStore.ts`：唯一接触 Token 的文件（`dsh-ccteamtask:auth`、`dsh-ccteamtask:identity`、401 清理回调、退出清除）。
 - `src/client/api.ts`：fetch 封装（Bearer、`credentials: 'omit'`、超时/网络错误映射、401 清 Token、登录校验 `verifyLogin`）。
-- `src/client/db.ts`：按用户隔离两库 `dsh-ccteamtask:personal:u<userId>` 与 `dsh-ccteamtask:team:u<userId>`（`teamTasks`/`kv`/`taskExt`，`version(1)` 起步）；`db` facade 兼容原个人台账视图；旧个人库不打开、不迁移、不删除。
+- `src/client/db.ts`：按用户隔离两库 `dsh-ccteamtask:personal:u<userId>` 与 `dsh-ccteamtask:team:u<userId>`（`teamTasks`/`kv`/`taskExt`，`version(1)` 起步）；`db` facade 兼容个人台账视图；旧个人库不打开、不迁移、不删除。
 - `src/client/teamStore.ts`：`since=0` 全量 / `since=lastRev` 增量同步、30s + focus 同步循环、写响应更新缓存、`taskExt` 本地扩展、用户目录缓存、Api 错误 401 处理。
 - `src/client/api-types.ts`：由 FastAPI OpenAPI 经 `openapi-typescript` 生成。
 - `src/client/team/`：`TeamRoot.tsx`（登录门禁、启动校验、离线只读、用户切换重挂载）、`perm.ts`（仅按钮提示）、`teamStyles.ts`、视图 `LoginView`、`TeamLedgerView`、`TaskDrawer`（详情/历史字段级对比/409 保留草稿）、`AssignModal`、`ArchiveView`、`UsersAdminView`（用户与 Token 生命周期、一次性 Token 弹窗、用户审计）、`MyLedgerView`（个人任务 + 我负责的团队任务、`taskExt`、失联标记与手动清理）。

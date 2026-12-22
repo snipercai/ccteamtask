@@ -6,7 +6,7 @@
 
 **当前状态（2026-12-22）**：M0–M3 后端代码与测试已实现；`pytest -q` 66 passed（含真实 uvicorn HTTP 冒烟）；本机未检测到 `sqlite3` CLI，在线备份示例未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
-公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
+公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
 ## 2. 开发环境（实际验证）
 
@@ -21,9 +21,9 @@
 
 ## 3. 实际项目结构
 
-见 [`ccteamtask/README.md`](../../../ccteamtask/README.md) 第 3 节（`app/`、`app/migrations/001_init.sql`、`app/routes/`、`app/services/`、`tests/`、`pyproject.toml`）。
+见 [`ccteamtask/README.md`](../README.md) 第 3 节（`app/`、`app/migrations/001_init.sql`、`app/routes/`、`app/services/`、`tests/`、`pyproject.toml`）。
 
-后端模块职责与设计索引见 [`../../design/ccteamtask/design-overview.md`](../../design/ccteamtask/design-overview.md)。
+后端模块职责与设计索引见 [`design-overview.md`](design-overview.md)。
 
 ## 4. 配置
 
@@ -52,7 +52,7 @@
 
 ## 6. 实际 API 速查
 
-请求字段 **snake_case**；响应任务/用户 DTO **驼峰**；错误统一为 `{"error":{"code": "...","message": "..."}}`（409 `rev_conflict` 额外附 `"task": <最新任务 DTO>`）。除 `/health` 外均需 `Authorization: Bearer <token>`。
+完整接口约定、错误码与示例见 [`api-design.md`](api-design.md)；本节仅作开发速查。请求字段 **snake_case**；响应任务/用户 DTO **驼峰**；错误统一为 `{"error":{"code": "...","message": "..."}}`（409 `rev_conflict` 额外附 `"task": <最新任务 DTO>`）。除 `/health` 外均需 `Authorization: Bearer <token>`。
 
 | 方法与路径 | 权限 | 请求 | 响应 |
 |---|---|---|---|
@@ -96,7 +96,7 @@
 - 权限判断只在 `app/permissions.py` 实现，路由/服务层调用它。
 - 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改。
 - Token 生成 `cct_` + `secrets.token_urlsafe(32)`，存 SHA-256 十六进制与前 8 位前缀；明文只在创建/重置响应与 CLI 输出一次；日志/审计/错误不出现明文或哈希。
-- 详细技术约束见 [`../../ai/coding-standards.md`](../../ai/coding-standards.md)，安全要求见 [`../../ai/security-standards.md`](../../ai/security-standards.md)。
+- 详细技术约束见 [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)，模块安全设计见 [`security.md`](security.md)，公共安全要求见 [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)。
 
 ## 8. 常见问题与设计约定
 
@@ -111,12 +111,17 @@
 
 ## 9. 参考资料
 
-- [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
-- [`../../design/ccteamtask/design-overview.md`](../../design/ccteamtask/design-overview.md)
-- [`../../ai/coding-standards.md`](../../ai/coding-standards.md)
-- [`../../ai/testing-standards.md`](../../ai/testing-standards.md)
-- [`../../testing/ccteamtask/test-plan.md`](../../testing/ccteamtask/test-plan.md)
-- [`../../deployment/ccteamtask/deployment-guide.md`](../../deployment/ccteamtask/deployment-guide.md)
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`design-overview.md`](design-overview.md)
+- [`functional-requirements.md`](functional-requirements.md)
+- [`architecture.md`](architecture.md)
+- [`api-design.md`](api-design.md)
+- [`database-design.md`](database-design.md)
+- [`security.md`](security.md)
+- [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)
+- [`../../docs/ai/testing-standards.md`](../../docs/ai/testing-standards.md)
+- [`test-plan.md`](test-plan.md)
+- [`deployment-guide.md`](deployment-guide.md)
 
 ## 10. 变更记录
 
@@ -124,3 +129,4 @@
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理后端开发环境与规划命令（代码尚未实现） |
 | 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（66 项测试通过） |
+| 2026-12-22 | 补充功能需求、架构、安全、API 设计、数据库设计文档，并同步参考资料与 API 设计链接 |

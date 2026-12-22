@@ -46,8 +46,8 @@ Copy-Item .env.example .env                                              # 统�
 
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。
 - 配置：统一在 `ccteamtask/.env`（模板 `.env.example`，不提交）；`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`（默认 `*` 放通所有来源，可改为逗号分隔白名单；仅允许 `Authorization`/`Content-Type` 头）。
-- 详细 API 与 DTO 见 [后端开发指南](../docs/development/ccteamtask/development-guide.md)。
-- 部署、备份与安全说明见 [后端部署指南](../docs/deployment/ccteamtask/deployment-guide.md)。
+- 详细 API 与 DTO 见 [API 设计](docs/api-design.md)，数据库结构见 [数据库设计](docs/database-design.md)。
+- 部署、备份与安全说明见 [后端部署指南](docs/deployment-guide.md)。
 
 ## 5. 关键约束
 
@@ -60,8 +60,14 @@ Copy-Item .env.example .env                                              # 统�
 ## 6. 相关文档（后端模块）
 
 - [`../README.md`](../README.md) — 项目总入口
-- [`../docs/design/ccteamtask设计方案V1.5.md`](../docs/design/ccteamtask设计方案V1.5.md) — 权威设计方案
-- [`../docs/design/ccteamtask/design-overview.md`](../docs/design/ccteamtask/design-overview.md) — 后端设计概览
-- [`../docs/development/ccteamtask/development-guide.md`](../docs/development/ccteamtask/development-guide.md) — 后端开发指南（含 API 速查）
-- [`../docs/testing/ccteamtask/test-plan.md`](../docs/testing/ccteamtask/test-plan.md) — 后端测试计划与执行情况
-- [`../docs/deployment/ccteamtask/deployment-guide.md`](../docs/deployment/ccteamtask/deployment-guide.md) — 后端部署指南
+- [`../docs/ccteamtask设计方案V1.5.md`](../docs/ccteamtask设计方案V1.5.md) — 权威设计方案
+- [`docs/README.md`](docs/README.md) — 后端模块文档说明
+- [`docs/design-overview.md`](docs/design-overview.md) — 后端设计概览
+- [`docs/functional-requirements.md`](docs/functional-requirements.md) — 后端功能需求（v1）
+- [`docs/architecture.md`](docs/architecture.md) — 后端模块架构
+- [`docs/api-design.md`](docs/api-design.md) — API 设计（接口清单、错误码、权限矩阵与并发语义）
+- [`docs/database-design.md`](docs/database-design.md) — 数据库设计（表结构、索引、事务与迁移）
+- [`docs/security.md`](docs/security.md) — 后端安全设计
+- [`docs/development-guide.md`](docs/development-guide.md) — 后端开发指南（含 API 速查）
+- [`docs/test-plan.md`](docs/test-plan.md) — 后端测试计划与执行情况
+- [`docs/deployment-guide.md`](docs/deployment-guide.md) — 后端部署指南

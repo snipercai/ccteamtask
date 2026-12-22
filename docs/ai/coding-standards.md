@@ -57,7 +57,7 @@
 
 ### 4.3 前端（`dsh-ccteamtask/`）
 
-- 以 `snipercai/dsh-task-ledger` 为基础 fork；不大规模移动原文件，团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`；`db.ts` 按设计方案第六章重写为两个新库定义。
+- 前端基于既有个人台账代码实现；不大规模移动原有文件，团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`；`db.ts` 按设计方案第六章重写为两个新库定义。
 - 插件 id `dsh-ccteamtask` 必须在 `cordis.patch.yml`、`index.js`、`build.mjs`、`__ModuleLoader__.load({id})` 四处一致。
 - **Token 与身份**：只有 `src/client/auth/tokenStore.ts` 接触 Token；localStorage key 为 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`；Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除入口；401 自动清 Token 与 identity 并回登录页。
 - **渲染安全**：依赖 React 默认转义，不使用 `dangerouslySetInnerHTML`。

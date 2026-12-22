@@ -2,11 +2,11 @@
 
 ## 1. 测试目标与当前状态
 
-依据 [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)（下称“设计方案”）第九章 9.9、第十一章、第十五章 M4–M6 验收标准与第十六章 16.7，规划前端插件模块 `dsh-ccteamtask/` 的测试范围、场景与验证方式。
+依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第九章 9.9、第十一章、第十五章 M4–M6 验收标准与第十六章 16.7，规划前端插件模块 `dsh-ccteamtask/` 的测试范围、场景与验证方式。
 
-**当前状态（2026-12-22）**：前端已 fork 原插件并完成 M4–M6 团队功能源码与构建（`node build.mjs` 通过、`lib/client.js` 已产出、`api-types.ts` 已由 OpenAPI 生成）；未配置前端自动化测试框架，**本计划所有界面/本地库手工验收用例均未执行**，未执行原因为“尚未将插件安装到 DSH 宿主 profile 并按用例手工验收”。实现与代码审查可确认项见 [`../../development/dsh-ccteamtask/development-guide.md`](../../development/dsh-ccteamtask/development-guide.md)。
+**当前状态（2026-12-22）**：前端已完成 M4–M6 团队功能源码与构建（`node build.mjs` 通过、`lib/client.js` 已产出且模块 ID 为 `dsh-ccteamtask`、`npm pack --dry-run` 清单校验通过、`api-types.ts` 已由 OpenAPI 生成）；未配置前端自动化测试框架，**本计划所有界面/本地库手工验收用例均未执行**，未执行原因为“尚未将插件安装到 DSH 宿主 profile 并按用例手工验收”。实现与代码审查可确认项见 [`development-guide.md`](development-guide.md)，安装与发布前校验见 [`deployment-guide.md`](deployment-guide.md)。
 
-后端通用接口与权限场景（认证 401、权限矩阵、指派 422、审计、归档恢复、并发 409 等）见 [`../ccteamtask/test-plan.md`](../ccteamtask/test-plan.md)，本文件不重复维护；前端仅验证与这些接口相关的界面交互与错误处理。
+后端通用接口与权限场景（认证 401、权限矩阵、指派 422、审计、归档恢复、并发 409 等）见 [`../../ccteamtask/docs/test-plan.md`](../../ccteamtask/docs/test-plan.md)，本文件不重复维护；前端仅验证与这些接口相关的界面交互与错误处理。
 
 ## 2. 测试环境
 
@@ -17,7 +17,7 @@
 | 浏览器 | 待确认 | 需支持 IndexedDB / localStorage；建议覆盖团队使用的浏览器 |
 | DSH 宿主 | 待确认 | 用于插件加载与交互验证 |
 | 后端服务 | 可启动的 `ccteamtask` 后端（联调场景） | 离线场景需模拟后端不可用或网络失败 |
-| 测试框架 | 未配置 | 沿用原插件无前端测试框架；界面场景按手动验收清单执行并记录结果 |
+| 测试框架 | 未配置 | 当前未配置前端测试框架；界面场景按手动验收清单执行并记录结果 |
 
 ## 3. 测试范围
 
@@ -43,7 +43,7 @@
 | TC-LOCAL-03 | 修改 `taskExt` | 仅修改本地扩展，不修改团队缓存或服务端团队数据；`taskExt` 永不上传 | 未执行 |
 | TC-LOCAL-04 | 团队任务归档/删除后查看 `taskExt` | `taskExt` 不物理删除；界面标“关联任务已归档或不可用”，提供手动清理按钮 | 未执行 |
 | TC-LOCAL-05 | 切换 Token 登录另一用户 | 打开另一组 `u<userId>` 库；看不到上一用户个人任务、个人扩展与团队缓存 | 未执行 |
-| TC-LOCAL-06 | 浏览器存在原个人插件旧库 | 不打开、不删除、不迁移旧库；新版界面不显示旧数据 | 未执行 |
+| TC-LOCAL-06 | 浏览器存在旧版个人台账遗留库 | 不打开、不删除、不迁移旧库；新版界面不显示旧数据 | 未执行 |
 | TC-LOCAL-07 | 启动校验 `GET /me` 返回 401 | 清 `auth` 与 `identity`，关闭两库，回登录页 | 未执行 |
 | TC-LOCAL-08 | 两库 schema 与迁移 | 个人库与团队缓存库均从 `version(1)` 起步，迁移只追加 | 未执行 |
 | TC-LOCAL-09 | 团队增量同步 `GET /tasks?since=<rev>`（每 30s 及窗口 focus） | 新/变更任务写入缓存，`deleted` 行从缓存移除，`kv.lastRev` 更新；写成功后用响应更新缓存 | 未执行 |
@@ -79,12 +79,13 @@
 | TC-UI-MY-01 | 我的台账行来源 | 个人库任务 + 团队缓存中 `ownerId = 我` 的团队任务，统一适配为 `LedgerRow` 并复用个人版表格与 `compute.ts` | 未执行 |
 | TC-UI-MY-02 | 我的台账编辑边界 | 团队字段只读；可编辑 `taskExt` 与个人任务；个人数据不上传服务端 | 未执行 |
 
-## 5. 测试执行方式（规划）
+## 5. 测试执行方式（当前）
 
-- 前端测试框架、自动化命令与测试文件位置待 M0 fork 后确认并补充到 [`../../development/dsh-ccteamtask/development-guide.md`](../../development/dsh-ccteamtask/development-guide.md)。
-- 框架确认前，TC-UI-* 场景按手动验收清单执行，并在本文件“测试执行结果”中记录实际结果与未执行原因。
-- 本地库与离线场景应使用隔离的浏览器配置/用户数据目录验证，不污染真实用户数据；测试结束清理测试数据。
-- 联调场景需启动后端并使用测试用户 Token，不使用真实生产 Token。
+- **构建与打包校验（已验证）**：在 `dsh-ccteamtask/` 目录执行 `node build.mjs`，确认 `lib/client.js` 首行模块 ID 为 `dsh-ccteamtask`；执行 `npm pack --dry-run`，确认清单包含 `index.js`、`lib/client.js`、`cordis.patch.yml`、`locale/*.json`、`docs/*.md`、`icon.svg` 等且不含 `node_modules` 或临时文件。
+- **手工验收（未执行）**：未配置前端自动化测试框架；TC-LOCAL-*、TC-UI-* 场景按本文件清单在 DSH 宿主加载插件后逐项执行，并在“测试执行结果”中记录实际结果与未执行原因。
+- **环境隔离**：本地库与离线场景使用隔离的浏览器配置/用户数据目录验证，不污染真实用户数据；测试结束清理测试数据。
+- **联调约束**：联调场景需启动后端并使用测试用户 Token，不使用真实生产 Token；不得在测试记录、日志或截图中暴露 Token 明文。
+- **后续自动化**：若引入前端测试框架，再补充自动化命令、测试文件位置与 CI 方式，并同步更新 [`development-guide.md`](development-guide.md) 与本文件。
 
 ## 6. 测试执行结果
 
@@ -105,20 +106,24 @@
 
 ## 8. 风险与限制
 
-- 当前无任何已执行测试，无法给出通过率或质量结论。
+- 本计划测试用例均未执行，仅完成构建与打包清单校验，无法给出功能通过率或质量结论。
 - 前端测试框架尚未确认，本地两库与离线场景的自动化验证方式待定；确认前相关结果仅能通过手动验收记录。
-- 操作系统、Node 版本、DSH 宿主与浏览器版本未确认，可能影响测试重复性，需在 M0 后固定并记录。
+- 已确认开发环境为 Windows、Node v24.13.0 / npm 11.11.0；DSH 宿主版本与浏览器版本尚未确认，可能影响测试重复性，需在手工验收前记录。
 
 ## 9. 参考资料
 
-- [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
-- [`../../ai/testing-standards.md`](../../ai/testing-standards.md)
-- [`../../ai/coding-standards.md`](../../ai/coding-standards.md)
-- [`../../development/dsh-ccteamtask/development-guide.md`](../../development/dsh-ccteamtask/development-guide.md)
-- [`../ccteamtask/test-plan.md`](../ccteamtask/test-plan.md) — 后端测试计划
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`../../docs/ai/testing-standards.md`](../../docs/ai/testing-standards.md)
+- [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)
+- [`development-guide.md`](development-guide.md)
+- [`architecture.md`](architecture.md) — 前端模块架构
+- [`security.md`](security.md) — 前端安全设计与安全验收要点
+- [`deployment-guide.md`](deployment-guide.md) — 安装、发布与构建/打包校验
+- [`../../ccteamtask/docs/test-plan.md`](../../ccteamtask/docs/test-plan.md) — 后端测试计划
 
 ## 10. 变更记录
 
 | 日期 | 变更内容 |
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用测试计划，覆盖前端本地库、离线、Token 存储、视图交互与同步场景（代码未实现，全部用例未执行） |
+| 2026-12-22 | 完善：补充当前构建/打包校验验证方式、环境与风险说明，全部手工用例仍为未执行 |

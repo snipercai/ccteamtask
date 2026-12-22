@@ -2,11 +2,11 @@
 
 ## 1. 测试目标与当前状态
 
-依据 [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
+依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
 **当前状态（2026-12-22）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **66 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
-前端本地库、离线与界面场景见 [`../dsh-ccteamtask/test-plan.md`](../dsh-ccteamtask/test-plan.md)，本文件不重复维护。
+前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
 ## 2. 测试环境
 
@@ -103,12 +103,13 @@
 | TC-CONC-05 | 负责人变更与修改并发 | 不允许旧负责人越权成功 | 已通过 |
 | TC-CONC-06 | 每次写操作成功 | `meta.rev` 与任务 `rev` 按规则自增 | 已通过 |
 
-## 5. 测试执行方式（规划）
+## 5. 测试执行方式（实际）
 
-- 在 `ccteamtask/` 目录执行 `pytest`（待依赖清单与测试代码创建后生效）。
+- 在 `ccteamtask/` 目录执行 `.\.venv\Scripts\python.exe -m pytest -q`（依赖安装见 [`development-guide.md`](development-guide.md) 第 5 节）。
 - 权限矩阵通过表驱动单元测试覆盖 `app/permissions.py`；API 流程通过 FastAPI TestClient + 临时 SQLite 集成测试覆盖。
-- 每个测试使用独立临时数据库与独立测试用户数据，不依赖真实环境；执行前确认环境与依赖，执行后清理临时资源。
-- 测试命令与依赖安装方式在 `ccteamtask/pyproject.toml` 与 `tests/` 创建后更新到 [`../../development/ccteamtask/development-guide.md`](../../development/ccteamtask/development-guide.md)。
+- 每个测试使用独立临时数据库与独立测试用户数据，不依赖真实环境；`conftest.py` 通过 `DB_PATH` 指向临时目录并在测试后清理。
+- `test_http_smoke.py` 启动真实 uvicorn 子进程验证 HTTP 与 CORS 行为；`test_config.py` 覆盖 `.env` 解析与环境变量优先。
+- 依赖与命令以 `ccteamtask/pyproject.toml` 与 [`development-guide.md`](development-guide.md) 为准。
 
 ## 6. 测试执行结果
 
@@ -129,20 +130,28 @@
 
 ## 8. 风险与限制
 
-- 当前无任何已执行测试，无法给出通过率或质量结论。
-- 测试操作系统与依赖版本未确认，可能影响测试重复性，需在代码创建后固定并记录。
-- 事务回滚与并发场景需要真实 SQLite 集成测试，不得仅以 Mock 替代。
+- `TC-CONC-01` 为顺序模拟同 `base_rev` 冲突（验证返回 409 并附最新行），未做真实双线程并发；`TC-CONC-04`（归档期间并发修改）未单独执行。
+- 测试在 Windows、Python 3.13.2、pytest 9.2.0 下执行；其他操作系统/Python 3.12 组合未验证。
+- 生产部署相关项（反向代理/HTTPS、`sqlite3` CLI 在线备份恢复、部署日志检查）不在 pytest 覆盖范围，尚未实操验证。
+- 前端 DSH 宿主内界面手工验收尚未执行，见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)。
+- 无性能/压力测试；SQLite 单进程并发能力未做压测评估。
 
 ## 9. 参考资料
 
-- [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
-- [`../../ai/testing-standards.md`](../../ai/testing-standards.md)
-- [`../../ai/coding-standards.md`](../../ai/coding-standards.md)
-- [`../../development/ccteamtask/development-guide.md`](../../development/ccteamtask/development-guide.md)
-- [`../dsh-ccteamtask/test-plan.md`](../dsh-ccteamtask/test-plan.md) — 前端测试计划
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`../../docs/ai/testing-standards.md`](../../docs/ai/testing-standards.md)
+- [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)
+- [`functional-requirements.md`](functional-requirements.md) — 后端功能需求
+- [`api-design.md`](api-design.md) — API 设计（权限、错误码与并发语义）
+- [`database-design.md`](database-design.md) — 数据库设计
+- [`security.md`](security.md) — 后端安全设计
+- [`development-guide.md`](development-guide.md)
+- [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md) — 前端测试计划
 
 ## 10. 变更记录
 
 | 日期 | 变更内容 |
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用测试计划，覆盖后端认证、权限、指派、审计、归档、并发场景（代码未实现，全部用例未执行） |
+| 2026-12-22 | M0–M3 实现后同步：更新实际执行方式、结果（66 passed）与未执行/部分执行项 |
+| 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |

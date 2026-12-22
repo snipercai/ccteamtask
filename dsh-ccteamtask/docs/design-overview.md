@@ -1,0 +1,78 @@
+# 前端模块设计概览（dsh-ccteamtask）
+
+## 1. 设计背景与模块定位
+
+`dsh-ccteamtask` 是 DeepSeek Harness（DSH）的前端客户端插件，插件显示名为**团队任务台账**（英文 `Team Task Ledger`），插件 id 与 npm 包名均为 `dsh-ccteamtask`。它提供个人任务台账与团队协作视图、本地团队缓存、认证与同步能力。
+
+**当前状态（2026-12-22）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地，`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；**DSH 宿主内界面手工验收尚未执行**，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行（见 [`deployment-guide.md`](deployment-guide.md) 第 10 节）。本概览依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 与实际代码整理，属于设计导读，不替代设计方案。
+
+| 项目 | 值 |
+|---|---|
+| 插件包名 / 模块 ID | `dsh-ccteamtask` |
+| 插件显示名 | 团队任务台账（`Team Task Ledger`） |
+| 当前版本 | `0.1.0` |
+| 技术栈 | React 18 + Dexie 4 + Zustand 5 + esbuild 0.24 |
+| 本地存储 | IndexedDB 两库（Dexie）+ localStorage |
+| 数据权威 | 团队数据以服务端 `ccteamtask` API 为唯一权威；个人数据仅存本地 |
+| 宿主依赖 | `@deepseek-ai/dsh >=0.2.2-rc.5` |
+
+## 2. 设计目标（前端范围）
+
+- 提供个人任务台账功能与交互（台账、待办提醒、看板、筛选、导入导出、GitLab 同步、对话助手等）；个人库独立命名，不迁移旧数据。
+- 提供登录、团队台账、我的台账、任务抽屉与历史、指派、归档、用户管理等团队视图，团队数据全部通过服务端 API 读写。
+- 本地个人库与团队缓存库均按 `userId` 隔离；团队服务不可用时个人台账仍可用，团队台账只读并提示数据可能过期。
+- Token 与身份快照由专门模块管理，降低泄露风险；权限按钮提示仅改善交互，不构成安全边界。
+- 保持可独立分发：esbuild 单 chunk 产物 `lib/client.js`，宿主依赖作为外部模块由 DSH 提供。
+
+明确不做（与设计方案一致）：前端不直接写团队数据、不实现服务端权限判断、不引入新的后端或中转服务、不打开/迁移/删除旧个人库、不把个人数据与 `taskExt` 上传服务端。
+
+## 3. 设计文档导航
+
+| 文档 | 内容 |
+|---|---|
+| [`functional-requirements.md`](functional-requirements.md) | 功能需求、使用方式、数据边界与验收要点 |
+| [`architecture.md`](architecture.md) | 总体架构、插件加载、模块划分与依赖、数据流、本地存储与构建分发架构 |
+| [`security.md`](security.md) | 信任边界、身份与 Token、权限提示、数据隔离、传输、渲染、日志与管理操作安全 |
+| [`development-guide.md`](development-guide.md) | 开发环境、实际结构、构建与打包校验、启动/同步行为、开发约束与常见问题 |
+| [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（当前手工验收未执行） |
+| [`deployment-guide.md`](deployment-guide.md) | 构建校验、插件安装与卸载、首次登录、npm 发布与版本回滚 |
+| [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) | 权威设计方案（跨模块需求、设计、数据模型、API、权限、测试场景与决策） |
+
+## 4. 核心设计约定
+
+- **服务端唯一权威**：团队数据读写、权限判断、乐观锁与审计均在服务端完成；前端只调用 API 并缓存只读团队任务。
+- **本地两库隔离**：个人库 `dsh-ccteamtask:personal:u<userId>` 与团队缓存库 `dsh-ccteamtask:team:u<userId>` 均按 `userId` 隔离，`version(1)` 起步、迁移只追加；旧版个人台账遗留库不打开、不迁移、不删除。
+- **离线降级**：团队服务不可用时个人台账可读写，团队台账只读并提示数据可能过期；不提供离线团队写队列。
+- **Token 集中管理**：Token 仅存 localStorage `dsh-ccteamtask:auth`，由 `auth/tokenStore.ts` 唯一接触；401 自动清理并回登录页；Token 不进入 URL、日志、错误或 fetch query。
+- **最小上传**：个人数据与 `taskExt` 永不上传；团队写操作必须经服务端 API，前端不绕过。
+- **构建与分发**：插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；宿主依赖外部化，`lib/client.js` 为提交的单 chunk 产物。
+- **v1 取舍**：团队台账使用独立轻量树形表格（搜索、折叠、负责人用户名、状态徽标、权限提示），未复用个人台账的列偏好设置。
+
+## 5. 关键设计要点与决策索引
+
+- 插件 id 一致性、独立安装、本地两库、离线启动、Token 存储、同步与并发、视图范围等详细规则以设计方案第二、三、六、七、九、十一、十三、十六章及附录 A（D01–D27）为准。
+- 前端相关关键决策：D03（个人库全新命名/不迁移旧库）、D16（基于既有个人台账能力构建，独立安装）、D25、D27（旧库保护）等，详见设计方案附录 A。
+- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；当前模块尚无独立决策记录文件。
+
+## 6. 当前限制与待确认事项
+
+- **界面验收未执行**：DSH 宿主内安装、登录、团队台账、我的台账、离线降级、401、409、用户管理等手工场景尚未执行，完整用例见 [`test-plan.md`](test-plan.md)。
+- **无前端自动化测试**：未配置测试框架；当前验证方式为 `node build.mjs`、模块 ID 检查、`npm pack --dry-run` 与后续 DSH 手工验收。
+- **发布与安装未验证**：`npm login`/`npm publish`、插件市场/命令行/本地目录/tarball 安装与卸载均未执行（本机未检测到 `dsh` 命令），详见 [`deployment-guide.md`](deployment-guide.md)。
+- **v1 实现取舍**：团队台账使用独立轻量树形表格，未复用个人台账的列偏好设置；待界面验收反馈确认是否需要调整。
+- **DSH 宿主差异**：本地插件安装方式、`--dump-config` 输出与宿主版本兼容性以实际 DSH 版本为准；`peerDependencies` 为 `@deepseek-ai/dsh >=0.2.2-rc.5`。
+
+## 7. 相关文档
+
+- [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) — 权威设计方案
+- [`../README.md`](../README.md) — 前端插件模块说明
+- [`README.md`](README.md) — 前端模块文档说明
+- [`functional-requirements.md`](functional-requirements.md) — 前端功能需求（v1）
+- [`architecture.md`](architecture.md) — 前端模块架构
+- [`security.md`](security.md) — 前端安全设计
+- [`development-guide.md`](development-guide.md) — 前端开发指南
+- [`test-plan.md`](test-plan.md) — 前端测试计划
+- [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
+- [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览
+- [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md) — 编码规范
+- [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 安全规范

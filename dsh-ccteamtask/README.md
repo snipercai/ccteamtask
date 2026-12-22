@@ -1,65 +1,125 @@
-# dsh-ccteamtask 前端插件模块
+# dsh-ccteamtask
 
-## 1. 当前状态
+DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-ccteamtask`）：通过原生槽位注册左侧栏入口与主面板，提供个人任务台账与团队协作视图、认证与增量同步。个人数据存于浏览器 IndexedDB，团队数据以 `ccteamtask` 服务端 API 为唯一权威。
 
-已从 [`snipercai/dsh-task-ledger`](https://github.com/snipercai/dsh-task-ledger) fork 插件到本目录并完成 M0、M4–M6 源码实现与构建（`node build.mjs` 通过，`lib/client.js` 已产出）。**DSH 宿主内的界面手工验收尚未执行**；实现约定见根 [README](../README.md) 与 [前端开发指南](../docs/development/dsh-ccteamtask/development-guide.md)。
+**当前状态（2026-12-22）**：已完成 M0、M4–M6 源码实现与构建，`node build.mjs` 构建通过并产出 `lib/client.js`，`npm pack --dry-run` 打包清单校验通过。**DSH 宿主内界面手工验收尚未执行**；前端无自动化测试；npm 发布与 DSH 安装/卸载尚未执行（本机未检测到 `dsh` 命令）。
 
-## 2. 目录职责
+## 技术栈
 
-`dsh-ccteamtask/` 是 DSH 前端插件模块：
+- TypeScript + React 18，esbuild 打包为单 chunk
+- DeepSeek Harness 插件体系（cordis 上下文、`ctx.slots`、`__ModuleLoader__`）
+- Dexie 4（IndexedDB）、Zustand 5、TanStack Table/Virtual、ECharts 5、xlsx 0.18
+- npm 管理依赖（`package-lock.json`）；团队功能依赖独立后端模块 [`../ccteamtask/`](../ccteamtask/README.md)（Python + FastAPI + SQLite）
 
-- 插件 id / package name：`dsh-ccteamtask`；插件显示名：**团队任务台账**。
-- 保留原有个人任务台账的功能与交互（看板、提醒、筛选、同步等），个人数据源改为全新命名的本地个人库。
-- 新增团队台账、我的台账、登录、任务抽屉与历史、指派、归档、用户管理等视图，通过服务端 API 读写团队数据。
-- 管理浏览器端认证信息与本地两库（个人库、团队缓存库），均按 `userId` 隔离。
+## 环境要求
 
-## 3. 实际结构
+- DeepSeek Harness 宿主，`peerDependencies` 要求 `@deepseek-ai/dsh >= 0.2.2-rc.5`
+- Node.js / npm：本次验证 v24.13.0 / 11.11.0（`esbuild` 0.24.x 要求 Node.js >= 18）
+- 后端服务 `ccteamtask`：团队功能必需，需已启动并可访问；仅使用个人台账时可离线使用，但首次需登录获取 `userId`
+- 浏览器：支持 IndexedDB、localStorage；生产环境应通过 HTTPS 访问
 
-| 路径 | 职责 |
-|---|---|
-| `index.js`、`cordis.patch.yml`、`build.mjs`、`package.json` | 插件入口/声明/构建/依赖；插件 id 已统一为 `dsh-ccteamtask` |
-| `lib/client.js` | esbuild 构建产物（提交） |
-| `src/client/index.ts` | 槽位注册；main 槽位组件为 `team/TeamRoot.tsx`；保留原 GitLab 同步调度 |
-| `src/client/auth/tokenStore.ts` | 唯一接触 Token 的文件：`dsh-ccteamtask:auth`、`dsh-ccteamtask:identity`、401 清理、退出清除 |
-| `src/client/api.ts` | fetch 封装：Bearer、`credentials: 'omit'`、错误码、401 清 Token、`verifyLogin` |
-| `src/client/db.ts` | 两库定义与按用户打开/关闭；`db` facade 兼容原个人台账视图；`nextTaskId` |
-| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 轮询、写响应更新缓存、用户目录、`taskExt`、API 包装 |
-| `src/client/api-types.ts` | `openapi-typescript` 自 FastAPI OpenAPI 生成的请求类型 |
-| `src/client/team/` | `TeamRoot.tsx`、`perm.ts`（仅按钮提示）、`teamStyles.ts`、`views/`（LoginView、TeamLedgerView、MyLedgerView、TaskDrawer/HistoryPanel、AssignModal、ArchiveView、UsersAdminView） |
-| `src/client/views/` 等 | 原个人台账视图、compute/filter/options/i18n/chat 等（保留） |
-| `locale/`、`icon.svg` | 插件元数据与图标 |
+## 安装
 
-## 4. 构建与类型生成（已验证）
+任选一种方式安装（以下 DSH 安装命令未在本项目实际执行，以所用 DSH 版本为准）：
+
+1. **插件市场**：在 Harness 的 **Plugins → Discover** 中搜索 `dsh-ccteamtask` 并点击安装（需已配置包含该包的索引源）。
+2. **npm 命令行**：执行 `dsh plugin add dsh-ccteamtask`；指定 profile 时执行 `dsh plugin --profile <profile-name> add dsh-ccteamtask`。
+3. **本地目录**：在 `dsh-ccteamtask/` 目录执行 `npm install --legacy-peer-deps`、`node build.mjs` 后，执行 `dsh plugin add .`。
+4. **离线 tarball**：执行 `node build.mjs && npm pack` 生成 `dsh-ccteamtask-<version>.tgz`，再执行 `dsh plugin add ./dsh-ccteamtask-<version>.tgz`。
+
+团队版作为独立 DSH 插件安装，不依赖其他任务台账插件；旧版个人台账遗留库不打开、不迁移、不删除。完整安装、卸载、升级与 npm 发布步骤见 [docs/deployment-guide.md](docs/deployment-guide.md)。
+
+## 功能
+
+### 团队协作
+
+- **登录与身份**：Access Token 登录（输入框 `type=password`，提供显示/隐藏与清除），`GET /me` 校验身份；Token 与身份快照由 `auth/tokenStore.ts` 统一管理；401 自动清理凭据并回登录页。
+- **团队台账**：树形展示团队任务，支持搜索、折叠、负责人用户名与状态徽标；按权限提示展示新增/编辑/指派/归档入口；服务端为权限唯一权威。
+- **任务抽屉与历史**：编辑白名单业务字段；负责人只读，需通过“指派”弹窗变更；历史页签按字段级前后对比展示操作人、时间与变更值。
+- **指派**：下拉来源 `GET /users?assignable=true`，提交 `/assign`；遇到 `rev_conflict` 时用最新行刷新缓存并保留草稿供重提。
+- **归档与恢复**：归档视图展示已删除任务、历史与恢复入口；恢复调用 `/restore` 并处理父任务仍归档（409 `parent_deleted`）等错误。
+- **用户管理**：仅 `system_admin` 可见；支持创建用户、修改姓名/角色/状态、禁用/删除用户、Token 重置/禁用/启用/删除与用户审计；新建/重置 Token 仅一次性弹窗展示明文。
+- **我的台账**：个人库任务 + 团队缓存中 `ownerId = 当前用户` 的团队任务适配为统一台账行；团队字段只读，可编辑本地 `taskExt`（备注、下一步、个人状态），关联任务归档/删除后标记并提供手动清理。
+- **离线与同步**：登录后全量同步 `since=0`，之后每 30s 与窗口 `focus` 增量同步；团队服务不可用时个人台账可读写、团队台账只读并提示数据可能过期。
+
+### 保留的个人台账
+
+- **个人任务台账**：提供 18 字段树形台账、行内编辑、筛选、排序、页面设置、列偏好、待办提醒、顶部提醒栏、看板、导入导出与 GitLab 同步等个人功能；个人数据源使用独立命名的本地个人库，旧版个人台账遗留库不访问。
+- **对话助手**：底部常驻可折叠对话区，复用 DSH 宿主会话、模型与附件能力；台账修改需人工确认后写入本地个人库。
+- **数据隔离**：个人库 `dsh-ccteamtask:personal:u<userId>` 与团队缓存库 `dsh-ccteamtask:team:u<userId>` 均按 `userId` 隔离；个人数据与 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
+
+## 技术要点
+
+- 侧栏 `sidebar.panellist` 与主面板 `main` 通过 `ctx.slots.inject()` 注册，`main` 槽位组件为 `team/TeamRoot.tsx`；保留原 GitLab 同步调度与宿主可选能力（locale、会话、附件、语音、模型目录等）注入。
+- 客户端为单 chunk `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })`，React/cordis/`@deepseek-ai/*` 作为外部模块由宿主提供。
+- 插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `task-ledger`（历史兼容标识，与插件 id 分离）。
+- `TeamRoot` 负责启动门禁：存在 `auth` + `identity` 时先打开当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；401 回登录页；网络失败降级为离线只读。
+- `db.ts` 定义个人库与团队缓存库（均 `version(1)` 起步、迁移只追加），以 `db` facade 兼容个人台账视图；切换用户时关闭旧连接并按 `identity.userId` 重新挂载工作台，避免命中旧用户数据。
+- `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`；写操作统一走 API 包装函数。
+- `api.ts` 统一处理 Bearer 头、`credentials: 'omit'`、错误体解析与 401 清理；`auth/tokenStore.ts` 是唯一接触 Token 的文件，Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
+- `team/perm.ts` 仅按服务端同口径计算按钮显隐，真实授权以 `ccteamtask/app/permissions.py` 为准；不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
+- API 请求类型由 `openapi-typescript` 从后端 OpenAPI 生成到 `src/client/api-types.ts`，不手写共享类型。
+
+## 项目结构
+
+```text
+dsh-ccteamtask/
+├── index.js                # Host 半边入口
+├── cordis.patch.yml        # 插件注入清单
+├── build.mjs               # esbuild 构建脚本
+├── package.json            # 包名、版本、依赖与发布文件清单
+├── package-lock.json       # npm 锁文件
+├── src/client/             # 客户端源码
+│   ├── index.ts            # 槽位注册与宿主能力桥接
+│   ├── api.ts              # fetch 封装、401 处理、verifyLogin
+│   ├── api-types.ts        # OpenAPI 生成的请求类型
+│   ├── auth/tokenStore.ts  # 唯一接触 Token 的模块
+│   ├── db.ts               # 个人库 + 团队缓存库（Dexie 两库）
+│   ├── teamStore.ts        # 同步、缓存更新、API 包装
+│   ├── team/               # TeamRoot、perm.ts、teamStyles.ts 与团队视图
+│   ├── views/              # 个人台账视图（保留）
+│   └── compute.ts / filter.ts / sync.ts / chat/ 等 # 个人台账逻辑（保留）
+├── locale/                 # 插件市场展示元数据（zh/en）
+├── lib/client.js           # 构建产物（随仓库提交）
+├── docs/                   # 前端模块文档（索引见 docs/README.md）
+├── tests/                  # 测试目录（当前仅目录说明，未接入自动化测试）
+└── README.md
+```
+
+仓库级公共文档与规范位于根目录：`README.md`、`AGENTS.md`、`CONTRIBUTING.md`、`CHANGELOG.md`、`docs/`（AI 规范、决策与权威设计方案）。当前未配置前端自动化测试、lint 与 typecheck 脚本，代码改动后至少执行构建并按测试计划在 DSH 宿主人工验证受影响路径。
+
+## 构建与类型生成
 
 ```powershell
 # 在 dsh-ccteamtask/ 目录执行
 npm install --legacy-peer-deps
 node build.mjs      # 产出 lib/client.js
+npm pack --dry-run  # 校验发布包清单
 
 # API 类型（后端运行后，在 dsh-ccteamtask/ 目录执行）
 npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts
 ```
 
-- 依赖锁文件：`package-lock.json`（npm）。
-- **安装方式**：团队版作为原个人插件的**替代安装**；安装团队版后需卸载原个人插件。DSH 宿主具体安装步骤见 [安装说明](../docs/deployment/dsh-ccteamtask/installation-guide.md)，本机 DSH profile 尚未被修改。
+- 修改源码后必须重新执行 `node build.mjs` 并提交 `lib/client.js`。
+- 依赖锁文件为 `package-lock.json`（npm）；`package.json` 的 `files` 包含 `docs`，模块文档随包发布。
 
-## 5. 关键约束
+## 相关文档
 
-- 技术栈沿用原插件：React 18 + Dexie 4 + Zustand 5 + esbuild。
-- 插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`__ModuleLoader__.load({id})` 四处一致。
-- 本地两库（均从 `version(1)` 起步、迁移只追加）：
-  - 个人库：`dsh-ccteamtask:personal:u<userId>`（个人独立任务，沿用个人版 `TaskRecord` 字段模型以便复用原视图）
-  - 团队缓存库：`dsh-ccteamtask:team:u<userId>`（`teamTasks` 只读缓存、`kv`、`taskExt`）
-- **旧个人库不打开、不删除、不迁移**；旧数据在新版中不可见。
-- 个人库数据与 `taskExt` 永不上传服务端；`teamTasks` 不可本地改写，写操作通过 API 并用响应更新缓存。
-- Token 仅由 `auth/tokenStore.ts` 接触；不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
-- 不使用 `dangerouslySetInnerHTML`；权限按钮提示仅改善交互，服务端为安全边界。
-
-## 6. 相关文档（前端模块）
-
-- [`../README.md`](../README.md) — 项目总入口
-- [`../docs/design/ccteamtask设计方案V1.5.md`](../docs/design/ccteamtask设计方案V1.5.md) — 权威设计方案
-- [`../docs/design/dsh-ccteamtask/design-overview.md`](../docs/design/dsh-ccteamtask/design-overview.md) — 前端设计概览
-- [`../docs/development/dsh-ccteamtask/development-guide.md`](../docs/development/dsh-ccteamtask/development-guide.md) — 前端开发指南
-- [`../docs/testing/dsh-ccteamtask/test-plan.md`](../docs/testing/dsh-ccteamtask/test-plan.md) — 前端测试计划
-- [`../docs/deployment/dsh-ccteamtask/installation-guide.md`](../docs/deployment/dsh-ccteamtask/installation-guide.md) — 前端插件安装说明
+- [项目总入口](../README.md)
+- [AI 指令入口](../AGENTS.md)
+- [贡献指南](../CONTRIBUTING.md)
+- [变更记录](../CHANGELOG.md)
+- [文档体系索引](../docs/README.md)
+- [AI 研发规范](../docs/ai/README.md)
+- [权威设计方案](../docs/ccteamtask设计方案V1.5.md)
+- [技术决策记录约定](../docs/decisions/README.md)
+- [前端模块文档说明](docs/README.md)
+- [前端功能需求（v1）](docs/functional-requirements.md)
+- [前端设计概览](docs/design-overview.md)
+- [前端模块架构](docs/architecture.md)
+- [前端安全设计](docs/security.md)
+- [前端开发指南](docs/development-guide.md)
+- [前端测试计划](docs/test-plan.md)
+- [前端插件部署与 npm 发布指南](docs/deployment-guide.md)
+- [后端模块文档说明](../ccteamtask/docs/README.md)
+- [后端部署指南](../ccteamtask/docs/deployment-guide.md)

@@ -4,7 +4,7 @@
 
 规定 AI 在设计、编写、执行和维护测试时必须遵循的规范，确保测试真实反映需求与风险，结果可重复、可解释。
 
-适用于 `ccteamtask/` 后端测试及后续前端测试。当前项目尚无测试代码，测试计划按模块见 [`../testing/ccteamtask/test-plan.md`](../testing/ccteamtask/test-plan.md) 与 [`../testing/dsh-ccteamtask/test-plan.md`](../testing/dsh-ccteamtask/test-plan.md)。
+适用于 `ccteamtask/` 后端测试及后续前端测试。测试计划按模块见 [`../../ccteamtask/docs/test-plan.md`](../../ccteamtask/docs/test-plan.md) 与 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)。
 
 ## 2. 基本原则
 
@@ -14,7 +14,7 @@
 
 ### 2.2 优先使用现有测试体系
 
-编写测试前了解项目已有测试框架、目录结构、命名规则、数据管理、Mock 约定、执行命令与 CI。后端使用 `pytest`，测试位于 `ccteamtask/tests/`。前端测试框架在 M0 fork 后确认，未确认前不得声称存在既定前端测试命令。不得无理由引入新测试框架。
+编写测试前了解项目已有测试框架、目录结构、命名规则、数据管理、Mock 约定、执行命令与 CI。后端使用 `pytest`，测试位于 `ccteamtask/tests/`。前端尚未配置测试框架，后续确认；未确认前不得声称存在既定前端测试命令。不得无理由引入新测试框架。
 
 ### 2.3 测试结果必须真实
 

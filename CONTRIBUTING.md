@@ -6,9 +6,9 @@
 
 项目处于初始化阶段，业务代码尚未创建。开始开发前请先阅读：
 
-- [`ccteamtask设计方案V1.5.md`](docs/design/ccteamtask设计方案V1.5.md)（需求、设计、API、权限与里程碑的权威依据）
+- [`ccteamtask设计方案V1.5.md`](docs/ccteamtask设计方案V1.5.md)（需求、设计、API、权限与里程碑的权威依据）
 - [`README.md`](README.md)
-- 按开发模块查阅对应开发指南：[后端开发指南](docs/development/ccteamtask/development-guide.md) / [前端开发指南](docs/development/dsh-ccteamtask/development-guide.md)
+- 按开发模块查阅对应开发指南：[后端开发指南](ccteamtask/docs/development-guide.md) / [前端开发指南](dsh-ccteamtask/docs/development-guide.md)
 
 ## 开发流程
 
@@ -32,9 +32,9 @@
 
 - 编码、架构与安全约束见 [`docs/ai/coding-standards.md`](docs/ai/coding-standards.md) 与 [`docs/ai/security-standards.md`](docs/ai/security-standards.md)。
 - 后端使用 Python 3.12、FastAPI、Pydantic v2、标准库 `sqlite3`（同步）、pytest；路由使用同步 `def`，不引入 ORM 与设计方案排除的基础设施。
-- 前端沿用 `snipercai/dsh-task-ledger` 的技术栈（React 18 + Dexie + Zustand + esbuild），团队功能集中在新增目录中，不大规模移动原有文件。
-- 测试范围与场景按模块见 [后端测试计划](docs/testing/ccteamtask/test-plan.md) / [前端测试计划](docs/testing/dsh-ccteamtask/test-plan.md)；测试框架与命令在代码创建后补充到对应模块开发指南。
-- 项目文档按模块维护：公共规范在 [`docs/ai/`](docs/ai/README.md)，设计/开发/测试/部署文档分别在 `docs/<类型>/ccteamtask/` 与 `docs/<类型>/dsh-ccteamtask/`，详见 [`docs/README.md`](docs/README.md)。
+- 前端采用 React 18 + Dexie + Zustand + esbuild 技术栈，团队功能集中在新增目录中，不大规模移动原有文件。
+- 测试范围与场景按模块见 [后端测试计划](ccteamtask/docs/test-plan.md) / [前端测试计划](dsh-ccteamtask/docs/test-plan.md)；测试框架与命令在代码创建后补充到对应模块开发指南。
+- 项目文档按模块维护：公共规范在 [`docs/ai/`](docs/ai/README.md)；模块实例化文档放在对应模块 `docs/` 下（[`ccteamtask/docs/`](ccteamtask/docs/README.md)、[`dsh-ccteamtask/docs/`](dsh-ccteamtask/docs/README.md)），详见 [`docs/README.md`](docs/README.md)。
 
 ## 重点评审项
 

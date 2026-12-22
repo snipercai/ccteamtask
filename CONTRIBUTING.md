@@ -32,7 +32,7 @@
 
 - 编码、架构与安全约束见 [`docs/ai/coding-standards.md`](docs/ai/coding-standards.md) 与 [`docs/ai/security-standards.md`](docs/ai/security-standards.md)。
 - 后端使用 Python 3.12、FastAPI、Pydantic v2、标准库 `sqlite3`（同步）、pytest；路由使用同步 `def`，不引入 ORM 与设计方案排除的基础设施。
-- 前端采用 React 18 + Dexie + Zustand + esbuild 技术栈，团队功能集中在新增目录中，不大规模移动原有文件。
+- 前端采用 React 18 + Zustand + esbuild 技术栈（持久化使用宿主文件存储），团队功能集中在新增目录中，不大规模移动原有文件。
 - 测试范围与场景按模块见 [后端测试计划](ccteamtask/docs/test-plan.md) / [前端测试计划](dsh-ccteamtask/docs/test-plan.md)；测试框架与命令在代码创建后补充到对应模块开发指南。
 - 项目文档按模块维护：公共规范在 [`docs/ai/`](docs/ai/README.md)；模块实例化文档放在对应模块 `docs/` 下（[`ccteamtask/docs/`](ccteamtask/docs/README.md)、[`dsh-ccteamtask/docs/`](dsh-ccteamtask/docs/README.md)），详见 [`docs/README.md`](docs/README.md)。
 

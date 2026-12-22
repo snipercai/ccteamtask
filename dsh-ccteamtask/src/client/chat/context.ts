@@ -1,6 +1,7 @@
 import { buildStats } from '../dashboard';
 import { localToday } from '../compute';
 import { splitTaskTags, TASK_STATUSES, type TaskDerived } from '../types';
+import { scopedGetItem, scopedRemoveItem, scopedSetItem } from '../userStorage';
 
 /** 全量模式下明细的字符预算。 */
 export const FULL_SNAPSHOT_MAX_CHARS = 12000;
@@ -11,7 +12,7 @@ export const DELTA_MAX_CHARS = 6000;
 /** 距上次全量刷新多少轮后强制回到全量。 */
 export const FULL_REFRESH_TURNS = 6;
 
-/** 会话级快照缓存的 localStorage 键前缀。 */
+/** 会话级快照缓存的宿主 kv 键前缀。 */
 export const SNAPSHOT_CACHE_PREFIX = 'dsh-task-ledger:chat-snapshot:';
 
 /** 用户原文在提示词中的分隔标记；投影消息时只展示其后的内容。 */
@@ -259,7 +260,7 @@ function cacheKey(sessionId: string): string {
 
 function readCache(sessionId: string): SnapshotCache | null {
   try {
-    const raw = localStorage.getItem(cacheKey(sessionId));
+    const raw = scopedGetItem(cacheKey(sessionId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SnapshotCache> | null;
     if (
@@ -284,20 +285,12 @@ function readCache(sessionId: string): SnapshotCache | null {
 }
 
 function writeCache(sessionId: string, cache: SnapshotCache): void {
-  try {
-    localStorage.setItem(cacheKey(sessionId), JSON.stringify(cache));
-  } catch {
-    // localStorage 不可用时静默降级。
-  }
+  scopedSetItem(cacheKey(sessionId), JSON.stringify(cache));
 }
 
-/** 清理某个会话的快照缓存；localStorage 异常静默忽略。 */
+/** 清理某个会话的快照缓存；持久化异常静默忽略。 */
 export function clearSnapshotCache(sessionId: string): void {
-  try {
-    localStorage.removeItem(cacheKey(sessionId));
-  } catch {
-    // 忽略。
-  }
+  scopedRemoveItem(cacheKey(sessionId));
 }
 
 /**

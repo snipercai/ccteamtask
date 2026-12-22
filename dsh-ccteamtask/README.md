@@ -1,6 +1,6 @@
 # dsh-ccteamtask
 
-DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-ccteamtask`）：通过原生槽位注册左侧栏入口与主面板，提供个人任务台账与团队协作视图、认证与增量同步。个人数据存于浏览器 IndexedDB，团队数据以 `ccteamtask` 服务端 API 为唯一权威。
+DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-ccteamtask`）：通过原生槽位注册左侧栏入口与主面板，提供个人任务台账与团队协作视图、认证与增量同步。前端全部持久化存于 `$DSH_HOME/storages/dsh-ccteamtask/`，团队数据以 `ccteamtask` 服务端 API 为唯一权威。
 
 **当前状态（2026-12-22）**：已完成 M0、M4–M6 源码实现与构建，`node build.mjs` 构建通过并产出 `lib/client.js`，`npm pack --dry-run` 打包清单校验通过。**DSH 宿主内界面手工验收尚未执行**；前端无自动化测试；npm 发布与 DSH 安装/卸载尚未执行（本机未检测到 `dsh` 命令）。
 
@@ -8,7 +8,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 
 - TypeScript + React 18，esbuild 打包为单 chunk
 - DeepSeek Harness 插件体系（cordis 上下文、`ctx.slots`、`__ModuleLoader__`）
-- Dexie 4（IndexedDB）、Zustand 5、TanStack Table/Virtual、ECharts 5、xlsx 0.18
+- Zustand 5、TanStack Table/Virtual、ECharts 5、xlsx 0.18；宿主文件存储（`$DSH_HOME/storages/dsh-ccteamtask/`）
 - npm 管理依赖（`package-lock.json`）；团队功能依赖独立后端模块 [`../ccteamtask/`](../ccteamtask/README.md)（Python + FastAPI + SQLite）
 
 ## 环境要求
@@ -16,7 +16,8 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 - DeepSeek Harness 宿主，`peerDependencies` 要求 `@deepseek-ai/dsh >= 0.2.2-rc.5`
 - Node.js / npm：本次验证 v24.13.0 / 11.11.0（`esbuild` 0.24.x 要求 Node.js >= 18）
 - 后端服务 `ccteamtask`：团队功能必需，需已启动并可访问；仅使用个人台账时可离线使用，但首次需登录获取 `userId`
-- 浏览器：支持 IndexedDB、localStorage；生产环境应通过 HTTPS 访问
+- 浏览器：支持 `fetch` 与宿主存储路由；生产环境应通过 HTTPS 访问
+- 存储目录：`$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由宿主路由自动创建
 
 ## 安装
 
@@ -27,7 +28,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 3. **本地目录**：在 `dsh-ccteamtask/` 目录执行 `npm install --legacy-peer-deps`、`node build.mjs` 后，执行 `dsh plugin add .`。
 4. **离线 tarball**：执行 `node build.mjs && npm pack` 生成 `dsh-ccteamtask-<version>.tgz`，再执行 `dsh plugin add ./dsh-ccteamtask-<version>.tgz`。
 
-团队版作为独立 DSH 插件安装，不依赖其他任务台账插件；旧版个人台账遗留库不打开、不迁移、不删除。完整安装、卸载、升级与 npm 发布步骤见 [docs/deployment-guide.md](docs/deployment-guide.md)。
+团队版作为独立 DSH 插件安装，不依赖其他任务台账插件；浏览器旧版个人台账遗留库与旧 localStorage 数据不读取、不迁移、不删除。完整安装、卸载、升级与 npm 发布步骤见 [docs/deployment-guide.md](docs/deployment-guide.md)。
 
 ## 功能
 
@@ -46,15 +47,16 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 
 - **个人任务台账**：提供 18 字段树形台账、行内编辑、筛选、排序、页面设置、列偏好、待办提醒、顶部提醒栏、看板、导入导出与 GitLab 同步等个人功能；个人数据源使用独立命名的本地个人库，旧版个人台账遗留库不访问。
 - **对话助手**：底部常驻可折叠对话区，复用 DSH 宿主会话、模型与附件能力；台账修改需人工确认后写入本地个人库。
-- **数据隔离**：个人库 `dsh-ccteamtask:personal:u<userId>` 与团队缓存库 `dsh-ccteamtask:team:u<userId>` 均按 `userId` 隔离；个人数据与 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
+- **数据隔离**：个人库 `users/u<userId>/personal.json`、团队缓存库 `users/u<userId>/team-cache.json` 与 `kv.json` 中个人台账键 `dsh-task-ledger:*:u<userId>` 均按 `userId` 隔离；个人数据与 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
 
 ## 技术要点
 
 - 侧栏 `sidebar.panellist` 与主面板 `main` 通过 `ctx.slots.inject()` 注册，`main` 槽位组件为 `team/TeamRoot.tsx`；保留原 GitLab 同步调度与宿主可选能力（locale、会话、附件、语音、模型目录等）注入。
 - 客户端为单 chunk `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })`，React/cordis/`@deepseek-ai/*` 作为外部模块由宿主提供。
 - 插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `task-ledger`（历史兼容标识，与插件 id 分离）。
-- `TeamRoot` 负责启动门禁：存在 `auth` + `identity` 时先打开当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；401 回登录页；网络失败降级为离线只读。
-- `db.ts` 定义个人库与团队缓存库（均 `version(1)` 起步、迁移只追加），以 `db` facade 兼容个人台账视图；切换用户时关闭旧连接并按 `identity.userId` 重新挂载工作台，避免命中旧用户数据。
+- `index.js` 通过 `connection.fetch.register` 提供 `POST /api/dsh-ccteamtask/storage`，读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下 `kv.json` 与 `users/u<userId>/personal.json`、`team-cache.json`（临时文件 + rename 原子写入）。
+- `TeamRoot` 负责启动门禁：先加载 `kv.json`，存在 `auth` + `identity` 时加载当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；401 回登录页；网络失败降级为离线只读。
+- `hostStorage.ts` 负责宿主存储路由调用、`kv.json` 内存缓存与写队列；`db.ts` 使用内存表 + 整库文件持久化，以 `db` facade 兼容个人台账视图，并以变更订阅替代 Dexie liveQuery；`userStorage.ts` 将 `dsh-task-ledger:*` 键按 `userId` 追加 `:u<userId>` 后缀；切换用户时关闭旧内存库、切换命名空间并加载新用户文件，避免命中旧用户数据。
 - `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`；写操作统一走 API 包装函数。
 - `api.ts` 统一处理 Bearer 头、`credentials: 'omit'`、错误体解析与 401 清理；`auth/tokenStore.ts` 是唯一接触 Token 的文件，Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - `team/perm.ts` 仅按服务端同口径计算按钮显隐，真实授权以 `ccteamtask/app/permissions.py` 为准；不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
@@ -64,7 +66,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 
 ```text
 dsh-ccteamtask/
-├── index.js                # Host 半边入口
+├── index.js                # Host 半边入口与宿主文件存储路由
 ├── cordis.patch.yml        # 插件注入清单
 ├── build.mjs               # esbuild 构建脚本
 ├── package.json            # 包名、版本、依赖与发布文件清单
@@ -74,7 +76,9 @@ dsh-ccteamtask/
 │   ├── api.ts              # fetch 封装、401 处理、verifyLogin
 │   ├── api-types.ts        # OpenAPI 生成的请求类型
 │   ├── auth/tokenStore.ts  # 唯一接触 Token 的模块
-│   ├── db.ts               # 个人库 + 团队缓存库（Dexie 两库）
+│   ├── hostStorage.ts      # 宿主存储路由客户端（kv.json 与两库文件）
+│   ├── userStorage.ts      # 按 userId 隔离 dsh-task-ledger:* 键
+│   ├── db.ts               # 内存表 + 个人库/团队缓存库文件持久化
 │   ├── teamStore.ts        # 同步、缓存更新、API 包装
 │   ├── team/               # TeamRoot、perm.ts、teamStyles.ts 与团队视图
 │   ├── views/              # 个人台账视图（保留）

@@ -57,18 +57,18 @@
 | 前端 package name | `dsh-ccteamtask` |
 | DSH 插件 id | `dsh-ccteamtask`（`cordis.patch.yml`、`index.js`、`build.mjs`、`__ModuleLoader__.load({id})` 四处一致） |
 | 插件显示名 | **团队任务台账** |
-| 个人台账 Dexie 库 | `dsh-ccteamtask:personal:u<userId>` |
-| 团队缓存 Dexie 库 | `dsh-ccteamtask:team:u<userId>` |
-| 前端 localStorage key（认证） | `dsh-ccteamtask:auth` |
-| 前端 localStorage key（身份快照） | `dsh-ccteamtask:identity` |
+| 前端存储根目录 | `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`） |
+| 个人库文件 | `users/u<userId>/personal.json` |
+| 团队缓存库文件 | `users/u<userId>/team-cache.json` |
+| 前端键值文件（认证/身份/偏好） | `kv.json`，含 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与 `dsh-task-ledger:*:u<userId>` |
 | 后端程序名 | `ccteamtask` |
 | 后端 pyproject name | `ccteamtask` |
 | FastAPI title / OpenAPI | `CCTeamTask API` |
-| SQLite 文件名 | `ccteamtask.db` |
+| SQLite 文件 | `ccteamtask/data/ccteamtask.db` |
 | Token 前缀 | `cct_` |
 | 文档 | 总文档 `docs/ccteamtask-design-v1.5.md`；前端 `dsh-ccteamtask`；后端 `ccteamtask` |
 
-两个 Dexie 库均按 `userId` 隔离，从 `version(1)` 起步；不沿用旧版个人台账库名与版本链。
+前端两库文件与 `kv.json` 中 `dsh-task-ledger:*:u<userId>` 键均按 `userId` 隔离；前端持久化全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`，浏览器 IndexedDB/localStorage 旧数据不读取、不迁移、不删除。
 
 ---
 
@@ -77,7 +77,7 @@
 ```text
 <repo-root>/
 ├─ dsh-ccteamtask/                   # 前端模块（DSH 插件）
-│  ├─ index.js                       # DSH 插件入口，沿用
+│  ├─ index.js                       # DSH 插件入口与宿主文件存储路由
 │  ├─ cordis.patch.yml               # 插件 id 改为 dsh-ccteamtask
 │  ├─ build.mjs                      # esbuild 单 chunk，沿用
 │  ├─ lib/client.js                  # 构建产物，提交
@@ -86,9 +86,11 @@
 │  │  ├─ index.ts                    # 槽位注册，沿用
 │  │  ├─ api.ts                      # 新增：fetch 封装，Bearer、错误码、401 清 Token
 │  │  ├─ auth/tokenStore.ts          # 新增：auth + identity 存取，唯一接触 Token 的文件
+│  │  ├─ hostStorage.ts              # 新增：宿主存储路由客户端（kv.json 与两库文件）
+│  │  ├─ userStorage.ts              # 新增：按 userId 隔离 dsh-task-ledger:* 键
 │  │  ├─ teamStore.ts                # 新增：增量拉取，写入团队缓存库
 │  │  ├─ api-types.ts                # 新增：openapi-typescript 生成
-│  │  ├─ db.ts                       # 新增两库定义：personal 库 + team 缓存库
+│  │  ├─ db.ts                       # 新增：内存表 + 个人库/团队缓存库文件持久化
 │  │  ├─ compute.ts filter.ts options.ts i18n.ts locales/   # 沿用
 │  │  ├─ team/                       # 新增团队模块，不移动原有文件
 │  │  │  ├─ views/LoginView.tsx
@@ -113,6 +115,7 @@
 │  │  ├─ routes/{me,users,tasks,archive,audit}.py
 │  │  ├─ services/{task_service,user_service,audit_service}.py
 │  │  └─ cli.py                      # init-admin / reset-admin
+│  ├─ data/                          # 默认 SQLite 目录（自动创建，gitignore）
 │  ├─ tests/
 │  ├─ pyproject.toml                 # name: ccteamtask
 │  └─ README.md
@@ -126,7 +129,7 @@
 
 **安装方式**：团队版作为独立 DSH 插件安装，不依赖其他任务台账插件。README 写明。
 
-**后端运行方式**：在 `ccteamtask/` 目录执行 `uvicorn app.main:app --host 0.0.0.0 --port 8000`；SQLite 文件 `ccteamtask.db` 由 `DB_PATH` 指定。
+**后端运行方式**：在 `ccteamtask/` 目录执行 `uvicorn app.main:app --host 0.0.0.0 --port 8000`；SQLite 文件默认 `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建 `data/`），可由 `DB_PATH` 覆盖。
 
 ---
 
@@ -137,11 +140,11 @@
 ```text
 DSH 插件前端（dsh-ccteamtask，React 18）
   ├─ 团队台账视图 ── fetch(Bearer) ──► 独立后端 ccteamtask
-  └─ 我的台账视图 ── 两个独立 Dexie 库
-        ├─ 个人库 dsh-ccteamtask:personal:u<userId>（全新设计）
-        └─ 团队缓存库 dsh-ccteamtask:team:u<userId>
+  └─ 我的台账视图 ── 宿主存储路由 /api/dsh-ccteamtask/storage ──► $DSH_HOME/storages/dsh-ccteamtask/
+        ├─ kv.json（auth / identity / 按 userId 隔离的偏好）
+        └─ users/u<userId>/personal.json 与 team-cache.json
 后端 ccteamtask：Python 3.12 + FastAPI + Pydantic v2 + sqlite3（同步）+ uvicorn
-SQLite 单文件（WAL），单进程，本地磁盘
+SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL），单进程，本地磁盘
 ```
 
 ### 4.2 技术选型
@@ -158,7 +161,7 @@ SQLite 单文件（WAL），单进程，本地磁盘
 | 查询层 | 原生 SQL，不引入 ORM |
 | 迁移 | `PRAGMA user_version`，只追加 |
 | 部署 | `ccteamtask/` 目录下单进程 uvicorn，TLS 由反向代理终结 |
-| 前端 | React 18 + Dexie + Zustand + esbuild（沿用现有插件） |
+| 前端 | React 18 + Zustand + esbuild（沿用现有插件，已移除 Dexie） |
 
 **不引入**：SQLAlchemy、Alembic、Redis、Celery、Docker、K8s、消息队列、微服务、多节点高可用。
 
@@ -170,7 +173,7 @@ SQLite 单文件（WAL），单进程，本地磁盘
 - 迁移脚本只追加，已发布不可修改。
 - 写事务内只做数据库操作，不夹网络请求；权限校验、数据修改、`rev` 自增、审计写入必须在同一事务。
 - 数据库文件必须在本地磁盘，不得放 NFS/SMB；不得多 worker 指向同一 `.db`。
-- 备份：`sqlite3 ccteamtask.db ".backup backup.db"` 每日 cron；不得直接拷贝 `.db` 文件。
+- 备份：`sqlite3 ccteamtask/data/ccteamtask.db ".backup backup.db"` 每日 cron；不得直接拷贝 `.db` 文件。
 
 ---
 
@@ -182,7 +185,7 @@ SQLite 单文件（WAL），单进程，本地磁盘
 
 1. 既有任务数据模型及全部字段（以 `dsh-ccteamtask/src/client/db.ts` 实现为准）。
 2. 任务树形结构及父子关系维护。
-3. Dexie / IndexedDB 数据库结构与版本机制。
+3. 既有本地存储结构与读写路径（迁移前为 Dexie / IndexedDB；迁移后由宿主文件存储替代）。
 4. 任务创建、修改、删除实现。
 5. Zustand 状态管理。
 6. 任务列表和任务详情组件。
@@ -208,7 +211,7 @@ SQLite 单文件（WAL），单进程，本地磁盘
 | 团队任务存储 | 新增服务端数据访问层 |
 | 团队权限 | 新增服务端权限模块 |
 | 团队审计 | 新增 |
-| 团队缓存库 | 新增独立 Dexie 库 |
+| 团队缓存库 | 新增独立文件 `users/u<userId>/team-cache.json` |
 
 不得为了实现团队功能而整体重写个人台账模块；但 `db.ts` 的库定义按第六章新设计重写。
 
@@ -229,7 +232,7 @@ SQLite 单文件（WAL），单进程，本地磁盘
 
 ## 第六章 数据模型
 
-### 6.1 服务端 SQLite（`ccteamtask.db`）
+### 6.1 服务端 SQLite（`ccteamtask/data/ccteamtask.db`）
 
 所有时间为 ISO 8601 字符串，服务端 UTC 存储，前端按本地时区展示；日期为 `YYYY-MM-DD`。
 
@@ -318,37 +321,36 @@ token: token.disable / token.enable / token.delete
 
 `changes` 为字段级 diff：`{"planned_date":["旧","新"]}`；创建时旧值为 `null`。
 
-### 6.4 本地 Dexie 两库（均按 userId 隔离，全新设计）
+### 6.4 本地文件存储（均按 userId 隔离，全新设计）
 
-登录成功 `GET /me` 拿到 `userId` 后，打开两个库。库名：
+登录成功 `GET /me` 拿到 `userId` 后，加载该用户的两库文件。前端全部持久化位于 DSH 家目录 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件，临时文件 + rename 原子落盘：
 
-- 个人库：`dsh-ccteamtask:personal:u<userId>`
-- 团队缓存库：`dsh-ccteamtask:team:u<userId>`
+- `kv.json`：全局 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与按用户隔离的 `dsh-task-ledger:*:u<userId>` 键。
+- 个人库：`users/u<userId>/personal.json`
+- 团队缓存库：`users/u<userId>/team-cache.json`
 
-**个人库 schema（全新，version 1 起步）**：
+**个人库文件**：
 
-```ts
-// 库名：dsh-ccteamtask:personal:u<userId>
-db.version(1).stores({
-  tasks: '++id, parentId, plannedDate, status'   // 个人独立任务；字段沿用个人台账任务模型，去掉 owner/团队字段
-  // kv 表按需；若个人台账视图偏好走 localStorage 则不需要
-})
+```json
+{
+  "tasks": [/* 个人独立任务；字段沿用个人台账任务模型，去掉 owner/团队字段 */],
+  "sync": [/* GitLab 同步基准 */]
+}
 ```
 
-- `tasks` 字段以个人台账任务模型为准裁剪：保留 `name/task_type/task_tag/status/planned_date/workload/co_owners/remark/parent_id` 等；不存 `owner_id/sign_*/deleted_*/rev` 等团队字段。
+- `tasks` 字段以个人台账任务模型为准裁剪：保留个人台账 `TaskRecord` 字段（含字符串主键与 `taskId`）；不存 `owner_id/sign_*/deleted_*/rev` 等团队字段。
 - 派生字段（`isLeaf/delayDays` 等）不入库，沿用个人台账约定。
-- 不迁移、不读取旧个人库；用户旧数据在新版中不可见，README 明示。
+- 不读取、不迁移旧浏览器数据；用户旧数据在新版中不可见，README 明示。
 - 个人库数据永不上传服务端。
 
-**团队缓存库 schema**：
+**团队缓存库文件**：
 
-```ts
-// 库名：dsh-ccteamtask:team:u<userId>
-db.version(1).stores({
-  teamTasks: 'id, parentId, ownerId',   // 团队任务只读缓存（整行 DTO）
-  kv:        'key',                      // lastRev、me、users 目录、usersFetchedAt
-  taskExt:   'teamTaskId'                // note / nextAction / personalStatus / updatedAt
-})
+```json
+{
+  "teamTasks": [/* 团队任务只读缓存（整行 DTO） */],
+  "kv": [/* lastRev、me、users 目录、usersFetchedAt */],
+  "taskExt": [/* note / nextAction / personalStatus / updatedAt */]
+}
 ```
 
 - `teamTasks` 只读缓存，不可本地改写；写操作走 API，成功后用响应更新缓存。
@@ -357,25 +359,25 @@ db.version(1).stores({
 - v1 **不做** `localTasks`（团队任务下的个人子任务）。
 
 **两库共同约束**：
-- 退出登录关闭两个库连接、不清库；换用户打开另一组 `u<userId>` 库，天然隔离。
-- 同浏览器切换 Token 后看不到上一用户的个人任务、个人扩展与团队缓存。
-- 旧个人库（旧版个人台账库名）不再打开、不删除、不迁移。
+- 退出登录关闭内存库、不删文件；换用户加载另一组 `users/u<userId>/` 文件与键命名空间，天然隔离。
+- 同一 DSH 家目录切换 Token 后看不到上一用户的个人任务、个人扩展、团队缓存与偏好。
+- 浏览器旧 IndexedDB/localStorage 数据不读取、不删除、不迁移。
 
 ### 6.5 离线启动与身份缓存
 
-按 `userId` 隔离后，打开个人库需要 `userId`。为保证“团队服务不可用时个人台账仍可用”：
+按 `userId` 隔离后，加载个人库需要 `userId`。为保证“团队服务不可用时个人台账仍可用”：
 
-- 登录成功后将 `{userId, name, role, baseUrl}` 存入 `localStorage` key `dsh-ccteamtask:identity`（不含 Token 或仅含必要字段）。
-- 启动时若 `dsh-ccteamtask:auth` 有 Token 且 `identity` 有 `userId`：先打开两个库、渲染个人台账与团队缓存；同时异步 `GET /me` 校验。
+- 登录成功后将 `{userId, name, role, baseUrl}` 存入 `kv.json` 的 `dsh-ccteamtask:identity`（不含 Token 或仅含必要字段）。
+- 启动时若 `kv.json` 中 `dsh-ccteamtask:auth` 有 Token 且 `identity` 有 `userId`：先加载两个库文件、渲染个人台账与团队缓存；同时异步 `GET /me` 校验。
 - `GET /me` 成功：刷新 `identity`，继续增量同步。
-- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭两库，回登录页。
+- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭内存库，回登录页。
 - `GET /me` 网络失败：保留个人台账可用；团队台账显示“服务不可用，数据可能过期”，禁止写操作。
 - 首次使用必须登录一次获取 `userId`；之后离线可用个人台账。
 
-### 6.6 数据库迁移
+### 6.6 数据迁移
 
-- 个人库与团队缓存库：独立库，`version(1)` 起步，之后只追加，已发布版本不可修改。
-- 服务端：`PRAGMA user_version`，迁移脚本只追加，已发布不可修改。
+- 前端文件为 JSON 文档，不保留 IndexedDB schema 版本；新增字段须兼容旧文件读取，缺失字段按空值处理。
+- 服务端：`PRAGMA user_version`，迁移脚本只追加，已发布不可修改；默认数据库位于 `ccteamtask/data/ccteamtask.db`，目录不存在时自动创建。
 
 ---
 
@@ -405,7 +407,7 @@ db.version(1).stores({
 - 请求头 `Authorization: Bearer <token>`；客户端 `credentials: 'omit'`。
 - 每请求按 Token 查用户并校验 `status='active'` 且 `token_status='active'`；角色实时读取。
 - 每用户至多一个有效 Token。重置覆盖 `token_hash`，旧 Token 立即失效；禁用 Token = `token_status='disabled'`；删除 Token = `token_hash=NULL, token_status='none'`；禁用用户使全部 Token 失效。
-- 客户端 Token 存 `localStorage` key `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 回登录页；HTTPS 部署。
+- 客户端 Token 存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 回登录页；HTTPS 部署。
 
 ### 7.4 引导与管理
 
@@ -567,7 +569,7 @@ db.version(1).stores({
 
 | 视图 | 要点 |
 |---|---|
-| 登录 | 服务地址 + Token（`type=password`）→ `GET /me` → 保存 `identity` → 打开 `personal:u<userId>` 与 `team:u<userId>` 两库 → 全量拉取团队任务 |
+| 登录 | 服务地址 + Token（`type=password`）→ `GET /me` → 保存 `identity` → 加载 `users/u<userId>/personal.json` 与 `team-cache.json` → 全量拉取团队任务 |
 | 团队台账 | 复用个人版树形表格/筛选/列偏好；负责人列显示用户名；按钮可用性由前端权限提示决定，服务端为准；无待签收胶囊、无蓝字 |
 | 任务抽屉 | 编辑业务字段；负责人只读，通过“指派”按钮打开 AssignModal；历史页签展示字段级前后对比 |
 | 指派弹窗 | `GET /users?assignable=true` 下拉；提交 `/assign`；冲突 409 保留草稿并提示刷新 |
@@ -594,7 +596,7 @@ db.version(1).stores({
 
 ### 11.5 Token 与身份存储
 
-- `localStorage` key `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，封装在 `dsh-ccteamtask/src/client/auth/tokenStore.ts`，唯一接触 Token 的文件。
+- `kv.json` 中 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，封装在 `dsh-ccteamtask/src/client/auth/tokenStore.ts`，唯一接触 Token 的文件。
 - 输入框 `type=password`，提供显示/隐藏与清除入口。
 - Token 不得进入 URL query、`console.log`、错误上报、`fetch` query 参数。
 - 用户数据渲染依赖 React 默认转义，不使用 `dangerouslySetInnerHTML`。
@@ -634,7 +636,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 | 数据库事务失败 | 回滚全部业务修改 |
 | 审计写入失败 | 回滚对应业务操作 |
 | 服务端不可用 | 团队台账提示连接异常并只读，个人台账继续可用 |
-| 旧个人库存在 | 不打开、不删除、不迁移，README 说明 |
+| 旧浏览器数据存在 | 旧 IndexedDB/localStorage 不读取、不删除、不迁移，README 说明 |
 
 ---
 
@@ -645,7 +647,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 | 模块 | 功能 |
 |---|---|
 | 服务端 | `ccteamtask/` 独立 FastAPI 服务 |
-| 数据库 | SQLite（`ccteamtask.db`） |
+| 数据库 | SQLite（`ccteamtask/data/ccteamtask.db`） |
 | 身份认证 | Access Token（`cct_` 前缀） |
 | 用户管理 | 创建、修改、禁用、启用、软删除 |
 | Token 管理 | 生成、禁用、启用、重置、删除 |
@@ -659,7 +661,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 | 并发控制 | 乐观锁 `rev` |
 | 个人台账 | 功能与交互保留；个人库全新设计，数据不迁移 |
 | 个人扩展 | `taskExt` 本地扩展 |
-| 本地两库 | `personal:u<userId>` 与 `team:u<userId>`，按 userId 隔离 |
+| 本地两库 | `users/u<userId>/personal.json` 与 `team-cache.json`，按 userId 隔离 |
 | 离线启动 | identity 缓存，服务不可用时个人台账可用 |
 | 部署 | 独立服务部署说明 |
 | 测试 | 权限、流程、兼容性测试 |
@@ -689,8 +691,8 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 - 验收：创建/指派给 system_admin 或禁用用户 422；`/assign` 后旧负责人失去 `own` 权限（除非仍因祖先覆盖）。
 
 ### M4 前端登录、两库、团队台账、抽屉历史、增量同步
-- 目标：登录页、`personal:u<userId>` 与 `team:u<userId>` 两库、identity 缓存、`since` 增量、任务表格、任务抽屉、历史页签。
-- 验收：401 回登录页；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧个人库不打开。
+- 目标：登录页、`users/u<userId>/personal.json` 与 `team-cache.json` 两库、identity 缓存、`since` 增量、任务表格、任务抽屉、历史页签。
+- 验收：401 回登录页；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧浏览器数据不读取。
 
 ### M5 指派弹窗、归档、用户管理
 - 目标：AssignModal、ArchiveView、UsersAdminView、Token 一次性弹窗。
@@ -729,7 +731,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 两用户同时修改同一任务：一个成功，一个 409；事务失败回滚；审计失败整体回滚；归档期间并发修改不产生不一致；负责人变化与修改并发不允许旧负责人越权。
 
 ### 16.7 个人与本地库
-个人台账功能正常；新建/修改个人任务正常；团队服务不可用个人台账仍可用；修改 `taskExt` 不修改团队数据；团队任务归档不物理删除 `taskExt`；切换 Token 看不到上一用户两库数据；旧个人库不被打开；个人库与团队缓存库均 `version(1)` 起且迁移只追加。
+个人台账功能正常；新建/修改个人任务正常；团队服务不可用个人台账仍可用；修改 `taskExt` 不修改团队数据；团队任务归档不物理删除 `taskExt`；切换 Token 看不到上一用户两库数据；旧浏览器数据不被读取；前端持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`。
 
 ---
 
@@ -769,7 +771,7 @@ Python 类型检查、前端构建、后端构建、自动化测试通过；核�
 客户端禁止绕过 API 直接写团队数据；前端权限提示只用于 UI；权限判断只在 `ccteamtask/app/permissions.py` 实现，路由/服务层调用它，不得别处重复分支。
 
 ### 18.6 高风险区域
-`ccteamtask/app/db.py` 迁移、`ccteamtask/app/permissions.py`、`task_service.py` 事务、`auth.py`、`dsh-ccteamtask/src/client/db.ts` 两库定义与迁移、`tokenStore.ts` 的 identity 离线逻辑、`build.mjs` external 列表与槽位注册、`cordis.patch.yml` 与插件 id 四处一致。
+`ccteamtask/app/db.py` 迁移、`ccteamtask/app/permissions.py`、`task_service.py` 事务、`auth.py`、`dsh-ccteamtask/index.js` 宿主存储路由、`dsh-ccteamtask/src/client/hostStorage.ts` 与 `db.ts` 文件持久化、`tokenStore.ts` 的 identity 离线逻辑、`build.mjs` external 列表与槽位注册、`cordis.patch.yml` 与插件 id 四处一致。
 
 ---
 
@@ -779,7 +781,7 @@ Python 类型检查、前端构建、后端构建、自动化测试通过；核�
 |---|---|---|
 | D01 | 整体架构 | 尽可能简单，必要功能优先 |
 | D02 | 团队数据 | 服务端集中存储 |
-| D03 | 个人数据 | 本地 IndexedDB，个人库全新设计，旧数据不迁移 |
+| D03 | 个人数据 | 本地 DSH 家目录文件存储，个人库全新设计，旧浏览器数据不迁移 |
 | D04 | 身份认证 | 个人 Access Token，前缀 `cct_` |
 | D05 | 用户角色 | system_admin / task_admin / task_owner |
 | D06 | 权限模式 | 角色权限 + 任务责任范围 |
@@ -793,17 +795,17 @@ Python 类型检查、前端构建、后端构建、自动化测试通过；核�
 | D14 | 查询层 | 原生 SQL，不引入 ORM |
 | D15 | 部署 | 团队内服务器独立部署，单进程 |
 | D16 | 前端 | 基于既有个人台账能力构建，独立安装 |
-| D17 | 团队缓存库 | `dsh-ccteamtask:team:u<userId>` |
+| D17 | 团队缓存库 | `users/u<userId>/team-cache.json` |
 | D18 | 个人扩展 | `taskExt` 本地存储，永不上传 |
-| D19 | Token 存储 | localStorage 封装，HTTPS |
+| D19 | Token 存储 | 宿主 `kv.json` 封装，HTTPS |
 | D20 | 个人子任务 | v1 不做 |
 | D21 | 多租户 | 不实现 |
 | D22 | 实时推送 | 不实现 |
 | D23 | 复杂审批 | 不实现 |
 | D24 | 命名 | 前端目录 `dsh-ccteamtask/`，后端目录 `ccteamtask/`，显示名“团队任务台账” |
-| D25 | 个人库 | `dsh-ccteamtask:personal:u<userId>`，按 userId 隔离，全新设计 |
-| D26 | 离线启动 | localStorage 存 identity 快照，服务不可用时个人台账可用 |
-| D27 | 旧个人库 | 不打开、不迁移、不删除 |
+| D25 | 个人库 | `users/u<userId>/personal.json`，按 userId 隔离，全新设计 |
+| D26 | 离线启动 | `kv.json` 存 identity 快照，服务不可用时个人台账可用 |
+| D27 | 旧浏览器数据 | 旧 IndexedDB/localStorage 与旧个人库不读取、不迁移、不删除 |
 
 ---
 

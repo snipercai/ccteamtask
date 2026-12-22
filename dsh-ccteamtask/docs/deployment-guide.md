@@ -17,7 +17,7 @@
 | 发布环境 | 可登录 npm 且对 `dsh-ccteamtask` 包有发布权限的账号（待确认） |
 | 后端依赖 | 团队功能需要可访问的 `ccteamtask` 后端；仅使用个人台账离线可用，但首次需登录获取 `userId` |
 
-> 说明：团队版作为独立 DSH 插件安装，不依赖其他任务台账插件。旧版个人台账遗留库不会被打开、迁移或删除；升级后旧个人数据在新版中不可见（D03、D27）。
+> 说明：团队版作为独立 DSH 插件安装，不依赖其他任务台账插件。前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`；浏览器旧版个人台账遗留库与旧 localStorage 数据不会被读取、迁移或删除，升级后旧浏览器数据在新版中不可见（D03、D27）。
 
 ## 2. 安装前置
 
@@ -25,7 +25,8 @@
 |---|---|---|
 | DSH 宿主 | 支持 DSH 插件（peer `@deepseek-ai/dsh >=0.2.2-rc.5`） | 版本以实际环境为准；本机存在运行中的 DeepSeek Harness，但未修改其 profile |
 | 后端服务 | 团队功能必需 | `ccteamtask` 后端已启动并可访问（HTTPS 建议）；个人台账离线可用但首次需登录获取 `userId` |
-| 浏览器 | 支持 IndexedDB、localStorage | 通过 HTTPS（或 localhost）访问 |
+| 浏览器 | 支持 `fetch` 与宿主存储路由 | 通过 HTTPS（或 localhost）访问 |
+| DSH 家目录 | 可写 `$DSH_HOME/storages/dsh-ccteamtask/` | 未设置 `DSH_HOME` 时为 `~/.dsh`；目录由宿主路由自动创建 |
 | 插件构建产物 | `dsh-ccteamtask/lib/client.js`（已随仓库提交）及 `index.js`/`cordis.patch.yml`/`locale/`/`icon.svg` | 已构建 |
 
 ## 3. 构建与本地校验
@@ -132,7 +133,7 @@ dsh plugin add ./dsh-ccteamtask-0.1.0.tgz
 
 - 启动 DSH 后，左侧栏出现「团队任务台账」入口，点击可打开面板（待手工验证）。
 - 可选：安装后执行 `dsh --profile <profile-name> --dump-config`，配置树中应出现 `# == dsh-ccteamtask` 层（未验证，以当前 DSH CLI 行为为准）。
-- 卸载：`dsh plugin --profile <profile-name> remove dsh-ccteamtask`。卸载插件不会删除浏览器中的个人库、团队缓存库或 localStorage 凭据。
+- 卸载：`dsh plugin --profile <profile-name> remove dsh-ccteamtask`。卸载插件不会删除 `$DSH_HOME/storages/dsh-ccteamtask/` 下的个人库、团队缓存库或 `kv.json` 凭据。
 
 ## 5. 首次登录与安装验证清单
 
@@ -149,8 +150,9 @@ dsh plugin add ./dsh-ccteamtask-0.1.0.tgz
 | 登录与身份 | 有效 Token 登录 | 登录成功并进入台账；Token 不出现在 URL/控制台日志 | 未执行 |
 | 离线行为 | 后端不可用时打开插件 | 个人台账可读写；团队台账只读并提示数据可能过期 | 未执行 |
 | 401 处理 | 无效/已重置 Token 或服务端返回 401 | 清除 `auth` 与 `identity`，回登录页 | 未执行 |
-| 数据隔离 | 切换 Token 登录另一用户 | 看不到上一用户个人任务、个人扩展与团队缓存 | 未执行 |
-| 旧库保护 | 浏览器存在旧版个人台账遗留库 | 旧库不被打开、迁移或删除 | 未执行 |
+| 数据隔离 | 切换 Token 登录另一用户 | 看不到上一用户个人任务、个人扩展、团队缓存与偏好 | 未执行 |
+| 存储位置 | 完成一次写入后检查 DSH 家目录 | 生成 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 与 `users/u<userId>/personal.json`、`team-cache.json` | 未执行 |
+| 旧数据保护 | 浏览器存在旧版个人台账遗留库或旧 localStorage | 旧数据不被读取、迁移或删除 | 未执行 |
 | 增量同步 | 另一用户修改/归档任务后等待 30s 或窗口 focus | 团队台账自动更新/移除 | 未执行 |
 
 完整用例见 [前端测试计划](test-plan.md)。
@@ -215,12 +217,12 @@ npm publish --registry=https://registry.npmjs.org/
 ## 7. 升级与回滚（使用者）
 
 - 升级前端插件时替换为新版本构建产物或通过第 4 节方式安装新版本；具体 DSH 升级步骤待宿主确认。
-- 升级前建议记录当前插件版本并备份后端数据库；前端本地库通过 Dexie `version` 只追加迁移，不得修改已发布版本。
+- 升级前建议记录当前插件版本，备份后端数据库与 `$DSH_HOME/storages/dsh-ccteamtask/`；前端文件为 JSON 文档，新增字段须兼容旧文件读取，缺失字段按空值处理。
 - 回滚：替换为旧版本构建产物并重新加载插件，或安装指定旧版本 `dsh plugin add dsh-ccteamtask@<旧版本>`；不得以回滚为由删除旧个人库或团队缓存数据。
 
 ## 8. 安全注意事项
 
-- 使用 HTTPS 访问后端；Token 仅存 localStorage `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触。
+- 使用 HTTPS 访问后端；Token 仅存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触；应限制该目录与文件的访问权限。
 - Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除。
 - 不在浏览器中保存明文密码；Token 明文仅由管理员在创建/重置时交付一次。
 - 个人数据与 `taskExt` 仅存本地、永不上传；团队数据以服务端为准，前端不绕过 API 写入。
@@ -236,7 +238,8 @@ npm publish --registry=https://registry.npmjs.org/
 | 登录失败/401 | 提示失败；自动清除 `auth` 与 `identity`、关闭两库、回登录页 | 代码已实现，界面验收待执行 |
 | 修改或指派返回 409 | 用最新行刷新缓存，提示“已被他人修改”，保留草稿供重提；不自动合并 | 代码已实现，界面验收待执行 |
 | 团队任务归档后 `taskExt` | 不物理删除；界面标“关联任务已归档或不可用”，提供手动清理 | 代码已实现，界面验收待执行 |
-| 升级后旧个人数据看不到 | 属预期行为：旧个人库不打开、不迁移、不删除（D27） | 设计约定 |
+| 升级后旧个人数据看不到 | 属预期行为：旧浏览器数据不读取、不迁移、不删除（D27）；新数据写入 `$DSH_HOME/storages/dsh-ccteamtask/` | 设计约定 |
+| 持久化失败或写入报错 | 检查 `DSH_HOME` 指向目录是否可写、宿主 `connection` 路由是否注册（`POST /api/dsh-ccteamtask/storage`）；查看日志器中的 `host storage` 错误 | 代码已实现，界面验收待执行 |
 | `dsh` 命令不可用或安装命令报错 | 本机未检测到 `dsh` 命令；确认 DSH CLI 已安装并可用，再按第 4 节执行；以所用 DSH 版本为准 | 未验证 |
 
 ## 10. 验证限制与注意事项

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-22）**：M0–M3 后端代码与测试已实现；`pytest -q` 66 passed（含真实 uvicorn HTTP 冒烟）；本机未检测到 `sqlite3` CLI，在线备份示例未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-22）**：M0–M3 后端代码与测试已实现；`pytest -q` 67 passed（含真实 uvicorn HTTP 冒烟）；本机未检测到 `sqlite3` CLI，在线备份示例未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -33,7 +33,7 @@
 |---|---|---|
 | `HOST` | `127.0.0.1` | `python -m app` 的监听地址 |
 | `PORT` | `8000` | `python -m app` 的监听端口（`uvicorn --port` 仍可显式覆盖） |
-| `DB_PATH` | `ccteamtask.db` | SQLite 文件路径；测试通过临时目录隔离 |
+| `DB_PATH` | `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建目录） | SQLite 文件路径；测试通过临时目录隔离 |
 | `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源，避免 DSH 等跨域页面因 `OPTIONS` 预检被拒而无法登录；如需收紧，改为逗号分隔来源白名单（如 `http://127.0.0.1:<端口>,http://localhost:<端口>`）。允许方法 GET/POST/PATCH/DELETE/OPTIONS，允许头 `Authorization`、`Content-Type`，`allow_credentials=False` |
 
 - 不得在仓库写入真实 Token、密钥或数据库凭据；本地 `.db`、`.env` 等已 gitignore。
@@ -48,7 +48,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：66 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：67 passed |
 
 ## 6. 实际 API 速查
 
@@ -128,5 +128,5 @@
 | 日期 | 变更内容 |
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理后端开发环境与规划命令（代码尚未实现） |
-| 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（66 项测试通过） |
+| 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（67 项测试通过） |
 | 2026-12-22 | 补充功能需求、架构、安全、API 设计、数据库设计文档，并同步参考资料与 API 设计链接 |

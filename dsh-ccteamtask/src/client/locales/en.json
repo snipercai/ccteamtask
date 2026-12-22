@@ -346,7 +346,7 @@
   "sync.filePath": "Shared file path",
   "sync.token": "Access token",
   "sync.tokenHint": "A personal access token (PAT) with api scope; read_api is enough for history only.",
-  "sync.tokenWarn": "The token is stored in plain text in this browser's localStorage. Do not use on shared devices.",
+  "sync.tokenWarn": "The token is stored in plain text in the local DSH storage directory ($DSH_HOME/storages/dsh-ccteamtask/kv.json). Do not use on shared devices.",
   "sync.branchHint": "Use an unprotected branch that you can push to.",
   "sync.queryToken": "Compatibility mode (token in query string)",
   "sync.queryTokenHint": "Enable when the gateway does not support CORS preflight: the token goes in the query string and bodies are form-encoded, so no OPTIONS request is sent. The token will appear in gateway access logs.",

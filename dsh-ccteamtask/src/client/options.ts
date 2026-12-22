@@ -6,6 +6,7 @@ import {
   type TaskRecord,
   type TaskTypeOption,
 } from './types';
+import { scopedGetItem, scopedSetItem } from './userStorage';
 
 const TYPES_KEY = 'dsh-task-ledger:custom-task-types';
 const TAGS_KEY = 'dsh-task-ledger:custom-task-tags';
@@ -15,7 +16,7 @@ const COMMON_OWNERS_KEY = 'dsh-task-ledger:common-owners';
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    const raw = scopedGetItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -23,11 +24,7 @@ function readJSON<T>(key: string, fallback: T): T {
 }
 
 function writeJSON(key: string, value: unknown): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* 忽略持久化失败 */
-  }
+  scopedSetItem(key, JSON.stringify(value));
 }
 
 /** 自定义任务类型。 */

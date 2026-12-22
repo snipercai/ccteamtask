@@ -2,6 +2,40 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-22（前端持久化迁移到 DSH 家目录，后端默认数据库迁到 data/）
+
+### 前端（dsh-ccteamtask）
+
+- 宿主半边 `index.js` 通过 `connection.fetch.register` 注册 `POST /api/dsh-ccteamtask/storage`，读写 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`）下 JSON 文件，目录自动创建并采用临时文件 + rename 原子写入。
+- 新增 `src/client/hostStorage.ts`：启动加载 `kv.json`、内存缓存与写队列、`dbLoad`/`dbSave` 路由调用。
+- `db.ts` 改为内存表 + 整库文件持久化（`users/u<userId>/personal.json`、`team-cache.json`），保留 `db` facade 与事务回滚语义，以 `subscribeDbChange` 替代 Dexie liveQuery；移除 Dexie 依赖。
+- `tokenStore.ts` 改为读写 `kv.json` 中全局 `dsh-ccteamtask:auth` / `identity`；`userStorage.ts` 保留 `dsh-task-ledger:*:u<userId>` 隔离并改经 `hostStorage.ts`；偏好、筛选、同步、日志、聊天缓存随之迁移。
+- 浏览器 IndexedDB/localStorage 不再作为持久化介质；按用户要求旧数据不迁移、不读取、不删除。
+- 更新登录页与中英文 locale 的 Token 存储提示。
+
+### 后端（ccteamtask）
+
+- `app/config.py` 默认 `DB_PATH` 改为 `ccteamtask/data/ccteamtask.db`（相对代码目录，与启动目录无关）；`app/db.py` 连接前自动创建父目录；`.env.example` 改为说明默认路径并注释示例覆盖；`.gitignore` 忽略 `ccteamtask/data/`。
+- `tests/test_config.py` 更新默认路径断言并新增 `test_connect_creates_parent_directory`。
+
+### 文档与验证
+
+- 同步更新前后端模块文档、设计方案 V1.5、根 README、AGENTS、CONTRIBUTING、`docs/ai/` 规范与测试计划。
+- 已验证：后端 `pytest -q` 67 passed；前端 `node build.mjs` 构建通过（`lib/client.js` 4062893 字节，产物无 Dexie/IndexedDB，包含存储路由调用）；使用 Node 模拟宿主路由验证 `init`/`kvSet`/`kvRemove`/`dbSave`/`dbLoad`、客户端内存库事务提交/回滚、按用户文件隔离与认证跨会话持久化；未执行 DSH 宿主界面手工验收。
+
+## 2026-12-22（前端 localStorage 偏好按 userId 隔离）
+
+### 代码
+
+- 新增 `dsh-ccteamtask/src/client/userStorage.ts`：统一为 `dsh-task-ledger:*` 键追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时禁止读写；旧版未隔离键在首个用户登录时迁移到该用户命名空间并删除旧键；`dsh-ccteamtask:auth` 与 `identity` 保持全局登录态。
+- `db.ts` 在打开用户两库时激活命名空间、关闭时停用；`store.ts`、`options.ts`、`filter.ts`、`sync.ts`、`logger.ts`、`chat/context.ts`、`ReminderBar.tsx`、`LedgerChatPanel.tsx` 改为经 `userStorage.ts` 读写偏好、GitLab 同步配置/状态、日志、聊天会话与快照缓存等。
+- 未做偏好线上同步，未改动后端与认证/身份快照键。
+
+### 文档与验证
+
+- 同步更新前端 `architecture.md`、`security.md`、`functional-requirements.md`、`development-guide.md`、`test-plan.md`、`design-overview.md`、`README.md` 与 `docs/ai/coding-standards.md`。
+- 已验证：`node build.mjs` 构建通过并产出 `lib/client.js`；使用模拟 localStorage 验证未登录读写为空、旧键迁移、用户 1/2 命名空间隔离、`auth` 保持全局；未执行 DSH 宿主界面手工验收。
+
 ## 2026-12-22（文档结构重构与模块文档完善收尾）
 
 ### 文档与验证

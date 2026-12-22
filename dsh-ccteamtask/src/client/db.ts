@@ -1,6 +1,7 @@
-import Dexie, { type Table } from 'dexie';
 import { yyyyMMdd } from './compute';
+import { ensureHostStorage, loadUserDb, saveUserDb } from './hostStorage';
 import type { TaskRecord } from './types';
+import { activateUserStorage, deactivateUserStorage } from './userStorage';
 
 /** GitLab 同步基准快照（三向合并的共同祖先），存于当前用户的个人库。 */
 export interface SyncBaseRow {
@@ -50,37 +51,280 @@ export interface TaskExtRow {
   updatedAt: string;
 }
 
-/**
- * 个人库：dsh-ccteamtask:personal:u<userId>，全新设计，version(1) 起步。
- * 字段模型仍沿用个人版任务模型（原插件视图与 compute/filter/sync 复用），
- * 不含 ownerId / rev / deleted 等团队字段。旧个人库不打开、不迁移、不删除。
- */
-export class PersonalDB extends Dexie {
-  tasks!: Table<TaskRecord, string>;
-  sync!: Table<SyncBaseRow, string>;
+interface PersonalData {
+  tasks: TaskRecord[];
+  sync: SyncBaseRow[];
+}
 
-  constructor(userId: number) {
-    super(`dsh-ccteamtask:personal:u${userId}`);
-    this.version(1).stores({
-      tasks: 'id, parentId, status, taskType, owner, taskTag, taskId, plannedDate',
-      sync: 'key',
-    });
+interface TeamData {
+  teamTasks: TeamTaskDto[];
+  kv: KvRow[];
+  taskExt: TaskExtRow[];
+}
+
+type MutationHandler = () => Promise<void>;
+
+class MemoryTable<T, K> {
+  private rows = new Map<K, T>();
+
+  constructor(
+    private readonly keyOf: (row: T) => K,
+    private readonly onMutation: MutationHandler,
+  ) {}
+
+  load(rows: readonly T[]): void {
+    this.rows.clear();
+    for (const row of rows) {
+      if (!row || typeof row !== 'object') continue;
+      const key = this.keyOf(row);
+      if (key !== undefined && key !== null) this.rows.set(key, row);
+    }
+  }
+
+  snapshot(): Map<K, T> {
+    return new Map(this.rows);
+  }
+
+  restore(snapshot: Map<K, T>): void {
+    this.rows = new Map(snapshot);
+  }
+
+  values(): T[] {
+    return Array.from(this.rows.values());
+  }
+
+  async toArray(): Promise<T[]> {
+    return this.values();
+  }
+
+  async get(key: K): Promise<T | undefined> {
+    return this.rows.get(key);
+  }
+
+  async put(row: T): Promise<K> {
+    const key = this.keyOf(row);
+    this.rows.set(key, row);
+    await this.onMutation();
+    return key;
+  }
+
+  async add(row: T): Promise<K> {
+    const key = this.keyOf(row);
+    if (this.rows.has(key)) throw new Error(`duplicate key: ${String(key)}`);
+    this.rows.set(key, row);
+    await this.onMutation();
+    return key;
+  }
+
+  async update(key: K, changes: Partial<T>): Promise<number> {
+    const current = this.rows.get(key);
+    if (!current) return 0;
+    this.rows.set(key, { ...current, ...changes });
+    await this.onMutation();
+    return 1;
+  }
+
+  async bulkPut(rows: readonly T[]): Promise<K[]> {
+    const keys: K[] = [];
+    for (const row of rows) {
+      const key = this.keyOf(row);
+      this.rows.set(key, row);
+      keys.push(key);
+    }
+    if (rows.length) await this.onMutation();
+    return keys;
+  }
+
+  async bulkAdd(rows: readonly T[]): Promise<K[]> {
+    for (const row of rows) {
+      const key = this.keyOf(row);
+      if (this.rows.has(key)) throw new Error(`duplicate key: ${String(key)}`);
+    }
+    const keys: K[] = [];
+    for (const row of rows) {
+      const key = this.keyOf(row);
+      this.rows.set(key, row);
+      keys.push(key);
+    }
+    if (rows.length) await this.onMutation();
+    return keys;
+  }
+
+  async bulkDelete(keys: readonly K[]): Promise<void> {
+    let changed = false;
+    for (const key of keys) {
+      if (this.rows.delete(key)) changed = true;
+    }
+    if (changed) await this.onMutation();
+  }
+
+  async delete(key: K): Promise<void> {
+    if (this.rows.delete(key)) await this.onMutation();
+  }
+
+  async clear(): Promise<void> {
+    if (this.rows.size === 0) return;
+    this.rows.clear();
+    await this.onMutation();
   }
 }
 
-/** 团队缓存库：dsh-ccteamtask:team:u<userId>，version(1) 起步。 */
-export class TeamCacheDB extends Dexie {
-  teamTasks!: Table<TeamTaskDto, number>;
-  kv!: Table<KvRow, string>;
-  taskExt!: Table<TaskExtRow, number>;
+class StorePersistence {
+  private chain: Promise<void> = Promise.resolve();
+  private txDepth = 0;
+  private txDirty = false;
 
-  constructor(userId: number) {
-    super(`dsh-ccteamtask:team:u${userId}`);
-    this.version(1).stores({
-      teamTasks: 'id, parentId, ownerId',
-      kv: 'key',
-      taskExt: 'teamTaskId',
-    });
+  constructor(
+    private readonly userId: number,
+    private readonly kind: 'personal' | 'team-cache',
+    private readonly tables: MemoryTable<any, any>[],
+    private readonly serialize: () => unknown,
+  ) {}
+
+  async afterMutation(): Promise<void> {
+    if (this.txDepth > 0) {
+      this.txDirty = true;
+      return;
+    }
+    notifyDbChange();
+    await this.enqueuePersist();
+  }
+
+  private enqueuePersist(): Promise<void> {
+    const data = this.serialize();
+    const save = () => saveUserDb(this.userId, this.kind, data);
+    const task = this.chain.then(save, save);
+    this.chain = task.then(
+      () => undefined,
+      () => undefined,
+    );
+    return task;
+  }
+
+  async transaction<T>(fn: () => Promise<T> | T): Promise<T> {
+    if (this.txDepth > 0) return fn();
+    const snapshot = this.tables.map(table => [table, table.snapshot()] as const);
+    this.txDepth = 1;
+    this.txDirty = false;
+    try {
+      const result = await fn();
+      this.txDepth = 0;
+      if (this.txDirty) {
+        this.txDirty = false;
+        notifyDbChange();
+        await this.enqueuePersist();
+      }
+      return result;
+    } catch (error) {
+      for (const [table, snap] of snapshot) table.restore(snap);
+      this.txDepth = 0;
+      this.txDirty = false;
+      notifyDbChange();
+      throw error;
+    }
+  }
+}
+
+/**
+ * 个人库：$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json。
+ * 字段模型仍沿用个人版任务模型（原插件视图与 compute/filter/sync 复用），
+ * 不含 ownerId / rev / deleted 等团队字段。旧浏览器 IndexedDB 不读取、不迁移、不删除。
+ */
+export class PersonalDB {
+  readonly tasks: MemoryTable<TaskRecord, string>;
+  readonly sync: MemoryTable<SyncBaseRow, string>;
+  private readonly persistence!: StorePersistence;
+
+  constructor(readonly userId: number) {
+    const tasks = new MemoryTable<TaskRecord, string>(row => row.id, () => this.persistence.afterMutation());
+    const sync = new MemoryTable<SyncBaseRow, string>(row => row.key, () => this.persistence.afterMutation());
+    this.tasks = tasks;
+    this.sync = sync;
+    this.persistence = new StorePersistence(userId, 'personal', [tasks, sync], () => this.serialize());
+  }
+
+  private serialize(): PersonalData {
+    return { tasks: this.tasks.values(), sync: this.sync.values() };
+  }
+
+  async open(): Promise<void> {
+    const data = await loadUserDb<Partial<PersonalData>>(this.userId, 'personal');
+    this.tasks.load(Array.isArray(data?.tasks) ? data.tasks : []);
+    this.sync.load(Array.isArray(data?.sync) ? data.sync : []);
+  }
+
+  close(): void {
+    /* 文件存储无连接可关；数据已按写入持久化。 */
+  }
+
+  transaction(_mode: string, ...args: unknown[]): Promise<unknown> {
+    const fn = args[args.length - 1];
+    if (typeof fn !== 'function') throw new Error('transaction requires callback');
+    return this.persistence.transaction(fn as () => Promise<unknown> | unknown);
+  }
+}
+
+/** 团队缓存库：$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/team-cache.json。 */
+export class TeamCacheDB {
+  readonly teamTasks: MemoryTable<TeamTaskDto, number>;
+  readonly kv: MemoryTable<KvRow, string>;
+  readonly taskExt: MemoryTable<TaskExtRow, number>;
+  private readonly persistence!: StorePersistence;
+
+  constructor(readonly userId: number) {
+    const teamTasks = new MemoryTable<TeamTaskDto, number>(row => row.id, () => this.persistence.afterMutation());
+    const kv = new MemoryTable<KvRow, string>(row => row.key, () => this.persistence.afterMutation());
+    const taskExt = new MemoryTable<TaskExtRow, number>(row => row.teamTaskId, () => this.persistence.afterMutation());
+    this.teamTasks = teamTasks;
+    this.kv = kv;
+    this.taskExt = taskExt;
+    this.persistence = new StorePersistence(userId, 'team-cache', [teamTasks, kv, taskExt], () => this.serialize());
+  }
+
+  private serialize(): TeamData {
+    return {
+      teamTasks: this.teamTasks.values(),
+      kv: this.kv.values(),
+      taskExt: this.taskExt.values(),
+    };
+  }
+
+  async open(): Promise<void> {
+    const data = await loadUserDb<Partial<TeamData>>(this.userId, 'team-cache');
+    this.teamTasks.load(Array.isArray(data?.teamTasks) ? data.teamTasks : []);
+    this.kv.load(Array.isArray(data?.kv) ? data.kv : []);
+    this.taskExt.load(Array.isArray(data?.taskExt) ? data.taskExt : []);
+  }
+
+  close(): void {
+    /* 文件存储无连接可关；数据已按写入持久化。 */
+  }
+
+  transaction(_mode: string, ...args: unknown[]): Promise<unknown> {
+    const fn = args[args.length - 1];
+    if (typeof fn !== 'function') throw new Error('transaction requires callback');
+    return this.persistence.transaction(fn as () => Promise<unknown> | unknown);
+  }
+}
+
+type DbChangeListener = () => void;
+const changeListeners = new Set<DbChangeListener>();
+
+/** 订阅内存表变更（替代 Dexie liveQuery），用于驱动视图重算。 */
+export function subscribeDbChange(listener: DbChangeListener): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+function notifyDbChange(): void {
+  for (const listener of [...changeListeners]) {
+    try {
+      listener();
+    } catch {
+      /* 忽略单个监听器异常 */
+    }
   }
 }
 
@@ -90,19 +334,29 @@ let activeTeam: TeamCacheDB | null = null;
 
 /** 打开当前用户的两库；切换用户时先关闭旧连接但不清库。 */
 export async function openUserDbs(userId: number): Promise<void> {
+  await ensureHostStorage();
   if (activeUserId === userId && activePersonal && activeTeam) {
-    await Promise.all([activePersonal.open(), activeTeam.open()]);
+    await activateUserStorage(userId);
     return;
   }
   closeUserDbs();
   activeUserId = userId;
   activePersonal = new PersonalDB(userId);
   activeTeam = new TeamCacheDB(userId);
-  await Promise.all([activePersonal.open(), activeTeam.open()]);
+  try {
+    await Promise.all([activePersonal.open(), activeTeam.open()]);
+  } catch (error) {
+    closeUserDbs();
+    throw error;
+  }
+  await activateUserStorage(userId);
+  notifyDbChange();
 }
 
-/** 关闭两库连接（不清库）。 */
+/** 关闭两库（不清库）。 */
 export function closeUserDbs(): void {
+  deactivateUserStorage();
+  const had = activePersonal !== null || activeTeam !== null;
   const p = activePersonal;
   const t = activeTeam;
   activePersonal = null;
@@ -118,6 +372,7 @@ export function closeUserDbs(): void {
   } catch {
     /* 忽略关闭异常 */
   }
+  if (had) notifyDbChange();
 }
 
 export function getActiveUserId(): number | null {
@@ -139,11 +394,11 @@ export function getTeamDb(): TeamCacheDB {
  * 视图通过 TeamRoot 以用户为 key 重新挂载，切换用户后不会命中旧库。
  */
 class PersonalDbFacade {
-  get tasks(): Table<TaskRecord, string> {
+  get tasks(): MemoryTable<TaskRecord, string> {
     return getPersonalDb().tasks;
   }
 
-  get sync(): Table<SyncBaseRow, string> {
+  get sync(): MemoryTable<SyncBaseRow, string> {
     return getPersonalDb().sync;
   }
 
@@ -151,7 +406,7 @@ class PersonalDbFacade {
     return (getPersonalDb().transaction as any)(mode, ...rest);
   }
 
-  open(): Promise<Dexie> {
+  open(): Promise<void> {
     return getPersonalDb().open();
   }
 }

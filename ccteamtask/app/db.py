@@ -12,7 +12,12 @@ MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(path or config.db_path(), isolation_level=None, timeout=5.0)
+    target = path or config.db_path()
+    if target != ":memory:" and not target.startswith("file:"):
+        db_file = Path(target).expanduser()
+        db_file.parent.mkdir(parents=True, exist_ok=True)
+        target = str(db_file)
+    conn = sqlite3.connect(target, isolation_level=None, timeout=5.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")

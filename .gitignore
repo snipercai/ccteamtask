@@ -20,6 +20,7 @@ pnpm-debug.log*
 # 说明：dsh-ccteamtask/lib/client.js 是前端构建产物，按设计方案需提交到仓库，因此不忽略 lib/
 
 # 本地运行数据（SQLite）
+ccteamtask/data/
 ccteamtask.db
 ccteamtask.db-*
 *.db-journal

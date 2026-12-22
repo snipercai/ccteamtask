@@ -17,6 +17,7 @@ import {
 } from '../chat/model';
 import { parseActionBlock, stripActionBlocks } from '../chat/protocol';
 import { log } from '../logger';
+import { scopedGetItem, scopedRemoveItem, scopedSetItem } from '../userStorage';
 import {
   audioBase64,
   RecordingError,
@@ -90,20 +91,12 @@ interface Props {
 type VoicePhase = 'idle' | 'requesting' | 'recording' | 'transcribing';
 
 function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
+  return scopedGetItem(key) === '1';
 }
 
 function writeFlag(key: string, value: boolean): void {
-  try {
-    if (value) localStorage.setItem(key, '1');
-    else localStorage.removeItem(key);
-  } catch {
-    // localStorage 不可用时忽略。
-  }
+  if (value) scopedSetItem(key, '1');
+  else scopedRemoveItem(key);
 }
 
 function textOf(content: unknown): string {
@@ -361,7 +354,7 @@ export function LedgerChatPanel({
     if (bindingRef.current) return bindingRef.current;
     let sessionId: string | null = null;
     try {
-      sessionId = localStorage.getItem(SESSION_KEY);
+      sessionId = scopedGetItem(SESSION_KEY);
     } catch {
       sessionId = null;
     }
@@ -369,11 +362,7 @@ export function LedgerChatPanel({
       const binding = await attach(sessionId);
       if (binding) return binding;
       clearSnapshotCache(String(sessionId));
-      try {
-        localStorage.removeItem(SESSION_KEY);
-      } catch {
-        // 忽略。
-      }
+      scopedRemoveItem(SESSION_KEY);
     }
     if (!sessions?.create) return null;
     const home = await sessionHome?.(t('chat.workspaceTitle')) ?? null;
@@ -390,11 +379,7 @@ export function LedgerChatPanel({
         ? await sessions.create({ cwd: home.cwd })
         : await sessions.create({});
     }
-    try {
-      localStorage.setItem(SESSION_KEY, created);
-    } catch {
-      // 忽略。
-    }
+    scopedSetItem(SESSION_KEY, created);
     return attach(created);
   }, [attach, sessionHome, sessions, t]);
 
@@ -446,23 +431,14 @@ export function LedgerChatPanel({
     if (mountedAttachRef.current) return;
     mountedAttachRef.current = true;
     if (!sessions?.retain) return;
-    let stored: string | null = null;
-    try {
-      stored = localStorage.getItem(SESSION_KEY);
-    } catch {
-      stored = null;
-    }
+    const stored = scopedGetItem(SESSION_KEY);
     if (!stored) return;
     const storedId = stored;
     void attach(stored).then(binding => {
       if (!binding) throw new Error('stored session unavailable');
     }).catch(() => {
       clearSnapshotCache(storedId);
-      try {
-        localStorage.removeItem(SESSION_KEY);
-      } catch {
-        // 忽略。
-      }
+      scopedRemoveItem(SESSION_KEY);
     });
   }, [attach, sessions]);
 
@@ -883,18 +859,14 @@ export function LedgerChatPanel({
       : null;
     if (!currentSessionId) {
       try {
-        currentSessionId = localStorage.getItem(SESSION_KEY);
+        currentSessionId = scopedGetItem(SESSION_KEY);
       } catch {
         currentSessionId = null;
       }
     }
     if (currentSessionId) clearSnapshotCache(currentSessionId);
     detach();
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch {
-      // 忽略。
-    }
+    scopedRemoveItem(SESSION_KEY);
     setSystemMessages([]);
     setPlan(null);
     setNotice(null);

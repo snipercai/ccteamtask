@@ -3,6 +3,7 @@ import { db } from '../db';
 import { deriveAll, parseDate } from '../compute';
 import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
+import { scopedGetItem, scopedSetItem } from '../userStorage';
 
 interface Props { t: Translate }
 
@@ -104,7 +105,7 @@ function emptyChecks(today: string, weekStart: string): ReminderChecks {
 
 function readChecks(): StoredChecks | null {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    const raw = scopedGetItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as unknown;
     return parsed && typeof parsed === 'object' ? (parsed as StoredChecks) : null;
@@ -136,11 +137,7 @@ function normalizeChecks(raw: StoredChecks | null, today: string, weekStart: str
 }
 
 function writeChecks(checks: ReminderChecks): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, JSON.stringify(checks));
-  } catch {
-    /* 忽略持久化失败 */
-  }
+  scopedSetItem(STORAGE_KEY, JSON.stringify(checks));
 }
 
 export function ReminderBar(props: Props) {

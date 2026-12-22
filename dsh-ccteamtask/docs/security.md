@@ -12,7 +12,7 @@
 |---|---|---|
 | DSH 宿主 | 可信运行环境 | 提供槽位、会话、附件、语音、模型等能力；宿主依赖由外部模块提供 |
 | 前端插件 `lib/client.js` | 运行在浏览器中的客户端代码 | 不可信输入的处理边界；权限提示不作为授权依据 |
-| 浏览器本地存储 | 用户设备本地 | localStorage 存 `auth`、`identity` 与个人偏好；IndexedDB 存个人库与团队缓存库 |
+| DSH 家目录本地存储 | 用户设备本地 | `$DSH_HOME/storages/dsh-ccteamtask/` 下 `kv.json` 存 `auth`、`identity` 与个人偏好；`users/u<userId>/` 下两库 JSON 存个人库与团队缓存库 |
 | `ccteamtask` 后端 | 团队数据权威与安全边界 | 负责 Token 校验、权限判断、乐观锁、事务与审计；数据库为 SQLite |
 | GitLab（个人同步） | 外部服务（可选） | 仅个人台账 GitLab 同步使用，由浏览器直连；不属于团队数据通道 |
 
@@ -23,23 +23,24 @@
 ### 3.1 登录与身份校验
 
 - 登录页输入后端服务地址与 Access Token；Token 输入框使用 `type=password`，提供显示/隐藏与清除入口；清除时同时清理本地凭据。
-- 登录校验使用显式输入的服务地址与 Token 调用 `GET /api/v1/me`，验证成功后才写入 localStorage；验证失败不保存无效凭据。
+- 登录校验使用显式输入的服务地址与 Token 调用 `GET /api/v1/me`，验证成功后才写入宿主 `kv.json`；验证失败不保存无效凭据。
 - 启动时若存在 `auth` 与 `identity`，先打开两库渲染本地缓存，再异步 `GET /me` 校验；校验失败按 401 或离线分支处理。
 - 后端保证 Token 使用安全随机数生成、数据库只保存哈希、禁用/重置/删除后立即失效；前端不生成、不解析、不展示 Token 哈希。
 
 ### 3.2 Token 存储与访问
 
-- Token 仅保存在 localStorage `dsh-ccteamtask:auth`（`{ baseUrl, token }`），由 `src/client/auth/tokenStore.ts` 唯一接触；组件与业务代码不得直接读写该键。
-- 身份快照保存在 localStorage `dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`），用于离线启动渲染与用户库选择。
+- Token 仅保存在 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth`（`{ baseUrl, token }`），由 `src/client/auth/tokenStore.ts` 唯一接触；组件与业务代码不得直接读写该键。
+- 身份快照保存在同一 `kv.json` 的 `dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`），用于离线启动渲染与用户库选择。
 - Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；请求统一通过 `Authorization: Bearer <token>` 发送，并使用 `credentials: 'omit'`。
 - 日志、错误提示、导出内容、测试记录与文档不得出现 Token 明文或哈希；不得把真实生产 Token 用于联调或写入仓库。
-- localStorage 中的 Token 为明文存储，存在 XSS 或共享浏览器 Profile 风险：生产环境应使用 HTTPS、避免在公共设备登录、按需退出登录清除凭据。
+- `kv.json` 中的 Token 为明文存储，存在本机文件读取、XSS 或共享 DSH 家目录风险：生产环境应使用 HTTPS、避免在公共设备登录、按需退出登录清除凭据，并限制 DSH 家目录文件权限。
+- `auth` 与 `identity` 为全局登录态；其余 `dsh-task-ledger:*` 键（偏好、GitLab 同步配置/令牌、日志、聊天缓存等）由 `userStorage.ts` 统一追加 `:u<userId>` 后缀，按用户隔离。
 
 ### 3.3 401 与退出登录
 
-- `api.ts` 收到 401 时立即清理 `auth` 与 `identity`、关闭两库连接（不清库）、返回登录页，不保留失效凭据。
-- 退出登录执行同样清理流程并停止同步循环；切换用户登录后打开另一组 `u<userId>` 库，不显示上一用户数据。
-- 清除浏览器站点数据会丢失本地个人库、团队缓存与本地凭据，需在文档与界面提示用户风险。
+- `api.ts` 收到 401 时立即清理 `auth` 与 `identity`、关闭两库（不删文件）、返回登录页，不保留失效凭据。
+- 退出登录执行同样清理流程并停止同步循环；切换用户登录后加载另一组 `users/u<userId>/` 文件与键命名空间，不显示上一用户数据与偏好。
+- 删除 `$DSH_HOME/storages/dsh-ccteamtask/` 会丢失本地个人库、团队缓存与本地凭据，需在文档与界面提示用户风险；清除浏览器站点数据不再影响前端持久化。
 
 ## 4. 授权与权限提示
 
@@ -51,19 +52,20 @@
 
 ## 5. 数据隔离与最小化
 
-- 本地个人库 `dsh-ccteamtask:personal:u<userId>` 与团队缓存库 `dsh-ccteamtask:team:u<userId>` 均按 `userId` 隔离；切换用户前关闭旧连接，`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。
-- **旧版个人台账遗留库不打开、不迁移、不删除**；新版个人库与旧库完全独立。
-- 个人数据与 `taskExt` 永不上传服务端；`taskExt` 仅保存在本地团队缓存库 `taskExt` 表。
+- 本地个人库 `users/u<userId>/personal.json` 与团队缓存库 `users/u<userId>/team-cache.json` 均按 `userId` 隔离；切换用户前关闭旧内存库并加载新用户文件，`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。
+- 个人台账键（偏好、GitLab 同步配置/令牌、日志、聊天会话与快照缓存等）统一追加 `:u<userId>` 后缀，由 `userStorage.ts` 按当前登录用户读写 `kv.json`；退出登录/401 停用命名空间，不把上一用户配置带入下一用户。
+- 未登录状态不读写任何用户键；旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除。
+- 个人数据与 `taskExt` 永不上传服务端；`taskExt` 仅保存在本地 `team-cache.json` 的 `taskExt` 表。
 - `teamTasks` 是只读缓存；团队数据创建、修改、指派、归档、恢复必须经服务端 API 完成，前端不得绕过 API 直接修改团队数据。
 - 团队服务不可用时团队台账只读并提示数据可能过期；不提供离线团队写队列。
-- 本地库迁移只追加（`version(1)` 起步），不得修改已发布版本的 schema。
+- 本地文件为 JSON 文档，不保留 IndexedDB schema 版本；新增字段须兼容旧文件读取，缺失字段按空值处理。
 
 ## 6. 传输与跨域
 
 - 团队 API 使用 HTTPS（生产环境）与 Bearer Token；请求不携带 Cookie（`credentials: 'omit'`），不依赖浏览器会话 Cookie。
 - 后端通过 `CORS_ORIGINS` 控制允许来源；默认放通 `*` 仅建议本地/可信内网使用，公网部署应收紧为显式来源白名单或同源反向代理。
 - 前端不引入中转服务；团队请求只发往用户配置的后端地址。
-- 个人 GitLab 同步为个人功能：请求由浏览器直连配置的 GitLab 地址；GitLab 令牌以明文保存在本机 localStorage，界面只以密码框录入且不回显；兼容模式（令牌走 `private_token` 查询参数）会把令牌暴露在网关访问日志中，仅在必要时启用；同步配置与令牌不得导出或写入日志。
+- 个人 GitLab 同步为个人功能：请求由浏览器直连配置的 GitLab 地址；GitLab 令牌以明文保存在本机 `kv.json`（按 `userId` 隔离），界面只以密码框录入且不回显；兼容模式（令牌走 `private_token` 查询参数）会把令牌暴露在网关访问日志中，仅在必要时启用；同步配置与令牌不得导出或写入日志。
 
 ## 7. 渲染、依赖与构建安全
 
@@ -89,8 +91,8 @@
 
 ## 10. 数据保留与用户提示
 
-- 卸载插件不删除浏览器中的个人库、团队缓存库与 localStorage 凭据；清除站点数据会全部丢失，需提示用户备份。
-- 个人台账 GitLab 同步配置、访问令牌与同步状态保存在本机 localStorage，令牌为明文；禁止导出或写入日志，共享设备上使用后应及时清理。
+- 卸载插件不删除 `$DSH_HOME/storages/dsh-ccteamtask/` 下的个人库、团队缓存库与 `kv.json` 凭据；删除该目录会全部丢失，需提示用户备份。
+- 个人台账 GitLab 同步配置、访问令牌与同步状态保存在本机 `kv.json`（按 `userId` 隔离），令牌为明文；禁止导出或写入日志，共享设备上使用后应及时清理。
 - 重要数据建议定期导出或通过个人 GitLab 同步备份；团队数据由服务端负责持久化与备份（见后端部署指南）。
 
 ## 11. 安全验收要点
@@ -104,13 +106,13 @@
 | 个人数据与 `taskExt` 不上传 | 抓包与检查 API 请求；对应 TC-LOCAL-03 | 未执行（源码已实现） |
 | 用户管理仅系统管理员可见 | 非系统管理员登录检查入口；对应 TC-UI-ADMIN-01 | 未执行（源码已实现） |
 | 一次性 Token 仅展示一次且不写日志 | 创建/重置 Token 后关闭弹窗并检查日志；对应 TC-UI-ADMIN-02 | 未执行（源码已实现） |
-| 旧版个人台账遗留库不被访问 | 预置旧库后启动插件；对应 TC-LOCAL-06 | 未执行（源码已实现） |
+| 旧浏览器数据不被读取 | 预置旧 IndexedDB/localStorage 后启动插件；对应 TC-LOCAL-06 | 未执行（源码已实现） |
 
 完整用例与执行记录见 [`test-plan.md`](test-plan.md)；后端认证、权限与事务测试见 [`../../ccteamtask/docs/test-plan.md`](../../ccteamtask/docs/test-plan.md)。
 
 ## 12. 已知风险与限制
 
-- localStorage 明文存储 Token 与个人 GitLab 令牌，存在 XSS、共享浏览器 Profile 与设备丢失风险；当前未引入额外加密或系统密钥链。
+- `kv.json` 明文存储 Token 与个人 GitLab 令牌，存在本机文件读取、共享 DSH 家目录与设备丢失风险；当前未引入额外加密或系统密钥链。
 - 前端权限提示与服务端权限口径需保持一致；若不一致以服务端为准，并需修复提示逻辑。
 - 前端无自动化安全测试；界面安全验收尚未执行，当前仅能通过源码审查与构建校验确认。
 - GitLab 兼容模式使用查询参数传递令牌，存在访问日志泄露风险，仅作为受限网络环境的兜底方案。

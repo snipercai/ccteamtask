@@ -2,13 +2,13 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复与 66 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复与 67 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
 `ccteamtask/` 是团队任务台账的独立后端服务，也是团队任务数据的唯一权威来源：
 
-- 集中存储团队任务、用户与审计数据（SQLite 单文件，默认 `ccteamtask.db`，WAL）。
+- 集中存储团队任务、用户与审计数据（SQLite 单文件，默认 `ccteamtask/data/ccteamtask.db`，WAL，自动创建目录）。
 - 提供 `/api/v1` REST API、Access Token 认证、三级角色与责任范围权限校验、乐观锁与操作审计。
 - 负责系统管理员引导与用户/Token 管理。
 - 团队数据的所有写操作必须通过本服务 API；前端不得绕过 API 直接写团队数据。
@@ -19,7 +19,7 @@
 |---|---|
 | `pyproject.toml` | 项目元数据与依赖（name: `ccteamtask`，`requires-python >=3.12`） |
 | `app/main.py` | FastAPI 应用、CORS 白名单、统一错误体与异常映射、启动迁移、路由注册 |
-| `app/config.py` | 统一读取 `ccteamtask/.env` 与环境变量（环境变量优先）：`HOST`（默认 `127.0.0.1`）、`PORT`（默认 8000）、`DB_PATH`（默认 `ccteamtask.db`）、`CORS_ORIGINS`（默认 `*` 放通所有来源） |
+| `app/config.py` | 统一读取 `ccteamtask/.env` 与环境变量（环境变量优先）：`HOST`（默认 `127.0.0.1`）、`PORT`（默认 8000）、`DB_PATH`（默认 `ccteamtask/data/ccteamtask.db`，相对代码目录）、`CORS_ORIGINS`（默认 `*` 放通所有来源） |
 | `app/__main__.py` | `python -m app` 启动入口，按配置的 `HOST`/`PORT` 运行 uvicorn |
 | `app/db.py` | `sqlite3` 连接与 PRAGMA（WAL、busy_timeout、foreign_keys）、`BEGIN IMMEDIATE` 写事务、基于 `PRAGMA user_version` 的只追加迁移、`meta.rev` / `root_seq` |
 | `app/migrations/001_init.sql` | `meta`、`users`、`tasks`、`audit_log` 及索引 |
@@ -30,7 +30,7 @@
 | `app/routes/` | `me.py`、`users.py`（含 `/admin/users*`）、`tasks.py`、`archive.py`、`audit.py` |
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py` |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
-| `tests/` | pytest 66 项（认证、权限、任务、指派、审计、归档恢复、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `tests/` | pytest 67 项（认证、权限、任务、指派、审计、归档恢复、冲突/回滚、真实 uvicorn HTTP 冒烟） |
 
 ## 4. 运行方式（已验证）
 
@@ -41,7 +41,7 @@ python -m venv .venv
 Copy-Item .env.example .env                                              # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS
 .\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>            # 首个系统管理员，Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                                        # 按 .env 启动（HOST/PORT/DB_PATH/CORS_ORIGINS）
-.\.venv\Scripts\python.exe -m pytest -q                                  # 66 passed
+.\.venv\Scripts\python.exe -m pytest -q                                  # 67 passed
 ```
 
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。

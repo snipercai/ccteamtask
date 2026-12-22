@@ -6,8 +6,9 @@ from pathlib import Path
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
-DEFAULT_DB_PATH = "ccteamtask.db"
-DOTENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+PACKAGE_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_DB_PATH = PACKAGE_DIR / "data" / "ccteamtask.db"
+DOTENV_PATH = PACKAGE_DIR / ".env"
 
 
 def parse_dotenv(path: Path) -> dict[str, str]:
@@ -64,7 +65,7 @@ def port() -> int:
 
 def db_path() -> str:
     raw = os.environ.get("DB_PATH", "").strip()
-    return raw or DEFAULT_DB_PATH
+    return raw or str(DEFAULT_DB_PATH)
 
 
 def cors_origins() -> list[str]:

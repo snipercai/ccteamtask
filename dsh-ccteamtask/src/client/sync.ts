@@ -10,6 +10,7 @@ import {
 } from './merge';
 import { TASK_STATUSES, taskTypeCode, taskTypeLabel, type TaskRecord, type TaskStatus } from './types';
 import { log } from './logger';
+import { scopedGetItem, scopedSetItem } from './userStorage';
 
 const CONFIG_KEY = 'dsh-task-ledger:gitlab-sync';
 const STATE_KEY = 'dsh-task-ledger:gitlab-sync-state';
@@ -86,7 +87,7 @@ interface RemoteFileInfo {
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+    const raw = scopedGetItem(key);
     return raw ? (JSON.parse(raw) as T) : fallback;
   } catch {
     return fallback;
@@ -94,11 +95,7 @@ function readJSON<T>(key: string, fallback: T): T {
 }
 
 function writeJSON(key: string, value: unknown): void {
-  try {
-    if (typeof localStorage !== 'undefined') localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* 忽略持久化失败 */
-  }
+  scopedSetItem(key, JSON.stringify(value));
 }
 
 export function getDefaultSyncConfig(): SyncConfig {

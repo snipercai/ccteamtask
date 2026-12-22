@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-22）**：M0–M3 后端功能已实现；`pytest -q` 66 项通过（含真实 uvicorn HTTP/CORS 冒烟）；`sqlite3` CLI 在线备份、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-22）**：M0–M3 后端功能已实现；`pytest -q` 67 项通过（含真实 uvicorn HTTP/CORS 冒烟）；`sqlite3` CLI 在线备份、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -44,7 +44,7 @@
 - 配置从 `ccteamtask/.env` 读取，进程环境变量优先：
   - `HOST` 默认 `127.0.0.1`
   - `PORT` 默认 `8000`
-  - `DB_PATH` 默认 `ccteamtask.db`
+  - `DB_PATH` 默认 `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建 `data/`）
   - `CORS_ORIGINS` 默认 `*`（可配置逗号分隔白名单）
 - 数据库连接启用 WAL、`synchronous=NORMAL`、`busy_timeout=5000`、`foreign_keys=ON`。
 - 单进程运行；不得多 worker 指向同一数据库文件；数据库必须位于本地磁盘。
@@ -151,7 +151,7 @@
 
 ## 12. 验收要点
 
-- 运行 `pytest -q` 通过（当前 66 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 运行 `pytest -q` 通过（当前 67 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、配置与真实 uvicorn HTTP/CORS 冒烟。
 - 数据库迁移可在空库自动初始化并创建四表与索引；WAL/PRAGMA 生效。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。

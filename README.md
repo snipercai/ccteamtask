@@ -18,11 +18,11 @@
 | M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理、我的台账与 `taskExt` | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；`sqlite3` CLI 备份示例未在本机实操验证（本机未检测到 `sqlite3` 命令） |
 
-后端自动化测试：**66 passed**（`.venv\Scripts\python.exe -m pytest -q`，含启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
+后端自动化测试：**67 passed**（`.venv\Scripts\python.exe -m pytest -q`，含启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
 
 ## 主要功能（已实现）
 
-- **个人任务台账**：提供个人任务台账功能与交互（含看板、提醒、筛选、GitLab 同步等）；个人库命名为 `dsh-ccteamtask:personal:u<userId>`，旧版个人台账遗留库不打开、不迁移、不删除。
+- **个人任务台账**：提供个人任务台账功能与交互（含看板、提醒、筛选、GitLab 同步等）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
 - **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比。
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
@@ -33,8 +33,8 @@
 | 模块 | 技术栈 |
 |---|---|
 | 后端 `ccteamtask/` | Python（`requires-python = ">=3.12"`，本次开发环境 Python 3.13.2）、FastAPI 0.168.4、Pydantic 2.14.4、标准库 `sqlite3`（同步）、uvicorn 0.58.0、pytest 9.2.0 + httpx 0.29.0；原生 SQL，不使用 ORM |
-| 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Dexie 4 + Zustand 5 + esbuild 0.24；开发环境 Node v24.13.0、npm 11.11.0 |
-| 数据存储 | 服务端 SQLite 单文件（WAL，默认 `ccteamtask.db`）；前端本地 IndexedDB 两库（Dexie） |
+| 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Zustand 5 + esbuild 0.24（已移除 Dexie）；开发环境 Node v24.13.0、npm 11.11.0 |
+| 数据存储 | 服务端 SQLite 单文件（WAL，默认 `ccteamtask/data/ccteamtask.db`）；前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（`kv.json` 与按 `userId` 的两库 JSON 文件） |
 
 不引入 SQLAlchemy、Alembic、Redis、Celery、Docker、K8s、消息队列、微服务、多节点高可用、`aiosqlite` 等（详见设计方案第四章）。
 
@@ -48,7 +48,7 @@ ccteamtask/                        # 仓库根
 ├── CHANGELOG.md
 ├── ccteamtask/                    # 后端（FastAPI + SQLite）
 │   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
-│   ├── tests/                     # pytest（60 用例）
+│   ├── tests/                     # pytest（67 用例）
 │   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南）
 │   ├── pyproject.toml
 │   └── README.md
@@ -81,7 +81,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 66 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 67 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps
@@ -95,7 +95,7 @@ node build.mjs                                                         # 产出 
 |---|---|---|
 | `HOST` | `127.0.0.1` | `python -m app` 监听地址 |
 | `PORT` | `8000` | `python -m app` 监听端口 |
-| `DB_PATH` | `ccteamtask.db` | SQLite 文件路径（相对 `ccteamtask/` 启动目录） |
+| `DB_PATH` | `ccteamtask/data/ccteamtask.db` | SQLite 文件路径（相对代码目录，启动时自动创建 `data/`；可覆盖为绝对路径） |
 | `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源（`allow_credentials=False`，允许 `Authorization`/`Content-Type` 头）；如需收紧，改为逗号分隔的来源白名单（如 `http://127.0.0.1:<DSH端口>,http://localhost:<DSH端口>`） |
 
 进程环境变量优先于 `.env`（例如 `$env:CORS_ORIGINS="..."`、`$env:DB_PATH="..."` 会覆盖 `.env` 中的同名项）；`python -m uvicorn app.main:app --host ... --port ...` 仍可显式指定监听地址与端口。公网部署建议通过 HTTPS 同源反向代理并在 `.env` 中收紧 `CORS_ORIGINS` 白名单。`reset-admin --name <名字>` 与 `delete-admin --name <名字>` 仅允许在服务器执行；`delete-admin` 软删除管理员并清空其 Token（保留任务与审计），之后可重新执行 `init-admin --name <名字>`。
@@ -103,7 +103,7 @@ node build.mjs                                                         # 产出 
 ## 实现约定与设计澄清（开发中确认）
 
 - **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用服务端 `code`，负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
-- **个人库模型**：个人库全新命名并 `version(1)` 起步，但为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段；原设计 6.4 中 `tasks: '++id, ...'` 的示例未采用。
+- **个人库模型**：个人库为 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（含 `tasks` 与 `sync`）；为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段。
 - **系统管理员创建任务**：默认 `owner_id = 创建者` 与“系统管理员不得被指派为任务负责人”冲突；实现为系统管理员创建时未显式指定 `owner_id` 返回 422 `invalid_owner`。
 - **已归档任务普通操作**：除恢复与查询历史/归档列表外，返回 404 `task_not_found`（对应 8.5“已删除除恢复外 404/403”）。
 - **响应包装**：`GET /tasks`、`GET /archive`、`GET /users`、`GET /admin/audit` 返回对象包装（如 `{rev, tasks}`、`{tasks}`、`{users}`、`{audit}`）；用户管理写接口返回 `{user}`，创建/重置 Token 额外返回一次性 `token`；`GET /me` 返回 `{id,name,role}`。
@@ -111,7 +111,7 @@ node build.mjs                                                         # 产出 
 
 ## 重要说明
 
-- **旧个人库不迁移**：新版仅使用 `dsh-ccteamtask:personal:u<userId>`（个人库）与 `dsh-ccteamtask:team:u<userId>`（团队缓存库）；旧版个人台账遗留库不打开、不删除、不迁移。
+- **前端存储位置**：前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`）：`kv.json` 存认证/身份与按 `userId` 隔离的偏好；`users/u<userId>/personal.json` 与 `team-cache.json` 存个人库与团队缓存库。浏览器 IndexedDB/localStorage 旧数据不读取、不删除、不迁移。
 - **独立安装**：团队版作为独立 DSH 插件安装，不依赖其他任务台账插件。
 - **配置与凭据**：真实 Token、密钥、数据库文件不提交到仓库；`.gitignore` 已忽略 `.venv/`、`node_modules/`、`*.db` 等。
 - **文档模块划分**：根目录 `docs/` 存放公共与跨模块文档（`docs/ai/`、`docs/decisions/`、权威设计方案）；模块实例化文档分别放在 `ccteamtask/docs/`（后端）与 `dsh-ccteamtask/docs/`（前端），详见 [docs/README.md](docs/README.md)。

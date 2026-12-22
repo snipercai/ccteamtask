@@ -346,7 +346,7 @@
   "sync.filePath": "共享文件路径",
   "sync.token": "访问令牌",
   "sync.tokenHint": "需要 api 权限的个人访问令牌（PAT）；仅读取历史可使用 read_api。",
-  "sync.tokenWarn": "令牌会以明文保存在本机浏览器 localStorage，请勿在共享设备使用。",
+  "sync.tokenWarn": "令牌会以明文保存在本机 DSH 存储目录（$DSH_HOME/storages/dsh-ccteamtask/kv.json），请勿在共享设备使用。",
   "sync.branchHint": "建议使用未受保护且你拥有推送权限的分支。",
   "sync.queryToken": "兼容模式（令牌走查询参数）",
   "sync.queryTokenHint": "当网关不支持跨域预检时勾选：请求改为查询参数传令牌、表单编码提交，不再触发 OPTIONS。代价是令牌会出现在网关访问日志中。",

@@ -45,7 +45,7 @@ async function parseBody(resp: Response): Promise<any> {
   }
 }
 
-/** 登录校验：用显式 baseUrl + token 调用 GET /me（不读取 localStorage 中的旧 Token）。 */
+/** 登录校验：用显式 baseUrl + token 调用 GET /me（不读取持久化存储中的旧 Token）。 */
 export async function verifyLogin(
   baseUrl: string,
   token: string,

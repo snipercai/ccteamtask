@@ -79,7 +79,7 @@ export function joinTaskTags(tags: readonly string[]): string {
   return [...new Set(tags.map(s => s.trim()).filter(Boolean))].join(',');
 }
 
-/** 16 个持久化原始字段，存 Dexie。 */
+/** 16 个持久化原始字段，存个人库文件。 */
 export interface TaskRecord {
   id: string;
   parentId: string | null;

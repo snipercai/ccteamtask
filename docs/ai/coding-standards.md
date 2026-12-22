@@ -53,7 +53,7 @@
 - Token：格式 `cct_` + 32 字节密码学安全随机数 base64url；服务端只存 SHA-256 哈希与 8 位前缀；明文仅在创建用户/重置 Token 响应中返回一次；响应永不返回 Token 字段（一次性明文除外）；日志、审计、错误、导出不得出现明文或哈希；认证按每请求实时查库校验 `status='active'` 且 `token_status='active'`。
 - 错误响应统一 `{error:{code,message}}`，`code` 为稳定英文码供 i18n；正确使用 401/403/404/409/422；错误不得泄露 Token、数据库路径及内部敏感信息。
 - 时间：服务端 UTC ISO 8601 字符串存储，日期 `YYYY-MM-DD`；响应任务 DTO 使用驼峰字段。
-- 配置：仅通过环境变量 `PORT`、`DB_PATH`、`CORS_ORIGINS` 等提供，不硬编码敏感信息；CORS 使用白名单并允许 `Authorization, Content-Type`。
+- 配置：统一通过 `.env` 与环境变量提供（`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS` 等，环境变量优先），不硬编码敏感信息；CORS 默认放通（`*`，`allow_credentials=False`），可按环境配置逗号分隔白名单，允许 `Authorization, Content-Type`。
 
 ### 4.3 前端（`dsh-ccteamtask/`）
 

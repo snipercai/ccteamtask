@@ -2,6 +2,75 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-22（CORS 默认放通）
+
+### 修改
+
+- `app/config.py`：`CORS_ORIGINS` 默认值由空（不启用跨域）改为 `*`（放通所有来源，仍保持 `allow_credentials=False`、允许 `Authorization`/`Content-Type` 头）；配置逗号分隔白名单时仍按白名单限制。
+- `ccteamtask/.env.example` 与本地 `ccteamtask/.env`：`CORS_ORIGINS=*`。
+- 测试：`tests/test_auth.py` 新增 `test_cors_default_allows_any_origin`（默认任意来源预检 200 且返回 `Access-Control-Allow-Origin: *`），`test_config.py` 默认值断言同步；`pytest -q` 结果为 66 passed。
+- 文档同步更新根 `README.md`、`AGENTS.md`、`ccteamtask/README.md`、后端开发/部署指南、前端安装说明、后端测试计划与 `docs/ai/coding-standards.md`。安全提示：默认放通仅建议本地/可信内网使用，公网部署应在 `.env` 收紧为显式来源白名单或使用同源反向代理。
+
+## 2026-12-22（配置统一到 .env）
+
+### 新增
+
+- 后端 `app/config.py`：启动时加载 `ccteamtask/.env`（简单 `KEY=VALUE` 解析，支持注释、`export` 前缀、成对引号），**进程环境变量优先**；新增 `HOST`（默认 `127.0.0.1`），`PORT`/`DB_PATH`/`CORS_ORIGINS` 保持原默认值。
+- 后端 `app/__main__.py`：`python -m app` 按 `.env`/环境变量的 `HOST`、`PORT` 启动 uvicorn。
+- `ccteamtask/.env.example` 配置模板（提交）；本地 `ccteamtask/.env`（已 gitignore，不提交），`.gitignore` 增加 `!.env.example`。
+- `tests/test_config.py`（`.env` 解析、环境变量优先、配置默认值）；`test_http_smoke.py` 改用 `python -m app` 启动。`pytest -q` 结果为 65 passed。
+- 同步更新根 `README.md`、`AGENTS.md`、`CHANGELOG.md`、`ccteamtask/README.md`、后端开发/部署指南、前端安装说明、后端测试计划（命令改为复制 `.env` 后 `python -m app`）。
+
+## 2026-12-22（修复：登录跨域预检失败提示）
+
+### 修改
+
+- 前端 `src/client/api.ts`：网络失败错误提示补充“检查后端 `CORS_ORIGINS` 是否包含当前页面来源（`location.origin`）”，并重新构建 `lib/client.js`。
+- 文档：在根 `README.md`、后端开发/部署指南、前端安装说明中补充 DSH 跨域需设置 `CORS_ORIGINS` 的说明与 `OPTIONS 405` 故障排查。
+
+### 验证
+
+- 已通过：后端真实 uvicorn CORS 冒烟测试（白名单来源预检返回 ACAO，非白名单无 ACAO）；前端 `node build.mjs` 构建通过。未执行：本机 DSH 界面联调（需用户按说明以 `CORS_ORIGINS` 重启后端后验证）。
+
+## 2026-12-22（CLI 补充：delete-admin）
+
+### 新增
+
+- `app/cli.py` 新增 `delete-admin --name <名字>`：软删除系统管理员（`status='deleted'`，清空 `token_hash`/`token_prefix`，`token_status='none'`），旧 Token 立即失效，保留任务与审计；之后可执行 `init-admin --name <名字>` 重新创建管理员（原名或新名均可）。仅服务器执行。
+- `tests/test_auth.py` 新增 `test_cli_delete_admin_then_reinit`；`pytest -q` 结果为 65 passed。
+- 同步更新根 `README.md`、`AGENTS.md`、`ccteamtask/README.md`、后端开发/部署指南、后端测试计划与后端设计概览。
+
+## 2026-12-22（M0–M7 实现）
+
+### 新增（后端 `ccteamtask/`）
+
+- FastAPI 后端：`app/main.py`（CORS 白名单、统一错误体 `{error:{code,message}}`、异常映射、启动迁移）、`app/config.py`（`PORT`/`DB_PATH`/`CORS_ORIGINS`）、`app/db.py`（WAL/foreign_keys 等 PRAGMA、`BEGIN IMMEDIATE` 写事务、`PRAGMA user_version` 只追加迁移）、`app/migrations/001_init.sql`（`meta`/`users`/`tasks`/`audit_log`）。
+- 认证与用户：`app/auth.py`（`cct_` + 32 字节随机 Token、SHA-256 哈希、前缀、每请求实时校验）、`app/permissions.py`（唯一权限纯函数权威：own/under/isRoot、三级角色与整树判断）、`app/services/user_service.py`（创建/改名/改角色/禁用/删除、Token 重置/禁用/启用/删除、最后一个管理员保护、负责未归档任务时删除 409）、`app/cli.py`（`init-admin`、`reset-admin`，明文仅打印一次）。
+- 任务：`app/services/task_service.py`（根/子任务 code、`child_seq` 不复用、`meta.rev` 全局递增、乐观锁、白名单 PATCH、`/assign`、整树归档 `delete_batch`、恢复与父任务仍删除 409、归档列表按权限过滤、历史查询）、`app/services/audit_service.py`（只追加审计、字段级 diff、审计列表）、路由 `me`/`users`/`tasks`/`archive`/`audit`。
+- 测试：`tests/` 共 65 项 pytest（认证、Token、权限矩阵表驱动单测、任务/指派/审计/归档恢复/冲突/事务回滚、真实 uvicorn HTTP 冒烟与 CORS）。
+- `pyproject.toml`（name `ccteamtask`，`requires-python >=3.12`）。
+
+### 新增（前端 `dsh-ccteamtask/`）
+
+- 从 `snipercai/dsh-task-ledger` fork 插件源码/构建链到 `dsh-ccteamtask/`（保留原个人台账视图与功能）；插件 id/包名改为 `dsh-ccteamtask`，显示名改为“团队任务台账”（`cordis.patch.yml`、`index.js`、`build.mjs`、`locale/`、`__ModuleLoader__.load({id})` 一致）。
+- `src/client/auth/tokenStore.ts`：唯一接触 Token 的文件（`dsh-ccteamtask:auth`、`dsh-ccteamtask:identity`、401 清理回调、退出清除）。
+- `src/client/api.ts`：fetch 封装（Bearer、`credentials: 'omit'`、超时/网络错误映射、401 清 Token、登录校验 `verifyLogin`）。
+- `src/client/db.ts`：按用户隔离两库 `dsh-ccteamtask:personal:u<userId>` 与 `dsh-ccteamtask:team:u<userId>`（`teamTasks`/`kv`/`taskExt`，`version(1)` 起步）；`db` facade 兼容原个人台账视图；旧个人库不打开、不迁移、不删除。
+- `src/client/teamStore.ts`：`since=0` 全量 / `since=lastRev` 增量同步、30s + focus 同步循环、写响应更新缓存、`taskExt` 本地扩展、用户目录缓存、Api 错误 401 处理。
+- `src/client/api-types.ts`：由 FastAPI OpenAPI 经 `openapi-typescript` 生成。
+- `src/client/team/`：`TeamRoot.tsx`（登录门禁、启动校验、离线只读、用户切换重挂载）、`perm.ts`（仅按钮提示）、`teamStyles.ts`、视图 `LoginView`、`TeamLedgerView`、`TaskDrawer`（详情/历史字段级对比/409 保留草稿）、`AssignModal`、`ArchiveView`、`UsersAdminView`（用户与 Token 生命周期、一次性 Token 弹窗、用户审计）、`MyLedgerView`（个人任务 + 我负责的团队任务、`taskExt`、失联标记与手动清理）。
+- `WorkbenchRoot`/`index.ts`：新增团队标签页与用户栏；槽位注册切换到 `TeamRoot`；`lib/client.js` 已重新构建。
+- 依赖锁文件使用 `package-lock.json`（npm 安装），未保留原 pnpm 锁文件。
+
+### 文档
+
+- 更新根 `README.md`、`AGENTS.md`、`CHANGELOG.md`、模块 `README.md`、前后端开发指南、部署/安装指南、测试计划执行情况，记录实现约定与设计澄清（任务字段映射、个人库模型、系统管理员创建负责人、已归档 404、响应包装）。
+
+### 验证结果
+
+- 已通过：后端 `pytest -q` 65 passed（含真实 uvicorn HTTP 冒烟与 CORS）；前端 `node build.mjs` 构建成功；`init-admin`/`reset-admin` CLI 行为测试通过。
+- 未执行：DSH 宿主内界面手工验收（未修改本机 DSH profile 安装插件）；`sqlite3` CLI 在线备份实操（本机未检测到 `sqlite3` 命令）；前端自动化单测（无测试框架配置）。
+
 ## 2026-12-22
 
 ### 新增

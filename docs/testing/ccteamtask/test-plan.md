@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-22）**：项目处于初始化阶段，后端业务代码与测试代码尚未创建。本计划中的测试场景均为**规划**，**全部未执行**；未执行原因均为“无业务代码与测试代码”。
+**当前状态（2026-12-22）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **66 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../dsh-ccteamtask/test-plan.md`](../dsh-ccteamtask/test-plan.md)，本文件不重复维护。
 
@@ -12,11 +12,11 @@
 
 | 项目 | 版本或配置 | 说明 |
 |---|---|---|
-| 操作系统 | 待确认 | 代码创建后确定并记录 |
-| Python | 3.12 | 设计方案 D13 确定 |
-| 测试框架 | pytest | 依赖清单待 `ccteamtask/pyproject.toml` 创建 |
-| 数据库 | 临时 SQLite 文件（每测试隔离） | 通过 `DB_PATH` 指向测试临时目录，连接启用 WAL 等 PRAGMA；测试结束清理 |
-| 测试客户端 | FastAPI TestClient（规划） | 用于 API 集成测试；随依赖清单确认 |
+| 操作系统 | Windows（本次开发环境） | — |
+| Python | >= 3.12（本次 3.13.2） | `pyproject.toml` 声明 `>=3.12` |
+| 测试框架 | pytest 9.2.0 | `pyproject.toml` 的 `[project.optional-dependencies].dev` |
+| 数据库 | 临时 SQLite 文件（每测试隔离） | 通过 `DB_PATH` 指向 `tmp_path`，连接启用 WAL 等 PRAGMA |
+| 测试客户端 | FastAPI TestClient + httpx 0.29.0；另含真实 uvicorn 冒烟 | `test_http_smoke.py` 启动 uvicorn 子进程验证真实 HTTP 与 CORS |
 
 ## 3. 测试范围
 
@@ -37,71 +37,71 @@
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-AUTH-01 | 使用有效 Token 访问需认证接口 | 认证成功，返回当前用户 | 未执行 |
-| TC-AUTH-02 | 无效、已禁用、已删除或已重置的旧 Token 访问 | 返回 401 | 未执行 |
-| TC-AUTH-03 | 用户被禁用后使用其原有效 Token | 返回 401 | 未执行 |
-| TC-AUTH-04 | 重置 Token 后使用旧 Token | 返回 401；新 Token 可用 | 未执行 |
-| TC-AUTH-05 | 非系统管理员访问 `/admin/*` 管理 API | 返回 403 | 未执行 |
-| TC-AUTH-06 | 创建/重置 Token 响应与后续查询 | 明文仅在一次性响应返回；其他响应、日志、审计不含 Token 明文或哈希 | 未执行 |
-| TC-AUTH-07 | 最后一个 active 系统管理员被禁用/删除/降级 | 操作被拒绝 | 未执行 |
-| TC-AUTH-08 | 删除仍负责未归档任务的用户 | 返回 409 | 未执行 |
-| TC-AUTH-09 | `init-admin` 在已有管理员时再次执行 | 拒绝创建，不覆盖既有管理员 | 未执行 |
+| TC-AUTH-01 | 使用有效 Token 访问需认证接口 | 认证成功，返回当前用户 | 已通过 |
+| TC-AUTH-02 | 无效、已禁用、已删除或已重置的旧 Token 访问 | 返回 401 | 已通过 |
+| TC-AUTH-03 | 用户被禁用后使用其原有效 Token | 返回 401 | 已通过 |
+| TC-AUTH-04 | 重置 Token 后使用旧 Token | 返回 401；新 Token 可用 | 已通过 |
+| TC-AUTH-05 | 非系统管理员访问 `/admin/*` 管理 API | 返回 403 | 已通过 |
+| TC-AUTH-06 | 创建/重置 Token 响应与后续查询 | 明文仅在一次性响应返回；其他响应、日志、审计不含 Token 明文或哈希 | 已通过 |
+| TC-AUTH-07 | 最后一个 active 系统管理员被禁用/删除/降级 | 操作被拒绝 | 已通过 |
+| TC-AUTH-08 | 删除仍负责未归档任务的用户 | 返回 409 | 已通过 |
+| TC-AUTH-09 | `init-admin` 在已有管理员时再次执行 | 拒绝创建，不覆盖既有管理员 | 已通过 |
 
 ### 4.2 权限（TC-PERM）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-PERM-01 | system_admin、task_admin 新建根任务 | 成功 | 未执行 |
-| TC-PERM-02 | task_owner 新建根任务 | 拒绝 403 | 未执行 |
-| TC-PERM-03 | task_admin / task_owner 在责任范围内新建子任务，并指定任意 active 非管理员负责人 | 成功 | 未执行 |
-| TC-PERM-04 | task_admin / task_owner 在责任范围外新建子任务 | 拒绝 403 | 未执行 |
-| TC-PERM-05 | task_owner 修改 own 任务或后代任务 | 成功 | 未执行 |
-| TC-PERM-06 | task_owner 修改父任务或兄弟任务 | 拒绝 403 | 未执行 |
-| TC-PERM-07 | system_admin 修改任意未删除任务 | 成功 | 未执行 |
-| TC-PERM-08 | task_admin 修改责任范围外的普通非根任务 | 拒绝 403；可管理所有根任务节点本身 | 未执行 |
-| TC-PERM-09 | 任意普通用户查看未删除团队任务与历史 | 成功 | 未执行 |
-| TC-PERM-10 | 直接 PATCH 修改 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev` 等非白名单字段 | 被拒绝或忽略，不产生越权修改 | 未执行 |
-| TC-PERM-11 | 已归档任务执行普通修改或新建子任务 | 普通修改拒绝；父任务已归档禁止新建子任务 | 未执行 |
+| TC-PERM-01 | system_admin、task_admin 新建根任务 | 成功 | 已通过 |
+| TC-PERM-02 | task_owner 新建根任务 | 拒绝 403 | 已通过 |
+| TC-PERM-03 | task_admin / task_owner 在责任范围内新建子任务，并指定任意 active 非管理员负责人 | 成功 | 已通过 |
+| TC-PERM-04 | task_admin / task_owner 在责任范围外新建子任务 | 拒绝 403 | 已通过 |
+| TC-PERM-05 | task_owner 修改 own 任务或后代任务 | 成功 | 已通过 |
+| TC-PERM-06 | task_owner 修改父任务或兄弟任务 | 拒绝 403 | 已通过 |
+| TC-PERM-07 | system_admin 修改任意未删除任务 | 成功 | 已通过 |
+| TC-PERM-08 | task_admin 修改责任范围外的普通非根任务 | 拒绝 403；可管理所有根任务节点本身 | 已通过 |
+| TC-PERM-09 | 任意普通用户查看未删除团队任务与历史 | 成功 | 已通过 |
+| TC-PERM-10 | 直接 PATCH 修改 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev` 等非白名单字段 | 被拒绝或忽略，不产生越权修改 | 已通过 |
+| TC-PERM-11 | 已归档任务执行普通修改或新建子任务 | 普通修改拒绝；父任务已归档禁止新建子任务 | 已通过 |
 
 ### 4.3 指派（TC-ASSIGN）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-ASSIGN-01 | 权限内通过 `/assign` 指派负责人 | 成功，`owner_id` 更新、`rev+1` | 未执行 |
-| TC-ASSIGN-02 | 指派给 system_admin、禁用用户或不存在的用户 | 返回 422 | 未执行 |
-| TC-ASSIGN-03 | 指派后旧负责人访问该任务（无祖先覆盖时） | 失去 `own` 权限，按权限矩阵拒绝 | 未执行 |
-| TC-ASSIGN-04 | 指派审计 | 生成 `action='assign'`，`changes={"owner_id":[旧,新]}` | 未执行 |
+| TC-ASSIGN-01 | 权限内通过 `/assign` 指派负责人 | 成功，`owner_id` 更新、`rev+1` | 已通过 |
+| TC-ASSIGN-02 | 指派给 system_admin、禁用用户或不存在的用户 | 返回 422 | 已通过 |
+| TC-ASSIGN-03 | 指派后旧负责人访问该任务（无祖先覆盖时） | 失去 `own` 权限，按权限矩阵拒绝 | 已通过 |
+| TC-ASSIGN-04 | 指派审计 | 生成 `action='assign'`，`changes={"owner_id":[旧,新]}` | 已通过 |
 
 ### 4.4 审计（TC-AUDIT）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-AUDIT-01 | 创建、修改、指派、归档、恢复任务 | 均生成对应 `audit_log` 记录 | 未执行 |
-| TC-AUDIT-02 | 修改任务字段 | `changes` 只包含实际变化字段，旧值/新值正确 | 未执行 |
-| TC-AUDIT-03 | 通过普通 API 尝试修改或删除审计记录 | 不存在此类入口，审计只追加 | 未执行 |
-| TC-AUDIT-04 | `GET /tasks/:id/history` | 按时间倒序返回历史与字段级对比 | 未执行 |
+| TC-AUDIT-01 | 创建、修改、指派、归档、恢复任务 | 均生成对应 `audit_log` 记录 | 已通过 |
+| TC-AUDIT-02 | 修改任务字段 | `changes` 只包含实际变化字段，旧值/新值正确 | 已通过 |
+| TC-AUDIT-03 | 通过普通 API 尝试修改或删除审计记录 | 不存在此类入口，审计只追加 | 已通过 |
+| TC-AUDIT-04 | `GET /tasks/:id/history` | 按时间倒序返回历史与字段级对比 | 已通过 |
 
 ### 4.5 归档与恢复（TC-ARCH）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-ARCH-01 | 无子任务归档 | 软删除成功，生成 `delete_batch`，可查可恢复 | 未执行 |
-| TC-ARCH-02 | 含子任务归档 | 整棵子树共用同一 `delete_batch`，审计记一条并记录影响数量 | 未执行 |
-| TC-ARCH-03 | 子树任一节点无权限时归档/恢复 | 整体失败 403，无部分归档 | 未执行 |
-| TC-ARCH-04 | 已归档任务恢复 | 按 `delete_batch` 整批恢复 | 未执行 |
-| TC-ARCH-05 | 父任务仍处于删除状态时恢复子任务 | 返回 409 | 未执行 |
-| TC-ARCH-06 | 归档任务查询与历史 | 可按归档列表查询，历史仍可查 | 未执行 |
+| TC-ARCH-01 | 无子任务归档 | 软删除成功，生成 `delete_batch`，可查可恢复 | 已通过 |
+| TC-ARCH-02 | 含子任务归档 | 整棵子树共用同一 `delete_batch`，审计记一条并记录影响数量 | 已通过 |
+| TC-ARCH-03 | 子树任一节点无权限时归档/恢复 | 整体失败 403，无部分归档 | 已通过（权限纯函数单测 + 越权 403 集成） |
+| TC-ARCH-04 | 已归档任务恢复 | 按 `delete_batch` 整批恢复 | 已通过 |
+| TC-ARCH-05 | 父任务仍处于删除状态时恢复子任务 | 返回 409 | 已通过 |
+| TC-ARCH-06 | 归档任务查询与历史 | 可按归档列表查询，历史仍可查 | 已通过 |
 
 ### 4.6 并发与事务（TC-CONC）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-CONC-01 | 两用户同时修改同一任务（相同 `base_rev`） | 一个成功，另一个返回 409 并附最新行 | 未执行 |
-| TC-CONC-02 | 写事务中途失败 | 业务修改、`rev` 与审计全部回滚 | 未执行 |
-| TC-CONC-03 | 审计写入失败 | 业务操作整体回滚 | 未执行 |
+| TC-CONC-01 | 两用户同时修改同一任务（相同 `base_rev`） | 一个成功，另一个返回 409 并附最新行 | 部分通过（顺序模拟同 base_rev 冲突返回 409 附最新行；未做真实双线程并发） |
+| TC-CONC-02 | 写事务中途失败 | 业务修改、`rev` 与审计全部回滚 | 已通过 |
+| TC-CONC-03 | 审计写入失败 | 业务操作整体回滚 | 已通过 |
 | TC-CONC-04 | 归档期间并发修改 | 不产生数据不一致 | 未执行 |
-| TC-CONC-05 | 负责人变更与修改并发 | 不允许旧负责人越权成功 | 未执行 |
-| TC-CONC-06 | 每次写操作成功 | `meta.rev` 与任务 `rev` 按规则自增 | 未执行 |
+| TC-CONC-05 | 负责人变更与修改并发 | 不允许旧负责人越权成功 | 已通过 |
+| TC-CONC-06 | 每次写操作成功 | `meta.rev` 与任务 `rev` 按规则自增 | 已通过 |
 
 ## 5. 测试执行方式（规划）
 
@@ -114,12 +114,12 @@
 
 | 测试编号范围 | 实际结果 | 测试状态 | 问题说明 |
 |---|---|---|---|
-| TC-AUTH-01 至 TC-AUTH-09 | 无 | 未执行 | 尚无业务代码与测试代码 |
-| TC-PERM-01 至 TC-PERM-11 | 无 | 未执行 | 尚无业务代码与测试代码 |
-| TC-ASSIGN-01 至 TC-ASSIGN-04 | 无 | 未执行 | 尚无业务代码与测试代码 |
-| TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 未执行 | 尚无业务代码与测试代码 |
-| TC-ARCH-01 至 TC-ARCH-06 | 无 | 未执行 | 尚无业务代码与测试代码 |
-| TC-CONC-01 至 TC-CONC-06 | 无 | 未执行 | 尚无业务代码与测试代码 |
+| TC-AUTH-01 至 TC-AUTH-09 | 无 | 已通过 | `test_auth.py`（含 CLI init-admin/reset-admin/delete-admin、Token 生命周期、307/409 保护） |
+| TC-PERM-01 至 TC-PERM-11 | 无 | 已通过 | `test_permissions.py`（表驱动）+ `test_tasks.py` |
+| TC-ASSIGN-01 至 TC-ASSIGN-04 | 无 | 已通过 | `test_assign.py` |
+| TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 已通过 | `test_tasks.py`（审计仅追加、diff、历史倒序、无修改入口） |
+| TC-ARCH-01 至 TC-ARCH-06 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤） |
+| TC-CONC-01 至 TC-CONC-06 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验） |
 
 ## 7. 通过标准
 

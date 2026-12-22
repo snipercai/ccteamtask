@@ -1,0 +1,75 @@
+"""运行配置：统一从 ccteamtask/.env 读取，进程环境变量优先。"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 8000
+DEFAULT_DB_PATH = "ccteamtask.db"
+DOTENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+
+
+def parse_dotenv(path: Path) -> dict[str, str]:
+    """解析简单的 KEY=VALUE .env 文件（忽略空行/注释，支持 export 前缀与成对引号）。"""
+    values: dict[str, str] = {}
+    if not path.is_file():
+        return values
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return values
+    for raw in lines:
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export "):].strip()
+        if "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key:
+            continue
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+            value = value[1:-1]
+        values[key] = value
+    return values
+
+
+def load_dotenv(path: Path | str | None = None) -> None:
+    """把 .env 中的配置写入进程环境；已存在的环境变量不覆盖。"""
+    target = Path(path) if path is not None else DOTENV_PATH
+    for key, value in parse_dotenv(target).items():
+        os.environ.setdefault(key, value)
+
+
+load_dotenv()
+
+DEFAULT_CORS_ORIGINS = "*"
+
+
+def host() -> str:
+    raw = os.environ.get("HOST", "").strip()
+    return raw or DEFAULT_HOST
+
+
+def port() -> int:
+    raw = os.environ.get("PORT", "").strip()
+    if not raw:
+        return DEFAULT_PORT
+    return int(raw)
+
+
+def db_path() -> str:
+    raw = os.environ.get("DB_PATH", "").strip()
+    return raw or DEFAULT_DB_PATH
+
+
+def cors_origins() -> list[str]:
+    """默认放通所有来源（*）；可在 .env 中配置逗号分隔的来源白名单收紧。"""
+    raw = os.environ.get("CORS_ORIGINS", "").strip()
+    if not raw:
+        return [DEFAULT_CORS_ORIGINS]
+    return [item.strip() for item in raw.split(",") if item.strip()]

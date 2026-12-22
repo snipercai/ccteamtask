@@ -2,88 +2,114 @@
 
 ## 1. 文档概述与当前状态
 
-本文档说明后端模块 `ccteamtask/` 的开发环境、规划项目结构、构建运行与调试方式，适用于后端开发人员与 AI。
+本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-22）**：项目处于初始化阶段，`ccteamtask/` 尚无源代码、依赖清单、构建脚本与测试。本文档依据 [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)（下称“设计方案”）整理，凡涉及命令、路径与依赖的部分均属于**规划，尚未实现或验证**。
+**当前状态（2026-12-22）**：M0–M3 后端代码与测试已实现；`pytest -q` 66 passed（含真实 uvicorn HTTP 冒烟）；本机未检测到 `sqlite3` CLI，在线备份示例未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
-## 2. 开发环境
+## 2. 开发环境（实际验证）
 
 | 项目 | 版本或要求 | 说明 |
 |---|---|---|
-| 操作系统 | 待确认 | 尚未指定 |
-| Python | 3.12 | 设计方案 D13 确定；后端运行与测试 |
-| 后端依赖 | FastAPI、Pydantic v2、uvicorn、pytest | 版本与安装方式待 `ccteamtask/pyproject.toml` 创建后确认 |
+| 操作系统 | Windows（本次开发环境） | 部署系统待确认 |
+| Python | >= 3.12（本次 3.13.2） | 后端运行与测试 |
+| 依赖 | fastapi 0.168.4、pydantic 2.14.4、uvicorn 0.58.0、pytest 9.2.0、httpx 0.29.0 | 开发虚拟环境 `.venv`（已 gitignore） |
 | 数据库 | 标准库 `sqlite3`（同步） | 不使用 ORM，不使用 `aiosqlite` |
-| SQLite CLI | 待确认 | 仅备份运维使用（见部署指南） |
-| Git | 近期版本均可 | 仓库：<https://github.com/snipercai/ccteamtask> |
+| SQLite CLI | 未检测到 | 仅部署环境备份运维使用 |
+| Git | 已安装 | 仓库：<https://github.com/snipercai/ccteamtask> |
 
-## 3. 规划项目结构
+## 3. 实际项目结构
 
-当前目录仅有 [`ccteamtask/README.md`](../../../ccteamtask/README.md)。以下为设计方案第三章规划的后端结构，**均尚未创建**：
-
-```text
-ccteamtask/
-├─ app/
-│  ├─ main.py              # FastAPI app、CORS、异常映射
-│  ├─ config.py            # PORT、DB_PATH、CORS_ORIGINS
-│  ├─ db.py                # sqlite3 连接、PRAGMA、user_version 迁移
-│  ├─ migrations/          # 只追加的 SQL 迁移
-│  ├─ models.py            # Pydantic v2 请求/响应模型
-│  ├─ auth.py              # Token 生成/哈希/校验、依赖注入
-│  ├─ permissions.py       # 权限纯函数，唯一权威
-│  ├─ routes/              # me、users、tasks、archive、audit
-│  ├─ services/            # task_service、user_service、audit_service
-│  └─ cli.py               # init-admin / reset-admin
-├─ tests/                  # pytest 测试
-└─ pyproject.toml          # name: ccteamtask
-```
+见 [`ccteamtask/README.md`](../../../ccteamtask/README.md) 第 3 节（`app/`、`app/migrations/001_init.sql`、`app/routes/`、`app/services/`、`tests/`、`pyproject.toml`）。
 
 后端模块职责与设计索引见 [`../../design/ccteamtask/design-overview.md`](../../design/ccteamtask/design-overview.md)。
 
-## 4. 环境配置（规划）
+## 4. 配置
 
-- 当前不存在 `pyproject.toml` 或环境模板，依赖安装命令与虚拟环境要求**待实现后确认**。
-- 规划配置通过环境变量提供：`PORT`、`DB_PATH`（SQLite 文件路径，如 `ccteamtask.db`）、`CORS_ORIGINS`（白名单）。默认值待代码实现时确认；不得在仓库写入真实 Token、密钥或数据库凭据。
-- 本地运行产生的 `ccteamtask.db`、`.env` 等已加入 [`.gitignore`](../../../.gitignore)。
-- 测试应通过临时 `DB_PATH` 指向隔离临时数据库，不污染本地开发库。
+配置统一放在 `ccteamtask/.env`（模板 `ccteamtask/.env.example`，`.env` 已 gitignore 不提交），由 `app/config.py` 启动时加载；**进程环境变量优先于 `.env`**。
 
-## 5. 构建与运行（规划，尚未验证）
+| 变量 | 默认值 | 说明 |
+|---|---|---|
+| `HOST` | `127.0.0.1` | `python -m app` 的监听地址 |
+| `PORT` | `8000` | `python -m app` 的监听端口（`uvicorn --port` 仍可显式覆盖） |
+| `DB_PATH` | `ccteamtask.db` | SQLite 文件路径；测试通过临时目录隔离 |
+| `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源，避免 DSH 等跨域页面因 `OPTIONS` 预检被拒而无法登录；如需收紧，改为逗号分隔来源白名单（如 `http://127.0.0.1:<端口>,http://localhost:<端口>`）。允许方法 GET/POST/PATCH/DELETE/OPTIONS，允许头 `Authorization`、`Content-Type`，`allow_credentials=False` |
 
-以下命令来自设计方案，待后端代码创建后执行验证并更新状态：
+- 不得在仓库写入真实 Token、密钥或数据库凭据；本地 `.db`、`.env` 等已 gitignore。
 
-| 操作 | 命令 / 方式 | 目录 | 状态 |
+## 5. 构建与运行（已验证）
+
+| 操作 | 命令 | 目录 | 状态 |
 |---|---|---|---|
-| 安装依赖 | 待 `pyproject.toml` 创建后补充 | `ccteamtask/` | 待实现 |
-| 初始化首个系统管理员 | `python -m app.cli init-admin --name <名字>`（Token 仅打印一次） | `ccteamtask/` | 待实现 |
-| 启动后端 | `uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 待实现 |
-| 健康检查 | `GET http://localhost:8000/health` 返回 200 | — | 待实现 |
-| 运行后端测试 | `pytest`（需先安装测试依赖） | `ccteamtask/` | 待实现 |
+| 安装依赖 | `python -m venv .venv` 后 `.\.venv\Scripts\python.exe -m pip install fastapi uvicorn pytest httpx`（或 `pip install -e ".[dev]"`） | `ccteamtask/` | 已验证 |
+| 初始化首个系统管理员 | `.\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>` | `ccteamtask/` | 已验证（Token 仅打印一次；已有管理员拒绝） |
+| 重置管理员 Token | `.\.venv\Scripts\python.exe -m app.cli reset-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 立即失效） |
+| 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
+| 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
+| 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：66 passed |
 
-## 6. 开发与调试
+## 6. 实际 API 速查
 
-- 开发顺序遵循设计方案第十五章：M0 脚手架 → M1 用户与认证 → M2 权限/任务 CRUD/审计/软删除 → M3 创建指定负责人与 `/assign` → M4–M6 前端阶段中的后端配合 → M7 收尾。
-- 路由使用同步 `def`，SQLite 使用同步 `sqlite3`，由 FastAPI 自动放入线程池；不要改为 `async def` 或 `aiosqlite`。
-- 写操作在同一事务内完成权限校验、数据修改、`rev` 自增与审计写入；写事务内不夹网络请求。
-- 权限判断只在 `app/permissions.py` 实现，路由与服务层调用它，不在其他位置重复分支。
-- 迁移脚本只追加，已发布不可修改；开发时修改未发布迁移前需确认未在其他环境使用。
-- 日志不得输出 Token 明文/哈希与敏感配置；错误响应不得泄露数据库路径等内部信息。
+请求字段 **snake_case**；响应任务/用户 DTO **驼峰**；错误统一为 `{"error":{"code": "...","message": "..."}}`（409 `rev_conflict` 额外附 `"task": <最新任务 DTO>`）。除 `/health` 外均需 `Authorization: Bearer <token>`。
+
+| 方法与路径 | 权限 | 请求 | 响应 |
+|---|---|---|---|
+| `GET /health` | 无 | — | `{"status":"ok"}` |
+| `GET /api/v1/me` | 已认证 | — | `{"id","name","role"}` |
+| `GET /api/v1/users?assignable=true` | 已认证 | — | `{"users":[...]}`；`assignable=true` 只返回启用且非系统管理员用户；系统管理员可见 `tokenStatus`/`tokenPrefix` 等，其他角色不返回 Token 字段 |
+| `POST /api/v1/admin/users` | system_admin | `{name, role}` | 201 `{"user": {...}, "token": "cct_..."}`（明文仅此一次） |
+| `PATCH /api/v1/admin/users/{id}` | system_admin | `{name?, role?, status?}` | `{"user": {...}}`；最后一个管理员/拥有未归档任务改系统管理员 409 |
+| `DELETE /api/v1/admin/users/{id}` | system_admin | — | 软删除 `{"user": {...}}`；仍负责未归档任务 409；最后管理员 409 |
+| `POST /api/v1/admin/users/{id}/token/reset` | system_admin | — | `{"user": {...}, "token": "cct_..."}`（旧 Token 失效） |
+| `POST /api/v1/admin/users/{id}/token/disable` / `enable` | system_admin | — | `{"user": {...}}`；无 Token 409 |
+| `DELETE /api/v1/admin/users/{id}/token` | system_admin | — | `{"user": {...}}`（`tokenStatus=none`） |
+| `GET /api/v1/admin/audit?entity_type=user&limit=200` | system_admin | — | `{"audit":[...]}`（`entity_type` 可 `user`/`task`，默认 `user`） |
+| `GET /api/v1/tasks?since=0` | 已认证 | — | `{"rev": <meta.rev>, "tasks": [...]}`；`since=0` 返回未删除全量，`since>0` 返回 `rev > since`（含已删除墓碑） |
+| `POST /api/v1/tasks` | 见权限矩阵 | `{name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由服务端生成；`status` 默认 `待启动` |
+| `PATCH /api/v1/tasks/{id}` | canModify | `{base_rev, 白名单业务字段}`；`extra="forbid"`，非白名单字段 422 | 任务 DTO；只记录实际变化字段；无变化不增 `rev`/审计 |
+| `POST /api/v1/tasks/{id}/assign` | canAssign(=canModify) | `{base_rev, owner_id}` | 任务 DTO；审计 `assign` `{"owner_id":[旧,新]}` |
+| `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 被归档任务 DTO（`deletedAt`/`deleteBatch`）；整树同一 `delete_batch`，审计一条含数量 |
+| `POST /api/v1/tasks/{id}/restore` | 同删除 | `{base_rev}` | 恢复后 DTO（整批恢复）；父任务仍归档 409 `parent_deleted`；未归档 409 `task_not_deleted` |
+| `GET /api/v1/tasks/{id}/history` | 已认证 | — | `{"taskId", "history":[审计条目倒序]}`；归档任务历史可查 |
+| `GET /api/v1/archive` | 已认证 | — | `{"tasks":[...]}` 已删除任务，按当前用户恢复权限过滤 |
+
+任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。
+
+审计条目字段：`id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`。动作：`create/update/assign/archive/restore`（任务）与 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`（用户）。
+
+权限实现（`app/permissions.py`）：`own(u,t) ≡ t.owner_id=u.id`；`under(u,t) ≡ t 祖先链存在 a 使 own(u,a)`；`isRoot(t) ≡ t.parent_id IS NULL`。
+
+- 新建根任务：system_admin、task_admin。
+- 新建子任务：system_admin 任意父；task_admin/task_owner 需 `own(u,p) ∨ under(u,p)`；父已归档 409。
+- 修改/指派：system_admin 任意；task_admin 需 `isRoot(t) ∨ own ∨ under`；task_owner 需 `own ∨ under`。
+- 整树归档/恢复：system_admin 任意；task_admin 对根目标整树允许；其余要求子树/批次内每个节点满足 canModify，任一不满足整体 403。
+- 负责人：创建与指派均要求目标用户 `status='active' ∧ role != 'system_admin'`，否则 422 `invalid_owner`；system_admin 创建未指定 `owner_id` 同样 422。
+- 已归档任务：除恢复、历史、归档列表外返回 404 `task_not_found`。
+
+## 7. 开发与调试约定
+
+- 开发顺序遵循设计方案第十五章：M0 → M1 → M2 → M3 → M4–M6（前端）→ M7。
+- 路由使用同步 `def`，SQLite 使用同步 `sqlite3`，由 FastAPI 自动放入线程池；不改为 `async def` 或 `aiosqlite`。
+- 写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、数据修改、`rev` 自增与审计写入；写事务内不夹网络请求。任何步骤异常整体回滚。
+- 权限判断只在 `app/permissions.py` 实现，路由/服务层调用它。
+- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改。
+- Token 生成 `cct_` + `secrets.token_urlsafe(32)`，存 SHA-256 十六进制与前 8 位前缀；明文只在创建/重置响应与 CLI 输出一次；日志/审计/错误不出现明文或哈希。
 - 详细技术约束见 [`../../ai/coding-standards.md`](../../ai/coding-standards.md)，安全要求见 [`../../ai/security-standards.md`](../../ai/security-standards.md)。
 
-## 7. 常见问题与设计约定
+## 8. 常见问题与设计约定
 
 | 问题 | 说明 |
 |---|---|
-| Token 明文丢失怎么办？ | 明文只在创建用户/重置 Token 时返回一次；由系统管理员重置 Token，旧 Token 立即失效（设计方案 7.3） |
-| 修改任务返回 409 是什么？ | 乐观锁 `base_rev` 与当前 `rev` 不一致；返回 409 并附最新行，客户端提示并保留草稿（设计方案 9.9） |
-| 恢复任务返回 409 是什么？ | 父任务仍处于删除状态，需先恢复父任务批次（设计方案 9.6） |
-| 为什么不能直接在 `PATCH` 中改 `owner_id`？ | 负责人变更必须走 `POST /tasks/:id/assign`，以保证权限校验与审计（设计方案 6.2、9.3） |
-| 为什么不能物理删除数据或审计记录？ | v1 要求软删除归档，审计只追加；普通 API 不得修改/删除审计（设计方案 1.4、6.2） |
+| Token 明文丢失怎么办？ | 明文只在创建/重置时返回一次；由系统管理员重置 Token，旧 Token 立即失效；服务器端可用 `reset-admin`。若需删除旧管理员重建，先服务器执行 `delete-admin --name <旧名>` 再 `init-admin --name <新名>`（软删除，保留任务与审计，旧 Token 失效） |
+| 修改任务返回 409 是什么？ | 乐观锁 `base_rev` 与当前 `rev` 不一致；响应附 `task` 最新行，客户端刷新缓存并保留草稿重提 |
+| 恢复任务返回 409 是什么？ | `parent_deleted` 父任务仍处于归档状态，需先恢复父任务批次；`rev_conflict` 为版本冲突 |
+| 为什么不能直接在 `PATCH` 中改 `owner_id`？ | 负责人变更必须走 `POST /tasks/:id/assign`；`extra="forbid"` 直接拒绝非白名单字段（422） |
+| 为什么不能物理删除数据或审计记录？ | v1 要求软删除归档、审计只追加；不提供修改/删除审计的 API |
+| 任务业务字段与设计方案 6.1 示例的 `remark`？ | 实际个人版模型无 `remark`，按设计方案 18.1“以真实代码为准”映射实际字段，未引入 `remark` |
 
-其余问题在开发过程中补充，需附实际验证依据。
-
-## 8. 参考资料
+## 9. 参考资料
 
 - [`ccteamtask设计方案V1.5.md`](../../design/ccteamtask设计方案V1.5.md)
 - [`../../design/ccteamtask/design-overview.md`](../../design/ccteamtask/design-overview.md)
@@ -92,8 +118,9 @@ ccteamtask/
 - [`../../testing/ccteamtask/test-plan.md`](../../testing/ccteamtask/test-plan.md)
 - [`../../deployment/ccteamtask/deployment-guide.md`](../../deployment/ccteamtask/deployment-guide.md)
 
-## 9. 变更记录
+## 10. 变更记录
 
 | 日期 | 变更内容 |
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理后端开发环境与规划命令（代码尚未实现） |
+| 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（66 项测试通过） |

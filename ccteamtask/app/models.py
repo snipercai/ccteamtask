@@ -1,0 +1,135 @@
+"""Pydantic v2 请求模型：请求字段 snake_case，响应 DTO 驼峰。"""
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Role = Literal["system_admin", "task_admin", "task_owner"]
+UserStatus = Literal["active", "disabled"]
+TaskStatus = Literal["待启动", "进行中", "已完成", "暂停", "取消"]
+TASK_STATUSES = ("待启动", "进行中", "已完成", "暂停", "取消")
+
+_DATE_FORMAT = "%Y-%m-%d"
+
+
+def _check_date(value: str | None) -> str | None:
+    if value is None:
+        return None
+    try:
+        datetime.strptime(value, _DATE_FORMAT)
+    except (TypeError, ValueError):
+        raise ValueError("日期格式必须为 YYYY-MM-DD")
+    return value
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class AdminUserCreate(ApiModel):
+    name: str = Field(min_length=1, max_length=100)
+    role: Role
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("用户名不能为空")
+        return value
+
+
+class AdminUserPatch(ApiModel):
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    role: Role | None = None
+    status: UserStatus | None = None
+
+    @field_validator("name", "role", "status", mode="before")
+    @classmethod
+    def _reject_null(cls, value):
+        if value is None:
+            raise ValueError("字段不能为 null")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("用户名不能为空")
+        return value
+
+
+class TaskRevBody(ApiModel):
+    base_rev: int
+
+
+class TaskAssignBody(ApiModel):
+    base_rev: int
+    owner_id: int
+
+
+class TaskCreate(ApiModel):
+    name: str = Field(min_length=1, max_length=200)
+    parent_id: int | None = None
+    owner_id: int | None = None
+    task_type: str | None = Field(default=None, max_length=64)
+    task_tag: str | None = Field(default=None, max_length=500)
+    status: TaskStatus = "待启动"
+    planned_date: str | None = None
+    actual_date: str | None = None
+    workload: float | None = Field(default=None, ge=0)
+    co_owners: str | None = Field(default=None, max_length=500)
+    progress: str | None = Field(default=None, max_length=5000)
+    risk_next: str | None = Field(default=None, max_length=5000)
+    deliverable: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务名称不能为空")
+        return value
+
+    @field_validator("planned_date", "actual_date")
+    @classmethod
+    def _date(cls, value: str | None) -> str | None:
+        return _check_date(value)
+
+
+class TaskPatch(ApiModel):
+    base_rev: int
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    task_type: str | None = Field(default=None, max_length=64)
+    task_tag: str | None = Field(default=None, max_length=500)
+    status: TaskStatus | None = None
+    planned_date: str | None = None
+    actual_date: str | None = None
+    workload: float | None = Field(default=None, ge=0)
+    co_owners: str | None = Field(default=None, max_length=500)
+    progress: str | None = Field(default=None, max_length=5000)
+    risk_next: str | None = Field(default=None, max_length=5000)
+    deliverable: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("name", "status", mode="before")
+    @classmethod
+    def _reject_null(cls, value):
+        if value is None:
+            raise ValueError("字段不能为 null")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def _strip_name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务名称不能为空")
+        return value
+
+    @field_validator("planned_date", "actual_date")
+    @classmethod
+    def _date(cls, value: str | None) -> str | None:
+        return _check_date(value)

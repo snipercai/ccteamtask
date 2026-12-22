@@ -40,7 +40,7 @@
 | `app/permissions.py` | 权限纯函数，**唯一权威实现** | 第八章 |
 | `app/routes/` | `me`、`users`、`tasks`、`archive`、`audit` | 第十章 |
 | `app/services/` | `task_service`、`user_service`、`audit_service` | 第六、九章 |
-| `app/cli.py` | `init-admin` / `reset-admin` | 7.4 |
+| `app/cli.py` | `init-admin` / `reset-admin` / `delete-admin`（实现补充，供删除管理员后重建） | 7.4 |
 | `tests/` | pytest 单元与集成测试 | 第十六章 |
 
 以上路径均为**规划，尚未创建**；实施时以设计方案第三章结构为准。
@@ -58,7 +58,7 @@
 
 ## 6. 待确认事项
 
-- `PORT`、`DB_PATH`、`CORS_ORIGINS` 的默认值与部署环境配置方式待实现时确认。
+- 配置统一放在 `ccteamtask/.env`（进程环境变量优先）：`HOST` 默认 `127.0.0.1`、`PORT` 默认 `8000`、`DB_PATH` 默认 `ccteamtask.db`、`CORS_ORIGINS` 默认 `*`（按用户要求默认放通所有来源，可配置逗号分隔白名单收紧）。
 - 后端接口文档/数据库设计说明是否从设计方案拆分独立成文，待用户确认；当前以设计方案第十、六章为权威，不在本目录重复拆分。
 - 错误码 `code` 具体取值清单待实现时定义并补充文档。
 

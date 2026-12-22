@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 项目设计方案
+    url: https://github.com/snipercai/ccteamtask/blob/master/docs/design/ccteamtask设计方案V1.5.md
+    about: 提交建议前可先查阅项目设计方案与已确认决策

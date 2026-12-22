@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 说明：dsh-ccteamtask/lib/client.js 是前端构建产物，按设计方案需提交到仓库，因此不忽略 lib/
+
+# 本地运行数据（SQLite）
+ccteamtask.db
+ccteamtask.db-*
+*.db-journal
+*.db-wal
+*.db-shm
+backup.db
+
+# 环境变量与敏感配置
+.env
+.env.*
+
+# 日志
+*.log
+
+# IDE / 操作系统
+.idea/
+.DS_Store
+Thumbs.db

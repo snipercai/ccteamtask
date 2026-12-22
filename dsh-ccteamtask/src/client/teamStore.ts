@@ -1,0 +1,207 @@
+import { api, ApiRequestError, type ApiSchemas } from './api';
+import { getTeamDb, type TeamTaskDto } from './db';
+
+export type TaskCreatePayload = ApiSchemas['TaskCreate'];
+export type TaskPatchPayload = ApiSchemas['TaskPatch'];
+
+export interface UserSummary {
+  id: number;
+  name: string;
+  role: string;
+  status: string;
+  tokenStatus?: string;
+  tokenPrefix?: string | null;
+  tokenResetAt?: string | null;
+  lastUsedAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HistoryEntry {
+  id: number;
+  at: string;
+  actorId: number;
+  actorName: string;
+  action: string;
+  entityType: string;
+  entityId: number;
+  entityLabel: string | null;
+  changes: Record<string, [unknown, unknown]> | null;
+  note: string | null;
+}
+
+const KEY_LAST_REV = 'lastRev';
+const KEY_USERS = 'users';
+const KEY_USERS_FETCHED = 'usersFetchedAt';
+const KEY_ME = 'me';
+
+async function getKv<T>(key: string): Promise<T | undefined> {
+  const row = await getTeamDb().kv.get(key);
+  return row ? (row.value as T) : undefined;
+}
+
+async function setKv(key: string, value: unknown): Promise<void> {
+  await getTeamDb().kv.put({ key, value });
+}
+
+export async function getCachedUsers(): Promise<UserSummary[]> {
+  return (await getKv<UserSummary[]>(KEY_USERS)) ?? [];
+}
+
+export async function getLastRev(): Promise<number> {
+  return (await getKv<number>(KEY_LAST_REV)) ?? 0;
+}
+
+async function bumpLastRev(rev: number): Promise<void> {
+  const current = await getLastRev();
+  if (rev > current) await setKv(KEY_LAST_REV, rev);
+}
+
+export async function refreshUsers(): Promise<UserSummary[]> {
+  const data = await api.get<{ users: UserSummary[] }>('/api/v1/users');
+  await setKv(KEY_USERS, data.users);
+  await setKv(KEY_USERS_FETCHED, new Date().toISOString());
+  return data.users;
+}
+
+export async function fetchAssignableUsers(): Promise<UserSummary[]> {
+  const data = await api.get<{ users: UserSummary[] }>('/api/v1/users', { assignable: true });
+  return data.users;
+}
+
+/** 写操作成功后用响应更新团队缓存并推进 lastRev；归档任务从缓存移除但不删 taskExt。 */
+export async function applyTaskResponse(task: TeamTaskDto): Promise<void> {
+  const db = getTeamDb();
+  if (task.deletedAt) {
+    await db.teamTasks.delete(task.id);
+  } else {
+    await db.teamTasks.put(task);
+  }
+  await bumpLastRev(task.rev);
+}
+
+/** since=0 全量同步：清空 teamTasks 后写入未删除全量，并记录 lastRev 与用户目录。 */
+export async function fullSync(): Promise<number> {
+  const data = await api.get<{ rev: number; tasks: TeamTaskDto[] }>('/api/v1/tasks', { since: 0 });
+  const db = getTeamDb();
+  await db.transaction('rw', db.teamTasks, db.kv, async () => {
+    await db.teamTasks.clear();
+    if (data.tasks.length) await db.teamTasks.bulkPut(data.tasks);
+    const current = (await db.kv.get(KEY_LAST_REV))?.value as number | undefined;
+    await db.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+  });
+  try {
+    await refreshUsers();
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 401) throw err;
+  }
+  return data.tasks.length;
+}
+
+/** 增量同步：GET /tasks?since=lastRev，写入/移除缓存并记录新 lastRev。 */
+export async function incrementalSync(): Promise<number> {
+  const lastRev = await getLastRev();
+  const data = await api.get<{ rev: number; tasks: TeamTaskDto[] }>('/api/v1/tasks', { since: lastRev });
+  const db = getTeamDb();
+  await db.transaction('rw', db.teamTasks, db.kv, async () => {
+    for (const task of data.tasks) {
+      if (task.deletedAt) await db.teamTasks.delete(task.id);
+      else await db.teamTasks.put(task);
+    }
+    const current = (await db.kv.get(KEY_LAST_REV))?.value as number | undefined;
+    await db.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+  });
+  try {
+    await refreshUsers();
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 401) throw err;
+  }
+  return data.tasks.length;
+}
+
+/** 登录后或启动校验成功后同步：已有 lastRev 则增量，否则全量。 */
+export async function syncNow(forceFull = false): Promise<number> {
+  const hasRev = (await getKv<number>(KEY_LAST_REV)) !== undefined;
+  if (forceFull || !hasRev) return fullSync();
+  return incrementalSync();
+}
+
+export async function markMe(me: { id: number; name: string; role: string }): Promise<void> {
+  await setKv(KEY_ME, me);
+}
+
+/** 定时（30s）与窗口 focus 增量同步；返回停止函数。 */
+export function startSyncLoop(onStatus: (ok: boolean, error?: ApiRequestError) => void): () => void {
+  let stopped = false;
+  let running = false;
+  const run = async (forceFull = false) => {
+    if (stopped || running) return;
+    running = true;
+    try {
+      await syncNow(forceFull);
+      if (!stopped) onStatus(true);
+    } catch (err) {
+      if (err instanceof ApiRequestError) {
+        if (err.status !== 401) onStatus(false, err);
+      } else {
+        onStatus(false);
+      }
+    } finally {
+      running = false;
+    }
+  };
+  const timer = setInterval(() => {
+    if (typeof document !== 'undefined' && document.hidden) return;
+    void run();
+  }, 30000);
+  const onFocus = () => void run();
+  if (typeof window !== 'undefined') window.addEventListener('focus', onFocus);
+  return () => {
+    stopped = true;
+    clearInterval(timer);
+    if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus);
+  };
+}
+
+export async function createTeamTask(payload: TaskCreatePayload): Promise<TeamTaskDto> {
+  const task = await api.post<TeamTaskDto>('/api/v1/tasks', payload);
+  await applyTaskResponse(task);
+  return task;
+}
+
+export async function patchTeamTask(taskId: number, payload: TaskPatchPayload): Promise<TeamTaskDto> {
+  const task = await api.patch<TeamTaskDto>(`/api/v1/tasks/${taskId}`, payload);
+  await applyTaskResponse(task);
+  return task;
+}
+
+export async function assignTeamTask(taskId: number, baseRev: number, ownerId: number): Promise<TeamTaskDto> {
+  const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/assign`, {
+    base_rev: baseRev,
+    owner_id: ownerId,
+  });
+  await applyTaskResponse(task);
+  return task;
+}
+
+export async function archiveTeamTask(taskId: number, baseRev: number): Promise<TeamTaskDto> {
+  const task = await api.delete<TeamTaskDto>(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
+  await applyTaskResponse(task);
+  return task;
+}
+
+export async function restoreTeamTask(taskId: number, baseRev: number): Promise<TeamTaskDto> {
+  const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/restore`, { base_rev: baseRev });
+  await applyTaskResponse(task);
+  return task;
+}
+
+export async function fetchHistory(taskId: number): Promise<HistoryEntry[]> {
+  const data = await api.get<{ taskId: number; history: HistoryEntry[] }>(`/api/v1/tasks/${taskId}/history`);
+  return data.history;
+}
+
+export async function fetchArchive(): Promise<TeamTaskDto[]> {
+  const data = await api.get<{ tasks: TeamTaskDto[] }>('/api/v1/archive');
+  return data.tasks;
+}

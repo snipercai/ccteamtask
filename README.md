@@ -5,93 +5,114 @@
 - GitHub 仓库：<https://github.com/snipercai/ccteamtask>
 - 项目设计方案（权威依据）：[ccteamtask设计方案V1.5.md](docs/design/ccteamtask设计方案V1.5.md)
 
-## 当前状态
+## 当前状态（2026-12-22）
 
-项目当前处于**初始化阶段**（2026-12-22），尚未创建业务代码：
+已按设计方案第十五章完成 M0–M6 代码开发与 M7 文档收尾；各阶段验证情况如下（区分已通过 / 未执行）：
 
-- `ccteamtask/`、`dsh-ccteamtask/` 目前仅包含模块说明文档，源代码、依赖清单与测试将按设计方案第十五章 M0–M7 阶段逐步创建。
-- 本文档及 `docs/` 中的功能、命令与结构，凡设计文档确定但尚未实现的内容，均明确标注为“规划”或“待实现”，不代表当前已可用。
-- 设计方案第十五章 M0 起，需从 `snipercai/dsh-task-ledger` fork 前端插件到 `dsh-ccteamtask/`，并创建后端 `ccteamtask/`。
+| 阶段 | 内容 | 状态与验证 |
+|---|---|---|
+| M0 | 前端 fork 原插件并可构建；后端 FastAPI `/health` 可启动；更新文档 | 已通过：`node build.mjs` 产出 `lib/client.js`（模块 id `dsh-ccteamtask`）；`GET /health` 200（pytest + 真实 uvicorn 冒烟） |
+| M1 | 用户与认证：SQLite 迁移、`init-admin`/`reset-admin`/`delete-admin`、Token 生命周期、用户管理 API、审计 | 已通过：pytest（认证/Token/末尾管理员保护/删除管理员后重建等） |
+| M2 | 权限矩阵、任务 CRUD、审计、归档恢复、历史、乐观锁、事务回滚 | 已通过：pytest（含表驱动权限单测、集成测试、真实 HTTP 冒烟） |
+| M3 | 创建时指定负责人、`/assign` 权限与审计、409 冲突处理 | 已通过：pytest |
+| M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理、我的台账与 `taskExt` | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
+| M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；`sqlite3` CLI 备份示例未在本机实操验证（本机未检测到 `sqlite3` 命令） |
 
-## 主要功能（设计确定，尚未实现）
+后端自动化测试：**66 passed**（`.venv\Scripts\python.exe -m pytest -q`，含启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](docs/testing/dsh-ccteamtask/test-plan.md)待 DSH 手工验收。
 
-- **个人任务台账**：保留原个人插件的功能与交互（含看板、提醒、筛选等）；个人数据库全新设计，旧个人库数据不迁移、不读取。
-- **团队任务台账**：集中式后端存储，支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复。
-- **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；基于任务责任范围的权限控制，权限判断仅在服务端执行。
-- **审计与并发**：操作历史与字段级修改前后对比；乐观锁 `rev` 防止并发覆盖。
-- **数据隔离与离线**：个人库与团队缓存库均按 `userId` 隔离；团队服务不可用时个人台账仍可用。
+## 主要功能（已实现）
 
-明确不做（v1 非目标）及详细范围见[设计方案第一章 1.4](docs/design/ccteamtask设计方案V1.5.md)与第十四章。
+- **个人任务台账**：保留原个人插件的功能与交互（含看板、提醒、筛选、GitLab 同步等）；个人库全新命名为 `dsh-ccteamtask:personal:u<userId>`，旧个人库不打开、不迁移、不删除。
+- **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比。
+- **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
+- **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
+- **数据隔离与离线**：个人库与团队缓存库按 `userId` 隔离；团队服务不可用时个人台账仍可用、团队台账只读并提示数据可能过期。
 
-## 技术栈（设计确定，尚未落地）
+## 技术栈（实际）
 
 | 模块 | 技术栈 |
 |---|---|
-| 后端 `ccteamtask/` | Python 3.12、FastAPI、Pydantic v2、标准库 `sqlite3`（同步）、uvicorn、pytest；原生 SQL，不引入 ORM |
-| 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Dexie + Zustand + esbuild（沿用现有插件） |
-| 数据存储 | 服务端 SQLite 单文件 `ccteamtask.db`（WAL）；前端本地 IndexedDB（Dexie 两库） |
+| 后端 `ccteamtask/` | Python（`requires-python = ">=3.12"`，本次开发环境 Python 3.13.2）、FastAPI 0.168.4、Pydantic 2.14.4、标准库 `sqlite3`（同步）、uvicorn 0.58.0、pytest 9.2.0 + httpx 0.29.0；原生 SQL，不使用 ORM |
+| 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Dexie 4 + Zustand 5 + esbuild 0.24（沿用原插件）；开发环境 Node v24.13.0、npm 11.11.0 |
+| 数据存储 | 服务端 SQLite 单文件（WAL，默认 `ccteamtask.db`）；前端本地 IndexedDB 两库（Dexie） |
 
-不引入 SQLAlchemy、Alembic、Redis、Celery、Docker、K8s、消息队列、微服务、多节点高可用等（详见设计方案第四章）。
+不引入 SQLAlchemy、Alembic、Redis、Celery、Docker、K8s、消息队列、微服务、多节点高可用、`aiosqlite` 等（详见设计方案第四章）。
 
-## 目录结构
+## 目录结构（实际）
 
 ```text
 ccteamtask/                        # 仓库根
-├── README.md                      # 项目总入口（本文件）
-├── AGENTS.md                      # AI 研发指令入口
-├── CONTRIBUTING.md                # 开发人员协作说明
-├── CHANGELOG.md                   # 版本变更记录
-├── .gitignore                     # Git 忽略规则
-├── .github/                       # GitHub Issue / PR 模板
-├── ccteamtask/                    # 后端模块（规划，当前仅 README）
-├── dsh-ccteamtask/                # 前端插件模块（规划，当前仅 README）
-├── docs/                          # 项目文档
-│   ├── README.md                  # 文档索引、公共/模块文档划分规则
-│   ├── ai/                        # 项目 AI 研发规范（公共权威，不按模块拆分）
-│   ├── design/                    # 总体设计索引 + 分模块设计文档
-│   │   ├── ccteamtask设计方案V1.5.md  # 权威设计方案（既有文件）
-│   │   ├── ccteamtask/            # 后端设计文档
-│   │   └── dsh-ccteamtask/        # 前端设计文档
-│   ├── development/               # 分模块开发文档
-│   │   ├── ccteamtask/            # 后端开发指南
-│   │   └── dsh-ccteamtask/        # 前端开发指南
-│   ├── testing/                   # 分模块测试文档
-│   │   ├── ccteamtask/            # 后端测试计划
-│   │   └── dsh-ccteamtask/        # 前端测试计划
-│   ├── deployment/                # 分模块部署/安装文档
-│   │   ├── ccteamtask/            # 后端部署指南
-│   │   └── dsh-ccteamtask/        # 前端插件安装说明
-│   └── decisions/                 # 技术决策记录约定（公共 + 模块归属规则）
+├── README.md
+├── AGENTS.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── ccteamtask/                    # 后端（FastAPI + SQLite）
+│   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
+│   ├── tests/                     # pytest（60 用例）
+│   ├── pyproject.toml
+│   └── README.md
+├── dsh-ccteamtask/                # 前端 DSH 插件（fork 自 snipercai/dsh-task-ledger）
+│   ├── index.js / cordis.patch.yml / build.mjs / package.json / package-lock.json
+│   ├── lib/client.js              # 构建产物（提交）
+│   ├── src/client/                # 原个人台账视图 + api.ts / auth/tokenStore.ts / teamStore.ts / api-types.ts / team/
+│   ├── locale/ / icon.svg
+│   └── README.md
+└── docs/                          # 项目文档（公共规范 + 分模块文档）
 ```
 
 ## 环境要求
 
 | 项目 | 要求 | 说明 |
 |---|---|---|
-| Python | 3.12 | 设计确定（设计要求 D13），依赖安装方式待 `pyproject.toml` 创建后确认 |
-| Node.js / npm | 待确认 | 待 M0 fork 前端插件后以 `package.json` 与实际构建要求为准 |
-| SQLite CLI | 待确认 | 用于数据库备份（`sqlite3 ccteamtask.db ".backup ..."`），版本待确认 |
-| 操作系统 | 待确认 | 开发环境与服务器部署系统尚未明确 |
-| Git | 任意近期版本 | 版本控制 |
+| Python | >= 3.12（本次验证 3.13.2） | 后端运行与测试 |
+| Node.js / npm | Node 24 / npm 11（本次验证 v24.13.0 / 11.11.0） | 前端构建（`esbuild`） |
+| SQLite CLI | 可选 | 仅用于部署环境在线备份；本机未检测到该命令，备份示例尚未实操验证 |
+| DSH 宿主 | 需可加载本地插件 | 用于前端界面手工验收；本次未安装到宿主配置 |
 
-## 安装、构建与运行
+## 安装、构建与运行（已验证或说明）
 
-当前仓库**没有可运行的源代码，也不存在依赖清单或构建脚本**。以下为设计方案中规划的命令，均尚未实现与验证，待对应里程碑完成后更新本文档：
+```powershell
+# 后端（在 ccteamtask/ 目录）
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install fastapi uvicorn pytest httpx   # 或 pip install -e ".[dev]"
+Copy-Item .env.example .env                                            # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS（.env 不提交）
+.\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
+.\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
+# 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
+.\.venv\Scripts\python.exe -m pytest -q                                # 66 passed
 
-| 操作 | 规划命令 | 来源 | 状态 |
-|---|---|---|---|
-| 启动后端（开发） | 在 `ccteamtask/` 下执行 `uvicorn app.main:app --host 0.0.0.0 --port 8000` | 设计方案第三章 | 待实现 |
-| 健康检查 | `GET http://localhost:8000/health` 返回 200 | 设计方案第十章、M0 | 待实现 |
-| 初始化首个系统管理员 | 在 `ccteamtask/` 下执行 `python -m app.cli init-admin --name <名字>` | 设计方案 7.4 | 待实现 |
-| 构建前端插件 | 在 `dsh-ccteamtask/` 下执行 `node build.mjs`，产出 `lib/client.js` | 设计方案第三章、M0 | 待实现 |
-| 生成前端 API 类型 | `npx openapi-typescript http://localhost:8000/openapi.json -o dsh-ccteamtask/src/client/api-types.ts` | 设计方案 11.4 | 待实现 |
+# 前端（在 dsh-ccteamtask/ 目录）
+npm install --legacy-peer-deps
+node build.mjs                                                         # 产出 lib/client.js
+# API 类型（后端运行后）：npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts
+```
+
+环境配置统一放在 `ccteamtask/.env`（模板见 `ccteamtask/.env.example`，`.env` 已 gitignore，不提交）：
+
+| 配置项 | 默认值 | 说明 |
+|---|---|---|
+| `HOST` | `127.0.0.1` | `python -m app` 监听地址 |
+| `PORT` | `8000` | `python -m app` 监听端口 |
+| `DB_PATH` | `ccteamtask.db` | SQLite 文件路径（相对 `ccteamtask/` 启动目录） |
+| `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源（`allow_credentials=False`，允许 `Authorization`/`Content-Type` 头）；如需收紧，改为逗号分隔的来源白名单（如 `http://127.0.0.1:<DSH端口>,http://localhost:<DSH端口>`） |
+
+进程环境变量优先于 `.env`（例如 `$env:CORS_ORIGINS="..."`、`$env:DB_PATH="..."` 会覆盖 `.env` 中的同名项）；`python -m uvicorn app.main:app --host ... --port ...` 仍可显式指定监听地址与端口。公网部署建议通过 HTTPS 同源反向代理并在 `.env` 中收紧 `CORS_ORIGINS` 白名单。`reset-admin --name <名字>` 与 `delete-admin --name <名字>` 仅允许在服务器执行；`delete-admin` 软删除管理员并清空其 Token（保留任务与审计），之后可重新执行 `init-admin --name <名字>`。
+
+## 实现约定与设计澄清（开发中确认）
+
+- **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用服务端 `code`，负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
+- **个人库模型**：个人库全新命名并 `version(1)` 起步，但为复用原个人台账视图/计算/同步且不重写个人插件，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段；原设计 6.4 中 `tasks: '++id, ...'` 的示例未采用。
+- **系统管理员创建任务**：默认 `owner_id = 创建者` 与“系统管理员不得被指派为任务负责人”冲突；实现为系统管理员创建时未显式指定 `owner_id` 返回 422 `invalid_owner`。
+- **已归档任务普通操作**：除恢复与查询历史/归档列表外，返回 404 `task_not_found`（对应 8.5“已删除除恢复外 404/403”）。
+- **响应包装**：`GET /tasks`、`GET /archive`、`GET /users`、`GET /admin/audit` 返回对象包装（如 `{rev, tasks}`、`{tasks}`、`{users}`、`{audit}`）；用户管理写接口返回 `{user}`，创建/重置 Token 额外返回一次性 `token`；`GET /me` 返回 `{id,name,role}`。
+- **`api-types.ts`**：由 FastAPI OpenAPI 生成，当前覆盖请求模型（响应 DTO 未在服务端声明 `response_model`，响应结构见后端开发指南）。
 
 ## 重要说明
 
-- **旧个人库不迁移**：新版仅使用 `dsh-ccteamtask:personal:u<userId>`（个人库）与 `dsh-ccteamtask:team:u<userId>`（团队缓存库）；原个人插件的旧库不打开、不删除、不迁移，旧数据在新版中不可见（决策 D03、D25、D27）。
-- **替代安装**：团队版作为原个人插件的替代安装，安装团队版后需卸载原个人插件（设计方案第三章）。
-- **配置与凭据**：真实 Token、密钥、数据库文件不提交到仓库；配置环境变量为 `PORT`、`DB_PATH`、`CORS_ORIGINS`，默认值待实现时确认。
-- **文档模块划分**：`docs/ai/` 为前后端公共规范；设计、开发、测试、部署/安装文档按 `ccteamtask/`（后端）与 `dsh-ccteamtask/`（前端）分目录维护，详见 [docs/README.md](docs/README.md)。
+- **旧个人库不迁移**：新版仅使用 `dsh-ccteamtask:personal:u<userId>`（个人库）与 `dsh-ccteamtask:team:u<userId>`（团队缓存库）；原个人插件的旧库不打开、不删除、不迁移。
+- **替代安装**：团队版作为原个人插件的替代安装，安装团队版后需卸载原个人插件。
+- **配置与凭据**：真实 Token、密钥、数据库文件不提交到仓库；`.gitignore` 已忽略 `.venv/`、`node_modules/`、`*.db` 等。
+- **文档模块划分**：`docs/ai/` 为前后端公共规范；模块文档按 `ccteamtask/`（后端）与 `dsh-ccteamtask/`（前端）分目录维护，详见 [docs/README.md](docs/README.md)。
 
 ## 文档入口
 
@@ -99,15 +120,14 @@ ccteamtask/                        # 仓库根
 |---|---|
 | [docs/README.md](docs/README.md) | 文档体系索引、分类与命名规则 |
 | [设计方案 V1.5](docs/design/ccteamtask设计方案V1.5.md) | 产品需求、技术设计、数据模型、API、测试场景与决策 |
-| [docs/ai/README.md](docs/ai/README.md) | AI 研发规范目录与阅读顺序（公共规范，AI 执行任务前必读） |
-| [docs/design/ccteamtask/design-overview.md](docs/design/ccteamtask/design-overview.md) | 后端模块设计概览与权威章节索引 |
-| [docs/design/dsh-ccteamtask/design-overview.md](docs/design/dsh-ccteamtask/design-overview.md) | 前端模块设计概览与权威章节索引 |
-| [docs/development/ccteamtask/development-guide.md](docs/development/ccteamtask/development-guide.md) | 后端开发环境与规划构建方式 |
-| [docs/development/dsh-ccteamtask/development-guide.md](docs/development/dsh-ccteamtask/development-guide.md) | 前端开发环境、fork 要求与规划构建方式 |
-| [docs/testing/ccteamtask/test-plan.md](docs/testing/ccteamtask/test-plan.md) | 后端测试计划与场景（当前均未执行） |
-| [docs/testing/dsh-ccteamtask/test-plan.md](docs/testing/dsh-ccteamtask/test-plan.md) | 前端测试计划与场景（当前均未执行） |
-| [docs/deployment/ccteamtask/deployment-guide.md](docs/deployment/ccteamtask/deployment-guide.md) | 后端部署、备份与运维说明（规划） |
-| [docs/deployment/dsh-ccteamtask/installation-guide.md](docs/deployment/dsh-ccteamtask/installation-guide.md) | 前端插件替代安装与升级说明（规划） |
-| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定（含模块归属规则） |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | 开发协作与提交要求 |
+| [docs/ai/README.md](docs/ai/README.md) | AI 研发规范目录与阅读顺序（公共规范） |
+| [docs/design/ccteamtask/design-overview.md](docs/design/ccteamtask/design-overview.md) | 后端模块设计概览 |
+| [docs/design/dsh-ccteamtask/design-overview.md](docs/design/dsh-ccteamtask/design-overview.md) | 前端模块设计概览 |
+| [docs/development/ccteamtask/development-guide.md](docs/development/ccteamtask/development-guide.md) | 后端开发指南（含实际 API 与 DTO 说明） |
+| [docs/development/dsh-ccteamtask/development-guide.md](docs/development/dsh-ccteamtask/development-guide.md) | 前端开发指南 |
+| [docs/testing/ccteamtask/test-plan.md](docs/testing/ccteamtask/test-plan.md) | 后端测试计划与执行情况 |
+| [docs/testing/dsh-ccteamtask/test-plan.md](docs/testing/dsh-ccteamtask/test-plan.md) | 前端测试计划（界面手工验收待执行） |
+| [docs/deployment/ccteamtask/deployment-guide.md](docs/deployment/ccteamtask/deployment-guide.md) | 后端部署、备份与运维说明 |
+| [docs/deployment/dsh-ccteamtask/installation-guide.md](docs/deployment/dsh-ccteamtask/installation-guide.md) | 前端插件替代安装与升级说明 |
+| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定 |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |

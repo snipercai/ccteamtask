@@ -17,7 +17,7 @@
 tests/
 ├── README.md
 ├── unit/           # 单元测试（如 compute、filter、merge、import 等纯函数模块）
-├── integration/    # 集成测试（跨模块协作、Dexie 测试等）
+├── integration/    # 集成测试（跨模块协作、宿主存储路由测试等）
 ├── e2e/            # 端到端测试（如宿主内交互流程）
 ├── fixtures/       # 公共测试初始化、辅助组件和模拟资源
 └── testdata/       # 测试所需的数据文件

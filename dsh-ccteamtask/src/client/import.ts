@@ -378,7 +378,7 @@ function assignTaskIds(records: TaskRecord[], existing: readonly TaskRecord[]): 
 }
 
 /**
- * 阶段一：纯内存清洗 + 逐行校验，不碰 Dexie。
+ * 阶段一：纯内存清洗 + 逐行校验，不碰个人库。
  * id 未映射/为空时自动生成 T-YYYYMMDD-NNN；重复 id 标记为错误行；跨行引用上级任务按「已有 + 本批」判定。
  */
 export function analyzeImport(

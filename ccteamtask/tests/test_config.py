@@ -36,7 +36,8 @@ def test_env_getters_defaults_and_overrides(monkeypatch):
         monkeypatch.delenv(key, raising=False)
     assert config.host() == "127.0.0.1"
     assert config.port() == 8000
-    assert config.db_path() == "ccteamtask.db"
+    assert config.db_path() == str(config.DEFAULT_DB_PATH)
+    assert config.db_path().endswith(os.path.join("ccteamtask", "data", "ccteamtask.db"))
     assert config.cors_origins() == ["*"]
 
     monkeypatch.setenv("HOST", "0.0.0.0")
@@ -47,3 +48,12 @@ def test_env_getters_defaults_and_overrides(monkeypatch):
     assert config.port() == 9000
     assert config.db_path() == "/tmp/x.db"
     assert config.cors_origins() == ["http://a.test", "http://b.test"]
+
+
+def test_connect_creates_parent_directory(tmp_path):
+    from app import db
+
+    target = tmp_path / "nested" / "data" / "x.db"
+    conn = db.connect(str(target))
+    conn.close()
+    assert target.parent.is_dir()

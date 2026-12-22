@@ -1,5 +1,6 @@
 import { COLUMN_IDS, splitTaskTags, type ColumnId, type TaskDerived } from './types';
 import { parseDate } from './compute';
+import { scopedGetItem, scopedSetItem } from './userStorage';
 
 /** 字段类型。 */
 export type FilterFieldType = 'text' | 'number' | 'single' | 'multi' | 'date' | 'person' | 'boolean';
@@ -40,7 +41,7 @@ export interface FilterGroup {
   children: Array<FilterCondition | FilterGroup>;
 }
 
-/** localStorage 持久化键。 */
+/** 宿主 kv 持久化键。 */
 export const FILTER_STORAGE_KEY = 'dsh-task-ledger:filter';
 
 /** 各列对应的筛选字段类型（覆盖全部 18 列）。 */
@@ -527,24 +528,17 @@ export function sanitizeFilter(raw: unknown): FilterGroup {
   return normalizeGroup(raw, true) ?? createEmptyFilter();
 }
 
-/** 从 localStorage 读取筛选；失败回退空根组。 */
+/** 从宿主 kv 读取筛选；失败回退空根组。 */
 export function loadFilter(): FilterGroup {
   try {
-    if (typeof localStorage === 'undefined') return createEmptyFilter();
-    const raw = localStorage.getItem(FILTER_STORAGE_KEY);
+    const raw = scopedGetItem(FILTER_STORAGE_KEY);
     return raw ? sanitizeFilter(JSON.parse(raw)) : createEmptyFilter();
   } catch {
     return createEmptyFilter();
   }
 }
 
-/** 写入 localStorage；失败静默。 */
+/** 写入宿主 kv；失败静默。 */
 export function saveFilter(filter: FilterGroup): void {
-  try {
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(filter));
-    }
-  } catch {
-    /* 忽略持久化失败 */
-  }
+  scopedSetItem(FILTER_STORAGE_KEY, JSON.stringify(filter));
 }

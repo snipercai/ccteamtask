@@ -1,21 +1,29 @@
-import { liveQuery } from 'dexie';
 import { useEffect, useState } from 'react';
 import { localToday } from './compute';
+import { subscribeDbChange } from './db';
 
-/** 订阅 Dexie liveQuery，表数据变化时自动重算。 */
+/** 订阅内存库变更，表数据变化时自动重算。 */
 export function useLiveQuery<T>(querier: () => T | Promise<T>, deps: readonly unknown[] = []): T | undefined {
   const [value, setValue] = useState<T | undefined>(undefined);
   useEffect(() => {
     let alive = true;
-    const sub = liveQuery(querier).subscribe({
-      next: (v: T) => {
-        if (alive) setValue(v);
-      },
-      error: (e: unknown) => console.error('[task-ledger] liveQuery error', e),
-    });
+    let seq = 0;
+    const run = () => {
+      const current = ++seq;
+      void Promise.resolve()
+        .then(querier)
+        .then(result => {
+          if (alive && current === seq) setValue(result);
+        })
+        .catch((error: unknown) => {
+          if (alive) console.error('[task-ledger] liveQuery error', error);
+        });
+    };
+    run();
+    const unsubscribe = subscribeDbChange(run);
     return () => {
       alive = false;
-      sub.unsubscribe();
+      unsubscribe();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的部署约束、步骤、备份与运维要求，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第四章、第七章、第十章、第十二章整理。前端插件部署与发布指南见 [`../../dsh-ccteamtask/docs/deployment-guide.md`](../../dsh-ccteamtask/docs/deployment-guide.md)。
 
-**当前状态（2026-12-22）**：后端代码、`pyproject.toml`、CLI 与迁移脚本已落地；本地 pytest 66 项通过，真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过。**生产反向代理与 HTTPS、`sqlite3` CLI 在线备份实操尚未验证**（本机未检测到 `sqlite3` 命令）。
+**当前状态（2026-12-22）**：后端代码、`pyproject.toml`、CLI 与迁移脚本已落地；本地 pytest 67 项通过，真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过。**生产反向代理与 HTTPS、`sqlite3` CLI 在线备份实操尚未验证**（本机未检测到 `sqlite3` 命令）。
 
 ## 2. 部署架构
 
@@ -18,7 +18,7 @@ DSH 宿主（前端插件 dsh-ccteamtask，React 18）
 ccteamtask 后端：Python >=3.12 + FastAPI + uvicorn，单进程
    │
    ▼
-SQLite 单文件 ccteamtask.db（WAL），本地磁盘
+SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL），本地磁盘
 ```
 
 - 后端为独立服务，使用单个 uvicorn 进程；**不得多 worker 指向同一 `.db` 文件**。
@@ -33,7 +33,7 @@ SQLite 单文件 ccteamtask.db（WAL），本地磁盘
 | 操作系统 | 待确认 | 需支持 Python >=3.12 与 SQLite |
 | Python | >= 3.12（本次验证 3.13.2） | `pyproject.toml` |
 | 后端依赖 | fastapi>=0.110、pydantic>=2.6、uvicorn>=0.27（本次验证 0.168.4 / 2.14.4 / 0.58.0） | 开发测试另需 pytest、httpx |
-| 磁盘 | 本地磁盘 | 存放 `ccteamtask.db`、备份与日志 |
+| 磁盘 | 本地磁盘 | 存放 `ccteamtask/data/ccteamtask.db`、备份与日志 |
 | 反向代理 | 支持 HTTPS 与转发 `Authorization` 头 | 具体软件待部署环境确认 |
 | 数据库备份工具 | `sqlite3` CLI | 用于 `.backup` 在线备份（本机未验证） |
 
@@ -45,7 +45,7 @@ SQLite 单文件 ccteamtask.db（WAL），本地磁盘
 |---|---|---|---|
 | `HOST` | `.env` / 环境变量 | `127.0.0.1` | `python -m app` 监听地址（对外部署可设 `0.0.0.0` 或由反向代理转发） |
 | `PORT` | `.env` / 环境变量 | `8000` | `python -m app` 监听端口；`uvicorn --port` 可显式覆盖 |
-| `DB_PATH` | `.env` / 环境变量 | `ccteamtask.db`（相对启动目录） | SQLite 文件路径，须在本地磁盘 |
+| `DB_PATH` | `.env` / 环境变量 | `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建目录） | SQLite 文件路径，须在本地磁盘 |
 | `CORS_ORIGINS` | `.env` / 环境变量 | `*`（默认放通所有来源） | 默认 `*`；公网部署建议改为逗号分隔来源白名单收紧。允许 `Authorization, Content-Type` 头、GET/POST/PATCH/DELETE/OPTIONS，`allow_credentials=False` |
 
 - 部署步骤：`Copy-Item .env.example .env`（或直接创建 `.env`）后按环境修改，再执行 `python -m app` 启动。

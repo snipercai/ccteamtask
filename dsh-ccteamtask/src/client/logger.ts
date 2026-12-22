@@ -1,7 +1,9 @@
 /**
- * 任务台账日志器：内存环形缓冲 + localStorage 持久化，捕获未处理异常与 console 输出，
+ * 任务台账日志器：内存环形缓冲 + 宿主 kv 持久化，捕获未处理异常与 console 输出，
  * 供「导出日志」按钮输出为 .log 文件排查白屏等问题。
  */
+import { onStorageUserChange, scopedGetItem, scopedSetItem } from './userStorage';
+
 export type LogLevel = 'debug' | 'info' | 'warn' | 'error';
 
 export interface LogEntry {
@@ -52,11 +54,21 @@ function stringifyMeta(meta: unknown): string | undefined {
 }
 
 function persist(): void {
+  scopedSetItem(STORAGE_KEY, JSON.stringify(buffer.slice(-MAX_PERSIST)));
+}
+
+/** 切换用户时清空内存缓冲并加载该用户命名空间下持久化的日志。 */
+function loadPersisted(): void {
+  buffer = [];
   try {
-    if (typeof localStorage === 'undefined') return;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(buffer.slice(-MAX_PERSIST)));
+    const saved = scopedGetItem(STORAGE_KEY);
+    if (!saved) return;
+    const arr = JSON.parse(saved);
+    if (Array.isArray(arr)) {
+      buffer = arr.filter((e): e is LogEntry => !!e && typeof e.ts === 'string' && typeof e.msg === 'string');
+    }
   } catch {
-    // 忽略持久化失败（如隐私模式 / 配额满）。
+    // 忽略恢复失败。
   }
 }
 
@@ -80,19 +92,13 @@ export function installLogger(): void {
   if (installed) return;
   installed = true;
 
-  try {
-    if (typeof localStorage !== 'undefined') {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const arr = JSON.parse(saved);
-        if (Array.isArray(arr)) {
-          buffer = arr.filter((e): e is LogEntry => !!e && typeof e.ts === 'string' && typeof e.msg === 'string');
-        }
-      }
+  onStorageUserChange(userId => {
+    if (userId === null) {
+      buffer = [];
+      return;
     }
-  } catch {
-    // 忽略恢复失败。
-  }
+    loadPersisted();
+  });
 
   if (typeof window !== 'undefined') {
     window.addEventListener('error', (e: ErrorEvent) => {

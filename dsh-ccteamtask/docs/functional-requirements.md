@@ -37,18 +37,18 @@
 
 - 首次打开或凭据失效时显示登录页，输入后端服务地址与 Access Token；Token 输入框使用 `type=password`，提供显示/隐藏与清除入口。
 - 点击登录时先以显式输入的服务地址与 Token 调用 `GET /api/v1/me` 校验身份；校验成功后才写入本地凭据并进入工作台，校验失败提示失败且不保存无效凭据。
-- 登录成功后保存 `auth`（服务地址 + Token）与 `identity`（`userId`、姓名、角色、服务地址）快照，打开当前用户的两库并执行全量同步（`since=0`）。
+- 登录成功后保存 `auth`（服务地址 + Token）与 `identity`（`userId`、姓名、角色、服务地址）快照到 `$DSH_HOME/storages/dsh-ccteamtask/kv.json`，打开当前用户的两库文件并执行全量同步（`since=0`）。
 
 ### 4.2 启动校验与退出
 
 - 启动时若存在 `auth` 与 `identity`：先打开当前用户两库并渲染本地缓存（个人台账可用、团队缓存只读），同时异步调用 `GET /me` 校验身份；校验成功后刷新身份快照并执行同步（无 `lastRev` 全量，否则增量）。
 - 校验返回 401：清除 `auth` 与 `identity`、关闭两库连接（不清库）、返回登录页。
 - 网络失败：保留个人台账可读写；团队台账只读并在顶部提示“服务不可用 · 团队数据只读（可能过期）”。
-- 退出登录：停止同步循环、关闭两库连接（不清库）、清除 `auth` 与 `identity`、返回登录页；切换用户登录后打开另一组 `u<userId>` 库，不显示上一用户数据。
+- 退出登录：停止同步循环、关闭两库（不删文件）、停用当前用户的键命名空间、清除 `auth` 与 `identity`、返回登录页；切换用户登录后加载另一组 `users/u<userId>/` 文件与键命名空间，不显示上一用户数据与偏好。
 
 ### 4.3 Token 安全要求
 
-- Token 仅保存在 localStorage `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触。
+- Token 仅保存在 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触。
 - Token 不得出现在 URL query、`console.log`、错误上报或 `fetch` query 参数中；请求使用 `Authorization: Bearer <token>` 与 `credentials: 'omit'`。
 - 日志、错误提示、导出内容与文档不得出现 Token 明文或哈希；生产环境应通过 HTTPS 访问后端。
 
@@ -104,7 +104,7 @@
 ### 7.2 待办提醒、顶部提醒栏与看板
 
 - **待办提醒**：聚合本周待完成、下周待完成、已延期未完成与本周已完成的叶子任务；支持行内编辑、排序、列设置与页面设置；状态改为“已完成”时补充实际完成日期与工时。
-- **顶部提醒栏**：主面板所有 Tab 可见，展示今日待办、本周待办、延期任务数量及日期/周历；提供考勤打卡与周提醒按钮，支持待办/已完成双向切换，状态按自然日/自然周自动重置，仅保存在本地 localStorage。
+- **顶部提醒栏**：主面板所有 Tab 可见，展示今日待办、本周待办、延期任务数量及日期/周历；提供考勤打卡与周提醒按钮，支持待办/已完成双向切换，状态按自然日/自然周自动重置，仅保存在本地 `kv.json`（按 `userId` 隔离）。
 - **看板**：展示叶子任务指标卡片与图表，只统计叶子任务工时，避免父子重复计算。
 
 ### 7.3 对话助手与 GitLab 多人同步
@@ -117,14 +117,16 @@
 
 | 数据 | 存储位置 | 约束 |
 |---|---|---|
-| 个人任务与 GitLab 同步基准 | IndexedDB `dsh-ccteamtask:personal:u<userId>`（`tasks`、`sync`） | 按 `userId` 隔离；仅本地；永不上传服务端 |
-| 团队任务缓存、同步元数据、本地扩展 | IndexedDB `dsh-ccteamtask:team:u<userId>`（`teamTasks`、`kv`、`taskExt`） | 按 `userId` 隔离；`teamTasks` 只读缓存；`taskExt` 永不上传 |
-| 认证与身份快照 | localStorage `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` | 由 `tokenStore.ts` 统一管理 |
-| 个人台账偏好与同步配置 | localStorage（沿用既有键名，本模块未改名） | 仅本地 |
+| 个人任务与 GitLab 同步基准 | `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（`tasks`、`sync`） | 按 `userId` 隔离；仅本地；永不上传服务端 |
+| 团队任务缓存、同步元数据、本地扩展 | `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/team-cache.json`（`teamTasks`、`kv`、`taskExt`） | 按 `userId` 隔离；`teamTasks` 只读缓存；`taskExt` 永不上传 |
+| 认证与身份快照 | `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 中 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` | 全局登录态，由 `tokenStore.ts` 统一管理 |
+| 个人台账偏好、同步配置、日志与聊天缓存 | `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 中 `dsh-task-ledger:*:u<userId>` | 按 `userId` 隔离；仅本地，不做线上同步 |
 
-- 两库均从 `version(1)` 起步，后续迁移只追加，不修改已发布版本。
-- **旧版个人台账遗留库不打开、不迁移、不删除**；新版个人库与旧库完全独立。
-- 清除浏览器站点数据会丢失本地个人库、团队缓存与本地凭据；卸载插件不删除浏览器中的数据。
+- 未设置 `DSH_HOME` 时目录为 `~/.dsh/storages/dsh-ccteamtask/`；目录与文件由宿主存储路由自动创建。
+- 个人台账键由 `userStorage.ts` 统一追加 `:u<userId>` 后缀；未登录时不读写任何用户键。
+- 浏览器 IndexedDB 与 localStorage 不再作为持久化介质；旧数据不读取、不迁移、不删除。
+- 文件为 JSON 文档，不保留 IndexedDB schema 版本；新增字段须兼容旧文件读取。
+- 删除 `$DSH_HOME/storages/dsh-ccteamtask/` 会丢失本地个人库、团队缓存与本地凭据；卸载插件不删除该目录。
 - 个人数据与 `taskExt` 永不上传服务端；团队数据以服务端为唯一权威，前端不绕过 API 写入。
 
 ## 9. 离线、同步与并发
@@ -158,8 +160,8 @@
 - 登录与认证：有效 Token 登录成功并保存凭据；无效/禁用/撤销 Token 登录失败；401 自动清理凭据回登录页；Token 不出现在 URL、控制台或 fetch query。
 - 团队协作：团队台账展示与权限按钮提示正确；任务抽屉白名单编辑、负责人只读、历史字段对比、指派弹窗、归档与恢复、409 刷新并保留草稿；用户管理仅系统管理员可见且一次性 Token 仅展示一次。
 - 我的台账：个人任务与负责的团队任务均展示；团队字段只读；`taskExt` 仅本地保存且不上传；关联任务失联可标记并手动清理。
-- 个人台账：个人任务 CRUD、提醒、看板、筛选、排序、页面设置、标签、工时汇总、导入导出、日志、对话助手与 GitLab 同步正常；旧版个人台账遗留库不被打开、迁移或删除。
-- 离线与隔离：服务不可用时个人台账可读写、团队台账只读提示；切换用户看不到上一用户数据；两库按 `userId` 隔离且迁移只追加。
+- 个人台账：个人任务 CRUD、提醒、看板、筛选、排序、页面设置、标签、工时汇总、导入导出、日志、对话助手与 GitLab 同步正常；持久化文件写入 `$DSH_HOME/storages/dsh-ccteamtask/`。
+- 离线与隔离：服务不可用时个人台账可读写、团队台账只读提示；切换用户看不到上一用户数据与偏好；两库文件与个人台账键按 `userId` 隔离；浏览器旧 IndexedDB/localStorage 数据不被读取或迁移。
 - 完整测试场景与执行状态见 [`test-plan.md`](test-plan.md)；当前全部手工验收用例为“未执行”。
 
 ## 13. 相关文档

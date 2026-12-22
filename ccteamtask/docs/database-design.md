@@ -4,14 +4,14 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-22）**：初始迁移 `001_init.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 66 项通过；数据库为 SQLite 单文件（默认 `ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
+**当前状态（2026-12-22）**：初始迁移 `001_init.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 67 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
 
 ## 2. 数据库与连接约定
 
 | 项目 | 约定 |
 |---|---|
 | 数据库类型 | SQLite 3（Python 标准库 `sqlite3`，同步访问） |
-| 文件位置 | `DB_PATH`，默认 `ccteamtask.db`（相对启动目录）；必须位于本地磁盘，不得放 NFS/SMB |
+| 文件位置 | `DB_PATH`，默认 `ccteamtask/data/ccteamtask.db`（相对代码目录，启动时自动创建 `data/`）；必须位于本地磁盘，不得放 NFS/SMB |
 | 访问模式 | 单文件、单进程；**不得多 worker 指向同一 `.db`** |
 | 连接参数 | `isolation_level=None`、`timeout=5.0`、`row_factory=sqlite3.Row` |
 | 连接 PRAGMA | `journal_mode=WAL`、`synchronous=NORMAL`、`busy_timeout=5000`、`foreign_keys=ON` |

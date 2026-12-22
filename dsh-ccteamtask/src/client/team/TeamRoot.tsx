@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiRequestError } from '../api';
 import { getAuth, getIdentity, saveAuth, saveIdentity, clearSession, setUnauthorizedHandler, type Identity } from '../auth/tokenStore';
 import { closeUserDbs, openUserDbs } from '../db';
+import { ensureHostStorage } from '../hostStorage';
 import { log } from '../logger';
 import { CSS } from '../styles';
 import { markMe, startSyncLoop, syncNow } from '../teamStore';
@@ -82,14 +83,26 @@ export function TeamRoot(props: Props) {
   );
 
   useEffect(() => {
-    const auth = getAuth();
-    const saved = getIdentity();
-    if (auth && saved && saved.userId) {
-      void beginApp({ ...saved, baseUrl: auth.baseUrl });
-    } else {
-      setPhase('login');
-    }
-    return () => stopSync();
+    let alive = true;
+    void (async () => {
+      try {
+        await ensureHostStorage();
+      } catch (err) {
+        log('error', 'storage', `host storage init failed: ${err instanceof Error ? err.message : String(err)}`);
+      }
+      if (!alive) return;
+      const auth = getAuth();
+      const saved = getIdentity();
+      if (auth && saved && saved.userId) {
+        void beginApp({ ...saved, baseUrl: auth.baseUrl });
+      } else {
+        setPhase('login');
+      }
+    })();
+    return () => {
+      alive = false;
+      stopSync();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

@@ -1,5 +1,17 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { onStorageUserChange, scopedGetItem, scopedRemoveItem, scopedSetItem } from './userStorage';
+
+const TABLE_PREFS_KEY = 'dsh-task-ledger:table-prefs';
+
+let hydrating = false;
+const scopedStateStorage = {
+  getItem: (name: string) => scopedGetItem(name),
+  setItem: (name: string, value: string) => {
+    if (!hydrating) scopedSetItem(name, value);
+  },
+  removeItem: (name: string) => scopedRemoveItem(name),
+};
 
 interface TablePrefsState {
   columnSizing: Record<string, number>;
@@ -23,24 +35,33 @@ interface TablePrefsState {
   reset: () => void;
 }
 
+type TablePrefsValues = Pick<
+  TablePrefsState,
+  'columnSizing' | 'columnVisibility' | 'frozenCount' | 'reminderFrozenCount' | 'fontSize' | 'rowHeight' | 'pageZoom'
+>;
+
+const DEFAULT_PREFS: TablePrefsValues = {
+  columnSizing: {},
+  columnVisibility: {},
+  frozenCount: 3,
+  reminderFrozenCount: 3,
+  fontSize: 12,
+  rowHeight: 40,
+  pageZoom: 1,
+};
+
 /** 兼容 TanStack 的函数式 Updater。 */
 function asUpdater<T>(value: T | ((prev: T) => T), prev: T): T {
   return typeof value === 'function' ? (value as (p: T) => T)(prev) : value;
 }
 
 /**
- * 列宽 / 显隐偏好，persist 到 localStorage，不进 Dexie、不影响导出。
+ * 列宽 / 显隐偏好，persist 到宿主 kv（按 userId 隔离），不进两库、不影响导出。
  */
 export const useTablePrefs = create<TablePrefsState>()(
   persist(
     set => ({
-      columnSizing: {},
-      columnVisibility: {},
-      frozenCount: 3,
-      reminderFrozenCount: 3,
-      fontSize: 12,
-      rowHeight: 40,
-      pageZoom: 1,
+      ...DEFAULT_PREFS,
       setColumnSizing: columnSizing => set(s => ({ columnSizing: asUpdater(columnSizing, s.columnSizing) })),
       setColumnVisibility: columnVisibility => set(s => ({ columnVisibility: asUpdater(columnVisibility, s.columnVisibility) })),
       setFrozenCount: count => set({ frozenCount: count }),
@@ -51,8 +72,8 @@ export const useTablePrefs = create<TablePrefsState>()(
       reset: () => set({ columnSizing: {}, columnVisibility: {}, fontSize: 12, rowHeight: 40, pageZoom: 1 }),
     }),
     {
-      name: 'dsh-task-ledger:table-prefs',
-      storage: createJSONStorage(() => localStorage),
+      name: TABLE_PREFS_KEY,
+      storage: createJSONStorage(() => scopedStateStorage),
       partialize: s => ({
         columnSizing: s.columnSizing,
         columnVisibility: s.columnVisibility,
@@ -65,3 +86,14 @@ export const useTablePrefs = create<TablePrefsState>()(
     },
   ),
 );
+
+/** 切换用户时重置为默认偏好，再加载该用户命名空间下保存的偏好。 */
+onStorageUserChange(async userId => {
+  hydrating = true;
+  try {
+    useTablePrefs.setState({ ...DEFAULT_PREFS });
+    if (userId !== null) await useTablePrefs.persist.rehydrate();
+  } finally {
+    hydrating = false;
+  }
+});

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-22）**：M0–M3 后端代码、迁移脚本、CLI 与 66 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟）；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-22）**：M0–M3 后端代码、迁移脚本、CLI 与 67 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟）；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -40,7 +40,7 @@ flowchart TB
   end
 
   subgraph DATA["数据层"]
-    SQLITE[("SQLite 单文件 ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log")]
+    SQLITE[("SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log")]
   end
 
   UI -->|HTTPS + Authorization: Bearer| RP
@@ -179,7 +179,7 @@ HTTP 写请求
 
 ## 7. 存储与部署架构
 
-- SQLite 单文件（默认 `ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log` 四表；表结构与索引见 [`database-design.md`](database-design.md)。
+- SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log` 四表；表结构与索引见 [`database-design.md`](database-design.md)。
 - 迁移：`app/migrations/NNN_*.sql` 只追加，启动自动执行，`PRAGMA user_version` 记录版本。
 - 部署：单进程 uvicorn；生产由反向代理终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘；备份使用 SQLite 在线备份（详见 [`deployment-guide.md`](deployment-guide.md)）。
 - 不使用 Docker/K8s、Redis、消息队列、微服务、多节点高可用；无独立前端服务或中转服务。

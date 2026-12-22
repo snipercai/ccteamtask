@@ -92,7 +92,7 @@ export function LoginView({ onLogin }: Props) {
             <button type="submit" className="tl-btn tl-btn--primary" disabled={busy}>
               {busy ? '登录中…' : '登录'}
             </button>
-            <span className="tm-muted">Token 仅保存在本机 localStorage；生产环境请使用 HTTPS 访问。</span>
+            <span className="tm-muted">Token 仅保存在本机 DSH 存储目录；生产环境请使用 HTTPS 访问。</span>
           </div>
         </form>
       </div>

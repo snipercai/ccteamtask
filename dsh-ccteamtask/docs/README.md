@@ -19,7 +19,7 @@
 
 ## 3. 权威依据与不重复维护原则
 
-- 前端功能需求以 [`functional-requirements.md`](functional-requirements.md) 为主，详细设计与权威规则以根目录 [`docs/ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 为准：第三章（目录与安装要求）、第五章（复用策略）、6.4（本地 Dexie 两库）、6.5（离线启动与身份缓存）、6.6（本地库迁移）、7.3（Token 客户端存储）、第十一章（前端设计）、第十三章（异常处理）、第十六章 16.7（个人与本地库场景）。
+- 前端功能需求以 [`functional-requirements.md`](functional-requirements.md) 为主，详细设计与权威规则以根目录 [`docs/ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 为准：第三章（目录与安装要求）、第五章（复用策略）、6.4（本地存储）、6.5（离线启动与身份缓存）、6.6（本地数据迁移）、7.3（Token 客户端存储）、第十一章（前端设计）、第十三章（异常处理）、第十六章 16.7（个人与本地存储场景）。
 - 本目录文档只做模块需求、模块边界、实现导读与规划映射，不复制完整 schema 定义与设计正文；需求或设计方案更新时以设计方案为准并检查本目录是否需要同步。
 - 公共规范见 [`docs/ai/`](../../docs/ai/README.md)；公共决策见 [`docs/decisions/`](../../docs/decisions/README.md)；模块专属决策如产生，记录在本目录 `decisions/` 下。
 

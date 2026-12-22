@@ -1,10 +1,12 @@
 /**
  * 认证与身份快照存储：唯一接触 Token 的文件。
- * localStorage key：
+ * 键值由 hostStorage 写入 $DSH_HOME/storages/dsh-ccteamtask/kv.json：
  * - dsh-ccteamtask:auth = { baseUrl, token }
  * - dsh-ccteamtask:identity = { userId, name, role, baseUrl }
  * Token 不得进入 URL query、console.log、错误上报或 fetch query 参数。
  */
+import { kvGetItem, kvRemoveItem, kvSetItem } from '../hostStorage';
+
 const AUTH_KEY = 'dsh-ccteamtask:auth';
 const IDENTITY_KEY = 'dsh-ccteamtask:identity';
 
@@ -34,7 +36,7 @@ export function normalizeBaseUrl(url: string): string {
 
 export function getAuth(): StoredAuth | null {
   try {
-    const raw = localStorage.getItem(AUTH_KEY);
+    const raw = kvGetItem(AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StoredAuth>;
     if (typeof parsed.baseUrl !== 'string' || typeof parsed.token !== 'string') return null;
@@ -46,24 +48,16 @@ export function getAuth(): StoredAuth | null {
 }
 
 export function saveAuth(baseUrl: string, token: string): void {
-  try {
-    localStorage.setItem(AUTH_KEY, JSON.stringify({ baseUrl: normalizeBaseUrl(baseUrl), token }));
-  } catch {
-    /* 忽略存储失败 */
-  }
+  kvSetItem(AUTH_KEY, JSON.stringify({ baseUrl: normalizeBaseUrl(baseUrl), token }));
 }
 
 export function clearAuth(): void {
-  try {
-    localStorage.removeItem(AUTH_KEY);
-  } catch {
-    /* 忽略 */
-  }
+  kvRemoveItem(AUTH_KEY);
 }
 
 export function getIdentity(): Identity | null {
   try {
-    const raw = localStorage.getItem(IDENTITY_KEY);
+    const raw = kvGetItem(IDENTITY_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<Identity>;
     if (typeof parsed.userId !== 'number' || typeof parsed.name !== 'string' || typeof parsed.role !== 'string') {
@@ -81,27 +75,19 @@ export function getIdentity(): Identity | null {
 }
 
 export function saveIdentity(identity: Identity): void {
-  try {
-    localStorage.setItem(
-      IDENTITY_KEY,
-      JSON.stringify({
-        userId: identity.userId,
-        name: identity.name,
-        role: identity.role,
-        baseUrl: normalizeBaseUrl(identity.baseUrl),
-      }),
-    );
-  } catch {
-    /* 忽略存储失败 */
-  }
+  kvSetItem(
+    IDENTITY_KEY,
+    JSON.stringify({
+      userId: identity.userId,
+      name: identity.name,
+      role: identity.role,
+      baseUrl: normalizeBaseUrl(identity.baseUrl),
+    }),
+  );
 }
 
 export function clearIdentity(): void {
-  try {
-    localStorage.removeItem(IDENTITY_KEY);
-  } catch {
-    /* 忽略 */
-  }
+  kvRemoveItem(IDENTITY_KEY);
 }
 
 /** 401：清 Token 与身份快照并通知上层回登录页。 */

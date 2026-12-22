@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-22）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **66 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-22）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **67 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -108,7 +108,7 @@
 - 在 `ccteamtask/` 目录执行 `.\.venv\Scripts\python.exe -m pytest -q`（依赖安装见 [`development-guide.md`](development-guide.md) 第 5 节）。
 - 权限矩阵通过表驱动单元测试覆盖 `app/permissions.py`；API 流程通过 FastAPI TestClient + 临时 SQLite 集成测试覆盖。
 - 每个测试使用独立临时数据库与独立测试用户数据，不依赖真实环境；`conftest.py` 通过 `DB_PATH` 指向临时目录并在测试后清理。
-- `test_http_smoke.py` 启动真实 uvicorn 子进程验证 HTTP 与 CORS 行为；`test_config.py` 覆盖 `.env` 解析与环境变量优先。
+- `test_http_smoke.py` 启动真实 uvicorn 子进程验证 HTTP 与 CORS 行为；`test_config.py` 覆盖 `.env` 解析、环境变量优先、默认数据库路径（`ccteamtask/data/ccteamtask.db`）及连接时自动创建父目录。
 - 依赖与命令以 `ccteamtask/pyproject.toml` 与 [`development-guide.md`](development-guide.md) 为准。
 
 ## 6. 测试执行结果
@@ -153,5 +153,5 @@
 | 日期 | 变更内容 |
 |---|---|
 | 2026-12-22 | 初始创建：按模块拆分自原通用测试计划，覆盖后端认证、权限、指派、审计、归档、并发场景（代码未实现，全部用例未执行） |
-| 2026-12-22 | M0–M3 实现后同步：更新实际执行方式、结果（66 passed）与未执行/部分执行项 |
+| 2026-12-22 | M0–M3 实现后同步：更新实际执行方式、结果（67 passed）与未执行/部分执行项 |
 | 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |

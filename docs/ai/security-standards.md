@@ -22,7 +22,7 @@
 - Access Token 格式 `cct_` + 32 字节随机 base64url，使用密码学安全随机数生成器。
 - 服务端只存 `token_hash`（SHA-256）与 `token_prefix`（前 8 位）；明文只在创建用户/重置 Token 响应中返回一次。
 - 日志、审计、错误响应、导出、文档、测试数据不得出现 Token 明文或哈希；响应永不返回 Token 字段（一次性明文除外）。
-- 客户端 Token 只存储于 localStorage key `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触；不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
+- 客户端 Token 只存储于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触；不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - 401 自动清 Token 与 identity 回登录页；禁用 Token 或用户后立即失效；不得为多个用户复用 Token 或实现多 Token。
 
 ### 3.3 配置文件与密钥
@@ -51,7 +51,7 @@
 - **数据保护**：按敏感程度控制访问；不在日志记录敏感数据；不在错误信息泄露内部实现细节、Token、数据库路径；不未经授权导出或复制业务数据；前端不使用 `dangerouslySetInnerHTML`。
 - **安全默认值**：新增安全配置优先安全默认值；不得为开发/测试方便在正式实现中默认关闭必要安全控制。
 - **数据库约束**：SQLite 文件必须在本地磁盘，不得放 NFS/SMB；不得多 worker 指向同一 `.db`；迁移脚本只追加，已发布不可修改；普通 API 不得更新/删除审计记录；不物理删除团队任务或用户。
-- **备份与恢复**：使用 `sqlite3 ccteamtask.db ".backup backup.db"` 备份，不得直接拷贝 `.db` 文件（WAL 模式下可能不一致）；具备恢复能力。
+- **备份与恢复**：使用 `sqlite3 ccteamtask/data/ccteamtask.db ".backup backup.db"` 备份，不得直接拷贝 `.db` 文件（WAL 模式下可能不一致）；具备恢复能力。
 
 ## 8. 数据库与数据操作
 

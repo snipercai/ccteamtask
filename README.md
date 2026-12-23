@@ -36,7 +36,7 @@
 | 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Zustand 5 + esbuild 0.24（已移除 Dexie）；开发环境 Node v24.13.0、npm 11.11.0 |
 | 数据存储 | 服务端 SQLite 单文件（WAL，默认 `ccteamtask/data/ccteamtask.db`）；前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（`kv.json` 与按 `userId` 的两库 JSON 文件） |
 
-不引入 SQLAlchemy、Alembic、Redis、Celery、Docker、K8s、消息队列、微服务、多节点高可用、`aiosqlite` 等（详见设计方案第四章）。
+不引入 SQLAlchemy、Alembic、Redis、Celery、消息队列、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、`aiosqlite` 等（详见设计方案第四章）；Docker/K8s 仅作为单进程单副本部署载体（模块决策 `ccteamtask-0001`）。
 
 ## 目录结构（实际）
 
@@ -48,8 +48,10 @@ ccteamtask/                        # 仓库根
 ├── CHANGELOG.md
 ├── ccteamtask/                    # 后端（FastAPI + SQLite）
 │   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
+│   ├── deploy/                    # 部署资源（K8s 清单、systemd 模板与说明）
 │   ├── tests/                     # pytest（67 用例）
-│   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南）
+│   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南/模块决策）
+│   ├── Dockerfile / .dockerignore # 后端镜像构建
 │   ├── pyproject.toml
 │   └── README.md
 ├── dsh-ccteamtask/                # 前端 DSH 插件
@@ -132,7 +134,8 @@ node build.mjs                                                         # 产出 
 | [ccteamtask/docs/database-design.md](ccteamtask/docs/database-design.md) | 数据库设计（SQLite 表结构、索引、事务版本规则与迁移） |
 | [ccteamtask/docs/development-guide.md](ccteamtask/docs/development-guide.md) | 后端开发指南（环境、结构、已验证命令、API 速查与调试约定） |
 | [ccteamtask/docs/test-plan.md](ccteamtask/docs/test-plan.md) | 后端测试计划与执行情况 |
-| [ccteamtask/docs/deployment-guide.md](ccteamtask/docs/deployment-guide.md) | 后端部署、备份与运维说明 |
+| [ccteamtask/docs/deployment-guide.md](ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
+| [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（含部署载体与离线发布决策 `0001`） |
 | [dsh-ccteamtask/docs/README.md](dsh-ccteamtask/docs/README.md) | 前端模块文档说明 |
 | [dsh-ccteamtask/docs/functional-requirements.md](dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、我的台账、个人台账与验收要点 |
 | [dsh-ccteamtask/docs/design-overview.md](dsh-ccteamtask/docs/design-overview.md) | 前端模块设计概览（定位、目标、文档导航与限制） |

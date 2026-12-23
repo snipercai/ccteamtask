@@ -23,7 +23,7 @@
 
 | 模块 | 文档目录 | 内容 |
 |---|---|---|
-| 后端 `ccteamtask/` | [`ccteamtask/docs/`](../ccteamtask/docs/README.md) | 功能需求、设计概览、架构、安全、API 设计、数据库设计、开发指南、测试计划、部署指南 |
+| 后端 `ccteamtask/` | [`ccteamtask/docs/`](../ccteamtask/docs/README.md) | 功能需求、设计概览、架构、安全、API 设计、数据库设计、开发指南、测试计划、部署指南、模块决策 |
 | 前端 `dsh-ccteamtask/` | [`dsh-ccteamtask/docs/`](../dsh-ccteamtask/docs/README.md) | 功能需求、设计概览、架构、安全、开发指南、测试计划、部署发布说明 |
 
 ## 3. 公共文档与模块文档划分
@@ -83,7 +83,8 @@
 | [`ccteamtask/docs/database-design.md`](../ccteamtask/docs/database-design.md) | 数据库设计：SQLite 表结构、索引、事务版本规则与迁移 |
 | [`ccteamtask/docs/development-guide.md`](../ccteamtask/docs/development-guide.md) | 后端开发指南（环境、结构、已验证命令、API 速查与调试约定） |
 | [`ccteamtask/docs/test-plan.md`](../ccteamtask/docs/test-plan.md) | 后端测试计划与执行情况 |
-| [`ccteamtask/docs/deployment-guide.md`](../ccteamtask/docs/deployment-guide.md) | 后端部署、备份与运维说明 |
+| [`ccteamtask/docs/deployment-guide.md`](../ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
+| [`ccteamtask/docs/decisions/README.md`](../ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（部署载体与离线发布 `0001`） |
 
 ### 前端模块 `dsh-ccteamtask`
 

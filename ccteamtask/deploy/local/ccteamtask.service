@@ -1,0 +1,17 @@
+[Unit]
+Description=ccteamtask backend service
+After=network.target
+
+[Service]
+Type=simple
+# 需先创建同名系统用户，并确保 /opt/ccteamtask 与数据库目录对该用户可读写
+User=ccteamtask
+Group=ccteamtask
+WorkingDirectory=/opt/ccteamtask
+# 配置由 /opt/ccteamtask/.env 与进程环境变量提供，环境变量优先
+ExecStart=/opt/ccteamtask/.venv/bin/python -m app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

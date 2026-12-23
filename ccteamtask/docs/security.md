@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的信任边界、认证与 Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输与部署安全、管理员操作与已知风险。前端 Token 存储与界面安全见 [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md)；权限矩阵细节见 [`api-design.md`](api-design.md) 第 5 节；权威要求见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第七章、第八章、第十二章。
 
-**当前状态（2026-12-22）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复与事务回滚均由 pytest 自动化覆盖（67 passed，含真实 uvicorn HTTP/CORS 冒烟）；生产 HTTPS/反向代理、部署日志检查与 `sqlite3` CLI 备份恢复尚未实操验证。
+**当前状态（2026-12-23）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复与事务回滚均由 pytest 自动化覆盖（67 passed，含真实 uvicorn HTTP/CORS 冒烟）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查与 `sqlite3` CLI 备份恢复尚未实操验证。
 
 安全目标：
 
@@ -108,7 +108,7 @@
 - 生产环境必须通过 HTTPS 访问后端（反向代理终结 TLS）；Token 通过 `Authorization: Bearer` 头传输，不得进入 URL query。
 - CORS：由 `CORS_ORIGINS` 控制，默认 `*` 放通所有来源（按当前需求默认配置，便于 DSH 跨域登录）；公网/生产部署建议收紧为逗号分隔来源白名单或使用同源反向代理。`allow_credentials=False`，允许头仅 `Authorization`、`Content-Type`，方法 `GET/POST/PATCH/DELETE/OPTIONS`。
 - 后端不设置 Cookie、不使用会话 Cookie，认证完全依赖 Bearer Token；不提供 CSRF 令牌（无 Cookie 认证面）。
-- 数据库文件必须位于本地磁盘（不得 NFS/SMB），限制文件系统权限仅服务进程与授权运维可读写；禁止多 worker 共用同一 `.db`。
+- 数据库文件必须位于本地磁盘或 `ReadWriteOnce` 持久卷（不得 NFS/SMB），限制文件系统权限仅服务进程与授权运维可读写；容器镜像以非 root 用户 `10001` 运行，K8s 通过 `fsGroup: 10001` 保证卷权限；禁止多 worker、多副本共用同一 `.db`。
 - 备份文件包含用户 Token 哈希、任务与审计数据，需与数据库同等权限保护并加密/安全存储；恢复前先备份现有库。
 - CLI 仅允许在服务器本机由授权管理员执行；`init-admin`/`reset-admin` 输出 Token 明文到标准输出，应立即安全保存，避免进入 shell 历史、日志或聊天记录；`delete-admin` 为软删除并清空 Token，操作前确认身份与备份。
 - 后端无内置速率限制/账户锁定；生产环境可在反向代理层增加访问控制与限流。
@@ -145,7 +145,7 @@
 - 默认 `CORS_ORIGINS=*` 放通所有来源；公网部署前应改为显式白名单或同源反向代理。
 - FastAPI 默认启用 `/docs`、`/redoc`、`/openapi.json`；生产应限制访问。
 - 后端无内置 TLS，需由反向代理提供 HTTPS；反向代理配置尚未验证。
-- SQLite 单进程单文件，不支持多节点/多 worker 高可用；写事务串行化在高并发下可能成为瓶颈（v1 范围外）。
+- SQLite 单进程单文件，不支持多节点/多 worker 高可用；Docker/K8s 仅作为单进程单副本部署载体（决策 `ccteamtask-0001`）；写事务串行化在高并发下可能成为瓶颈（v1 范围外）。
 - 审计无防篡改哈希链/签名；数据库与备份文件权限、磁盘加密依赖部署环境。
 - `last_used_at` 未更新，无法据此识别长期未使用 Token。
 - 未做真实双线程并发与归档期间并发修改测试；生产运维（HTTPS、日志检查、备份恢复）尚未实操验证。
@@ -159,6 +159,7 @@
 - [`functional-requirements.md`](functional-requirements.md) — 后端功能需求
 - [`development-guide.md`](development-guide.md) — 后端开发指南
 - [`test-plan.md`](test-plan.md) — 后端测试计划
-- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
+- [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) — 部署载体与离线生产发布决策
 - [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 项目安全规范
 - [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md) — 前端安全设计

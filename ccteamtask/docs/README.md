@@ -17,13 +17,14 @@
 | [`database-design.md`](database-design.md) | 数据库设计：SQLite 表结构、字段约束、索引、写事务与版本规则、迁移、备份与保留 |
 | [`development-guide.md`](development-guide.md) | 后端开发指南：开发环境、实际结构、已验证命令、API 速查与调试约定 |
 | [`test-plan.md`](test-plan.md) | 后端测试计划与执行情况（认证、权限、指派、审计、归档恢复、并发与事务） |
-| [`deployment-guide.md`](deployment-guide.md) | 后端部署指南：部署架构、配置、备份、升级回滚与运维 |
+| [`deployment-guide.md`](deployment-guide.md) | 后端部署指南：离线生产发布打包、本地（Linux/Windows）/Docker/K8s 部署、配置、验证、备份、升级回滚与运维 |
+| [`decisions/README.md`](decisions/README.md) | 后端模块技术决策目录说明（含 `0001` 部署载体与离线生产发布决策） |
 
 ## 3. 权威依据与不重复维护原则
 
 - 跨模块需求、总体设计、权限模型与关键决策以根目录 [`docs/ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 为准：第四章（技术选型与后端约束）、第六章（数据模型与关键规则）、第七章（身份与 Token）、第八章（权限模型）、第九章（任务流程）、第十章（API）、第十二章（安全）、第十三章（异常处理）、第十六章（服务端测试场景）。
 - 本目录文档维护后端**实际落地细节**：功能需求、架构、安全、API 清单、数据库结构、开发/测试/部署方式；与设计方案或实际代码不一致时，以设计方案与实际代码为准并同步修正文档。
-- 公共规范见 [`docs/ai/`](../../docs/ai/README.md)；公共决策见 [`docs/decisions/`](../../docs/decisions/README.md)；模块专属决策如产生，记录在本目录 `decisions/` 下。
+- 公共规范见 [`docs/ai/`](../../docs/ai/README.md)；公共决策见 [`docs/decisions/`](../../docs/decisions/README.md)；模块专属决策记录在本目录 [`decisions/`](decisions/README.md) 下。
 
 ## 4. 编写与维护要求
 

@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ccteamtask-config
+  namespace: ccteamtask
+data:
+  HOST: "0.0.0.0"
+  PORT: "8000"
+  DB_PATH: "/data/ccteamtask.db"
+  # 生产建议改为前端页面来源的逗号分隔白名单，例如 https://dsh.example.com
+  CORS_ORIGINS: "*"

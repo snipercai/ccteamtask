@@ -15,7 +15,7 @@
 | API 前缀 | `/api/v1`；健康检查 `/health` |
 | 认证 | `Authorization: Bearer cct_...` Access Token；数据库只存 SHA-256 哈希与前缀 |
 | 角色 | `system_admin` / `task_admin` / `task_owner` 三级固定角色 |
-| 部署 | 单进程 uvicorn；生产由反向代理终结 TLS（待部署环境验证） |
+| 部署 | 单进程单副本 uvicorn；支持本地/Docker/K8s 部署载体与离线发布；生产由反向代理或 Ingress 终结 TLS（部署验证待执行） |
 
 ## 2. 设计目标（后端范围）
 
@@ -26,7 +26,7 @@
 - 提供系统管理员引导与用户/Token 管理、管理审计查询。
 - 保持部署与运维简单：单进程、单文件 SQLite、原生 SQL、只追加迁移；不引入 ORM 与排除的基础设施。
 
-明确不做：多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、Docker/K8s、分发/签收/拒绝流程、物理删除、离线团队写队列等（设计方案 1.4、14.2）。
+明确不做：多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、分发/签收/拒绝流程、物理删除、离线团队写队列等（设计方案 1.4、14.2）。Docker/K8s 仅作为单进程单副本部署载体（模块决策 `ccteamtask-0001`）。
 
 ## 3. 设计文档导航
 
@@ -39,7 +39,7 @@
 | [`security.md`](security.md) | 信任边界、Token 安全、权限控制、输入校验、事务审计、错误处理、部署安全与已知风险 |
 | [`development-guide.md`](development-guide.md) | 开发环境、实际结构、已验证命令、API 速查与开发调试约定 |
 | [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（67 passed；部分并发场景未执行） |
-| [`deployment-guide.md`](deployment-guide.md) | 部署架构、配置、部署验证、备份恢复、升级回滚与运维 |
+| [`deployment-guide.md`](deployment-guide.md) | 离线生产发布打包、本地/Docker/K8s 部署、配置、部署验证、备份恢复、升级回滚与运维 |
 | [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) | 权威设计方案（跨模块需求、设计、数据模型、API、权限、测试场景与决策） |
 
 ## 4. 核心设计约定
@@ -57,7 +57,7 @@
 
 - 数据模型、API、权限矩阵、同步、归档恢复、审计、安全等详细规则以设计方案第四、六、七、八、九、十、十二、十三章及附录 A（D01–D27）为准；模块实现细节分别见 `database-design.md`、`api-design.md`、`architecture.md`、`security.md`。
 - 关键决策：D02/D13（服务端唯一权威）、D03/D25/D27（前端本地库与旧库保护，后端不接触个人数据）、D16（独立插件安装）等，详见设计方案附录 A。
-- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；当前模块尚无独立决策记录文件。
+- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；模块专属决策见 [`decisions/README.md`](decisions/README.md)（已记录 `0001` 部署载体与离线生产发布）。
 
 ## 6. 当前限制与待确认事项
 
@@ -79,7 +79,8 @@
 - [`security.md`](security.md) — 后端安全设计
 - [`development-guide.md`](development-guide.md) — 后端开发指南
 - [`test-plan.md`](test-plan.md) — 后端测试计划
-- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
+- [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) — 部署载体与离线生产发布决策
 - [`../../dsh-ccteamtask/docs/design-overview.md`](../../dsh-ccteamtask/docs/design-overview.md) — 前端模块设计概览
 - [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md) — 编码规范
 - [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 安全规范

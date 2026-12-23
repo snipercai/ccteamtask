@@ -13,13 +13,19 @@
 - 更新前端功能需求、架构、开发指南、测试计划与 README。
 - 验证：`node build.mjs` 构建通过；未执行 DSH 宿主内界面手工验收与前后端联调。
 
+### 收尾校验（后端与联调状态）
+
+- 后端 `pytest -q`：73 passed（1 条 Starlette/httpx 弃用警告）；前端 `node build.mjs` 构建通过；中英文词典各 504 键且无缺键。
+- 实际运行库 `PRAGMA user_version` 已由 1 升级至 2，`task_types` 表含 11 个预置类型；后端进程已重启运行最新代码，页面设置与新增任务抽屉使用全局任务类型。
+- 未执行项：DSH 宿主内界面系统性手工验收。
+
 ## 2026-12-23（任务类型后端支持修改）
 
 ### 后端（ccteamtask）
 
 - 新增 `PATCH /api/v1/task-types/{code}`（`TaskTypeUpdate` 模型 + `task_type_service.update_task_type`）：仅 `system_admin`/`task_admin` 可调用；支持修改 `name` 与/或 `code`（至少提供一个，禁止 null，编码规范化大写、名称去空白非空）；无实际变化直接返回不写审计；修改编码时校验目标编码重复（409 `task_type_exists`）及旧类型是否仍被未归档任务引用（409 `task_type_in_use` 附 `count`），仅改名称不受引用限制；有变化时在同一事务内更新、自增 `rev` 并写 `task_type.update` 审计（仅变化字段）。
 - 预置 11 个默认类型经测试逐项核对与个人台账 `TASK_TYPE_PRESETS` 的编码和名称完全一致（DS 数据安全、PO 平台运维、PD 平台研发、DT 传输通道、PM 项目管理、SP 专项任务、OM 运营管理、TM 团队管理、CP 党建纪检、GA 综合事务、IM 个人事务）。
-- 补充修改类型测试；后端 `pytest -q` 73 passed（新增 2 项）。前端 `api-types.ts` 依新 OpenAPI 重新生成；团队页面设置暂未新增编辑入口。
+- 补充修改类型测试；后端 `pytest -q` 73 passed（新增 2 项）。前端 `api-types.ts` 依新 OpenAPI 重新生成（团队页面设置编辑入口已在后续迭代接入）。
 
 ## 2026-12-23（团队任务类型全局元数据与页面设置增删）
 

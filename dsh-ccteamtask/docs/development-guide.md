@@ -38,7 +38,8 @@
 | `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
-| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`、`MyLedgerView`、`TaskDrawer`（含 `HistoryPanel`）、`AssignModal`、`ArchiveView`、`UsersAdminView` |
+| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`MyLedgerView`、`TaskDrawer`（新增抽屉复刻个人新增抽屉；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`、`UsersAdminView` |
+| `src/client/team/teamImport.ts` | 新增 | 团队导入分析器与逐行 `POST /tasks` 创建（父级先建、负责人匹配、权限行校验、失败返回已成功条数） |
 | 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互 |
 
 ## 4. 本地存储与配置
@@ -59,7 +60,7 @@
 | 安装依赖 | `npm install --legacy-peer-deps` | `dsh-ccteamtask/` | 已验证 |
 | 构建插件 | `node build.mjs` → `lib/client.js`（构建产物提交） | `dsh-ccteamtask/` | 已验证（构建通过） |
 | 生成 API 类型 | 后端启动后 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`（或传入导出的 openapi.json 文件） | `dsh-ccteamtask/` | 已验证 |
-| 打包清单校验 | `npm pack --dry-run`（当前 16 个文件，含 `docs/*.md` 8 篇文档，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
+| 打包清单校验 | `npm pack --dry-run`（当前 18 个文件，含 `docs/` 下 10 篇文档与决策记录，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
 | 前端自动化单测 | 无测试框架配置 | — | 未配置 |
 | 插件安装调试 | 按[部署与 npm 发布指南](deployment-guide.md)独立安装 | — | 待执行（本机 DSH profile 未被修改，本机未检测到 `dsh` 命令） |
 | 界面手工验收 | 按[前端测试计划](test-plan.md)逐项验收 | DSH 宿主 | 未执行 |
@@ -103,7 +104,9 @@
 | 切换 Token 会看到上一用户数据吗？ | 不会。`users/u<userId>/` 两库文件与 `kv.json` 中 `dsh-ccteamtask:*:u<userId>` 键均按 `userId` 隔离；退出/401 停用旧命名空间，换用户加载另一组文件并以 `key={userId}` 重挂载工作台 |
 | 存储目录可以改吗？ | 通过环境变量 `DSH_HOME` 指定 DSH 家目录即可；未设置时为 `~/.dsh`，插件目录固定为 `storages/dsh-ccteamtask/` |
 | 升级后之前的列偏好/同步配置在哪？ | 位于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:*:u<userId>` 键；旧浏览器 localStorage 数据不再读取 |
-| 为什么没有覆盖列偏好等原表格细节？ | 团队台账使用独立轻量树形表格（保留搜索、折叠、负责人用户名、状态徽标、权限提示），未复用原列偏好设置；属 v1 实现取舍，待界面验收反馈确认 |
+| 团队台账与个人台账的列/筛选/编辑关系？ | 团队台账复刻个人台账页功能：18 列映射团队 DTO，共用 `useTablePrefs` 列偏好/页面设置与筛选/编辑组件；筛选使用独立键 `dsh-ccteamtask:team-filter`。团队工时为服务端存储值，负责人只读经指派变更，勾选批量操作为批量归档（软删除），详见模块决策 `dsh-ccteamtask-0001` |
+| 团队任务类型如何管理？ | 后端全局元数据表 `task_types`，`GET /api/v1/task-types` 同步到团队 `kv.taskTypes`；团队台账“页面设置”（分类卡片布局：显示设置/列设置/任务类型）支持类型显示排序与新增、行内编辑、删除（仅 `system_admin`/`task_admin`，`task_owner` 只读）；修改编码被未归档任务引用/重复或删除仍被引用返回 409 提示引用数；团队新增任务抽屉只从全局列表选择，不提供类型管理；个人台账本地类型目录独立不变 |
+| 团队导入导出如何工作？ | 经用户确认纳入：导出按当前搜索/筛选命中范围生成本地缓存行 CSV/JSON；导入经 `ImportDialog` 注入团队分析器，支持在预览步骤勾选部分行（子行自动带选批内上级、取消上级联动取消后代、批内非法上级/环传播为无效），确认时仅对所选子集重新校验并逐行调用 `POST /tasks`，父级先建、负责人按用户目录匹配，受角色与权限限制，失败时提示已成功条数 |
 
 ## 9. 参考资料
 
@@ -126,3 +129,6 @@
 | 2026-12-22 | 完善：补充打包清单校验、验证方式、开发约束与易错点，并同步部署指南链接 |
 | 2026-12-22 | 文档清理：移除外部项目引用，统一为独立插件说明 |
 | 2026-12-22 | 补充架构、安全与功能需求文档，并同步参考资料索引 |
+| 2026-12-23 | 团队台账复刻个人台账页全部功能（18 列映射、行内编辑、筛选、列偏好/页面设置、批量归档、导入导出与日志）；记录模块决策 `dsh-ccteamtask-0001` 并更新常见问题与结构说明 |
+| 2026-12-23 | 团队任务类型改为后端全局元数据（`task_types` + `/api/v1/task-types`），团队页面设置支持增删类型，新增任务抽屉移除类型管理并改用全局类型列表；更新 API 类型、常见问题与测试计划 |
+| 2026-12-23 | 团队页面设置接入全局任务类型编辑（PATCH）并调整布局为分类卡片（显示设置/列设置/任务类型），类型行内编辑、行号与编码徽标、显示排序箭头、编辑/删除操作；修改编码后同步本地显示排序 |

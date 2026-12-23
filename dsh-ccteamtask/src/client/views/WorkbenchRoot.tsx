@@ -83,7 +83,7 @@ export function WorkbenchRoot(props: Props) {
   const view =
     tab === 'team'
       ? (identity
-          ? React.createElement(TeamLedgerView, { identity, online })
+          ? React.createElement(TeamLedgerView, { t, identity, online })
           : React.createElement('div', { className: 'tl-empty' },
               React.createElement('div', null, '登录后可查看与编辑团队任务'),
               React.createElement('button', {

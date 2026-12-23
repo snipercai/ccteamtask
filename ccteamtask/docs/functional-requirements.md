@@ -94,6 +94,7 @@
 ### 7.3 修改与指派
 
 - 修改任务仅允许白名单业务字段（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）与必填 `base_rev`；未知字段（含 `owner_id`、`code`、`parent_id`、`deleted_*`、`rev`）返回 422。
+- **全局任务类型元数据**：新增 `task_types` 表（`002_task_types.sql`）并预置 11 个类型（DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM）；`GET /api/v1/task-types` 所有已认证用户可读；`POST /api/v1/task-types`、`PATCH /api/v1/task-types/{code}` 与 `DELETE /api/v1/task-types/{code}` 仅系统管理员/任务管理员可操作（`can_manage_task_types`）；编码 1–4 位字母（规范化大写）唯一，编码重复 409 `task_type_exists`；修改支持改名称与/或编码（至少提供一个字段，禁止 null，无变化不写审计）；修改编码时若旧类型仍被未归档任务引用返回 409 `task_type_in_use` 及引用数，仅改名称允许；删除前检查未归档任务引用（精确 code/name 或旧格式 名称(CODE)），仍被引用返回 409 `task_type_in_use` 及引用数，已归档任务不阻止删除/改码；增删改在同一事务内自增全局 `rev` 并写 `task_type.create`/`task_type.update`/`task_type.delete` 审计；任务的 `task_type` 保持自由字符串兼容历史数据。
 - 修改权限：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
 - 只更新并审计实际变化字段；无变化直接返回当前 DTO，不增 `rev`、不写审计。
 - 指派通过 `POST /tasks/{id}/assign`（`base_rev`、`owner_id`）：权限同修改；负责人必须有效（422 `invalid_owner`）；指派给当前负责人无变化；成功写 `assign` 审计 `{"owner_id":[旧,新]}`。
@@ -152,7 +153,7 @@
 ## 12. 验收要点
 
 - 运行 `pytest -q` 通过（当前 67 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、配置与真实 uvicorn HTTP/CORS 冒烟。
-- 数据库迁移可在空库自动初始化并创建四表与索引；WAL/PRAGMA 生效。
+- 数据库迁移可在空库自动初始化并创建五表（含 `task_types` 与预置类型）与索引；WAL/PRAGMA 生效；`002_task_types.sql` 可平滑升级已有库并重建审计表。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。
 - 生产部署验证项（HTTPS、反向代理、备份恢复、日志检查）在部署环境执行并记录结果；未执行项不得描述为已通过。

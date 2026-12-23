@@ -1,7 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
-import type { TeamTaskDto } from '../../db';
+import { getTeamDb, type TeamTaskDto } from '../../db';
+import { useOptionsVersion } from '../../hooks';
+import { tr } from '../../i18n';
+import {
+  addCommonOwner,
+  addCustomTaskTag,
+  allTaskTags,
+  getCommonOwners,
+  removeCommonOwner,
+  removeCustomTaskTag,
+} from '../../options';
 import {
   applyTaskResponse,
   archiveTeamTask,
@@ -13,6 +23,14 @@ import {
   type TaskPatchPayload,
   type UserSummary,
 } from '../../teamStore';
+import {
+  joinTaskTags,
+  splitTaskTags,
+  taskTypeCode,
+  TASK_STATUSES,
+  type TaskRecord,
+  type TaskTypeOption,
+} from '../../types';
 import { canModifyHint } from '../perm';
 import { AssignModal } from './AssignModal';
 
@@ -132,6 +150,8 @@ interface Props {
   mode: 'create' | 'edit';
   task?: TeamTaskDto | null;
   parentId?: number | null;
+  presetTaskType?: string | null;
+  taskTypes?: readonly TaskTypeOption[];
   tasks: readonly TeamTaskDto[];
   users: readonly UserSummary[];
   identity: Identity;
@@ -184,27 +204,69 @@ function formFromTask(task: TeamTaskDto): FormState {
   };
 }
 
+const INLINE_ROW_STYLE: React.CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' };
+const CHIP_STYLE: React.CSSProperties = { padding: '2px 10px', fontSize: 12 };
+
+function tagRecordsOf(tasks: readonly TeamTaskDto[]): TaskRecord[] {
+  return tasks.map(task => ({ taskTag: task.taskTag ?? '' } as TaskRecord));
+}
+
+function formField(key: string, content: React.ReactNode) {
+  return (
+    <div className="tl-field">
+      <label>{tr(`columns.${key}`)}</label>
+      {content}
+    </div>
+  );
+}
+
 export function TaskDrawer(props: Props) {
-  const { mode, task, parentId, tasks, users, identity, online, onClose, onChanged } = props;
-  const [form, setForm] = useState<FormState>(() => (mode === 'edit' && task ? formFromTask(task) : EMPTY_FORM));
+  const { mode, task, parentId, presetTaskType, taskTypes = [], tasks, users, identity, online, onClose, onChanged } = props;
+  const optionsVersion = useOptionsVersion();
+  const [form, setForm] = useState<FormState>(() => {
+    if (mode === 'edit' && task) return formFromTask(task);
+    const preset = presetTaskType ? (taskTypeCode(presetTaskType) || presetTaskType.trim()) : '';
+    const fallback = taskTypes.find(t => t.code === 'SP')?.code ?? taskTypes[0]?.code ?? 'SP';
+    return { ...EMPTY_FORM, taskType: preset || fallback };
+  });
   const [baseRev, setBaseRev] = useState<number>(task?.rev ?? 0);
   const [tab, setTab] = useState<'detail' | 'history'>('detail');
   const [ownerId, setOwnerId] = useState<string>(() => {
     if (identity.role === 'system_admin') return '';
     return String(identity.userId);
   });
+  const [createParentId, setCreateParentId] = useState<number | null>(parentId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [conflict, setConflict] = useState('');
   const [assignOpen, setAssignOpen] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const [addingTag, setAddingTag] = useState(false);
+  const [newTag, setNewTag] = useState('');
+  const [commonOwners, setCommonOwners] = useState<string[]>(() => getCommonOwners());
+  const [coOwnerPickerOpen, setCoOwnerPickerOpen] = useState<boolean>(() => getCommonOwners().length > 0);
+  const [addingOwner, setAddingOwner] = useState(false);
+  const [newOwner, setNewOwner] = useState('');
 
   const assignable = useMemo(
     () => users.filter(u => u.status === 'active' && u.role !== 'system_admin'),
     [users],
   );
   const editableHint = mode === 'edit' && task ? canModifyHint(identity, task, tasks) : true;
+  const currentTypeValue = taskTypeCode(form.taskType) || form.taskType.trim();
+  const typeOptions = useMemo<TaskTypeOption[]>(() => {
+    const base = [...taskTypes];
+    if (currentTypeValue && !base.some(o => o.code === currentTypeValue)) {
+      base.push({ code: currentTypeValue, name: currentTypeValue });
+    }
+    return base;
+  }, [taskTypes, currentTypeValue]);
+  const tagOptions = useMemo(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
+  const parentOptions = useMemo(
+    () => [...tasks].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
+    [tasks],
+  );
 
   useEffect(() => {
     setError('');
@@ -214,6 +276,92 @@ export function TaskDrawer(props: Props) {
 
   const setField = (key: keyof FormState, value: string) => setForm(f => ({ ...f, [key]: value }));
 
+  const selectedTags = splitTaskTags(form.taskTag);
+  const tagList = [...new Set([...tagOptions, ...selectedTags])];
+
+  const toggleTag = (tag: string) => setForm(f => {
+    const tags = new Set(splitTaskTags(f.taskTag));
+    if (tags.has(tag)) tags.delete(tag);
+    else tags.add(tag);
+    return { ...f, taskTag: joinTaskTags([...tags]) };
+  });
+
+  const commitNewTag = () => {
+    const tag = newTag.trim();
+    if (!tag) return;
+    addCustomTaskTag(tag);
+    setForm(f => {
+      const tags = new Set(splitTaskTags(f.taskTag));
+      tags.add(tag);
+      return { ...f, taskTag: joinTaskTags([...tags]) };
+    });
+    setNewTag('');
+    setAddingTag(false);
+  };
+
+  /** 常用人名点击：协办人按逗号追加并去重。 */
+  const applyCommonOwner = (name: string) => {
+    setForm(f => {
+      const names = f.coOwners.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
+      if (!names.includes(name)) names.push(name);
+      return { ...f, coOwners: names.join(',') };
+    });
+  };
+
+  const commitNewOwner = () => {
+    const name = newOwner.trim();
+    if (!name) return;
+    addCommonOwner(name);
+    setCommonOwners(getCommonOwners());
+    setNewOwner('');
+    setAddingOwner(false);
+  };
+
+  const removeOwner = (name: string) => {
+    removeCommonOwner(name);
+    setCommonOwners(getCommonOwners());
+  };
+
+  /** 删除标签：逐任务经 PATCH 从有该标签的团队任务上移除（受服务端权限约束）。 */
+  const removeTag = async (tag: string) => {
+    if (!window.confirm(tr('detail.deleteTagConfirm', { tag }))) return;
+    if (!online) {
+      setError(tr('team.offlineWrite'));
+      return;
+    }
+    const targets = tasks.filter(t => splitTaskTags(t.taskTag).includes(tag));
+    setBusy(true);
+    setError('');
+    setNotice('');
+    let updated = 0;
+    let failed = 0;
+    for (const target of targets) {
+      const latest = (await getTeamDb().teamTasks.get(target.id)) ?? target;
+      if (!splitTaskTags(latest.taskTag).includes(tag)) continue;
+      try {
+        const nextTag = joinTaskTags(splitTaskTags(latest.taskTag).filter(x => x !== tag));
+        await patchTeamTask(latest.id, { base_rev: latest.rev, task_tag: nextTag || null } as TaskPatchPayload);
+        updated++;
+      } catch (err) {
+        if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
+          await applyTaskResponse(err.payload.task as TeamTaskDto);
+          failed++;
+        } else if (err instanceof ApiRequestError && err.status === 401) {
+          failed += targets.length - updated - failed;
+          break;
+        } else {
+          failed++;
+        }
+      }
+    }
+    if (failed === 0) removeCustomTaskTag(tag);
+    setForm(f => ({ ...f, taskTag: joinTaskTags(splitTaskTags(f.taskTag).filter(x => x !== tag)) }));
+    setBusy(false);
+    setNotice(failed > 0
+      ? tr('team.drawer.tagDeletePartial', { updated: String(updated), failed: String(failed) })
+      : tr('team.drawer.tagDeleted'));
+  };
+
   useEffect(() => {
     if (!task) return;
     setBaseRev(task.rev);
@@ -222,24 +370,37 @@ export function TaskDrawer(props: Props) {
   const refreshHistoryKey = `${task?.id ?? ''}:${baseRev}`;
 
   const save = useCallback(async () => {
-    if (!form.name.trim()) {
-      setError('任务名称不能为空');
-      return;
-    }
-    if (mode === 'create' && ownerId === '') {
-      setError('请选择负责人');
-      return;
-    }
+    const messages: string[] = [];
+    const name = form.name.trim();
+    if (!name) messages.push(tr('validation.nameRequired'));
+    if (Array.from(name).length > 200) messages.push(tr('team.validation.nameTooLong'));
+    if (mode === 'create' && ownerId === '') messages.push(tr('validation.ownerRequired'));
     if (form.workload !== '' && (Number.isNaN(Number(form.workload)) || Number(form.workload) < 0)) {
-      setError('工时必须为非负数');
+      messages.push(tr('team.validation.badWorkload'));
+    }
+    const limits: Array<[string, string, number]> = [
+      ['taskType', form.taskType.trim(), 64],
+      ['taskTag', form.taskTag.trim(), 500],
+      ['coOwner', form.coOwners.trim(), 500],
+      ['progress', form.progress, 5000],
+      ['riskNext', form.riskNext, 5000],
+      ['deliverable', form.deliverable, 5000],
+    ];
+    for (const [field, value, max] of limits) {
+      if (Array.from(value).length > max) {
+        messages.push(tr('team.drawer.fieldTooLong', { field: tr(`columns.${field}`), max: String(max) }));
+      }
+    }
+    if (messages.length) {
+      setError(messages.join('；'));
       return;
     }
     if (!online) {
-      setError('服务不可用，写操作需在线');
+      setError(tr('team.offlineWrite'));
       return;
     }
     const payload: Record<string, unknown> = {
-      name: form.name.trim(),
+      name,
       task_type: form.taskType.trim() || null,
       task_tag: form.taskTag.trim() || null,
       status: form.status,
@@ -258,7 +419,7 @@ export function TaskDrawer(props: Props) {
       if (mode === 'create' || !task) {
         const created = await createTeamTask({
           ...payload,
-          parent_id: parentId ?? null,
+          parent_id: createParentId,
           ...(ownerId ? { owner_id: Number(ownerId) } : {}),
         } as TaskCreatePayload);
         onChanged?.(created);
@@ -284,7 +445,7 @@ export function TaskDrawer(props: Props) {
     } finally {
       setBusy(false);
     }
-  }, [form, mode, ownerId, online, parentId, task, baseRev, onChanged, onClose]);
+  }, [form, mode, ownerId, online, task, baseRev, onChanged, onClose, createParentId]);
 
   const doArchive = async () => {
     if (!task) return;
@@ -320,10 +481,10 @@ export function TaskDrawer(props: Props) {
         <div className="tl-drawer">
           <div className="tl-drawer-head">
             <div className="tl-grow" style={{ fontWeight: 600 }}>
-              {mode === 'create' ? (parentId ? '新建子任务' : '新建根任务') : `任务详情 · ${task?.code ?? ''}`}
+              {mode === 'create' ? tr('actions.add') : `任务详情 · ${task?.code ?? ''}`}
             </div>
             <button className="tl-btn" onClick={onClose}>
-              关闭
+              {tr('common.close')}
             </button>
           </div>
           {mode === 'edit' && task && (
@@ -350,9 +511,264 @@ export function TaskDrawer(props: Props) {
               <div key={refreshHistoryKey}>
                 <HistoryPanel taskId={task.id} users={users} />
               </div>
+            ) : mode === 'create' ? (
+              <>
+                {formField('id', (
+                  <input className="tl-input" value="" disabled placeholder={tr('team.drawer.taskIdAuto')} title={tr('team.drawer.taskIdAuto')} />
+                ))}
+                {formField('parentId', (
+                  <select
+                    className="tl-select"
+                    value={createParentId === null ? '' : String(createParentId)}
+                    onChange={e => setCreateParentId(e.target.value === '' ? null : Number(e.target.value))}
+                  >
+                    <option value="">{tr('team.drawer.parentRoot')}</option>
+                    {parentOptions.map(item => (
+                      <option key={item.id} value={String(item.id)}>
+                        {item.code} · {item.name}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                {formField('taskType', (
+                  <select
+                    className="tl-select"
+                    value={currentTypeValue}
+                    onChange={e => setField('taskType', e.target.value)}
+                  >
+                    {typeOptions.map(o => (
+                      <option key={o.code} value={o.code}>
+                        {o.name === o.code ? o.code : `${o.name}（${o.code}）`}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                {formField('taskId', (
+                  <input className="tl-input" value="" disabled placeholder={tr('team.drawer.taskIdAuto')} title={tr('team.drawer.taskIdAuto')} />
+                ))}
+                {formField('name', (
+                  <input
+                    className="tl-input"
+                    value={form.name}
+                    maxLength={200}
+                    onChange={e => setField('name', e.target.value)}
+                  />
+                ))}
+                {formField('owner', (
+                  <select
+                    id="tm-owner-select"
+                    className="tl-select"
+                    value={ownerId}
+                    onChange={e => setOwnerId(e.target.value)}
+                  >
+                    {identity.role === 'system_admin' && <option value="">{tr('team.drawer.selectOwner')}</option>}
+                    {identity.role !== 'system_admin' && (
+                      <option value={String(identity.userId)}>{identity.name}（我）</option>
+                    )}
+                    {assignable
+                      .filter(u => identity.role === 'system_admin' || u.id !== identity.userId)
+                      .map(u => (
+                        <option key={u.id} value={String(u.id)}>
+                          {u.name}
+                        </option>
+                      ))}
+                  </select>
+                ))}
+                {formField('coOwner', (
+                  <>
+                    <input
+                      className="tl-input"
+                      value={form.coOwners}
+                      onChange={e => setField('coOwners', e.target.value)}
+                      onFocus={() => setCoOwnerPickerOpen(true)}
+                    />
+                    {coOwnerPickerOpen && (
+                      <>
+                        <div style={{ ...INLINE_ROW_STYLE, marginTop: 8 }}>
+                          {commonOwners.map(name => (
+                            <span key={name} className="tl-tag-chip">
+                              <button type="button" className="tl-btn" style={CHIP_STYLE} onClick={() => applyCommonOwner(name)}>
+                                {name}
+                              </button>
+                              <button
+                                type="button"
+                                className="tl-tag-del"
+                                title={tr('detail.deleteCommonOwner')}
+                                onClick={() => removeOwner(name)}
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                          <button
+                            type="button"
+                            className="tl-btn"
+                            style={CHIP_STYLE}
+                            onClick={() => setAddingOwner(v => !v)}
+                          >
+                            {'＋ ' + tr('detail.addCommonOwner')}
+                          </button>
+                        </div>
+                        {addingOwner && (
+                          <div style={INLINE_ROW_STYLE}>
+                            <input
+                              className="tl-input"
+                              style={{ flex: 1 }}
+                              placeholder={tr('detail.commonOwnerName')}
+                              value={newOwner}
+                              autoFocus
+                              onChange={e => setNewOwner(e.target.value)}
+                              onKeyDown={e => { if (e.key === 'Enter') commitNewOwner(); }}
+                            />
+                            <button type="button" className="tl-btn tl-btn--primary" onClick={commitNewOwner}>
+                              {tr('common.confirm')}
+                            </button>
+                            <button
+                              type="button"
+                              className="tl-btn"
+                              onClick={() => { setAddingOwner(false); setNewOwner(''); }}
+                            >
+                              {tr('common.cancel')}
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </>
+                ))}
+                {formField('status', (
+                  <select className="tl-select" value={form.status} onChange={e => setField('status', e.target.value)}>
+                    {TASK_STATUSES.map(s => (
+                      <option key={s} value={s}>
+                        {tr(`status.${s}`)}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                {formField('plannedDate', (
+                  <input
+                    className="tl-input"
+                    type="date"
+                    value={form.plannedDate}
+                    onChange={e => setField('plannedDate', e.target.value)}
+                  />
+                ))}
+                {formField('actualDate', (
+                  <input
+                    className="tl-input"
+                    type="date"
+                    value={form.actualDate}
+                    onChange={e => setField('actualDate', e.target.value)}
+                  />
+                ))}
+                {formField('workload', (
+                  <input
+                    className="tl-input"
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={form.workload}
+                    onChange={e => setField('workload', e.target.value)}
+                  />
+                ))}
+                {formField('progress', (
+                  <textarea
+                    className="tl-input"
+                    rows={3}
+                    value={form.progress}
+                    onChange={e => setField('progress', e.target.value)}
+                  />
+                ))}
+                {formField('riskNext', (
+                  <textarea
+                    className="tl-input"
+                    rows={3}
+                    value={form.riskNext}
+                    onChange={e => setField('riskNext', e.target.value)}
+                  />
+                ))}
+                {formField('deliverable', (
+                  <textarea
+                    className="tl-input"
+                    rows={2}
+                    value={form.deliverable}
+                    onChange={e => setField('deliverable', e.target.value)}
+                  />
+                ))}
+                {formField('taskTag', (
+                  <>
+                    <div style={{ ...INLINE_ROW_STYLE, marginTop: 0 }}>
+                      {tagList.map(tag => (
+                        <span key={tag} className="tl-tag-chip">
+                          <button
+                            type="button"
+                            className={'tl-btn' + (selectedTags.includes(tag) ? ' tl-btn--primary' : '')}
+                            style={CHIP_STYLE}
+                            onClick={() => toggleTag(tag)}
+                          >
+                            {tag}
+                          </button>
+                          <button
+                            type="button"
+                            className="tl-tag-del"
+                            title={tr('detail.deleteTag')}
+                            onClick={() => void removeTag(tag)}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                      <button
+                        type="button"
+                        className="tl-btn"
+                        style={CHIP_STYLE}
+                        onClick={() => setAddingTag(v => !v)}
+                      >
+                        {'＋ ' + tr('detail.addTag')}
+                      </button>
+                    </div>
+                    {addingTag && (
+                      <div style={INLINE_ROW_STYLE}>
+                        <input
+                          className="tl-input"
+                          style={{ flex: 1 }}
+                          placeholder={tr('detail.tagName')}
+                          value={newTag}
+                          onChange={e => setNewTag(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') commitNewTag(); }}
+                        />
+                        <button type="button" className="tl-btn tl-btn--primary" onClick={commitNewTag}>
+                          {tr('common.confirm')}
+                        </button>
+                        <button
+                          type="button"
+                          className="tl-btn"
+                          onClick={() => { setAddingTag(false); setNewTag(''); }}
+                        >
+                          {tr('common.cancel')}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                ))}
+                {formField('lastUpdated', (
+                  <input className="tl-input" type="date" value="" disabled placeholder={tr('team.drawer.lastUpdatedAuto')} title={tr('team.drawer.lastUpdatedAuto')} />
+                ))}
+                <div className="tm-inline" style={{ justifyContent: 'flex-end' }}>
+                  <button className="tl-btn" onClick={onClose}>{tr('common.cancel')}</button>
+                  <button
+                    className="tl-btn tl-btn--primary"
+                    onClick={save}
+                    disabled={busy || !online}
+                    title={!online ? tr('team.offlineWrite') : undefined}
+                  >
+                    {busy ? '处理中…' : tr('common.save')}
+                  </button>
+                </div>
+              </>
             ) : (
               <div className="tm-form">
-                {mode === 'edit' && task && (
+                {task && (
                   <>
                     <div className="tm-form-row">
                       <label>任务ID</label>
@@ -378,29 +794,6 @@ export function TaskDrawer(props: Props) {
                       </div>
                     </div>
                   </>
-                )}
-                {mode === 'create' && (
-                  <div className="tm-form-row">
-                    <label htmlFor="tm-owner-select">负责人</label>
-                    <select
-                      id="tm-owner-select"
-                      className="tl-select"
-                      value={ownerId}
-                      onChange={e => setOwnerId(e.target.value)}
-                    >
-                      {identity.role === 'system_admin' && <option value="">请选择负责人</option>}
-                      {identity.role !== 'system_admin' && (
-                        <option value={String(identity.userId)}>{identity.name}（我）</option>
-                      )}
-                      {assignable
-                        .filter(u => identity.role === 'system_admin' || u.id !== identity.userId)
-                        .map(u => (
-                          <option key={u.id} value={String(u.id)}>
-                            {u.name}
-                          </option>
-                        ))}
-                    </select>
-                  </div>
                 )}
                 <div className="tm-form-row">
                   <label htmlFor="tm-name">名称</label>
@@ -520,9 +913,9 @@ export function TaskDrawer(props: Props) {
                 </div>
                 <div className="tm-inline">
                   <button className="tl-btn tl-btn--primary" onClick={save} disabled={busy || !online}>
-                    {busy ? '处理中…' : mode === 'create' ? '创建任务' : '保存修改'}
+                    {busy ? '处理中…' : '保存修改'}
                   </button>
-                  {mode === 'edit' && task && editableHint && (
+                  {task && editableHint && (
                     <>
                       {!confirmArchive ? (
                         <button

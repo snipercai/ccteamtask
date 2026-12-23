@@ -178,9 +178,9 @@ erDiagram
 | `actor_id` | INTEGER | NOT NULL | 操作人用户 id（逻辑关联，无外键；用户删除后仍保留 id） |
 | `actor_name` | TEXT | NOT NULL | 操作时用户名快照 |
 | `action` | TEXT | NOT NULL | 动作编码（见下表） |
-| `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`) | 实体类型 |
-| `entity_id` | INTEGER | NOT NULL | 实体 id（任务 id 或用户 id） |
-| `entity_label` | TEXT | — | 实体标签快照：任务 `code` 或用户名 |
+| `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`,`task_type`) | 实体类型（`002_task_types.sql` 重建表以扩展） |
+| `entity_id` | INTEGER | NOT NULL | 实体 id（任务 id、用户 id 或任务类型 id） |
+| `entity_label` | TEXT | — | 实体标签快照：任务 `code`、用户名或任务类型 `code` |
 | `changes` | TEXT | — | 字段级变更 JSON 文本：`{"字段": [旧值, 新值]}`；无字段 diff 时可为 NULL |
 | `note` | TEXT | — | 备注，如归档/恢复影响数量、CLI 操作标记 |
 
@@ -202,6 +202,25 @@ erDiagram
 | `user` | `user.reset_token` | 创建/重置 Token（API 或 `reset-admin`） |
 | `user` | `token.disable` / `token.enable` | 禁用/启用 Token |
 | `user` | `token.delete` | 删除 Token |
+| `task_type` | `task_type.create` | 新增全局任务类型（`changes={"code":[null,code],"name":[null,name]}`） |
+| `task_type` | `task_type.update` | 修改全局任务类型编码或名称（`changes` 仅记录实际变化字段） |
+| `task_type` | `task_type.delete` | 删除全局任务类型（`changes` 记录删除前值） |
+
+### 4.5 `task_types`（全局任务类型元数据，`002_task_types.sql`）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 任务类型 id |
+| `code` | TEXT | NOT NULL UNIQUE | 类型编码（1–4 位大写字母，服务端规范化） |
+| `name` | TEXT | NOT NULL | 类型名称（1–100 字符） |
+| `created_by` | INTEGER | NOT NULL | 创建人用户 id；预置种子数据为 `0`（系统） |
+| `created_at` | TEXT | NOT NULL | 创建时间（UTC ISO） |
+
+- 预置数据：迁移写入与个人台账同款 11 个类型 `DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM`。
+- 全局元数据增删改均在同一写事务内完成、自增 `meta.rev` 并写 `task_type.create/update/delete` 审计；仅 `system_admin` / `task_admin` 可管理（`can_manage_task_types`），所有已认证用户可读。
+- 修改编码时若目标编码重复返回 409 `task_type_exists`，若旧编码/旧名称仍被未归档任务引用返回 409 `task_type_in_use`；仅改名称不受引用限制。
+- 删除前检查未归档任务引用（`task_type` 精确等于 `code`/`name` 或旧格式 `名称(CODE)`）；仍被引用返回 409 `task_type_in_use` 与引用数，不删除；已归档任务不阻止删除。
+- `tasks.task_type` 保持自由字符串不加外键，兼容历史数据；前端新增/编辑抽屉与页面设置以全局类型列表为准。
 
 - 审计只追加：不提供修改或删除审计的 API。
 - `changes` 只记录实际变化字段；无变化时任务修改/指派、Token 状态重复设置等不写审计、不增 `rev`。
@@ -230,7 +249,7 @@ erDiagram
 - 迁移脚本命名：`app/migrations/NNN_<说明>.sql`（如 `001_init.sql`），按数字前缀升序执行。
 - `app/db.py` 的 `init_db()` 在应用启动（FastAPI lifespan）时执行：读取 `PRAGMA user_version`，对每个版本号大于当前值的脚本，在 `BEGIN ... COMMIT` 内执行脚本并设置 `PRAGMA user_version = <版本号>`。
 - 已发布迁移不可修改，只能追加新脚本；新脚本必须考虑已有数据的兼容与回滚说明。
-- 当前仅 `001_init.sql`（`user_version = 1`），包含 `meta`、`users`、`tasks`、`audit_log` 及全部索引。
+- 当前包含 `001_init.sql`（`meta`、`users`、`tasks`、`audit_log` 及索引，`user_version = 1`）与 `002_task_types.sql`（新增 `task_types` 表并预置 11 个类型、重建 `audit_log` 扩展 `entity_type` 允许 `task_type`，`user_version = 2`）。
 
 ## 7. 备份、恢复与数据保留
 

@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import config, db
 from .errors import ApiError
-from .routes import archive, audit, me, tasks, users
+from .routes import archive, audit, me, task_types, tasks, users
 
 
 @asynccontextmanager
@@ -60,6 +60,7 @@ def create_app() -> FastAPI:
     app.include_router(users.router)
     app.include_router(audit.router)
     app.include_router(tasks.router)
+    app.include_router(task_types.router)
     app.include_router(archive.router)
     return app
 

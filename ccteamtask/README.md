@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复与 67 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`/`002`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）与 73 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
@@ -30,7 +30,7 @@
 | `app/routes/` | `me.py`、`users.py`（含 `/admin/users*`）、`tasks.py`、`archive.py`、`audit.py` |
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py` |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
-| `tests/` | pytest 67 项（认证、权限、任务、指派、审计、归档恢复、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `tests/` | pytest 73 项（认证、权限、任务、任务类型元数据、指派、审计、归档恢复、冲突/回滚、真实 uvicorn HTTP 冒烟） |
 | `Dockerfile` / `.dockerignore` | 生产镜像构建（`python:3.12-slim`、非 root 用户 `10001`、可选离线 wheelhouse 安装） |
 | `deploy/` | 部署资源：`k8s/` 清单（namespace/configmap/pvc/deployment/service）、`local/ccteamtask.service` 与说明 |
 

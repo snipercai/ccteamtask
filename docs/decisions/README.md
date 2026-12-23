@@ -21,7 +21,7 @@
 | 前端模块 `dsh-ccteamtask` | `dsh-ccteamtask/docs/decisions/NNNN-<主题>.md` | 仅涉及前端插件、视图、本地库、离线同步、构建等 |
 
 - `NNNN` 为四位递增编号；如需模块内独立序号，应在文件内注明完整编号（如 `ccteamtask-0001`），避免与公共编号混淆。
-- 模块 `docs/decisions/` 子目录在该模块产生首个独立决策记录时创建，并补充该子目录 `README.md` 与模块 `docs/README.md` 登记；后端模块已创建 [`ccteamtask/docs/decisions/`](../../ccteamtask/docs/decisions/README.md) 并记录 `0001`，前端模块尚未产生独立决策记录。
+- 模块 `docs/decisions/` 子目录在该模块产生首个独立决策记录时创建，并补充该子目录 `README.md` 与模块 `docs/README.md` 登记；后端模块已创建 [`ccteamtask/docs/decisions/`](../../ccteamtask/docs/decisions/README.md) 并记录 `0001`，前端模块已创建 [`dsh-ccteamtask/docs/decisions/`](../../dsh-ccteamtask/docs/decisions/README.md) 并记录 `0001`（团队台账复刻个人台账页并纳入导入导出）。
 - 一篇记录只描述一项决策，并在记录中明确“适用模块”。
 
 ## 4. 决策记录内容

@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
-  analyzeImport, FIELD_ORDER, guessMapping, parseFileToGrid,
-  type FieldKey, type FieldMapping, type ImportAnalysis, type SourceGrid,
+  analyzeImport, FIELD_ORDER, guessMapping, linkImportAnalysis, parseFileToGrid,
+  type FieldKey, type FieldMapping, type ImportAnalysis, type ImportRowResult,
+  type LinkedImportAnalysis, type SourceGrid,
 } from '../import';
 import type { Translate } from '../i18n';
 import { TASK_STATUSES, type TaskRecord } from '../types';
@@ -21,11 +22,20 @@ const PREVIEW_FIELDS: FieldKey[] = [...FIELD_ORDER];
 /** 步骤四确认导入时展示的关键列。 */
 const SELECT_FIELDS: FieldKey[] = ['name', 'status', 'plannedDate', 'actualDate', 'workload', 'taskTag', 'owner', 'coOwner'];
 
+export type ImportAnalyzer = (
+  sourceRows: Record<string, unknown>[],
+  mapping: FieldMapping,
+  existing: readonly TaskRecord[],
+  now: string,
+) => ImportAnalysis;
+
 interface Props {
   t: Translate;
   existing: readonly TaskRecord[];
   onClose: () => void;
   onImport: (records: TaskRecord[]) => Promise<void> | void;
+  /** 自定义行校验（如团队台账）；缺省使用个人台账 analyzeImport。 */
+  analyzer?: ImportAnalyzer;
 }
 
 function fmtCell(f: FieldKey, v: string, t: Translate): string {
@@ -35,7 +45,7 @@ function fmtCell(f: FieldKey, v: string, t: Translate): string {
 }
 
 export function ImportDialog(props: Props) {
-  const { t, existing, onClose, onImport } = props;
+  const { t, existing, onClose, onImport, analyzer = analyzeImport } = props;
 
   const [step, setStep] = useState<Step>(1);
   const [file, setFile] = useState<File | null>(null);
@@ -49,6 +59,24 @@ export function ImportDialog(props: Props) {
   const fileRef = React.useRef<HTMLInputElement | null>(null);
 
   const now = useMemo(() => stampNow(), []);
+  const linked = useMemo<LinkedImportAnalysis | null>(
+    () => (analysis ? linkImportAnalysis(analysis) : null),
+    [analysis],
+  );
+  const parentOf = useMemo(() => linked?.parentOf ?? new Map<number, number>(), [linked]);
+  const childrenOf = useMemo(() => {
+    const map = new Map<number, number[]>();
+    for (const [child, parent] of parentOf) {
+      const list = map.get(parent) ?? [];
+      list.push(child);
+      map.set(parent, list);
+    }
+    return map;
+  }, [parentOf]);
+  const rowByIndex = useMemo(
+    () => new Map((linked?.rows ?? []).map(r => [r.rowIndex, r])),
+    [linked],
+  );
 
   const pickFile = () => fileRef.current?.click();
 
@@ -90,9 +118,10 @@ export function ImportDialog(props: Props) {
 
   const runCheck = () => {
     if (!grid || !mapping) return;
-    const a = analyzeImport(grid.rows, mapping, existing, now);
+    const a = analyzer(grid.rows, mapping, existing, now);
+    const linkedA = linkImportAnalysis(a);
     setAnalysis(a);
-    setChecked(new Set(a.rows.filter(r => r.record).map(r => r.rowIndex)));
+    setChecked(new Set(linkedA.rows.filter(r => r.record).map(r => r.rowIndex)));
     setNotice(null);
   };
 
@@ -106,11 +135,12 @@ export function ImportDialog(props: Props) {
       const sameHeaders = !!grid && g.headers.length === grid.headers.length
         && g.headers.every((h, i) => h === grid.headers[i]);
       const nextMapping = sameHeaders && mapping ? mapping : guessMapping(g.headers);
-      const a = analyzeImport(g.rows, nextMapping, existing, now);
+      const a = analyzer(g.rows, nextMapping, existing, now);
+      const linkedA = linkImportAnalysis(a);
       setGrid(g);
       setMapping(nextMapping);
       setAnalysis(a);
-      setChecked(new Set(a.rows.filter(r => r.record).map(r => r.rowIndex)));
+      setChecked(new Set(linkedA.rows.filter(r => r.record).map(r => r.rowIndex)));
     } catch (err) {
       setNotice({ text: t('import.readFailed', { message: translateError(String((err as Error)?.message ?? err)) }), error: true });
     } finally {
@@ -124,8 +154,16 @@ export function ImportDialog(props: Props) {
   };
 
   const doCommit = async () => {
-    if (!analysis) return;
-    const toImport = analysis.rows.filter(r => r.record && checked.has(r.rowIndex)).map(r => r.record as TaskRecord);
+    if (!linked || !grid || !mapping) return;
+    const selectedSource = grid.rows.filter((_, idx) => checked.has(idx));
+    if (!selectedSource.length) return;
+    // 仅对勾选子集重新校验/生成 ID：父级未选、批内引用或权限变化都在此兜底拦截。
+    const subset = analyzer(selectedSource, mapping, existing, now);
+    if (subset.invalidCount > 0) {
+      setNotice({ text: t('import.subsetInvalid', { invalid: String(subset.invalidCount) }), error: true });
+      return;
+    }
+    const toImport = subset.rows.filter(r => r.record).map(r => r.record as TaskRecord);
     if (!toImport.length) return;
     setBusy(true);
     try {
@@ -139,13 +177,31 @@ export function ImportDialog(props: Props) {
 
   // ---------- 渲染 ----------
 
-  const validRows = analysis ? analysis.rows.filter(r => r.record) : [];
+  const validRows = linked ? linked.rows.filter(r => r.record) : [];
+  const selectedRows = linked
+    ? linked.rows.filter(r => r.record && checked.has(r.rowIndex))
+    : [];
   const allChecked = validRows.length > 0 && validRows.every(r => checked.has(r.rowIndex));
 
-  const toggleRow = (idx: number) => setChecked(prev => {
+  const toggleRow = (idx: number, on: boolean) => setChecked(prev => {
     const n = new Set(prev);
-    if (n.has(idx)) n.delete(idx);
-    else n.add(idx);
+    const stack = [idx];
+    const seen = new Set<number>();
+    while (stack.length) {
+      const cur = stack.pop() as number;
+      if (seen.has(cur)) continue;
+      seen.add(cur);
+      if (on) {
+        const row = rowByIndex.get(cur);
+        if (!row?.record) continue;
+        n.add(cur);
+        const p = parentOf.get(cur);
+        if (p !== undefined) stack.push(p);
+      } else {
+        n.delete(cur);
+        for (const child of childrenOf.get(cur) ?? []) stack.push(child);
+      }
+    }
     return n;
   });
 
@@ -199,72 +255,105 @@ export function ImportDialog(props: Props) {
       );
     }
 
-    if (step === 3 && analysis) {
+    if (step === 3 && linked) {
       return React.createElement('div', { className: 'tl-modal-body' },
         React.createElement('div', { className: 'tl-import-summary' },
-          React.createElement('span', null, t('import.validCount', { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
-          analysis.invalidCount > 0 && React.createElement('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } },
-            t('import.invalidCount', { invalid: String(analysis.invalidCount) }))),
-        renderPreviewTable(analysis),
+          React.createElement('span', null, t('import.validCount', { valid: String(linked.validCount), total: String(linked.rows.length) })),
+          linked.invalidCount > 0 && React.createElement('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } },
+            t('import.invalidCount', { invalid: String(linked.invalidCount) })),
+          React.createElement('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
+            t('import.selectedCount', { count: String(checked.size) }))),
+        React.createElement('div', { className: 'tl-hint', style: { padding: '0 0 8px' } }, t('import.selectToImport')),
+        renderPreviewTable(linked),
       );
     }
 
-    if (step === 4 && analysis) {
+    if (step === 4 && linked) {
       return React.createElement('div', { className: 'tl-modal-body' },
         React.createElement('div', { className: 'tl-import-summary' },
-          React.createElement('span', null, t('import.validCount', { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
-          React.createElement('span', { style: { color: 'var(--dsw-alias-label-secondary)' } }, t('import.selectToImport'))),
-        renderSelectTable(analysis),
+          React.createElement('span', null, t('import.validCount', { valid: String(linked.validCount), total: String(linked.rows.length) })),
+          React.createElement('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
+            t('import.selectedCount', { count: String(checked.size) }))),
+        React.createElement('div', { className: 'tl-hint', style: { padding: '0 0 8px' } }, t('import.selectedRowsHint')),
+        renderSelectTable(selectedRows),
       );
     }
 
     return React.createElement('div', { className: 'tl-modal-body' });
   }
 
-  function renderPreviewTable(a: ImportAnalysis) {
-    return React.createElement('div', { className: 'tl-import-table-wrap' },
-      React.createElement('table', { className: 'tl-import-table' },
-        React.createElement('thead', null,
-          React.createElement('tr', null,
-            React.createElement('th', { className: '--sticky', style: { left: 0, minWidth: 220 } }, t('import.checkResult')),
-            React.createElement('th', null, t('import.rowNo')),
-            PREVIEW_FIELDS.map(f => React.createElement('th', { key: f }, t(`columns.${f}`))))),
-        React.createElement('tbody', null,
-          a.rows.map(r => React.createElement('tr', { key: r.rowIndex, className: r.record ? '' : 'tl-import-row--error' },
-            React.createElement('td', { className: '--sticky tl-check-result', style: { left: 0 } },
-              r.issues.length ? r.issues.map(i => t(i.messageKey, i.params)).join('；') : '✓'),
-            React.createElement('td', null, String(r.rowIndex + 1)),
-            PREVIEW_FIELDS.map(f => React.createElement('td', { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t))))))));
+  function renderPreviewTable(a: LinkedImportAnalysis) {
+    return (
+      <div className="tl-import-table-wrap">
+        <table className="tl-import-table">
+          <thead>
+            <tr>
+              <th className="--sticky" style={{ left: 0, minWidth: 220 }}>
+                <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    className="tl-checkbox"
+                    disabled={a.validCount === 0}
+                    checked={allChecked}
+                    onChange={e => toggleAll(e.target.checked)}
+                  />
+                  {t('import.checkResult')}
+                </label>
+              </th>
+              <th>{t('import.rowNo')}</th>
+              {PREVIEW_FIELDS.map(f => <th key={f}>{t(`columns.${f}`)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {a.rows.map(r => {
+              const ok = !!r.record;
+              return (
+                <tr key={r.rowIndex} className={ok ? '' : 'tl-import-row--error'}>
+                  <td className="--sticky tl-check-result" style={{ left: 0 }}>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      {ok && (
+                        <input
+                          type="checkbox"
+                          className="tl-checkbox"
+                          checked={checked.has(r.rowIndex)}
+                          onChange={e => toggleRow(r.rowIndex, e.target.checked)}
+                        />
+                      )}
+                      <span>{r.issues.length ? r.issues.map(i => t(i.messageKey, i.params)).join('；') : '✓'}</span>
+                    </div>
+                  </td>
+                  <td>{String(r.rowIndex + 1)}</td>
+                  {PREVIEW_FIELDS.map(f => <td key={f} title={r.cells[f]}>{fmtCell(f, r.cells[f], t)}</td>)}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    );
   }
 
-  function renderSelectTable(a: ImportAnalysis) {
-    return React.createElement('div', { className: 'tl-import-table-wrap' },
-      React.createElement('table', { className: 'tl-import-table' },
-        React.createElement('thead', null,
-          React.createElement('tr', null,
-            React.createElement('th', { className: '--sticky', style: { left: 0, width: 44 } },
-              React.createElement('input', {
-                type: 'checkbox', className: 'tl-checkbox', checked: allChecked,
-                onChange: e => toggleAll(e.target.checked),
-              })),
-            React.createElement('th', null, t('import.rowNo')),
-            SELECT_FIELDS.map(f => React.createElement('th', { key: f }, t(`columns.${f}`))),
-            React.createElement('th', null, t('import.checkResult')))),
-        React.createElement('tbody', null,
-          a.rows.map(r => {
-            const ok = !!r.record;
-            return React.createElement('tr', { key: r.rowIndex, className: ok ? '' : 'tl-import-row--error' },
-              React.createElement('td', { className: '--sticky', style: { left: 0 } },
-                React.createElement('input', {
-                  type: 'checkbox', className: 'tl-checkbox', disabled: !ok,
-                  checked: ok && checked.has(r.rowIndex),
-                  onChange: () => toggleRow(r.rowIndex),
-                })),
-              React.createElement('td', null, String(r.rowIndex + 1)),
-              SELECT_FIELDS.map(f => React.createElement('td', { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t))),
-              React.createElement('td', { className: 'tl-check-result' },
-                ok ? '' : r.issues.map(i => t(i.messageKey, i.params)).join('；')));
-          }))));
+  function renderSelectTable(rows: ImportRowResult[]) {
+    return (
+      <div className="tl-import-table-wrap">
+        <table className="tl-import-table">
+          <thead>
+            <tr>
+              <th>{t('import.rowNo')}</th>
+              {SELECT_FIELDS.map(f => <th key={f}>{t(`columns.${f}`)}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.rowIndex}>
+                <td>{String(r.rowIndex + 1)}</td>
+                {SELECT_FIELDS.map(f => <td key={f} title={r.cells[f]}>{fmtCell(f, r.cells[f], t)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
   }
 
   function renderFoot() {
@@ -286,9 +375,9 @@ export function ImportDialog(props: Props) {
         React.createElement('button', { className: 'tl-btn', onClick: () => setStep(2) }, t('import.back')),
         React.createElement('button', { className: 'tl-btn', disabled: busy, onClick: () => { void recheck(); } }, t('import.recheck')),
         React.createElement('button', {
-          className: 'tl-btn tl-btn--primary', disabled: !analysis || analysis.validCount === 0 || busy,
+          className: 'tl-btn tl-btn--primary', disabled: !linked || checked.size === 0 || busy,
           onClick: () => setStep(4),
-        }, t('import.confirm')));
+        }, t('import.nextSelected', { count: String(checked.size) })));
     }
     return React.createElement('div', { className: 'tl-modal-foot' },
       cancel,

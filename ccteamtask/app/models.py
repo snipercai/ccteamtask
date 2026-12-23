@@ -1,10 +1,11 @@
 """Pydantic v2 请求模型：请求字段 snake_case，响应 DTO 驼峰。"""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Role = Literal["system_admin", "task_admin", "task_owner"]
 UserStatus = Literal["active", "disabled"]
@@ -60,6 +61,61 @@ class AdminUserPatch(ApiModel):
         if not value:
             raise ValueError("用户名不能为空")
         return value
+
+
+class TaskTypeCreate(ApiModel):
+    code: str = Field(min_length=1, max_length=4)
+    name: str = Field(min_length=1, max_length=100)
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not re.fullmatch(r"[A-Z]{1,4}", value):
+            raise ValueError("任务类型编码必须为 1-4 位大写字母")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务类型名称不能为空")
+        return value
+
+
+class TaskTypeUpdate(ApiModel):
+    code: str | None = Field(default=None, min_length=1, max_length=4)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("code", "name", mode="before")
+    @classmethod
+    def _reject_null(cls, value):
+        if value is None:
+            raise ValueError("字段不能为 null")
+        return value
+
+    @field_validator("code")
+    @classmethod
+    def _code(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not re.fullmatch(r"[A-Z]{1,4}", value):
+            raise ValueError("任务类型编码必须为 1-4 位大写字母")
+        return value
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务类型名称不能为空")
+        return value
+
+    @model_validator(mode="after")
+    def _require_field(self):
+        if self.code is None and self.name is None:
+            raise ValueError("至少提供 code 或 name")
+        return self
 
 
 class TaskRevBody(ApiModel):

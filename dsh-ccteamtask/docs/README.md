@@ -16,6 +16,7 @@
 | [`development-guide.md`](development-guide.md) | 前端开发指南：实现现状、实际结构、本地存储、构建与打包校验、启动与同步行为、开发约束与常见问题 |
 | [`test-plan.md`](test-plan.md) | 前端测试计划与执行情况（构建/打包校验、个人台账、本地两库隔离、离线启动、Token/identity、同步与界面交互） |
 | [`deployment-guide.md`](deployment-guide.md) | 前端插件部署与 npm 发布指南：构建与打包校验、插件市场/npm/本地/tarball 安装、安装与卸载验证、首次登录、npm 发布与版本回滚 |
+| [`decisions/`](decisions/README.md) | 前端模块专属决策记录（`0001-team-ledger-reuse-personal.md`：团队台账复刻个人台账页并纳入导入导出） |
 
 ## 3. 权威依据与不重复维护原则
 

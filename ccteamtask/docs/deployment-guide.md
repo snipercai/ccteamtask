@@ -6,7 +6,7 @@
 
 **当前状态（2026-12-23）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本已落地；本地 `pytest -q` 67 项通过；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`）已落地；本地 `pytest -q` 73 项通过；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；`sqlite3` CLI 在线备份。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 

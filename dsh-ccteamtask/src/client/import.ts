@@ -42,7 +42,78 @@ export interface ImportAnalysis {
   invalidCount: number;
 }
 
-function cleanStatus(raw: unknown): string {
+/** 带批内父子依赖关系的导入分析结果。 */
+export interface LinkedImportAnalysis extends ImportAnalysis {
+  /** 行索引 → 批内父行索引（仅当上级引用命中本批其他行）。 */
+  parentOf: Map<number, number>;
+}
+
+/**
+ * 为导入分析结果建立批内父子依赖：
+ * - 上级引用命中本批行（按 id 或 taskId）时记录 parentOf；
+ * - 批内存在上级环时，环上行标记为无效；
+ * - 上级行无效时，下级行一并标记无效，避免只选子行导致悬空引用。
+ */
+export function linkImportAnalysis(analysis: ImportAnalysis): LinkedImportAnalysis {
+  const rows = analysis.rows.map(r => ({ ...r, issues: [...r.issues] }));
+  const byKey = new Map<string, number>();
+  for (const row of rows) {
+    if (row.id && !byKey.has(row.id)) byKey.set(row.id, row.rowIndex);
+  }
+  for (const row of rows) {
+    const keys = [row.record?.taskId, row.cells?.taskId].filter(Boolean) as string[];
+    for (const key of keys) if (!byKey.has(key)) byKey.set(key, row.rowIndex);
+  }
+  const parentOf = new Map<number, number>();
+  for (const row of rows) {
+    const pid = row.record?.parentId ?? (row.cells?.parentId || null);
+    if (!pid) continue;
+    const p = byKey.get(pid);
+    if (p !== undefined && p !== row.rowIndex) parentOf.set(row.rowIndex, p);
+  }
+
+  const cycleRows = new Set<number>();
+  for (const row of rows) {
+    const seen = new Set<number>([row.rowIndex]);
+    let p = parentOf.get(row.rowIndex);
+    while (p !== undefined) {
+      if (seen.has(p)) {
+        for (const idx of seen) cycleRows.add(idx);
+        break;
+      }
+      seen.add(p);
+      p = parentOf.get(p);
+    }
+  }
+  for (const row of rows) {
+    if (cycleRows.has(row.rowIndex) && row.record) {
+      row.record = null;
+      row.issues.push({ id: row.id, field: 'parentId', messageKey: 'import.parentCycle' });
+    }
+  }
+
+  const byIndex = new Map(rows.map(r => [r.rowIndex, r]));
+  let changed = true;
+  let guard = rows.length + 5;
+  while (changed && guard-- > 0) {
+    changed = false;
+    for (const row of rows) {
+      if (!row.record) continue;
+      const p = parentOf.get(row.rowIndex);
+      const parent = p !== undefined ? byIndex.get(p) : undefined;
+      if (parent && !parent.record) {
+        row.record = null;
+        row.issues.push({ id: row.id, field: 'parentId', messageKey: 'import.parentRowInvalid' });
+        changed = true;
+      }
+    }
+  }
+
+  const validCount = rows.filter(r => r.record).length;
+  return { rows, validCount, invalidCount: rows.length - validCount, parentOf };
+}
+
+export function cleanStatus(raw: unknown): string {
   const s = String(raw ?? '').trim();
   // 状态清洗只拆枚举："已完成-延迟" → "已完成"；延期由系统重算。
   return s.split('-')[0].split('（')[0].split('(')[0].trim();
@@ -58,7 +129,7 @@ function excelSerialToDate(serial: number): string | null {
   return `${d.getUTCFullYear()}-${m}-${day}`;
 }
 
-function cleanDate(raw: unknown): string | null {
+export function cleanDate(raw: unknown): string | null {
   if (raw === null || raw === undefined) return null;
   if (raw instanceof Date) {
     if (Number.isNaN(raw.getTime())) return null;
@@ -75,25 +146,25 @@ function cleanDate(raw: unknown): string | null {
   return s;
 }
 
-function cleanWorkload(raw: unknown): number | null {
+export function cleanWorkload(raw: unknown): number | null {
   if (raw === null || raw === undefined) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }
 
-function cleanNullableString(raw: unknown): string | null {
+export function cleanNullableString(raw: unknown): string | null {
   if (raw === null || raw === undefined) return null;
   const s = String(raw).trim();
   return s || null;
 }
 
-function cleanString(raw: unknown): string {
+export function cleanString(raw: unknown): string {
   if (raw === null || raw === undefined) return '';
   return String(raw).trim();
 }
 
 /** 状态：未映射或为空时默认「待启动」；否则清洗后交校验判断枚举合法性。 */
-function resolveStatus(raw: unknown): TaskStatus {
+export function resolveStatus(raw: unknown): TaskStatus {
   const s = cleanStatus(raw);
   return (s ? s : '待启动') as TaskStatus;
 }
@@ -104,7 +175,7 @@ function resolveStatus(raw: unknown): TaskStatus {
  * - 预置分类名称（数据安全）或「数据安全(DS)」→ 对应编码；
  * - 其他旧格式「名称(缩写)」→ 取缩写；无法识别则原样保留（交由校验报错）。
  */
-function resolveTaskType(raw: string): string {
+export function resolveTaskType(raw: string): string {
   const v = raw.trim();
   if (!v) return '';
   if (/^[A-Z]{1,4}$/.test(v)) return v;
@@ -324,7 +395,7 @@ function buildRecord(src: Record<string, unknown>, mapping: FieldMapping, id: st
   };
 }
 
-function cellsFromRecord(rec: TaskRecord): Record<FieldKey, string> {
+export function cellsFromRecord(rec: TaskRecord): Record<FieldKey, string> {
   const c = {} as Record<FieldKey, string>;
   for (const f of FIELD_ORDER) {
     const v = rec[f];

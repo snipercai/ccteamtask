@@ -63,6 +63,9 @@
 | 409 | `last_admin` | 降级、禁用或删除最后一个启用状态的系统管理员 |
 | 409 | `user_owns_tasks` | 删除仍负责未归档任务的用户，或将仍负责未归档任务的用户设为系统管理员 |
 | 409 | `no_token` | 对无 Token（`token_status='none'`）的用户启用/禁用 Token |
+| 409 | `task_type_exists` | 新增任务类型时编码已存在 |
+| 409 | `task_type_in_use` | 删除任务类型时仍被未归档任务引用；响应顶层附 `count`（引用任务数） |
+| 404 | `task_type_not_found` | 删除的任务类型编码不存在 |
 | 422 | `validation_error` | 请求体/查询参数校验失败（字段缺失、未知字段、类型/长度/日期/枚举不合法等） |
 | 422 | `invalid_owner` | 创建/指派时负责人不存在、未启用或为系统管理员 |
 | 其他 | `http_error` | 其他 Starlette HTTP 异常（如 405） |
@@ -88,7 +91,7 @@
 | `POST /api/v1/admin/users/{id}/token/disable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
 | `POST /api/v1/admin/users/{id}/token/enable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
 | `DELETE /api/v1/admin/users/{id}/token` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
-| `GET /api/v1/admin/audit` | `system_admin` | 查询 `entity_type=user\|task`（默认 `user`）、`limit=1..1000`（默认 200） | 200 `{"audit":[审计 DTO]}` |
+| `GET /api/v1/admin/audit` | `system_admin` | 查询 `entity_type=user\|task\|task_type`（默认 `user`）、`limit=1..1000`（默认 200） | 200 `{"audit":[审计 DTO]}` |
 
 要点：
 
@@ -99,9 +102,27 @@
 - Token 重置：为非删除用户生成新 Token，旧 Token 立即失效；响应明文仅此一次；审计 `user.reset_token`。
 - Token 禁用/启用：用户无 Token（`none`）返回 409 `no_token`；状态已是目标值时直接返回，不增 `rev`、不写审计。
 - Token 删除：清空 `token_hash`/`token_prefix` 并置 `token_status='none'`；已是 `none` 且无哈希时直接返回；否则写 `token.delete`。
-- 审计列表：按 `id` 倒序，支持按实体类型过滤（`user` 或 `task`），默认返回最近 200 条、最多 1000 条。
+- 审计列表：按 `id` 倒序，支持按实体类型过滤（`user`、`task` 或 `task_type`），默认返回最近 200 条、最多 1000 条。
 
-### 4.3 任务接口
+### 4.3 全局任务类型元数据
+
+任务类型以 `task_types` 表全局存储，初始预置 11 个类型（`DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM`）；任务 DTO 的 `taskType` 仍保存类型编码字符串。DTO：`{id, code, name, createdBy, createdAt}`。
+
+| 方法与路径 | 认证/权限 | 请求 | 成功响应 |
+|---|---|---|---|
+| `GET /api/v1/task-types` | 已认证 | — | 200 `{"taskTypes":[任务类型 DTO]}`（按 id 升序） |
+| `POST /api/v1/task-types` | `can_manage_task_types`（`system_admin` / `task_admin`） | `{code, name}`；`code` 1–4 位字母（服务端去空白并转大写），`name` 1–100 字符去空白非空 | 201 任务类型 DTO；写 `task_type.create` 审计并自增全局 `rev` |
+| `PATCH /api/v1/task-types/{code}` | `can_manage_task_types` | `{code?, name?}`（至少一个，禁止 null；`code` 1–4 位字母规范化大写，`name` 1–100 字符去空白非空） | 200 更新后任务类型 DTO；写 `task_type.update` 审计（仅变化字段）并自增全局 `rev`；无实际变化直接返回、不写审计 |
+| `DELETE /api/v1/task-types/{code}` | `can_manage_task_types` | — | 200 被删除任务类型 DTO；写 `task_type.delete` 审计并自增全局 `rev` |
+
+要点：
+
+- 编码重复返回 409 `task_type_exists`；不存在返回 404 `task_type_not_found`。
+- 修改编码时若目标编码已被其他类型占用返回 409 `task_type_exists`；若旧编码/旧名称仍被未归档任务引用返回 409 `task_type_in_use` 并附 `count`（仅改名称不受影响）；已归档任务不阻止修改编码。预置类型与个人台账 `TASK_TYPE_PRESETS` 一致：`DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM`。
+- 删除前检查未归档任务引用（精确匹配 `code`、类型 `name` 或旧格式 `名称(CODE)`）；仍被引用返回 409 `task_type_in_use` 且附 `count`，不修改数据；已归档任务不阻止删除。
+- 任务的 `task_type` 字段保持自由字符串（不强制外键），以兼容历史任务与导入数据；前端新增/编辑下拉使用全局类型列表。
+
+### 4.4 任务接口
 
 | 方法与路径 | 认证/权限 | 请求 | 成功响应 |
 |---|---|---|---|
@@ -114,7 +135,7 @@
 | `GET /api/v1/tasks/{id}/history` | 已认证 | — | 200 `{"taskId": <id>, "history":[审计 DTO 倒序]}` |
 | `GET /api/v1/archive` | 已认证 | — | 200 `{"tasks":[已归档任务 DTO]}`（按当前用户恢复权限过滤） |
 
-#### 4.3.1 创建任务（`POST /tasks`）
+#### 4.4.1 创建任务（`POST /tasks`）
 
 - 请求字段约束：`name` 1–200 字符去空白非空；`task_type` ≤64；`task_tag` ≤500；`status` 为 `待启动/进行中/已完成/暂停/取消`，默认 `待启动`；`planned_date`/`actual_date` 为 `YYYY-MM-DD`；`workload` ≥0；`co_owners` ≤500；`progress`/`risk_next`/`deliverable` ≤5000；未知字段 422。
 - 父任务：`parent_id` 存在时，父任务不存在返回 404 `parent_not_found`，父任务已归档返回 409 `parent_archived`，并按 `can_create_child` 校验权限；根任务按 `can_create_root` 校验。
@@ -123,7 +144,7 @@
 - 审计：写 `create`，`changes` 记录非空业务字段及 `owner_id` 的 `[null, 新值]`。
 - 响应：201 任务 DTO。
 
-#### 4.3.2 修改任务（`PATCH /tasks/{id}`）
+#### 4.4.2 修改任务（`PATCH /tasks/{id}`）
 
 - `base_rev` 必填；白名单业务字段可选（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）。
 - 非白名单字段（如 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
@@ -132,14 +153,14 @@
 - 更新 SQL 带 `WHERE id=? AND rev=?` 二次校验；受影响行数不为 1 时回滚并返回 409 `rev_conflict`（附最新任务）。
 - 成功后写 `update` 审计，`changes` 仅含变化字段的 `[旧, 新]`。
 
-#### 4.3.3 指派负责人（`POST /tasks/{id}/assign`）
+#### 4.4.3 指派负责人（`POST /tasks/{id}/assign`）
 
 - 权限同 `canModify`；任务已归档/不存在 404；负责人必须为启用状态非系统管理员，否则 422 `invalid_owner`。
 - `base_rev` 不匹配 409 `rev_conflict`（附最新任务）。
 - 新负责人与当前负责人相同：直接返回当前 DTO，不自增 `rev`、不写审计。
 - 成功：更新 `owner_id`、自增 `rev`、写 `assign` 审计，`changes={"owner_id":[旧,新]}`；返回任务 DTO。
 
-#### 4.3.4 归档与恢复
+#### 4.4.4 归档与恢复
 
 - **归档** `DELETE /tasks/{id}`：请求体 `{base_rev}`。
   - 目标任务不存在或已归档返回 404 `task_not_found`。

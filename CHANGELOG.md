@@ -2,6 +2,72 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-23（团队页面设置任务类型增删改、显示排序与布局美化）
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore.ts` 新增 `updateTeamTaskType(originalCode, {code?, name?})`：调用 `PATCH /api/v1/task-types/{code}`，成功后按 id 替换缓存 `kv.taskTypes` 并返回更新后 DTO。
+- `TeamLedgerView`：页面设置 `typeManager` 新增 `onUpdate`，处理离线提示、服务端 409 错误提示与日志；修改编码成功或删除类型后同步修正本地显示排序 `saveTaskTypeOrder`。
+- `PageSettingsModal`：任务类型列表支持行内编辑（编码+名称输入、保存/取消、Enter/Esc 快捷键、校验与错误提示）与显示排序（行号、编码徽标、↑↓ 上移/下移、恢复默认）；并重构为分类卡片布局——顶部标题与副标题、显示设置滑块卡片、列设置卡片（冻结列、显示列、已显示列数徽标）、任务类型卡片；个人台账与待办提醒复用同一弹窗时保持原有行为。
+- `styles.ts` 新增页面设置卡片、滑块、列选择、类型行/操作按钮、空状态与窄屏响应式样式（均使用语义 token）；中英文词典新增/更新页面设置文案，504 键一致。
+- 更新前端功能需求、架构、开发指南、测试计划与 README。
+- 验证：`node build.mjs` 构建通过；未执行 DSH 宿主内界面手工验收与前后端联调。
+
+## 2026-12-23（任务类型后端支持修改）
+
+### 后端（ccteamtask）
+
+- 新增 `PATCH /api/v1/task-types/{code}`（`TaskTypeUpdate` 模型 + `task_type_service.update_task_type`）：仅 `system_admin`/`task_admin` 可调用；支持修改 `name` 与/或 `code`（至少提供一个，禁止 null，编码规范化大写、名称去空白非空）；无实际变化直接返回不写审计；修改编码时校验目标编码重复（409 `task_type_exists`）及旧类型是否仍被未归档任务引用（409 `task_type_in_use` 附 `count`），仅改名称不受引用限制；有变化时在同一事务内更新、自增 `rev` 并写 `task_type.update` 审计（仅变化字段）。
+- 预置 11 个默认类型经测试逐项核对与个人台账 `TASK_TYPE_PRESETS` 的编码和名称完全一致（DS 数据安全、PO 平台运维、PD 平台研发、DT 传输通道、PM 项目管理、SP 专项任务、OM 运营管理、TM 团队管理、CP 党建纪检、GA 综合事务、IM 个人事务）。
+- 补充修改类型测试；后端 `pytest -q` 73 passed（新增 2 项）。前端 `api-types.ts` 依新 OpenAPI 重新生成；团队页面设置暂未新增编辑入口。
+
+## 2026-12-23（团队任务类型全局元数据与页面设置增删）
+
+### 后端（ccteamtask）
+
+- 新增迁移 `002_task_types.sql`：创建 `task_types` 表并预置个人台账同款 11 个类型（DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM）；重建 `audit_log` 允许 `entity_type='task_type'` 并保留既有数据与索引。
+- 新增 `task_type_service` 与 `/api/v1/task-types` 路由：`GET` 所有已认证用户可读；`POST` / `DELETE /{code}` 仅 `system_admin`/`task_admin`（`permissions.can_manage_task_types` + `require_task_type_manager`）；编码 1–4 位字母规范化大写且唯一（409 `task_type_exists`）；删除前检查未归档任务引用（code/name/旧格式 `名称(CODE)`），被引用返回 409 `task_type_in_use` 及 `count`，已归档任务不阻止；增删在同一事务内自增全局 `rev` 并写 `task_type.create`/`task_type.delete` 审计。
+- 管理审计查询扩展 `entity_type=task_type`；新增 `tests/test_task_types.py` 并更新权限测试；后端 `pytest -q` 71 项通过。
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore.ts`：新增 `TaskTypeSummary`、`kv.taskTypes` 缓存、`refreshTaskTypes()`（全量/增量同步时刷新）、`createTeamTaskType`/`deleteTeamTaskType`（成功后更新缓存）；重新由后端 OpenAPI 生成 `api-types.ts`。
+- `PageSettingsModal` 支持可选 `typeManager`：团队台账页面设置新增任务类型新增（编码+名称）与逐行删除，内置编码/名称校验、确认、错误提示与忙碌状态；`task_owner` 只读提示；`TeamLedgerView` 以 `kv.taskTypes` 为任务类型来源并按角色传入增删处理（离线禁止、服务端错误提示）。
+- `TaskDrawer` 新增抽屉移除任务类型新增/改名管理入口，改为全局任务类型下拉；历史任务未知类型值仅作为当前值回退显示；个人台账与本地任务类型目录保持不变。
+- 补充中英文文案；更新前后端功能需求、架构、数据库、API、安全、开发指南、测试计划（TC-TYPE-01–03、TC-UI-TEAM-12）、模块决策记录与 README。
+- 验证：后端 `pytest -q` 71 passed；前端 `node build.mjs` 构建通过，中英文词典 498 键一致。未执行：DSH 宿主内界面手工验收与前后端联调。
+
+## 2026-12-23（团队新增任务抽屉复刻个人新增任务抽屉）
+
+### 前端（dsh-ccteamtask）
+
+- `TaskDrawer` 新增模式重写为复刻个人 `TaskDetailDrawer` 新增功能：字段顺序与 `tl-field` 布局一致，支持上级任务下拉（默认上下文父任务，可选根任务）、任务类型下拉与内联新增/改名（选项与个人台账共用 `options.ts` 目录，补充团队已出现的非编码类型）、任务标签 chip 多选/内联新增/逐任务 API 删除（成功/失败数提示，失败保留选项重试）、协办人常用人名快捷选择/新增/删除、任务 ID/任务编号/最后更新只读并提示由服务端生成/维护。
+- 负责人按团队约束保持可指派用户下拉（系统管理员必选、其他角色默认本人）；姓名上限 200 与字段长度、工时非负等校验统一汇总提示；保存继续调用 `POST /tasks`、离线禁用，保留编辑模式的历史/指派/归档与 409 冲突处理。
+- 补充中英文文案（团队抽屉只读提示、无根任务、标签删除反馈、字段超长等），并补齐英文词典缺失的 `validation.typeNameRequired`；更新功能需求、架构说明、测试计划（新增 TC-UI-TEAM-11）与 CHANGELOG。
+- 验证：`node build.mjs` 构建通过并产出 `lib/client.js`；中英文词典键一致。未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
+## 2026-12-23（导入支持选择部分行）
+
+### 前端（dsh-ccteamtask）
+
+- `ImportDialog` 导入预览检查步骤新增逐行勾选与表头全选，默认勾选全部有效行；下一步仅展示已选行并支持返回调整，确认导入仅提交所选子集。
+- `import.ts` 新增 `linkImportAnalysis`：建立批内父子依赖（按 id/taskId 匹配），勾选子行自动带选批内上级、取消上级联动取消后代；批内上级环与“上级行无效”自动传播到下级并禁止勾选，避免部分导入产生悬空父引用。
+- 确认导入时对所选源行子集重新执行分析器校验（个人自动生成 ID、团队权限/负责人/上级校验与临时父引用均基于子集重算），子集校验失败时提示返回调整选择、不发起写入；个人与团队导入共用该行为。
+- 补充中英文文案（已选行数、下一步已选、子集校验失败、上级无效/循环引用）；更新功能需求、开发指南、测试计划（新增 TC-UI-IMPORT-01/02）与模块决策记录。
+- 验证：`node build.mjs` 构建通过；临时脚本校验 `linkImportAnalysis` 的父子依赖、环检测、无效父级传播及子集重算场景。未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
+## 2026-12-23（团队台账页复刻个人台账页全部功能）
+
+### 前端（dsh-ccteamtask）
+
+- `TeamLedgerView` 重写为复用个人台账页能力：18 列映射团队 DTO（`id`/`parentId`/`taskType`/`taskId`=code/`name`/`owner`=用户名/`coOwner`/`status`/`plannedDate`/`actualDate`/`delayDays`/`workload`/`progress`/`riskNext`/`deliverable`/`taskTag`/`isLeaf`/`lastUpdated`=updatedAt 日期）、树形虚拟表格、列宽拖拽、列显隐/冻结列/字号/行高/缩放页面设置、快速搜索、高级筛选（独立键 `dsh-ccteamtask:team-filter`）、计划完成与类型排序、全部展开/折叠、任务标签多选、行内编辑（`PATCH /tasks/:id` + `base_rev`、409 刷新提示）、“已完成”补填弹窗、权限只读提示、日志查看、导入导出与任务抽屉（历史/指派/归档）。
+- 勾选批量删除按团队软删除语义实现为批量归档：仅归档最上层选中任务及其子树，调用归档 API 并处理 409/权限错误；不提供物理删除。
+- 新增 `team/teamImport.ts`：复用 `ImportDialog` 并注入团队分析器，校验负责人/上级/长度/权限，逐行 `POST /tasks` 创建（父级先建、子任务复用返回 id，失败提示已成功条数）；导出按搜索/筛选命中范围生成 CSV/JSON。
+- `ImportDialog` 支持注入自定义 `analyzer`；`filter.ts` 的 `loadFilter`/`saveFilter` 支持自定义存储键；`import.ts` 导出清洗辅助函数；`WorkbenchRoot` 向团队台账传入 `t`；`TaskDrawer` 支持新增子任务预填任务类型。
+- 新增中英文文案（团队批量归档、导入校验、冲突提示等）；重新执行 `node build.mjs` 生成 `lib/client.js`。
+- 记录模块决策 `dsh-ccteamtask/docs/decisions/0001-team-ledger-reuse-personal.md`，同步更新设计方案 1.4/11.1、前端模块文档、测试计划（TC-UI-TEAM-01–10）与根 README。
+- 验证：`node build.mjs` 构建通过；临时脚本验证团队导入分析器正常/非法行、类型归一、负责人与根/子权限校验。未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
 ## 2026-12-23（后端离线生产发布与多载体部署文档）
 
 ### 后端（ccteamtask）

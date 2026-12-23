@@ -35,7 +35,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 ### 团队协作
 
 - **登录与身份**：首次打开默认展示个人台账（使用本地 `u0` 命名空间），不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框。Access Token 登录（输入框 `type=password`，提供显示/隐藏与清除），`GET /me` 校验身份；Token 与身份快照由 `auth/tokenStore.ts` 统一管理；401 自动清理凭据并回到未登录工作台。
-- **团队台账**：树形展示团队任务，支持搜索、折叠、负责人用户名与状态徽标；按权限提示展示新增/编辑/指派/归档入口；服务端为权限唯一权威。
+- **团队台账**：复刻个人台账页全部功能：18 列映射团队字段、树形虚拟表格、列宽/显隐/冻结列/页面设置（分类卡片布局：显示设置/列设置/任务类型；全局任务类型支持新增、编辑、删除与显示排序，仅 `system_admin`/`task_admin` 可增删改，删除被未归档任务引用时服务端 409 阻止）、搜索、高级筛选（独立持久化键）、计划完成与类型排序、行内编辑（走 `PATCH /tasks/:id` + `base_rev`，409 刷新提示）、状态改“已完成”补填弹窗、任务标签多选、任务抽屉（详情/历史/指派/归档；新增抽屉复刻个人抽屉但从全局类型下拉选择且无类型管理）、勾选批量归档、导入导出与日志查看；离线只读，负责人只读经指派变更，服务端为权限唯一权威；导入逐行调用 `POST /tasks`（父级先建、负责人按目录匹配、受权限限制），导出按命中范围生成本地缓存行 CSV/JSON。
 - **任务抽屉与历史**：编辑白名单业务字段；负责人只读，需通过“指派”弹窗变更；历史页签按字段级前后对比展示操作人、时间与变更值。
 - **指派**：下拉来源 `GET /users?assignable=true`，提交 `/assign`；遇到 `rev_conflict` 时用最新行刷新缓存并保留草稿供重提。
 - **归档与恢复**：归档视图展示已删除任务、历史与恢复入口；恢复调用 `/restore` 并处理父任务仍归档（409 `parent_deleted`）等错误。
@@ -57,7 +57,8 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 - `index.js` 通过 `connection.fetch.register` 提供 `POST /api/dsh-ccteamtask/storage`，读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下 `kv.json` 与 `users/u<userId>/personal.json`、`team-cache.json`（临时文件 + rename 原子写入）。
 - `TeamRoot` 负责启动加载：先加载 `kv.json`，存在 `auth` + `identity` 时加载当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；不存在有效凭据时打开本地 `u0` 库并进入未登录工作台（默认展示个人台账，不自动弹出登录框）；401 回到未登录工作台；网络失败降级为离线只读。
 - `hostStorage.ts` 负责宿主存储路由调用、`kv.json` 内存缓存与写队列；`db.ts` 使用内存表 + 整库文件持久化，以 `db` facade 兼容个人台账视图，并以变更订阅替代 Dexie liveQuery；`userStorage.ts` 将 `dsh-ccteamtask:*` 键按 `userId` 追加 `:u<userId>` 后缀；切换用户时关闭旧内存库、切换命名空间并加载新用户文件，避免命中旧用户数据。
-- `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`；写操作统一走 API 包装函数。
+- `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进，并同步/缓存后端全局任务类型（`kv.taskTypes`）及提供 `/api/v1/task-types` 新增、修改（`PATCH`）与删除封装；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`；写操作统一走 API 包装函数。
+- `team/teamImport.ts` 复用 `ImportDialog` 平台提供团队导入分析器与逐行创建（父级先建、子任务复用返回 `id`、失败返回已成功条数）；团队台账复用 `FilterPanel`、`EditableCell`、`TagSelect`、`PageSettingsModal`、`CompleteTaskDialog`、`ResizeGuide`、`LogViewer` 等个人台账共享组件与 `useTablePrefs` 列偏好；团队筛选使用独立键 `dsh-ccteamtask:team-filter`，模块决策见 `docs/decisions/0001-team-ledger-reuse-personal.md`。
 - `api.ts` 统一处理 Bearer 头、`credentials: 'omit'`、错误体解析与 401 清理；`auth/tokenStore.ts` 是唯一接触 Token 的文件，Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - `team/perm.ts` 仅按服务端同口径计算按钮显隐，真实授权以 `ccteamtask/app/permissions.py` 为准；不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
 - API 请求类型由 `openapi-typescript` 从后端 OpenAPI 生成到 `src/client/api-types.ts`，不手写共享类型。
@@ -80,7 +81,7 @@ dsh-ccteamtask/
 │   ├── userStorage.ts      # 按 userId 隔离 dsh-ccteamtask:* 键
 │   ├── db.ts               # 内存表 + 个人库/团队缓存库文件持久化
 │   ├── teamStore.ts        # 同步、缓存更新、API 包装
-│   ├── team/               # TeamRoot、perm.ts、teamStyles.ts 与团队视图
+│   ├── team/               # TeamRoot、perm.ts、teamImport.ts、teamStyles.ts 与团队视图
 │   ├── views/              # 个人台账视图（保留）
 │   └── compute.ts / filter.ts / sync.ts / chat/ 等 # 个人台账逻辑（保留）
 ├── locale/                 # 插件市场展示元数据（zh/en）
@@ -124,6 +125,7 @@ npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-type
 - [前端安全设计](docs/security.md)
 - [前端开发指南](docs/development-guide.md)
 - [前端测试计划](docs/test-plan.md)
+- [前端模块决策记录](docs/decisions/README.md)
 - [前端插件部署与 npm 发布指南](docs/deployment-guide.md)
 - [后端模块文档说明](../ccteamtask/docs/README.md)
 - [后端部署指南](../ccteamtask/docs/deployment-guide.md)

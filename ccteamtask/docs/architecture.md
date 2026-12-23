@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-22）**：M0–M3 后端代码、迁移脚本、CLI 与 67 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟）；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-23）**：M0–M3 后端代码、迁移脚本（`001`、`002`）、全局任务类型元数据接口（查/增/改/删）、CLI 与 73 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -40,7 +40,7 @@ flowchart TB
   end
 
   subgraph DATA["数据层"]
-    SQLITE[("SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log")]
+    SQLITE[("SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log / task_types")]
   end
 
   UI -->|HTTPS + Authorization: Bearer| RP
@@ -79,14 +79,17 @@ flowchart TB
 | `app/__main__.py` | `python -m app` 启动入口，按配置运行 uvicorn | config、main |
 | `app/db.py` | `sqlite3` 连接与 PRAGMA、只追加迁移、`write_tx`（`BEGIN IMMEDIATE`）、`bump_rev`、`next_root_seq`、`utc_now` | config、migrations |
 | `app/migrations/001_init.sql` | 初始表结构与索引（`meta`、`users`、`tasks`、`audit_log`） | SQLite |
+| `app/migrations/002_task_types.sql` | 全局任务类型表 `task_types`（预置 11 类）并扩展 `audit_log.entity_type` 支持 `task_type` | SQLite |
 | `app/models.py` | Pydantic v2 请求模型（`extra="forbid"`、字段长度/枚举/日期/数值校验） | Pydantic |
 | `app/errors.py` | `ApiError(status_code, code, message, **extra)` 统一业务错误 | — |
-| `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`get_db` | db、permissions、errors |
-| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/整树归档恢复、用户管理权限 | — |
+| `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`get_db` | db、permissions、errors |
+| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/整树归档恢复、用户管理权限、任务类型管理权限（`system_admin`/`task_admin`） | — |
 | `app/routes/me.py` | `GET /api/v1/me` | auth |
 | `app/routes/users.py` | `GET /api/v1/users` 与 `/api/v1/admin/users*` 用户/Token 管理 | auth、models、user_service |
 | `app/routes/audit.py` | `GET /api/v1/admin/audit` 管理审计查询 | auth、user_service |
 | `app/routes/tasks.py` | 任务列表/创建/修改/指派/归档/恢复/历史 | auth、models、task_service |
+| `app/routes/task_types.py` | 全局任务类型查询、新增、删除 | auth、models、task_type_service |
+| `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
 | `app/routes/archive.py` | `GET /api/v1/archive` 归档列表 | auth、task_service |
 | `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/指派/归档/恢复、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
 | `app/services/user_service.py` | 用户 DTO、列表、创建/修改/删除、Token 重置/禁用/启用/删除、负责人校验、管理审计查询 | auth、db、permissions、errors、audit_service |
@@ -179,7 +182,7 @@ HTTP 写请求
 
 ## 7. 存储与部署架构
 
-- SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log` 四表；表结构与索引见 [`database-design.md`](database-design.md)。
+- SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log`/`task_types` 五表；表结构与索引见 [`database-design.md`](database-design.md)。
 - 迁移：`app/migrations/NNN_*.sql` 只追加，启动自动执行，`PRAGMA user_version` 记录版本。
 - 部署：单进程单副本 uvicorn；支持本地（Linux/Windows）、Docker、Kubernetes 三种部署载体；生产由反向代理或 Ingress 终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷；备份使用 SQLite 在线备份（离线发布与部署详见 [`deployment-guide.md`](deployment-guide.md)，决策见 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)）。
 - 不引入依赖编排系统的多副本/水平扩容架构、Redis、消息队列、微服务、多节点高可用；Docker/K8s 仅作单进程单副本部署载体，不得多副本共享同一 SQLite 文件；无独立前端服务或中转服务。

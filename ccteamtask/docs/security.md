@@ -90,7 +90,8 @@
 - 所有写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、业务校验、乐观锁校验、数据修改、全局 `rev` 自增与审计写入；任一步异常整体 `ROLLBACK`。
 - 任务修改/指派使用 `WHERE id=? AND rev=?` 并检查 `rowcount=1`，防止校验后并发覆盖；冲突返回 409 `rev_conflict` 并附最新任务 DTO（仅含任务字段，不含敏感信息）。
 - 归档/恢复整树共享同一 `delete_batch` 与同一新 `rev`；恢复时父任务仍归档返回 409 `parent_deleted`；整树权限任一节点不满足整体 403，避免部分越权修改。
-- 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希。
+- 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希；实体类型支持 `task`、`user`、`task_type`。
+- 全局任务类型元数据：读取对所有已认证用户开放；增删改仅 `can_manage_task_types`（`system_admin`/`task_admin`）允许；服务层在同一写事务内二次校验权限、未归档引用保护、自增 `rev` 与写审计；不记录敏感信息。
 - 无实际变化的写操作不增 `rev`、不写审计，避免审计噪音与版本膨胀。
 - 管理员 CLI 写操作同样使用 `write_tx`、`bump_rev` 与审计写入。
 

@@ -17,6 +17,14 @@ export interface UserSummary {
   updatedAt?: string;
 }
 
+export interface TaskTypeSummary {
+  id: number;
+  code: string;
+  name: string;
+  createdBy?: number;
+  createdAt?: string;
+}
+
 export interface HistoryEntry {
   id: number;
   at: string;
@@ -34,6 +42,7 @@ const KEY_LAST_REV = 'lastRev';
 const KEY_USERS = 'users';
 const KEY_USERS_FETCHED = 'usersFetchedAt';
 const KEY_ME = 'me';
+const KEY_TASK_TYPES = 'taskTypes';
 
 async function getKv<T>(key: string): Promise<T | undefined> {
   const row = await getTeamDb().kv.get(key);
@@ -69,6 +78,49 @@ export async function fetchAssignableUsers(): Promise<UserSummary[]> {
   return data.users;
 }
 
+export async function getCachedTaskTypes(): Promise<TaskTypeSummary[]> {
+  return (await getKv<TaskTypeSummary[]>(KEY_TASK_TYPES)) ?? [];
+}
+
+export async function refreshTaskTypes(): Promise<TaskTypeSummary[]> {
+  const data = await api.get<{ taskTypes: TaskTypeSummary[] }>('/api/v1/task-types');
+  await setKv(KEY_TASK_TYPES, data.taskTypes);
+  return data.taskTypes;
+}
+
+export async function createTeamTaskType(code: string, name: string): Promise<TaskTypeSummary[]> {
+  const created = await api.post<TaskTypeSummary>('/api/v1/task-types', { code, name });
+  const cached = await getCachedTaskTypes();
+  const next = cached.some(t => t.code === created.code)
+    ? cached
+    : [...cached, created].sort((a, b) => a.id - b.id);
+  await setKv(KEY_TASK_TYPES, next);
+  return next;
+}
+
+export async function updateTeamTaskType(
+  originalCode: string,
+  patch: { code?: string; name?: string },
+): Promise<TaskTypeSummary> {
+  const updated = await api.patch<TaskTypeSummary>(
+    `/api/v1/task-types/${encodeURIComponent(originalCode)}`,
+    patch,
+  );
+  const cached = await getCachedTaskTypes();
+  const next = cached
+    .map(t => (t.id === updated.id || t.code === originalCode ? updated : t))
+    .sort((a, b) => a.id - b.id);
+  await setKv(KEY_TASK_TYPES, next);
+  return updated;
+}
+
+export async function deleteTeamTaskType(code: string): Promise<TaskTypeSummary[]> {
+  await api.delete<TaskTypeSummary>(`/api/v1/task-types/${encodeURIComponent(code)}`);
+  const next = (await getCachedTaskTypes()).filter(t => t.code !== code);
+  await setKv(KEY_TASK_TYPES, next);
+  return next;
+}
+
 /** 写操作成功后用响应更新团队缓存并推进 lastRev；归档任务从缓存移除但不删 taskExt。 */
 export async function applyTaskResponse(task: TeamTaskDto): Promise<void> {
   const db = getTeamDb();
@@ -95,6 +147,11 @@ export async function fullSync(): Promise<number> {
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 401) throw err;
   }
+  try {
+    await refreshTaskTypes();
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 401) throw err;
+  }
   return data.tasks.length;
 }
 
@@ -113,6 +170,11 @@ export async function incrementalSync(): Promise<number> {
   });
   try {
     await refreshUsers();
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.status === 401) throw err;
+  }
+  try {
+    await refreshTaskTypes();
   } catch (err) {
     if (err instanceof ApiRequestError && err.status === 401) throw err;
   }

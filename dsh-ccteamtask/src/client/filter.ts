@@ -529,9 +529,9 @@ export function sanitizeFilter(raw: unknown): FilterGroup {
 }
 
 /** 从宿主 kv 读取筛选；失败回退空根组。 */
-export function loadFilter(): FilterGroup {
+export function loadFilter(key: string = FILTER_STORAGE_KEY): FilterGroup {
   try {
-    const raw = scopedGetItem(FILTER_STORAGE_KEY);
+    const raw = scopedGetItem(key);
     return raw ? sanitizeFilter(JSON.parse(raw)) : createEmptyFilter();
   } catch {
     return createEmptyFilter();
@@ -539,6 +539,6 @@ export function loadFilter(): FilterGroup {
 }
 
 /** 写入宿主 kv；失败静默。 */
-export function saveFilter(filter: FilterGroup): void {
-  scopedSetItem(FILTER_STORAGE_KEY, JSON.stringify(filter));
+export function saveFilter(filter: FilterGroup, key: string = FILTER_STORAGE_KEY): void {
+  scopedSetItem(key, JSON.stringify(filter));
 }

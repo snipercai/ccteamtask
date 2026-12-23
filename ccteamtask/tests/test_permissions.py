@@ -139,3 +139,6 @@ def test_restore_permission_same_as_archive():
     assert permissions.can_manage_users(user("system_admin")) is True
     assert permissions.can_manage_users(user("task_admin")) is False
     assert permissions.can_manage_users(user("task_owner")) is False
+    assert permissions.can_manage_task_types(user("system_admin")) is True
+    assert permissions.can_manage_task_types(user("task_admin")) is True
+    assert permissions.can_manage_task_types(user("task_owner")) is False

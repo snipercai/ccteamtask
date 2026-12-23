@@ -77,6 +77,10 @@
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
 | TC-AUDIT-01 | 创建、修改、指派、归档、恢复任务 | 均生成对应 `audit_log` 记录 | 已通过 |
+| TC-TYPE-01 | 任务类型预置与查询 | 迁移预置 11 个类型（编码与名称与个人台账 `TASK_TYPE_PRESETS` 完全一致：DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM）；任意已认证角色 GET 返回按 id 升序 DTO | 已通过 |
+| TC-TYPE-02 | 任务类型新增删除权限与校验 | `system_admin`/`task_admin` 可增删，`task_owner` 403；编码规范化大写、重复 409 `task_type_exists`、非法编码/空名称 422；删除不存在 404；增删自增 rev 并写 `task_type.create/delete` 审计 | 已通过 |
+| TC-TYPE-02B | 任务类型修改权限与校验 | PATCH 仅 `system_admin`/`task_admin`（`task_owner` 403）；改名称去空白并校验非空/长度；改编码规范化大写、目标重复 409 `task_type_exists`；空 body/null 字段 422；无实际变化不写审计不增 rev；修改编码时旧类型仍被未归档任务引用 409 `task_type_in_use` 并附 count，仅改名称允许；有变化自增 rev 并写 `task_type.update` 审计（仅变化字段）；不存在 404 | 已通过 |
+| TC-TYPE-03 | 任务类型引用保护 | 未归档任务精确 code/name 或旧格式 `名称(CODE)` 引用时删除 409 `task_type_in_use` 并附 count；任务归档后可删除 | 已通过 |
 | TC-AUDIT-02 | 修改任务字段 | `changes` 只包含实际变化字段，旧值/新值正确 | 已通过 |
 | TC-AUDIT-03 | 通过普通 API 尝试修改或删除审计记录 | 不存在此类入口，审计只追加 | 已通过 |
 | TC-AUDIT-04 | `GET /tasks/:id/history` | 按时间倒序返回历史与字段级对比 | 已通过 |

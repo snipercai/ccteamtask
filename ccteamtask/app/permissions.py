@@ -58,6 +58,11 @@ def can_manage_users(user: Any) -> bool:
     return is_system_admin(user)
 
 
+def can_manage_task_types(user: Any) -> bool:
+    """全局任务类型元数据增删权限：系统管理员与任务管理员。"""
+    return _get(user, "role") in (SYSTEM_ADMIN, TASK_ADMIN)
+
+
 def can_create_root(user: Any) -> bool:
     return _get(user, "role") in (SYSTEM_ADMIN, TASK_ADMIN)
 

@@ -30,6 +30,10 @@ function underOwned(identity: Identity, task: TeamTaskDto, byId: Map<number, Tea
   return false;
 }
 
+export function canManageTaskTypesHint(identity: Identity | null): boolean {
+  return identity?.role === 'system_admin' || identity?.role === 'task_admin';
+}
+
 export function canCreateRootHint(identity: Identity | null): boolean {
   return identity?.role === 'system_admin' || identity?.role === 'task_admin';
 }

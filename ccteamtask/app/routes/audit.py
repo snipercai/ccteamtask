@@ -13,7 +13,7 @@ router = APIRouter(prefix="/api/v1")
 
 @router.get("/admin/audit")
 def list_audit(
-    entity_type: Literal["user", "task"] = Query(default="user"),
+    entity_type: Literal["user", "task", "task_type"] = Query(default="user"),
     limit: int = Query(default=200, ge=1, le=1000),
     conn: sqlite3.Connection = Depends(get_db),
     _actor: sqlite3.Row = Depends(require_system_admin),

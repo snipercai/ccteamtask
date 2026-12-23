@@ -4,6 +4,7 @@ import type { Translate } from '../i18n';
 import type { Identity } from '../auth/tokenStore';
 import { TEAM_CSS } from '../team/teamStyles';
 import { TeamLedgerView } from '../team/views/TeamLedgerView';
+import { LoginView } from '../team/views/LoginView';
 import { MyLedgerView } from '../team/views/MyLedgerView';
 import { ArchiveView } from '../team/views/ArchiveView';
 import { UsersAdminView } from '../team/views/UsersAdminView';
@@ -44,8 +45,9 @@ interface AiServices {
 interface Props {
   t: Translate;
   aiServices?: AiServices;
-  identity: Identity;
+  identity: Identity | null;
   online: boolean;
+  onLogin: (baseUrl: string, token: string, me: { id: number; name: string; role: string }) => Promise<void> | void;
   onLogout: () => void;
 }
 
@@ -58,43 +60,67 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function WorkbenchRoot(props: Props) {
-  const { t, aiServices, identity, online, onLogout } = props;
-  const [tab, setTab] = useState<TabKey>('team');
-  const isAdmin = identity.role === 'system_admin';
+  const { t, aiServices, identity, online, onLogin, onLogout } = props;
+  const [tab, setTab] = useState<TabKey>('ledger');
+  const [loginOpen, setLoginOpen] = useState(false);
+  const isAdmin = identity?.role === 'system_admin';
 
   const tabs: Array<[TabKey, string, boolean?]> = [
     ['team', '团队台账', false],
-    ['mine', '我的台账', false],
     ['ledger', 'tabs.ledger', true],
     ['reminder', 'tabs.reminder', true],
     ['sync', 'tabs.sync', true],
     ['dashboard', 'tabs.dashboard', true],
-    ['archive', '归档', false],
   ];
-  if (isAdmin) tabs.push(['users', '用户管理', false]);
+  if (identity) {
+    tabs.splice(1, 0, ['mine', '我的台账', false]);
+    tabs.push(['archive', '归档', false]);
+    if (isAdmin) tabs.push(['users', '用户管理', false]);
+  }
 
   const label = (text: string, translate: boolean) => (translate ? t(text) : text);
 
   const view =
-    tab === 'team' ? React.createElement(TeamLedgerView, { identity, online })
-    : tab === 'mine' ? React.createElement(MyLedgerView, { t, identity, online })
+    tab === 'team'
+      ? (identity
+          ? React.createElement(TeamLedgerView, { identity, online })
+          : React.createElement('div', { className: 'tl-empty' },
+              React.createElement('div', null, '登录后可查看与编辑团队任务'),
+              React.createElement('button', {
+                className: 'tl-btn tl-btn--primary',
+                onClick: () => setLoginOpen(true),
+              }, '登录'),
+            ))
     : tab === 'ledger' ? React.createElement(TaskLedgerView, { t })
     : tab === 'reminder' ? React.createElement(ReminderView, { t })
     : tab === 'sync' ? React.createElement(SyncView, { t })
     : tab === 'dashboard' ? React.createElement(DashboardView, { t })
-    : tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
-    : React.createElement(UsersAdminView, { identity, online });
+    : identity && tab === 'mine' ? React.createElement(MyLedgerView, { t, identity, online })
+    : identity && tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
+    : identity && tab === 'users' ? React.createElement(UsersAdminView, { identity, online })
+    : React.createElement(TaskLedgerView, { t });
+
+  const authNode = identity
+    ? React.createElement(React.Fragment, null,
+        React.createElement('span', { className: 'tl-reminder-auth-user' },
+          `${identity.name}（${ROLE_LABELS[identity.role] ?? identity.role}）`),
+        React.createElement('span', {
+          className: online ? 'tm-muted' : 'tm-banner--warn',
+          title: online ? '服务在线' : '服务不可用 · 团队数据只读（可能过期）',
+        }, online ? '在线' : '离线只读'),
+        React.createElement('button', { className: 'tl-btn', onClick: onLogout }, '退出登录'),
+      )
+    : React.createElement(React.Fragment, null,
+        React.createElement('span', { className: 'tm-muted' }, '未登录'),
+        React.createElement('button', {
+          className: 'tl-btn tl-btn--primary',
+          onClick: () => setLoginOpen(true),
+        }, '登录'),
+      );
 
   return React.createElement('div', { className: 'tl-root' },
     React.createElement('style', null, CSS + '\n' + TEAM_CSS),
-    React.createElement(ReminderBar, { t }),
-    React.createElement('div', { className: 'tm-banner' },
-      React.createElement('span', null, `当前用户：${identity.name}（${ROLE_LABELS[identity.role] ?? identity.role}）`),
-      React.createElement('span', { className: online ? 'tm-muted' : 'tm-banner--warn' },
-        online ? '服务在线' : '服务不可用 · 团队数据只读（可能过期）'),
-      React.createElement('span', { className: 'tl-grow' }),
-      React.createElement('button', { className: 'tl-btn', onClick: onLogout }, '退出登录'),
-    ),
+    React.createElement(ReminderBar, { t, auth: authNode }),
     React.createElement('div', { className: 'tl-tabs' },
       tabs.map(([key, text, translate]) => React.createElement('button', {
         key,
@@ -116,5 +142,10 @@ export function WorkbenchRoot(props: Props) {
         sessionHome: aiServices?.sessionHome,
       }),
     ),
+    !identity && loginOpen
+      ? React.createElement('div', { className: 'tm-modal-mask' },
+          React.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) }),
+        )
+      : null,
   );
 }

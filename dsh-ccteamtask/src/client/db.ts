@@ -328,6 +328,9 @@ function notifyDbChange(): void {
   }
 }
 
+/** 未登录时使用的本地个人库命名空间（users/u0/），避免与真实用户数据混用。 */
+export const LOCAL_USER_ID = 0;
+
 let activeUserId: number | null = null;
 let activePersonal: PersonalDB | null = null;
 let activeTeam: TeamCacheDB | null = null;

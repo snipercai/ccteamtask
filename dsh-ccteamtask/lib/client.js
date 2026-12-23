@@ -42,7 +42,7 @@ module.exports = __toCommonJS(index_exports);
 // src/client/locales/zh.json
 var zh_default = {
   "panel.title": "\u56E2\u961F\u4EFB\u52A1\u53F0\u8D26",
-  "tabs.ledger": "\u4EFB\u52A1\u53F0\u8D26",
+  "tabs.ledger": "\u4E2A\u4EBA\u53F0\u8D26",
   "tabs.reminder": "\u5F85\u529E\u63D0\u9192",
   "tabs.dashboard": "\u770B\u677F",
   "status.\u5F85\u542F\u52A8": "\u5F85\u542F\u52A8",
@@ -121,6 +121,7 @@ var zh_default = {
   "validation.badDate": "\u65E5\u671F\u683C\u5F0F\u65E0\u6548\uFF1A{value}",
   "validation.badStatus": "\u72B6\u6001\u679A\u4E3E\u65E0\u6548\uFF1A{value}",
   "validation.badTaskType": "\u4EFB\u52A1\u7C7B\u578B\u7F16\u7801\u65E0\u6548\uFF08\u5E94\u4E3A 1-4 \u4F4D\u5927\u5199\u5B57\u6BCD\uFF09\uFF1A{value}",
+  "validation.typeNameRequired": "\u4EFB\u52A1\u7C7B\u578B\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A",
   "validation.taskIdRequired": "\u4EFB\u52A1 ID \u4E0D\u80FD\u4E3A\u7A7A",
   "validation.nameRequired": "\u4EFB\u52A1\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A",
   "validation.nameTooLong": "\u4EFB\u52A1\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC7 30 \u4E2A\u5B57\u7B26",
@@ -175,7 +176,7 @@ var zh_default = {
   "log.export": "\u5BFC\u51FA\u65E5\u5FD7",
   "log.copy": "\u590D\u5236\u65E5\u5FD7",
   "log.reset": "\u91CD\u8BD5",
-  "log.crashTitle": "\u4EFB\u52A1\u53F0\u8D26\u9875\u9762\u6E32\u67D3\u51FA\u9519",
+  "log.crashTitle": "\u4E2A\u4EBA\u53F0\u8D26\u9875\u9762\u6E32\u67D3\u51FA\u9519",
   "log.hint": "\u9519\u8BEF\u8BE6\u60C5\u5DF2\u8BB0\u5F55\u5230\u65E5\u5FD7\u3002\u8BF7\u5BFC\u51FA\u65E5\u5FD7\u6587\u4EF6\u5E76\u53CD\u9988\uFF0C\u4EE5\u4FBF\u6392\u67E5\u95EE\u9898\u3002",
   "log.title": "\u65E5\u5FD7",
   "log.searchPlaceholder": "\u641C\u7D22\u5173\u952E\u5B57\u2026",
@@ -219,6 +220,8 @@ var zh_default = {
   "reminderBar.check.eveningDone": "\u4E0B\u73ED\u5DF2\u6253\u5361",
   "reminderBar.check.entryPending": "\u7814\u53D1\u5F85\u5F55\u5165",
   "reminderBar.check.entryDone": "\u7814\u53D1\u5DF2\u5F55\u5165",
+  "reminderBar.check.rdClosePending": "\u7814\u53D1\u5F85\u5173\u95ED",
+  "reminderBar.check.rdCloseDone": "\u7814\u53D1\u5DF2\u5173\u95ED",
   "reminderBar.check.reportPending": "\u5468\u62A5\u5F85\u586B\u62A5",
   "reminderBar.check.reportDone": "\u5468\u62A5\u5DF2\u5B8C\u6210",
   "reminderBar.check.standupPending": "\u7AD9\u4F1A\u5F85\u5B8C\u6210",
@@ -244,7 +247,7 @@ var zh_default = {
   "dashboard.chart.tag": "\u4EFB\u52A1\u6807\u7B7E\u5206\u5E03",
   "dashboard.chart.owner": "\u8D1F\u8D23\u4EBA\u5206\u5E03",
   "dashboard.chart.delay": "\u5EF6\u671F\u5206\u5E03",
-  "chat.title": "\u4EFB\u52A1\u53F0\u8D26\u52A9\u624B",
+  "chat.title": "\u4E2A\u4EBA\u53F0\u8D26\u52A9\u624B",
   "chat.placeholder": "\u7528\u81EA\u7136\u8BED\u8A00\u67E5\u8BE2\u6216\u4FEE\u6539\u4EFB\u52A1\uFF0CEnter \u53D1\u9001\uFF0CShift+Enter \u6362\u884C",
   "chat.send": "\u53D1\u9001",
   "chat.stop": "\u505C\u6B62",
@@ -299,12 +302,13 @@ var zh_default = {
   "chat.skill.loading": "\u52A0\u8F7D\u6280\u80FD\u2026",
   "chat.skill.empty": "\u6CA1\u6709\u5339\u914D\u7684\u6280\u80FD",
   "chat.skill.userOnly": "\u4EC5\u624B\u52A8",
-  "chat.workspaceTitle": "\u4EFB\u52A1\u53F0\u8D26",
+  "chat.workspaceTitle": "\u4E2A\u4EBA\u53F0\u8D26",
   "detail.title": "\u4EFB\u52A1\u8BE6\u60C5",
   "detail.edit": "\u7F16\u8F91",
   "detail.idLocked": "ID \u81EA\u52A8\u751F\u6210\uFF0C\u9501\u5B9A\u4E0D\u53EF\u4FEE\u6539",
   "detail.taskTypeHint": "\u5982\uFF1A\u6570\u636E\u5B89\u5168(DS)\u3001\u4E13\u9879\u4EFB\u52A1(SP)",
-  "detail.addType": "\u65B0\u589E\u7C7B\u578B",
+  "detail.addType": "\u65B0\u589E",
+  "detail.editType": "\u4FEE\u6539",
   "detail.typeCode": "\u7F16\u7801",
   "detail.typeName": "\u540D\u79F0",
   "detail.addTag": "\u65B0\u589E\u6807\u7B7E",
@@ -502,7 +506,7 @@ var zh_default = {
 // src/client/locales/en.json
 var en_default = {
   "panel.title": "Team Task Ledger",
-  "tabs.ledger": "Ledger",
+  "tabs.ledger": "Personal Ledger",
   "tabs.reminder": "Reminders",
   "tabs.dashboard": "Dashboard",
   "status.\u5F85\u542F\u52A8": "To start",
@@ -635,7 +639,7 @@ var en_default = {
   "log.export": "Export log",
   "log.copy": "Copy log",
   "log.reset": "Retry",
-  "log.crashTitle": "Task Ledger render error",
+  "log.crashTitle": "Personal Ledger render error",
   "log.hint": "Error details were recorded. Export the log file and report it to diagnose the problem.",
   "log.title": "Logs",
   "log.searchPlaceholder": "Search keyword\u2026",
@@ -679,6 +683,8 @@ var en_default = {
   "reminderBar.check.eveningDone": "Clocked out",
   "reminderBar.check.entryPending": "R&D pending",
   "reminderBar.check.entryDone": "R&D entered",
+  "reminderBar.check.rdClosePending": "R&D pending close",
+  "reminderBar.check.rdCloseDone": "R&D closed",
   "reminderBar.check.reportPending": "Report pending",
   "reminderBar.check.reportDone": "Report done",
   "reminderBar.check.standupPending": "Standup pending",
@@ -704,7 +710,7 @@ var en_default = {
   "dashboard.chart.tag": "Task tag distribution",
   "dashboard.chart.owner": "Owner distribution",
   "dashboard.chart.delay": "Delay distribution",
-  "chat.title": "Ledger assistant",
+  "chat.title": "Personal Ledger assistant",
   "chat.placeholder": "Ask or modify tasks in natural language. Enter to send, Shift+Enter for a new line",
   "chat.send": "Send",
   "chat.stop": "Stop",
@@ -759,12 +765,13 @@ var en_default = {
   "chat.skill.loading": "Loading skills\u2026",
   "chat.skill.empty": "No matching skill",
   "chat.skill.userOnly": "Manual only",
-  "chat.workspaceTitle": "Task Ledger",
+  "chat.workspaceTitle": "Personal Ledger",
   "detail.title": "Task detail",
   "detail.edit": "Edit",
   "detail.idLocked": "ID is auto-generated and locked",
   "detail.taskTypeHint": "e.g. \u6570\u636E\u5B89\u5168(DS), \u4E13\u9879\u4EFB\u52A1(SP)",
-  "detail.addType": "Add type",
+  "detail.addType": "Add",
+  "detail.editType": "Edit",
   "detail.typeCode": "Code",
   "detail.typeName": "Name",
   "detail.addTag": "Add tag",
@@ -960,7 +967,7 @@ var en_default = {
 };
 
 // src/client/i18n.ts
-var I18N_NS = "task-ledger";
+var I18N_NS = "ccteamtask";
 var zhDict = zh_default;
 var enDict = en_default;
 var t = (key, params) => interpolate(zhDict[key] ?? key, params);
@@ -1042,7 +1049,7 @@ function enqueueWrite(payload) {
     try {
       await call(payload);
     } catch (error2) {
-      console.error("[task-ledger] host storage write failed", error2);
+      console.error("[ccteamtask] host storage write failed", error2);
     }
   });
 }
@@ -1109,7 +1116,7 @@ function deactivateUserStorage() {
 }
 
 // src/client/logger.ts
-var STORAGE_KEY = "dsh-task-ledger:logs";
+var STORAGE_KEY = "dsh-ccteamtask:logs";
 var MAX_MEMORY = 2e3;
 var MAX_PERSIST = 500;
 var buffer = [];
@@ -1195,13 +1202,13 @@ function installLogger() {
     append("warn", "console.warn", args.map((a) => stringifyMeta(a) ?? String(a)).join(" "));
     origWarn(...args);
   };
-  append("info", "boot", "task-ledger logger installed");
+  append("info", "boot", "ccteamtask logger installed");
 }
 function getLogEntries() {
   return buffer;
 }
 function exportLogText() {
-  const header = `# dsh-task-ledger log
+  const header = `# dsh-ccteamtask log
 # exported ${nowTs()}
 # entries: ${buffer.length}
 
@@ -1219,7 +1226,7 @@ function downloadLog() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     const d = /* @__PURE__ */ new Date();
-    const name = `task-ledger-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.log`;
+    const name = `ccteamtask-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.log`;
     a.href = url;
     a.download = name;
     document.body.appendChild(a);
@@ -1709,6 +1716,7 @@ function notifyDbChange() {
     }
   }
 }
+var LOCAL_USER_ID = 0;
 var activeUserId2 = null;
 var activePersonal = null;
 var activeTeam = null;
@@ -1787,11 +1795,11 @@ function nextTaskId(existingIds, today) {
 }
 
 // src/client/options.ts
-var TYPES_KEY = "dsh-task-ledger:custom-task-types";
-var TAGS_KEY = "dsh-task-ledger:custom-task-tags";
-var DELETED_TAGS_KEY = "dsh-task-ledger:deleted-task-tags";
-var TYPE_ORDER_KEY = "dsh-task-ledger:task-type-order";
-var COMMON_OWNERS_KEY = "dsh-task-ledger:common-owners";
+var TYPES_KEY = "dsh-ccteamtask:custom-task-types";
+var TAGS_KEY = "dsh-ccteamtask:custom-task-tags";
+var DELETED_TAGS_KEY = "dsh-ccteamtask:deleted-task-tags";
+var TYPE_ORDER_KEY = "dsh-ccteamtask:task-type-order";
+var COMMON_OWNERS_KEY = "dsh-ccteamtask:common-owners";
 function readJSON(key, fallback) {
   try {
     const raw = scopedGetItem(key);
@@ -1803,6 +1811,21 @@ function readJSON(key, fallback) {
 function writeJSON(key, value) {
   scopedSetItem(key, JSON.stringify(value));
 }
+var optionsListeners = /* @__PURE__ */ new Set();
+function subscribeOptionsChange(listener) {
+  optionsListeners.add(listener);
+  return () => {
+    optionsListeners.delete(listener);
+  };
+}
+function notifyOptionsChange() {
+  for (const listener of [...optionsListeners]) {
+    try {
+      listener();
+    } catch {
+    }
+  }
+}
 function getCustomTaskTypes() {
   return readJSON(TYPES_KEY, []);
 }
@@ -1810,7 +1833,9 @@ function allTaskTypes(records = []) {
   const byCode = /* @__PURE__ */ new Map();
   for (const p of TASK_TYPE_PRESETS) byCode.set(p.code, p.name);
   for (const c of getCustomTaskTypes()) {
-    if (c && c.code && !byCode.has(c.code)) byCode.set(c.code, c.name || c.code);
+    const code = (c?.code ?? "").trim().toUpperCase();
+    if (!code) continue;
+    byCode.set(code, (c.name ?? "").trim() || code);
   }
   for (const r of records) {
     const code = taskTypeCode(r.taskType);
@@ -1825,6 +1850,29 @@ function addCustomTaskType(option) {
   const list = getCustomTaskTypes().filter((x) => x.code !== code);
   list.push({ code, name });
   writeJSON(TYPES_KEY, list);
+  notifyOptionsChange();
+}
+function mergeCustomTaskTypes(incoming) {
+  const list = getCustomTaskTypes();
+  const byCode = /* @__PURE__ */ new Map();
+  for (const item of list) {
+    const code = (item?.code ?? "").trim().toUpperCase();
+    if (code) byCode.set(code, (item.name ?? "").trim() || code);
+  }
+  let changed = false;
+  for (const item of incoming) {
+    const code = (item?.code ?? "").trim().toUpperCase();
+    const name = (item?.name ?? "").trim();
+    if (!/^[A-Z]{1,4}$/.test(code) || !name) continue;
+    if (byCode.get(code) === name) continue;
+    byCode.set(code, name);
+    changed = true;
+  }
+  if (!changed) return false;
+  const next = [...byCode].map(([code, name]) => ({ code, name }));
+  writeJSON(TYPES_KEY, next);
+  notifyOptionsChange();
+  return true;
 }
 function getCustomTaskTags() {
   return readJSON(TAGS_KEY, []);
@@ -29200,8 +29248,8 @@ function mergeTasks(base2, local, remote) {
 }
 
 // src/client/sync.ts
-var CONFIG_KEY = "dsh-task-ledger:gitlab-sync";
-var STATE_KEY = "dsh-task-ledger:gitlab-sync-state";
+var CONFIG_KEY = "dsh-ccteamtask:gitlab-sync";
+var STATE_KEY = "dsh-ccteamtask:gitlab-sync-state";
 var BASE_KEY = "base";
 var CHECK_INTERVAL_MS = 6e4;
 function readJSON2(key, fallback) {
@@ -29220,7 +29268,7 @@ function getDefaultSyncConfig() {
     baseUrl: "",
     project: "",
     branch: "main",
-    filePath: "data/task-ledger.json",
+    filePath: "data/ccteamtask.json",
     token: "",
     queryToken: false,
     intervalHours: 0,
@@ -29395,7 +29443,20 @@ function normalizeRemoteTask(raw, id) {
     lastUpdated: asTextOrNull(raw.lastUpdated)
   };
 }
-function parseRemoteTasks(text3) {
+function normalizeRemoteTaskTypes(value) {
+  if (!Array.isArray(value)) return [];
+  const byCode = /* @__PURE__ */ new Map();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const raw = item;
+    const code = asText(raw.code).trim().toUpperCase();
+    const name = asText(raw.name).trim();
+    if (!/^[A-Z]{1,4}$/.test(code) || !name) continue;
+    byCode.set(code, name);
+  }
+  return [...byCode].map(([code, name]) => ({ code, name }));
+}
+function parseRemotePayload(text3) {
   let data;
   try {
     data = JSON.parse(text3);
@@ -29404,6 +29465,7 @@ function parseRemoteTasks(text3) {
   }
   const list = Array.isArray(data) ? data : data && typeof data === "object" && Array.isArray(data.tasks) ? data.tasks : null;
   if (!list) throw new SyncError("sync.err.invalidRemote");
+  const taskTypes = data && typeof data === "object" && !Array.isArray(data) ? normalizeRemoteTaskTypes(data.taskTypes) : [];
   const seen = /* @__PURE__ */ new Set();
   const tasks = [];
   for (const item of list) {
@@ -29414,7 +29476,7 @@ function parseRemoteTasks(text3) {
     seen.add(id);
     tasks.push(normalizeRemoteTask(raw, id));
   }
-  return tasks;
+  return { tasks, taskTypes };
 }
 function projectPath(config) {
   return encodeURIComponent(config.project.trim().replace(/^\/+|\/+$/g, "").replace(/\.git$/i, ""));
@@ -29497,9 +29559,10 @@ async function readRemote(config) {
   if (response.status === 404) return null;
   if (!response.ok) throw await httpError(response);
   const data = await readJson(response);
-  const tasks = parseRemoteTasks(decodeBase64Utf8(String(data.content ?? "")));
+  const parsed = parseRemotePayload(decodeBase64Utf8(String(data.content ?? "")));
   return {
-    tasks,
+    tasks: parsed.tasks,
+    taskTypes: parsed.taskTypes,
     lastCommitId: typeof data.last_commit_id === "string" ? data.last_commit_id : null
   };
 }
@@ -29511,12 +29574,14 @@ async function readRemoteAt(config, ref) {
   if (!response.ok) throw await httpError(response);
   const data = await readJson(response);
   const text3 = decodeBase64Utf8(String(data.content ?? ""));
-  return { tasks: parseRemoteTasks(text3), text: text3 };
+  const parsed = parseRemotePayload(text3);
+  return { tasks: parsed.tasks, taskTypes: parsed.taskTypes, text: text3 };
 }
 function buildPayload(tasks, config) {
   const sorted = tasks.slice().sort((a, b) => a.id.localeCompare(b.id));
+  const taskTypes = getCustomTaskTypes().map((item) => ({ code: (item.code ?? "").trim().toUpperCase(), name: (item.name ?? "").trim() })).filter((item) => /^[A-Z]{1,4}$/.test(item.code) && item.name).sort((a, b) => a.code.localeCompare(b.code));
   return {
-    schema: "dsh-task-ledger-sync",
+    schema: "dsh-ccteamtask-sync",
     version: 1,
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     taskCount: sorted.length,
@@ -29524,6 +29589,7 @@ function buildPayload(tasks, config) {
       mode: config.scopeAll ? "all" : "types",
       types: config.scopeAll ? [] : config.scopeTypes
     },
+    taskTypes,
     tasks: toPlainTasks(sorted)
   };
 }
@@ -29664,13 +29730,13 @@ async function writeScopedLocal(merged, localScope) {
   });
 }
 function commitMessage(count3) {
-  return `chore(sync): \u4EFB\u52A1\u53F0\u8D26\u540C\u6B65\uFF08${count3} \u6761\uFF09 ${stamp()}`;
+  return `chore(sync): \u4E2A\u4EBA\u53F0\u8D26\u540C\u6B65\uFF08${count3} \u6761\uFF09 ${stamp()}`;
 }
 function cleanupMessage(codes) {
-  return `chore(sync): \u6E05\u7406\u4EFB\u52A1\u53F0\u8D26\u7C7B\u578B ${codes.join(",")} ${stamp()}`;
+  return `chore(sync): \u6E05\u7406\u4E2A\u4EBA\u53F0\u8D26\u7C7B\u578B ${codes.join(",")} ${stamp()}`;
 }
 function restoreMessage(shortId) {
-  return `chore(sync): \u56DE\u6EDA\u4EFB\u52A1\u53F0\u8D26\u5230 ${shortId} ${stamp()}`;
+  return `chore(sync): \u56DE\u6EDA\u4E2A\u4EBA\u53F0\u8D26\u5230 ${shortId} ${stamp()}`;
 }
 async function syncNow(config, mode = "sync", options = {}) {
   assertSync(config);
@@ -29691,6 +29757,7 @@ async function runSync(config, mode, options) {
   let concurrency = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const remote = await readRemote(config);
+    if (remote && remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
     const local = await db.tasks.toArray();
     const base2 = await getSyncBase();
     const scope = computeScope(local, remote?.tasks ?? [], base2?.tasks ?? [], config);
@@ -29782,6 +29849,7 @@ async function initializeSyncRemote(config) {
     try {
       const remote = await readRemote(config);
       if (!remote) throw new SyncError("sync.err.noFile");
+      if (remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
       const local = await db.tasks.toArray();
       const base2 = await getSyncBase();
       const scope = computeScope(local, remote.tasks, base2?.tasks ?? [], config);
@@ -29845,6 +29913,7 @@ async function restoreVersion(config, commitId) {
         const current = await readRemote(config);
         if (!current) throw new SyncError("sync.err.noFile");
         const target = await readRemoteAt(config, commitId);
+        if (target.taskTypes.length) mergeCustomTaskTypes(target.taskTypes);
         const local = await db.tasks.toArray();
         const base2 = await getSyncBase();
         const currentScope = computeScope(local, current.tasks, base2?.tasks ?? [], config);
@@ -29881,6 +29950,11 @@ async function listSharedTypes(config) {
   if (!remote) return [];
   const local = await db.tasks.toArray();
   const options = allTaskTypes(local);
+  for (const remoteType of remote.taskTypes) {
+    const hit = options.find((o) => o.code === remoteType.code);
+    if (hit) hit.name = remoteType.name;
+    else options.push(remoteType);
+  }
   const view = new Map(remote.tasks.map((r) => [r.id, r]));
   const children = /* @__PURE__ */ new Map();
   for (const record of view.values()) {
@@ -30563,6 +30637,9 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-reminder-stat-value--danger { color: var(--dsw-alias-state-error-primary); }
 .tl-reminder-date-block { flex: none; margin-left: auto; margin-right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .tl-reminder-date { font-size: 12px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-reminder-auth { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 4px; padding-left: 12px;
+  border-left: 1px solid var(--dsw-alias-border-l1); font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.tl-reminder-auth-user { color: var(--dsw-alias-label-primary); font-weight: 600; }
 .tl-reminder-week { display: flex; gap: 4px; }
 .tl-reminder-day { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 32px; padding: 3px 0; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); box-sizing: border-box; }
 .tl-reminder-day-label { font-size: 10px; line-height: 1.2; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
@@ -30730,7 +30807,7 @@ async function fetchArchive() {
 }
 
 // src/client/views/WorkbenchRoot.tsx
-var import_react28 = __toESM(require("react"), 1);
+var import_react29 = __toESM(require("react"), 1);
 
 // src/client/team/teamStyles.ts
 var TEAM_CSS = `
@@ -30748,7 +30825,8 @@ var TEAM_CSS = `
 .tm-table th { background: var(--dsw-alias-bg-layer-1); position: sticky; top: 0; z-index: 1; font-weight: 600; }
 .tm-cell-wrap { white-space: pre-wrap; word-break: break-word; max-width: 260px; }
 .tm-row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
-.tm-login-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.tm-modal-mask { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+  padding: 24px; background: rgba(0, 0, 0, 0.35); }
 .tm-login-card { width: 420px; max-width: 100%; padding: 20px; border: 1px solid var(--dsw-alias-border-l1);
   border-radius: 10px; background: var(--dsw-alias-bg-layer-1); display: flex; flex-direction: column; gap: 12px; }
 .tm-login-title { font-size: 16px; font-weight: 600; }
@@ -30780,7 +30858,7 @@ function useLiveQuery(querier, deps = []) {
       void Promise.resolve().then(querier).then((result) => {
         if (alive && current === seq) setValue(result);
       }).catch((error2) => {
-        if (alive) console.error("[task-ledger] liveQuery error", error2);
+        if (alive) console.error("[ccteamtask] liveQuery error", error2);
       });
     };
     run();
@@ -30791,6 +30869,11 @@ function useLiveQuery(querier, deps = []) {
     };
   }, deps);
   return value;
+}
+function useOptionsVersion() {
+  const [version2, setVersion] = (0, import_react2.useState)(0);
+  (0, import_react2.useEffect)(() => subscribeOptionsChange(() => setVersion((v) => v + 1)), []);
+  return version2;
 }
 function useToday() {
   const [today, setToday] = (0, import_react2.useState)(() => localToday());
@@ -31707,11 +31790,107 @@ function TeamLedgerView({ identity: identity3, online }) {
   ] });
 }
 
+// src/client/team/views/LoginView.tsx
+var import_react6 = require("react");
+var import_jsx_runtime4 = require("react/jsx-runtime");
+function LoginView({ onLogin, onCancel }) {
+  const stored = getAuth();
+  const [baseUrl, setBaseUrl] = (0, import_react6.useState)(stored?.baseUrl ?? "http://localhost:8000");
+  const [token, setToken] = (0, import_react6.useState)("");
+  const [showToken, setShowToken] = (0, import_react6.useState)(false);
+  const [busy, setBusy] = (0, import_react6.useState)(false);
+  const [error2, setError] = (0, import_react6.useState)("");
+  const submit = async (e2) => {
+    e2.preventDefault();
+    const url = baseUrl.trim().replace(/\/+$/, "");
+    const value = token.trim();
+    if (!url) {
+      setError("\u8BF7\u586B\u5199\u670D\u52A1\u5730\u5740");
+      return;
+    }
+    if (!value) {
+      setError("\u8BF7\u586B\u5199 Access Token");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const me = await verifyLogin(url, value);
+      await onLogin(url, value, me);
+    } catch (err) {
+      if (err instanceof ApiRequestError) setError(err.message);
+      else setError("\u767B\u5F55\u5931\u8D25");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("form", { className: "tm-login-card", onSubmit: submit, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-inline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-login-title tl-grow", children: "\u56E2\u961F\u4EFB\u52A1\u53F0\u8D26 \xB7 \u767B\u5F55" }),
+      onCancel && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "tl-btn", onClick: onCancel, children: "\u5173\u95ED" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-muted", children: "\u4F7F\u7528\u4E2A\u4EBA Access Token \u63A5\u5165\u56E2\u961F\u670D\u52A1\uFF1B\u4E2A\u4EBA\u53F0\u8D26\u6570\u636E\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { htmlFor: "tm-base-url", children: "\u670D\u52A1\u5730\u5740" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          "input",
+          {
+            id: "tm-base-url",
+            className: "tl-input",
+            value: baseUrl,
+            onChange: (e2) => setBaseUrl(e2.target.value),
+            placeholder: "https://ccteamtask.example.com",
+            autoComplete: "off"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form-row", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { htmlFor: "tm-token", children: "Access Token" }),
+        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-inline", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            "input",
+            {
+              id: "tm-token",
+              className: "tl-input",
+              style: { flex: 1 },
+              type: showToken ? "text" : "password",
+              value: token,
+              onChange: (e2) => setToken(e2.target.value),
+              placeholder: "cct_...",
+              autoComplete: "off",
+              spellCheck: false
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "button", className: "tl-btn", onClick: () => setShowToken((v) => !v), children: showToken ? "\u9690\u85CF" : "\u663E\u793A" }),
+          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+            "button",
+            {
+              type: "button",
+              className: "tl-btn",
+              onClick: () => {
+                setToken("");
+                clearSession();
+              },
+              children: "\u6E05\u9664"
+            }
+          )
+        ] })
+      ] })
+    ] }),
+    error2 && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tl-notice tl-notice--error", children: error2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-inline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { type: "submit", className: "tl-btn tl-btn--primary", disabled: busy, children: busy ? "\u767B\u5F55\u4E2D\u2026" : "\u767B\u5F55" }),
+      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "tm-muted", children: "Token \u4EC5\u4FDD\u5B58\u5728\u672C\u673A DSH \u5B58\u50A8\u76EE\u5F55\uFF1B\u751F\u4EA7\u73AF\u5883\u8BF7\u4F7F\u7528 HTTPS \u8BBF\u95EE\u3002" })
+    ] })
+  ] });
+}
+
 // src/client/team/views/MyLedgerView.tsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 
 // src/client/views/TaskDetailDrawer.tsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 function emptyForm(parentId, existing, now, presetTaskType) {
   const id = nextTaskId(existing.map((r) => r.id));
   const taskType = presetTaskType && taskTypeCode(presetTaskType) || "SP";
@@ -31738,23 +31917,25 @@ var inlineRowStyle = { display: "flex", gap: 8, alignItems: "center", marginTop:
 var chipStyle = { padding: "2px 10px", fontSize: 12 };
 function TaskDetailDrawer(props) {
   const { t: t2, mode, parentId, presetTaskType, initial, existing, onClose, onSave } = props;
-  const now = (0, import_react6.useMemo)(() => localNow(), []);
-  const [form, setForm] = (0, import_react6.useState)(() => {
+  const now = (0, import_react7.useMemo)(() => localNow(), []);
+  const [form, setForm] = (0, import_react7.useState)(() => {
     if (mode === "edit" && initial) return { ...initial };
     return emptyForm(parentId ?? null, existing, now, presetTaskType);
   });
-  const [issues, setIssues] = (0, import_react6.useState)([]);
-  const [typeOptions, setTypeOptions] = (0, import_react6.useState)(() => allTaskTypes(existing));
-  const [tagOptions, setTagOptions] = (0, import_react6.useState)(() => allTaskTags(existing));
-  const [addingType, setAddingType] = (0, import_react6.useState)(false);
-  const [newTypeCode, setNewTypeCode] = (0, import_react6.useState)("");
-  const [newTypeName, setNewTypeName] = (0, import_react6.useState)("");
-  const [addingTag, setAddingTag] = (0, import_react6.useState)(false);
-  const [newTag, setNewTag] = (0, import_react6.useState)("");
-  const [commonOwners, setCommonOwners] = (0, import_react6.useState)(() => getCommonOwners());
-  const [personField, setPersonField] = (0, import_react6.useState)(() => getCommonOwners().length ? "owner" : null);
-  const [addingOwner, setAddingOwner] = (0, import_react6.useState)(false);
-  const [newOwner, setNewOwner] = (0, import_react6.useState)("");
+  const [issues, setIssues] = (0, import_react7.useState)([]);
+  const [typeOptions, setTypeOptions] = (0, import_react7.useState)(() => allTaskTypes(existing));
+  const [tagOptions, setTagOptions] = (0, import_react7.useState)(() => allTaskTags(existing));
+  const [addingType, setAddingType] = (0, import_react7.useState)(false);
+  const [newTypeCode, setNewTypeCode] = (0, import_react7.useState)("");
+  const [newTypeName, setNewTypeName] = (0, import_react7.useState)("");
+  const [editingType, setEditingType] = (0, import_react7.useState)(false);
+  const [editTypeName, setEditTypeName] = (0, import_react7.useState)("");
+  const [addingTag, setAddingTag] = (0, import_react7.useState)(false);
+  const [newTag, setNewTag] = (0, import_react7.useState)("");
+  const [commonOwners, setCommonOwners] = (0, import_react7.useState)(() => getCommonOwners());
+  const [personField, setPersonField] = (0, import_react7.useState)(() => getCommonOwners().length ? "owner" : null);
+  const [addingOwner, setAddingOwner] = (0, import_react7.useState)(false);
+  const [newOwner, setNewOwner] = (0, import_react7.useState)("");
   const currentParentId = mode === "edit" && initial ? initial.parentId : parentId ?? null;
   const set3 = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setTaskType = (value) => setForm((f) => ({
@@ -31820,28 +32001,28 @@ function TaskDetailDrawer(props) {
   };
   const personPicker = (target) => {
     if (personField !== target) return null;
-    return import_react6.default.createElement(
-      import_react6.default.Fragment,
+    return import_react7.default.createElement(
+      import_react7.default.Fragment,
       null,
-      import_react6.default.createElement(
+      import_react7.default.createElement(
         "div",
         { style: { ...inlineRowStyle, marginTop: 8 } },
-        commonOwners.map((name) => import_react6.default.createElement(
+        commonOwners.map((name) => import_react7.default.createElement(
           "span",
           { key: name, className: "tl-tag-chip" },
-          import_react6.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => applyCommonOwner(target, name) }, name),
-          import_react6.default.createElement("button", { type: "button", className: "tl-tag-del", title: t2("detail.deleteCommonOwner"), onClick: () => removeOwner(name) }, "\xD7")
+          import_react7.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => applyCommonOwner(target, name) }, name),
+          import_react7.default.createElement("button", { type: "button", className: "tl-tag-del", title: t2("detail.deleteCommonOwner"), onClick: () => removeOwner(name) }, "\xD7")
         )),
-        import_react6.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingOwner((v) => !v) }, "\uFF0B " + t2("detail.addCommonOwner"))
+        import_react7.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingOwner((v) => !v) }, "\uFF0B " + t2("detail.addCommonOwner"))
       ),
-      addingOwner && import_react6.default.createElement(
+      addingOwner && import_react7.default.createElement(
         "div",
         { style: inlineRowStyle },
-        import_react6.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.commonOwnerName"), value: newOwner, autoFocus: true, onChange: (e2) => setNewOwner(e2.target.value), onKeyDown: (e2) => {
+        import_react7.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.commonOwnerName"), value: newOwner, autoFocus: true, onChange: (e2) => setNewOwner(e2.target.value), onKeyDown: (e2) => {
           if (e2.key === "Enter") commitNewOwner();
         } }),
-        import_react6.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewOwner }, t2("common.confirm")),
-        import_react6.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+        import_react7.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewOwner }, t2("common.confirm")),
+        import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
           setAddingOwner(false);
           setNewOwner("");
         } }, t2("common.cancel"))
@@ -31876,148 +32057,189 @@ function TaskDetailDrawer(props) {
   };
   const currentCode = taskTypeCode(form.taskType);
   const typeList = currentCode && !typeOptions.some((o) => o.code === currentCode) ? [...typeOptions, { code: currentCode, name: currentCode }] : typeOptions;
+  const currentTypeName = typeList.find((o) => o.code === currentCode)?.name ?? currentCode;
+  const startEditType = () => {
+    if (!currentCode) return;
+    setAddingType(false);
+    setEditTypeName(currentTypeName);
+    setEditingType(true);
+  };
+  const commitEditType = () => {
+    const name = editTypeName.trim();
+    if (!currentCode || !name) {
+      setIssues([tr("validation.typeNameRequired")]);
+      return;
+    }
+    addCustomTaskType({ code: currentCode, name });
+    setTypeOptions(allTaskTypes(existing));
+    setEditingType(false);
+    setEditTypeName("");
+    setIssues([]);
+  };
   const selectedTags = splitTaskTags(form.taskTag);
   const tagList = [.../* @__PURE__ */ new Set([...tagOptions, ...selectedTags])];
   const parentWorkload = initial && existing.some((r) => r.parentId === initial.id) ? sumDescendantWorkload(initial.id, existing) : null;
-  return import_react6.default.createElement(
+  return import_react7.default.createElement(
     "div",
     { className: "tl-drawer-overlay" },
-    import_react6.default.createElement(
+    import_react7.default.createElement(
       "div",
       { className: "tl-drawer" },
-      import_react6.default.createElement(
+      import_react7.default.createElement(
         "div",
         { className: "tl-drawer-head" },
-        import_react6.default.createElement(
+        import_react7.default.createElement(
           "div",
           { className: "tl-grow", style: { fontWeight: 600 } },
           mode === "create" ? t2("actions.add") : t2("detail.title")
         ),
-        import_react6.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.close"))
+        import_react7.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.close"))
       ),
-      import_react6.default.createElement(
+      import_react7.default.createElement(
         "div",
         { className: "tl-drawer-body" },
-        issues.length > 0 && import_react6.default.createElement(
+        issues.length > 0 && import_react7.default.createElement(
           "div",
           { className: "tl-notice tl-notice--error", style: { marginBottom: 12 } },
-          issues.map((m2, i) => import_react6.default.createElement("div", { key: i }, m2))
+          issues.map((m2, i) => import_react7.default.createElement("div", { key: i }, m2))
         ),
-        field(t2, "id", () => import_react6.default.createElement("input", { className: "tl-input", value: form.id, disabled: true, title: t2("detail.idLocked") })),
-        field(t2, "parentId", () => import_react6.default.createElement("input", { className: "tl-input", value: form.parentId ?? "", placeholder: t2("common.optional"), onChange: (e2) => set3("parentId", e2.target.value || null) })),
-        field(t2, "taskType", () => import_react6.default.createElement(
-          import_react6.default.Fragment,
+        field(t2, "id", () => import_react7.default.createElement("input", { className: "tl-input", value: form.id, disabled: true, title: t2("detail.idLocked") })),
+        field(t2, "parentId", () => import_react7.default.createElement("input", { className: "tl-input", value: form.parentId ?? "", placeholder: t2("common.optional"), onChange: (e2) => set3("parentId", e2.target.value || null) })),
+        field(t2, "taskType", () => import_react7.default.createElement(
+          import_react7.default.Fragment,
           null,
-          import_react6.default.createElement(
+          import_react7.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react6.default.createElement(
+            import_react7.default.createElement(
               "select",
               {
                 className: "tl-select",
                 style: { flex: 1 },
                 value: currentCode,
                 onChange: (e2) => {
-                  if (e2.target.value === "__add__") setAddingType(true);
-                  else setTaskType(e2.target.value);
+                  if (e2.target.value === "__add__") {
+                    setEditingType(false);
+                    setAddingType(true);
+                  } else {
+                    setEditingType(false);
+                    setTaskType(e2.target.value);
+                  }
                 }
               },
-              typeList.map((o) => import_react6.default.createElement("option", { key: o.code, value: o.code }, o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`)),
-              import_react6.default.createElement("option", { key: "__add__", value: "__add__" }, "\uFF0B " + t2("detail.addType"))
+              typeList.map((o) => import_react7.default.createElement("option", { key: o.code, value: o.code }, o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`)),
+              import_react7.default.createElement("option", { key: "__add__", value: "__add__" }, "\uFF0B " + t2("detail.addType"))
             ),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => setAddingType((v) => !v) }, "\uFF0B " + t2("detail.addType"))
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+              setEditingType(false);
+              setAddingType((v) => !v);
+            } }, "\uFF0B " + t2("detail.addType")),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: startEditType, disabled: !currentCode }, t2("detail.editType"))
           ),
-          addingType && import_react6.default.createElement(
+          addingType && import_react7.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react6.default.createElement("input", { className: "tl-input", style: { width: 90 }, maxLength: 4, placeholder: t2("detail.typeCode"), value: newTypeCode, onChange: (e2) => setNewTypeCode(e2.target.value.toUpperCase()) }),
-            import_react6.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: newTypeName, onChange: (e2) => setNewTypeName(e2.target.value) }),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewType }, t2("common.confirm")),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react7.default.createElement("input", { className: "tl-input", style: { width: 90 }, maxLength: 4, placeholder: t2("detail.typeCode"), value: newTypeCode, onChange: (e2) => setNewTypeCode(e2.target.value.toUpperCase()) }),
+            import_react7.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: newTypeName, onChange: (e2) => setNewTypeName(e2.target.value) }),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewType }, t2("common.confirm")),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setAddingType(false);
               setNewTypeCode("");
               setNewTypeName("");
             } }, t2("common.cancel"))
+          ),
+          editingType && import_react7.default.createElement(
+            "div",
+            { style: inlineRowStyle },
+            import_react7.default.createElement("input", { className: "tl-input", style: { width: 90 }, value: currentCode, disabled: true }),
+            import_react7.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: editTypeName, autoFocus: true, onChange: (e2) => setEditTypeName(e2.target.value), onKeyDown: (e2) => {
+              if (e2.key === "Enter") commitEditType();
+            } }),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitEditType }, t2("common.confirm")),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+              setEditingType(false);
+              setEditTypeName("");
+            } }, t2("common.cancel"))
           )
         )),
-        field(t2, "taskId", () => import_react6.default.createElement("input", { className: "tl-input", value: form.taskId, onChange: (e2) => set3("taskId", e2.target.value) })),
-        field(t2, "name", () => import_react6.default.createElement("input", { className: "tl-input", value: form.name, maxLength: TASK_NAME_MAX_LENGTH, onChange: (e2) => set3("name", e2.target.value) })),
-        field(t2, "owner", () => import_react6.default.createElement(
-          import_react6.default.Fragment,
+        field(t2, "taskId", () => import_react7.default.createElement("input", { className: "tl-input", value: form.taskId, onChange: (e2) => set3("taskId", e2.target.value) })),
+        field(t2, "name", () => import_react7.default.createElement("input", { className: "tl-input", value: form.name, maxLength: TASK_NAME_MAX_LENGTH, onChange: (e2) => set3("name", e2.target.value) })),
+        field(t2, "owner", () => import_react7.default.createElement(
+          import_react7.default.Fragment,
           null,
-          import_react6.default.createElement("input", { className: "tl-input", value: form.owner, onChange: (e2) => set3("owner", e2.target.value), onFocus: () => setPersonField("owner") }),
+          import_react7.default.createElement("input", { className: "tl-input", value: form.owner, onChange: (e2) => set3("owner", e2.target.value), onFocus: () => setPersonField("owner") }),
           personPicker("owner")
         )),
-        field(t2, "coOwner", () => import_react6.default.createElement(
-          import_react6.default.Fragment,
+        field(t2, "coOwner", () => import_react7.default.createElement(
+          import_react7.default.Fragment,
           null,
-          import_react6.default.createElement("input", { className: "tl-input", value: form.coOwner, onChange: (e2) => set3("coOwner", e2.target.value), onFocus: () => setPersonField("coOwner") }),
+          import_react7.default.createElement("input", { className: "tl-input", value: form.coOwner, onChange: (e2) => set3("coOwner", e2.target.value), onFocus: () => setPersonField("coOwner") }),
           personPicker("coOwner")
         )),
-        field(t2, "status", () => import_react6.default.createElement(
+        field(t2, "status", () => import_react7.default.createElement(
           "select",
           { className: "tl-select", value: form.status, onChange: (e2) => set3("status", e2.target.value) },
-          TASK_STATUSES.map((s) => import_react6.default.createElement("option", { key: s, value: s }, t2(`status.${s}`)))
+          TASK_STATUSES.map((s) => import_react7.default.createElement("option", { key: s, value: s }, t2(`status.${s}`)))
         )),
-        field(t2, "plannedDate", () => import_react6.default.createElement("input", { className: "tl-input", type: "date", value: form.plannedDate ?? "", onChange: (e2) => set3("plannedDate", e2.target.value || null) })),
-        field(t2, "actualDate", () => import_react6.default.createElement("input", { className: "tl-input", type: "date", value: form.actualDate ?? "", onChange: (e2) => set3("actualDate", e2.target.value || null) })),
-        field(t2, "workload", () => parentWorkload !== null ? import_react6.default.createElement("input", { className: "tl-input", value: parentWorkload, disabled: true, title: t2("detail.parentWorkloadAuto") }) : import_react6.default.createElement("input", { className: "tl-input", type: "number", step: "1", min: "0", value: form.workload ?? "", onChange: (e2) => set3("workload", e2.target.value === "" ? null : Number(e2.target.value)) })),
-        field(t2, "progress", () => import_react6.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.progress, onChange: (e2) => set3("progress", e2.target.value) })),
-        field(t2, "riskNext", () => import_react6.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.riskNext, onChange: (e2) => set3("riskNext", e2.target.value) })),
-        field(t2, "deliverable", () => import_react6.default.createElement("textarea", { className: "tl-input", rows: 2, value: form.deliverable, onChange: (e2) => set3("deliverable", e2.target.value) })),
-        field(t2, "taskTag", () => import_react6.default.createElement(
-          import_react6.default.Fragment,
+        field(t2, "plannedDate", () => import_react7.default.createElement("input", { className: "tl-input", type: "date", value: form.plannedDate ?? "", onChange: (e2) => set3("plannedDate", e2.target.value || null) })),
+        field(t2, "actualDate", () => import_react7.default.createElement("input", { className: "tl-input", type: "date", value: form.actualDate ?? "", onChange: (e2) => set3("actualDate", e2.target.value || null) })),
+        field(t2, "workload", () => parentWorkload !== null ? import_react7.default.createElement("input", { className: "tl-input", value: parentWorkload, disabled: true, title: t2("detail.parentWorkloadAuto") }) : import_react7.default.createElement("input", { className: "tl-input", type: "number", step: "1", min: "0", value: form.workload ?? "", onChange: (e2) => set3("workload", e2.target.value === "" ? null : Number(e2.target.value)) })),
+        field(t2, "progress", () => import_react7.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.progress, onChange: (e2) => set3("progress", e2.target.value) })),
+        field(t2, "riskNext", () => import_react7.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.riskNext, onChange: (e2) => set3("riskNext", e2.target.value) })),
+        field(t2, "deliverable", () => import_react7.default.createElement("textarea", { className: "tl-input", rows: 2, value: form.deliverable, onChange: (e2) => set3("deliverable", e2.target.value) })),
+        field(t2, "taskTag", () => import_react7.default.createElement(
+          import_react7.default.Fragment,
           null,
-          import_react6.default.createElement(
+          import_react7.default.createElement(
             "div",
             { style: { ...inlineRowStyle, marginTop: 0 } },
-            tagList.map((tag) => import_react6.default.createElement(
+            tagList.map((tag) => import_react7.default.createElement(
               "span",
               { key: tag, className: "tl-tag-chip" },
-              import_react6.default.createElement("button", {
+              import_react7.default.createElement("button", {
                 type: "button",
                 className: "tl-btn" + (selectedTags.includes(tag) ? " tl-btn--primary" : ""),
                 style: chipStyle,
                 onClick: () => toggleTag(tag)
               }, tag),
-              import_react6.default.createElement("button", {
+              import_react7.default.createElement("button", {
                 type: "button",
                 className: "tl-tag-del",
                 title: t2("detail.deleteTag"),
                 onClick: () => void removeTag(tag)
               }, "\xD7")
             )),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingTag((v) => !v) }, "\uFF0B " + t2("detail.addTag"))
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingTag((v) => !v) }, "\uFF0B " + t2("detail.addTag"))
           ),
-          addingTag && import_react6.default.createElement(
+          addingTag && import_react7.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react6.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.tagName"), value: newTag, onChange: (e2) => setNewTag(e2.target.value), onKeyDown: (e2) => {
+            import_react7.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.tagName"), value: newTag, onChange: (e2) => setNewTag(e2.target.value), onKeyDown: (e2) => {
               if (e2.key === "Enter") commitNewTag();
             } }),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewTag }, t2("common.confirm")),
-            import_react6.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewTag }, t2("common.confirm")),
+            import_react7.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setAddingTag(false);
               setNewTag("");
             } }, t2("common.cancel"))
           )
         )),
-        field(t2, "lastUpdated", () => import_react6.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) }))
+        field(t2, "lastUpdated", () => import_react7.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) }))
       ),
-      import_react6.default.createElement(
+      import_react7.default.createElement(
         "div",
         { className: "tl-drawer-head", style: { justifyContent: "flex-end", borderTop: "1px solid var(--dsw-alias-border-l1)", borderBottom: "none" } },
-        import_react6.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel")),
-        import_react6.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: save }, t2("common.save"))
+        import_react7.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel")),
+        import_react7.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: save }, t2("common.save"))
       )
     )
   );
 }
 function field(t2, key, render2) {
-  return import_react6.default.createElement(
+  return import_react7.default.createElement(
     "div",
     { className: "tl-field" },
-    import_react6.default.createElement("label", null, t2(`columns.${key}`)),
+    import_react7.default.createElement("label", null, t2(`columns.${key}`)),
     render2()
   );
 }
@@ -32032,7 +32254,7 @@ function localNow() {
 }
 
 // src/client/team/views/MyLedgerView.tsx
-var import_jsx_runtime4 = require("react/jsx-runtime");
+var import_jsx_runtime5 = require("react/jsx-runtime");
 function formatDate2(iso) {
   if (!iso) return "\u2014";
   return iso.slice(0, 10);
@@ -32041,13 +32263,13 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
   const personalTasks = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
   const extRows = useLiveQuery(() => getTeamDb().taskExt.toArray(), []) ?? [];
-  const [personalDrawer, setPersonalDrawer] = (0, import_react7.useState)(null);
-  const [extDraft, setExtDraft] = (0, import_react7.useState)(null);
-  const [notice, setNotice] = (0, import_react7.useState)(null);
-  const myTeamTasks = (0, import_react7.useMemo)(() => teamTasks.filter((t22) => t22.ownerId === identity3.userId), [teamTasks, identity3.userId]);
-  const extByTask = (0, import_react7.useMemo)(() => new Map(extRows.map((e2) => [e2.teamTaskId, e2])), [extRows]);
-  const teamIdSet = (0, import_react7.useMemo)(() => new Set(teamTasks.map((t22) => t22.id)), [teamTasks]);
-  const orphanExt = (0, import_react7.useMemo)(
+  const [personalDrawer, setPersonalDrawer] = (0, import_react8.useState)(null);
+  const [extDraft, setExtDraft] = (0, import_react8.useState)(null);
+  const [notice, setNotice] = (0, import_react8.useState)(null);
+  const myTeamTasks = (0, import_react8.useMemo)(() => teamTasks.filter((t22) => t22.ownerId === identity3.userId), [teamTasks, identity3.userId]);
+  const extByTask = (0, import_react8.useMemo)(() => new Map(extRows.map((e2) => [e2.teamTaskId, e2])), [extRows]);
+  const teamIdSet = (0, import_react8.useMemo)(() => new Set(teamTasks.map((t22) => t22.id)), [teamTasks]);
+  const orphanExt = (0, import_react8.useMemo)(
     () => extRows.filter((e2) => !teamIdSet.has(e2.teamTaskId)),
     [extRows, teamIdSet]
   );
@@ -32099,10 +32321,10 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
     setExtDraft(null);
     setNotice({ text: "\u5DF2\u6E05\u7406\u672C\u5730\u6269\u5C55" });
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-page", children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-banner", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF1A\u4E2A\u4EBA\u53F0\u8D26\u4E0E\u672C\u5730\u6269\u5C55\u53EF\u6B63\u5E38\u4F7F\u7528\uFF1B\u56E2\u961F\u4EFB\u52A1\u663E\u793A\u7684\u662F\u672C\u5730\u7F13\u5B58\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-toolbar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-page", children: [
+    !online && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-banner", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF1A\u4E2A\u4EBA\u53F0\u8D26\u4E0E\u672C\u5730\u6269\u5C55\u53EF\u6B63\u5E38\u4F7F\u7528\uFF1B\u56E2\u961F\u4EFB\u52A1\u663E\u793A\u7684\u662F\u672C\u5730\u7F13\u5B58\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-toolbar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
         "button",
         {
           className: "tl-btn tl-btn--primary",
@@ -32110,90 +32332,90 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
           children: "\u65B0\u589E\u4E2A\u4EBA\u4EFB\u52A1"
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "tl-grow" }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("span", { className: "tm-muted", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-grow" }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "tm-muted", children: [
         "\u5F53\u524D\u7528\u6237 ",
         identity3.name,
         " \xB7 \u56E2\u961F\u6570\u636E\u53EA\u8BFB\uFF0C\u5199\u64CD\u4F5C\u8BF7\u5230\u56E2\u961F\u53F0\u8D26"
       ] })
     ] }),
-    notice && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
-    /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-section-title", children: "\u6211\u8D1F\u8D23\u7684\u56E2\u961F\u4EFB\u52A1\uFF08\u53EA\u8BFB\uFF09" }),
-      myTeamTasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u6211\u8D1F\u8D23\u7684\u56E2\u961F\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u4EFB\u52A1ID" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "\u540D\u79F0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u8BA1\u5212\u5B8C\u6210" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u5B9E\u9645\u5B8C\u6210" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 150 }, children: "\u8FDB\u5C55" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 90 }, children: "\u672C\u5730\u5907\u6CE8" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 130 }, children: "\u64CD\u4F5C" })
+    notice && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-section-title", children: "\u6211\u8D1F\u8D23\u7684\u56E2\u961F\u4EFB\u52A1\uFF08\u53EA\u8BFB\uFF09" }),
+      myTeamTasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u6211\u8D1F\u8D23\u7684\u56E2\u961F\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { className: "tm-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u4EFB\u52A1ID" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "\u540D\u79F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u8BA1\u5212\u5B8C\u6210" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u5B9E\u9645\u5B8C\u6210" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 150 }, children: "\u8FDB\u5C55" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 90 }, children: "\u672C\u5730\u5907\u6CE8" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 130 }, children: "\u64CD\u4F5C" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: myTeamTasks.map((task) => {
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tbody", { children: myTeamTasks.map((task) => {
           const ext = extByTask.get(task.id);
-          return /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.code }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `tm-pill tl-tone--${statusTone(task.status)}`, style: { marginRight: 6 }, children: task.status }),
+          return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.code }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("td", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `tm-pill tl-tone--${statusTone(task.status)}`, style: { marginRight: 6 }, children: task.status }),
               task.name
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.status }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.plannedDate ?? "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.actualDate ?? "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { className: "tm-cell-wrap", children: task.progress || "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: ext?.note ? "\u6709" : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-row-actions", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn", onClick: () => openExt(task), children: ext ? "\u7F16\u8F91\u6269\u5C55" : "\u6DFB\u52A0\u6269\u5C55" }),
-              ext && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn", onClick: () => void clearExt(task.id), children: "\u6E05\u7406" })
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.status }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.plannedDate ?? "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.actualDate ?? "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { className: "tm-cell-wrap", children: task.progress || "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: ext?.note ? "\u6709" : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-row-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => openExt(task), children: ext ? "\u7F16\u8F91\u6269\u5C55" : "\u6DFB\u52A0\u6269\u5C55" }),
+              ext && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => void clearExt(task.id), children: "\u6E05\u7406" })
             ] }) })
           ] }, task.id);
         }) })
       ] }),
-      orphanExt.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(import_jsx_runtime4.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-section-title", children: "\u5173\u8054\u4EFB\u52A1\u5DF2\u5F52\u6863\u6216\u4E0D\u53EF\u7528\uFF08\u672C\u5730\u6269\u5C55\uFF09" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "tm-table", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 140 }, children: "\u5173\u8054\u4EFB\u52A1" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "\u6807\u8BB0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 160 }, children: "\u64CD\u4F5C" })
+      orphanExt.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)(import_jsx_runtime5.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-section-title", children: "\u5173\u8054\u4EFB\u52A1\u5DF2\u5F52\u6863\u6216\u4E0D\u53EF\u7528\uFF08\u672C\u5730\u6269\u5C55\uFF09" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { className: "tm-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 140 }, children: "\u5173\u8054\u4EFB\u52A1" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "\u6807\u8BB0" }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 160 }, children: "\u64CD\u4F5C" })
           ] }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: orphanExt.map((ext) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tbody", { children: orphanExt.map((ext) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("td", { children: [
               "\u56E2\u961F\u4EFB\u52A1 #",
               ext.teamTaskId
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "tm-pill", children: "\u5173\u8054\u4EFB\u52A1\u5DF2\u5F52\u6863\u6216\u4E0D\u53EF\u7528" }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-row-actions", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn", onClick: () => openExt(void 0, ext), children: "\u67E5\u770B" }),
-              /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => void clearExt(ext.teamTaskId), children: "\u6E05\u7406" })
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tm-pill", children: "\u5173\u8054\u4EFB\u52A1\u5DF2\u5F52\u6863\u6216\u4E0D\u53EF\u7528" }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-row-actions", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => openExt(void 0, ext), children: "\u67E5\u770B" }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => void clearExt(ext.teamTaskId), children: "\u6E05\u7406" })
             ] }) })
           ] }, ext.teamTaskId)) })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-section-title", children: "\u4E2A\u4EBA\u4EFB\u52A1\uFF08\u4EC5\u672C\u673A\uFF09" }),
-      personalTasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u4E2A\u4EBA\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 130 }, children: "\u4EFB\u52A1ID" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { children: "\u540D\u79F0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u8BA1\u5212\u5B8C\u6210" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u5B9E\u9645\u5B8C\u6210" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 100 }, children: "\u8D1F\u8D23\u4EBA" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("th", { style: { width: 80 }, children: "\u64CD\u4F5C" })
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-section-title", children: "\u4E2A\u4EBA\u4EFB\u52A1\uFF08\u4EC5\u672C\u673A\uFF09" }),
+      personalTasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u4E2A\u4EBA\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { className: "tm-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 130 }, children: "\u4EFB\u52A1ID" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "\u540D\u79F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u8BA1\u5212\u5B8C\u6210" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u5B9E\u9645\u5B8C\u6210" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 100 }, children: "\u8D1F\u8D23\u4EBA" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 80 }, children: "\u64CD\u4F5C" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("tbody", { children: [...personalTasks].sort((a, b) => a.id.localeCompare(b.id)).map((task) => /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.taskId || task.id }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("td", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: `tm-pill tl-tone--${statusTone(task.status)}`, style: { marginRight: 6 }, children: task.status }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tbody", { children: [...personalTasks].sort((a, b) => a.id.localeCompare(b.id)).map((task) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.taskId || task.id }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("td", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: `tm-pill tl-tone--${statusTone(task.status)}`, style: { marginRight: 6 }, children: task.status }),
             task.name
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.status }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: formatDate2(task.plannedDate) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: formatDate2(task.actualDate) }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: task.owner || "\u2014" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.status }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: formatDate2(task.plannedDate) }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: formatDate2(task.actualDate) }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.owner || "\u2014" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "button",
             {
               className: "tl-btn",
@@ -32204,7 +32426,7 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
         ] }, task.id)) })
       ] })
     ] }),
-    personalDrawer && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+    personalDrawer && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
       TaskDetailDrawer,
       {
         t: t2,
@@ -32215,19 +32437,19 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
         onSave: savePersonal
       }
     ),
-    extDraft && /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-modal", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-modal-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-grow", children: [
+    extDraft && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-grow", children: [
           "\u672C\u5730\u6269\u5C55 \xB7 ",
           extDraft.label
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn", onClick: () => setExtDraft(null), children: "\u5173\u95ED" })
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => setExtDraft(null), children: "\u5173\u95ED" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-modal-body tm-form", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { className: "tm-muted", children: "\u672C\u5730\u6269\u5C55\u4EC5\u4FDD\u5B58\u5728\u672C\u673A taskExt \u8868\uFF0C\u6C38\u4E0D\u4E0A\u4F20\u56E2\u961F\u670D\u52A1\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { children: "\u5907\u6CE8" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal-body tm-form", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-muted", children: "\u672C\u5730\u6269\u5C55\u4EC5\u4FDD\u5B58\u5728\u672C\u673A taskExt \u8868\uFF0C\u6C38\u4E0D\u4E0A\u4F20\u56E2\u961F\u670D\u52A1\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-form-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { children: "\u5907\u6CE8" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
               className: "tl-input",
@@ -32236,9 +32458,9 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { children: "\u4E0B\u4E00\u6B65" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-form-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { children: "\u4E0B\u4E00\u6B65" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
               className: "tl-input",
@@ -32247,9 +32469,9 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tm-form-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("label", { children: "\u4E2A\u4EBA\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-form-row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("label", { children: "\u4E2A\u4EBA\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
             "input",
             {
               className: "tl-input",
@@ -32259,19 +32481,19 @@ function MyLedgerView({ t: t2, identity: identity3, online }) {
           )
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)("div", { className: "tl-modal-foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => void clearExt(extDraft.teamTaskId), children: "\u6E05\u7406\u672C\u5730\u6269\u5C55" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("span", { className: "tl-grow" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn", onClick: () => setExtDraft(null), children: "\u53D6\u6D88" }),
-        /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void saveExt(), children: "\u4FDD\u5B58" })
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => void clearExt(extDraft.teamTaskId), children: "\u6E05\u7406\u672C\u5730\u6269\u5C55" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-grow" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => setExtDraft(null), children: "\u53D6\u6D88" }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void saveExt(), children: "\u4FDD\u5B58" })
       ] })
     ] }) })
   ] });
 }
 
 // src/client/team/views/ArchiveView.tsx
-var import_react8 = require("react");
-var import_jsx_runtime5 = require("react/jsx-runtime");
+var import_react9 = require("react");
+var import_jsx_runtime6 = require("react/jsx-runtime");
 function ownerName(users, id) {
   const hit = users.find((u) => u.id === id);
   if (!hit) return `\u7528\u6237#${id}`;
@@ -32283,13 +32505,13 @@ function formatTime2(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 function ArchiveView({ identity: identity3, online }) {
-  const [tasks, setTasks] = (0, import_react8.useState)(null);
-  const [users, setUsers] = (0, import_react8.useState)([]);
-  const [error2, setError] = (0, import_react8.useState)("");
-  const [notice, setNotice] = (0, import_react8.useState)(null);
-  const [busyId, setBusyId] = (0, import_react8.useState)(null);
-  const [historyTask, setHistoryTask] = (0, import_react8.useState)(null);
-  const load = (0, import_react8.useCallback)(async () => {
+  const [tasks, setTasks] = (0, import_react9.useState)(null);
+  const [users, setUsers] = (0, import_react9.useState)([]);
+  const [error2, setError] = (0, import_react9.useState)("");
+  const [notice, setNotice] = (0, import_react9.useState)(null);
+  const [busyId, setBusyId] = (0, import_react9.useState)(null);
+  const [historyTask, setHistoryTask] = (0, import_react9.useState)(null);
+  const load = (0, import_react9.useCallback)(async () => {
     if (!online) {
       setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u52A0\u8F7D\u5F52\u6863\u5217\u8868");
       return;
@@ -32302,7 +32524,7 @@ function ArchiveView({ identity: identity3, online }) {
       if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
     }
   }, [online]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react9.useEffect)(() => {
     void load();
     getCachedUsers().then(setUsers).catch(() => void 0);
   }, [load]);
@@ -32325,36 +32547,36 @@ function ArchiveView({ identity: identity3, online }) {
       setBusyId(null);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-page", children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5F52\u6863\u5217\u8868\u9700\u8981\u5728\u7EBF\u8BFB\u53D6\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-toolbar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online, children: "\u5237\u65B0" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-grow" }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "tm-muted", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-page", children: [
+    !online && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5F52\u6863\u5217\u8868\u9700\u8981\u5728\u7EBF\u8BFB\u53D6\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-toolbar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online, children: "\u5237\u65B0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tl-grow" }),
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "tm-muted", children: [
         "\u5F53\u524D\u7528\u6237 ",
         identity3.name,
         " \xB7 \u4EC5\u663E\u793A\u6709\u6743\u6062\u590D\u7684\u5F52\u6863\u4EFB\u52A1"
       ] })
     ] }),
-    error2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
-    notice && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: tasks === null ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : tasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5F52\u6863\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("table", { className: "tm-table", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 110 }, children: "\u4EFB\u52A1ID" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { children: "\u540D\u79F0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 110 }, children: "\u8D1F\u8D23\u4EBA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 90 }, children: "\u72B6\u6001" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 170 }, children: "\u5F52\u6863\u65F6\u95F4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("th", { style: { width: 170 }, children: "\u64CD\u4F5C" })
+    error2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
+    notice && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
+    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: tasks === null ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : tasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5F52\u6863\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "tm-table", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 110 }, children: "\u4EFB\u52A1ID" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u540D\u79F0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 110 }, children: "\u8D1F\u8D23\u4EBA" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 90 }, children: "\u72B6\u6001" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 170 }, children: "\u5F52\u6863\u65F6\u95F4" }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 170 }, children: "\u64CD\u4F5C" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("tbody", { children: tasks.map((task) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.code }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: ownerName(users, task.ownerId) }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: task.status }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: formatTime2(task.deletedAt) }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tm-row-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: tasks.map((task) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: task.code }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: task.name }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: ownerName(users, task.ownerId) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: task.status }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: formatTime2(task.deletedAt) }),
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-row-actions", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "button",
             {
               className: "tl-btn tl-btn--primary",
@@ -32363,26 +32585,26 @@ function ArchiveView({ identity: identity3, online }) {
               children: busyId === task.id ? "\u6062\u590D\u4E2D\u2026" : "\u6062\u590D"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(task), children: "\u5386\u53F2" })
+          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(task), children: "\u5386\u53F2" })
         ] }) })
       ] }, task.id)) })
     ] }) }),
-    historyTask && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal", style: { width: 720, maxWidth: "92vw" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-modal-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-grow", children: [
+    historyTask && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-modal", style: { width: 720, maxWidth: "92vw" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-modal-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-grow", children: [
           "\u4EFB\u52A1\u5386\u53F2 \xB7 ",
           historyTask.code
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(null), children: "\u5173\u95ED" })
+        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(null), children: "\u5173\u95ED" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-modal-body", style: { maxHeight: "65vh", overflow: "auto" }, children: /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(HistoryPanel, { taskId: historyTask.id, users }) })
+      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-modal-body", style: { maxHeight: "65vh", overflow: "auto" }, children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(HistoryPanel, { taskId: historyTask.id, users }) })
     ] }) })
   ] });
 }
 
 // src/client/team/views/UsersAdminView.tsx
-var import_react9 = require("react");
-var import_jsx_runtime6 = require("react/jsx-runtime");
+var import_react10 = require("react");
+var import_jsx_runtime7 = require("react/jsx-runtime");
 var ROLE_LABELS = {
   system_admin: "\u7CFB\u7EDF\u7BA1\u7406\u5458",
   task_admin: "\u4EFB\u52A1\u7BA1\u7406\u5458",
@@ -32404,20 +32626,20 @@ function formatTime3(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 function UsersAdminView({ identity: identity3, online }) {
-  const [users, setUsers] = (0, import_react9.useState)([]);
-  const [audit, setAudit] = (0, import_react9.useState)([]);
-  const [loading, setLoading] = (0, import_react9.useState)(true);
-  const [error2, setError] = (0, import_react9.useState)("");
-  const [notice, setNotice] = (0, import_react9.useState)(null);
-  const [busyKey, setBusyKey] = (0, import_react9.useState)(null);
-  const [oneTime, setOneTime] = (0, import_react9.useState)(null);
-  const [copied, setCopied] = (0, import_react9.useState)(false);
-  const [newName, setNewName] = (0, import_react9.useState)("");
-  const [newRole, setNewRole] = (0, import_react9.useState)("task_owner");
-  const [editId, setEditId] = (0, import_react9.useState)(null);
-  const [editName, setEditName] = (0, import_react9.useState)("");
-  const [editRole, setEditRole] = (0, import_react9.useState)("task_owner");
-  const load = (0, import_react9.useCallback)(async () => {
+  const [users, setUsers] = (0, import_react10.useState)([]);
+  const [audit, setAudit] = (0, import_react10.useState)([]);
+  const [loading, setLoading] = (0, import_react10.useState)(true);
+  const [error2, setError] = (0, import_react10.useState)("");
+  const [notice, setNotice] = (0, import_react10.useState)(null);
+  const [busyKey, setBusyKey] = (0, import_react10.useState)(null);
+  const [oneTime, setOneTime] = (0, import_react10.useState)(null);
+  const [copied, setCopied] = (0, import_react10.useState)(false);
+  const [newName, setNewName] = (0, import_react10.useState)("");
+  const [newRole, setNewRole] = (0, import_react10.useState)("task_owner");
+  const [editId, setEditId] = (0, import_react10.useState)(null);
+  const [editName, setEditName] = (0, import_react10.useState)("");
+  const [editRole, setEditRole] = (0, import_react10.useState)("task_owner");
+  const load = (0, import_react10.useCallback)(async () => {
     if (!online) {
       setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u7528\u6237\u7BA1\u7406\u9700\u8981\u5728\u7EBF\u64CD\u4F5C");
       setLoading(false);
@@ -32438,7 +32660,7 @@ function UsersAdminView({ identity: identity3, online }) {
       setLoading(false);
     }
   }, [online]);
-  (0, import_react9.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     void load();
   }, [load]);
   const run = async (key, action, okText) => {
@@ -32529,12 +32751,12 @@ function UsersAdminView({ identity: identity3, online }) {
     }
   };
   if (identity3.role !== "system_admin") {
-    return /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-empty", children: "\u4EC5\u7CFB\u7EDF\u7BA1\u7406\u5458\u53EF\u8BBF\u95EE\u7528\u6237\u7BA1\u7406" });
+    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-empty", children: "\u4EC5\u7CFB\u7EDF\u7BA1\u7406\u5458\u53EF\u8BBF\u95EE\u7528\u6237\u7BA1\u7406" });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-page", children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u7528\u6237\u7BA1\u7406\u9700\u8981\u5728\u7EBF\u64CD\u4F5C\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-toolbar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tm-page", children: [
+    !online && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u7528\u6237\u7BA1\u7406\u9700\u8981\u5728\u7EBF\u64CD\u4F5C\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-toolbar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
         "input",
         {
           className: "tl-input",
@@ -32544,50 +32766,50 @@ function UsersAdminView({ identity: identity3, online }) {
           style: { width: 160 }
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "tl-select", value: newRole, onChange: (e2) => setNewRole(e2.target.value), children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "task_owner", children: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "task_admin", children: "\u4EFB\u52A1\u7BA1\u7406\u5458" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "system_admin", children: "\u7CFB\u7EDF\u7BA1\u7406\u5458" })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("select", { className: "tl-select", value: newRole, onChange: (e2) => setNewRole(e2.target.value), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "task_owner", children: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "task_admin", children: "\u4EFB\u52A1\u7BA1\u7406\u5458" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "system_admin", children: "\u7CFB\u7EDF\u7BA1\u7406\u5458" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void createUser(), disabled: !online || busyKey === "create", children: busyKey === "create" ? "\u521B\u5EFA\u4E2D\u2026" : "\u521B\u5EFA\u7528\u6237\u5E76\u751F\u6210 Token" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online, children: "\u5237\u65B0" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tl-grow" }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "tm-muted", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void createUser(), disabled: !online || busyKey === "create", children: busyKey === "create" ? "\u521B\u5EFA\u4E2D\u2026" : "\u521B\u5EFA\u7528\u6237\u5E76\u751F\u6210 Token" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online, children: "\u5237\u65B0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-grow" }),
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("span", { className: "tm-muted", children: [
         "\u5F53\u524D\u7BA1\u7406\u5458 ",
         identity3.name
       ] })
     ] }),
-    error2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
-    notice && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
-    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: loading ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 50 }, children: "ID" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u7528\u6237\u540D" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 110 }, children: "\u89D2\u8272" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 110 }, children: "Token \u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 120 }, children: "Token \u524D\u7F00" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 300 }, children: "\u64CD\u4F5C" })
+    error2 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
+    notice && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
+    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: loading ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "tm-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 50 }, children: "ID" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u7528\u6237\u540D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 110 }, children: "\u89D2\u8272" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 80 }, children: "\u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 110 }, children: "Token \u72B6\u6001" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 120 }, children: "Token \u524D\u7F00" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 300 }, children: "\u64CD\u4F5C" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: users.map((u) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: u.id }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: editId === u.id ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", value: editName, onChange: (e2) => setEditName(e2.target.value), style: { width: 110 } }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("select", { className: "tl-select", value: editRole, onChange: (e2) => setEditRole(e2.target.value), children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "task_owner", children: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "task_admin", children: "\u4EFB\u52A1\u7BA1\u7406\u5458" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "system_admin", children: "\u7CFB\u7EDF\u7BA1\u7406\u5458" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("tbody", { children: users.map((u) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: u.id }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: editId === u.id ? /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tm-inline", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("input", { className: "tl-input", value: editName, onChange: (e2) => setEditName(e2.target.value), style: { width: 110 } }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("select", { className: "tl-select", value: editRole, onChange: (e2) => setEditRole(e2.target.value), children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "task_owner", children: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "task_admin", children: "\u4EFB\u52A1\u7BA1\u7406\u5458" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "system_admin", children: "\u7CFB\u7EDF\u7BA1\u7406\u5458" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void saveEdit(u), disabled: busyKey === `edit-${u.id}`, children: "\u4FDD\u5B58" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => setEditId(null), children: "\u53D6\u6D88" })
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void saveEdit(u), disabled: busyKey === `edit-${u.id}`, children: "\u4FDD\u5B58" }),
+            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", onClick: () => setEditId(null), children: "\u53D6\u6D88" })
           ] }) : u.name }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: ROLE_LABELS[u.role] ?? u.role }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: STATUS_LABELS[u.status] ?? u.status }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: TOKEN_STATUS_LABELS[u.tokenStatus ?? "none"] ?? u.tokenStatus }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: u.tokenPrefix ?? "\u2014" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-row-actions", children: [
-            u.status !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: ROLE_LABELS[u.role] ?? u.role }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: STATUS_LABELS[u.status] ?? u.status }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: TOKEN_STATUS_LABELS[u.tokenStatus ?? "none"] ?? u.tokenStatus }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: u.tokenPrefix ?? "\u2014" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tm-row-actions", children: [
+            u.status !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
               "button",
               {
                 className: "tl-btn",
@@ -32600,11 +32822,11 @@ function UsersAdminView({ identity: identity3, online }) {
                 children: "\u6539\u540D/\u89D2\u8272"
               }
             ),
-            u.status !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `reset-${u.id}`, onClick: () => void resetToken(u), children: "\u91CD\u7F6EToken" }),
-              u.tokenStatus !== "none" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `token-${u.id}`, onClick: () => void toggleToken(u), children: u.tokenStatus === "disabled" ? "\u542F\u7528Token" : "\u7981\u7528Token" }),
-              u.tokenStatus !== "none" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `token-${u.id}`, onClick: () => void deleteToken(u), children: "\u5220\u9664Token" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            u.status !== "deleted" && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `reset-${u.id}`, onClick: () => void resetToken(u), children: "\u91CD\u7F6EToken" }),
+              u.tokenStatus !== "none" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `token-${u.id}`, onClick: () => void toggleToken(u), children: u.tokenStatus === "disabled" ? "\u542F\u7528Token" : "\u7981\u7528Token" }),
+              u.tokenStatus !== "none" && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", disabled: !online || busyKey === `token-${u.id}`, onClick: () => void deleteToken(u), children: "\u5220\u9664Token" }),
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
                 "button",
                 {
                   className: "tl-btn",
@@ -32613,37 +32835,37 @@ function UsersAdminView({ identity: identity3, online }) {
                   children: u.status === "active" ? "\u7981\u7528\u7528\u6237" : "\u542F\u7528\u7528\u6237"
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: !online || busyKey === `delete-${u.id}`, onClick: () => void deleteUser(u), children: "\u5220\u9664\u7528\u6237" })
+              /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: !online || busyKey === `delete-${u.id}`, onClick: () => void deleteUser(u), children: "\u5220\u9664\u7528\u6237" })
             ] })
           ] }) })
         ] }, u.id)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-section-title", children: "\u7528\u6237\u7BA1\u7406\u5BA1\u8BA1\uFF08\u6700\u8FD1 100 \u6761\uFF09" }),
-      audit.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5BA1\u8BA1\u8BB0\u5F55" }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 160 }, children: "\u65F6\u95F4" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 100 }, children: "\u64CD\u4F5C\u4EBA" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 130 }, children: "\u52A8\u4F5C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { style: { width: 120 }, children: "\u5BF9\u8C61" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("th", { children: "\u53D8\u66F4" })
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tm-section-title", children: "\u7528\u6237\u7BA1\u7406\u5BA1\u8BA1\uFF08\u6700\u8FD1 100 \u6761\uFF09" }),
+      audit.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5BA1\u8BA1\u8BB0\u5F55" }) : /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("table", { className: "tm-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 160 }, children: "\u65F6\u95F4" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 100 }, children: "\u64CD\u4F5C\u4EBA" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 130 }, children: "\u52A8\u4F5C" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { style: { width: 120 }, children: "\u5BF9\u8C61" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("th", { children: "\u53D8\u66F4" })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("tbody", { children: audit.map((a) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: formatTime3(a.at) }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: a.actorName }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: a.action }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { children: a.entityLabel ?? `#${a.entityId}` }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("td", { className: "tm-cell-wrap", children: a.changes ? JSON.stringify(a.changes) : a.note ?? "\u2014" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("tbody", { children: audit.map((a) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: formatTime3(a.at) }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: a.actorName }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: a.action }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { children: a.entityLabel ?? `#${a.entityId}` }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("td", { className: "tm-cell-wrap", children: a.changes ? JSON.stringify(a.changes) : a.note ?? "\u2014" })
         ] }, a.id)) })
       ] })
     ] }) }),
-    oneTime && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-modal", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-grow", children: [
+    oneTime && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-modal", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-grow", children: [
         "\u4E00\u6B21\u6027 Token \xB7 ",
         oneTime.name
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 10 }, children: "\u8BF7\u7ACB\u5373\u590D\u5236\u5E76\u5B89\u5168\u4FDD\u5B58\uFF1B\u5173\u95ED\u540E\u5C06\u65E0\u6CD5\u518D\u6B21\u67E5\u770B\u660E\u6587\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-modal-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 10 }, children: "\u8BF7\u7ACB\u5373\u590D\u5236\u5E76\u5B89\u5168\u4FDD\u5B58\uFF1B\u5173\u95ED\u540E\u5C06\u65E0\u6CD5\u518D\u6B21\u67E5\u770B\u660E\u6587\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
           "input",
           {
             className: "tm-token",
@@ -32652,9 +32874,9 @@ function UsersAdminView({ identity: identity3, online }) {
             onFocus: (e2) => e2.target.select()
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", style: { marginTop: 10 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void copyToken(), children: copied ? "\u5DF2\u590D\u5236" : "\u590D\u5236 Token" }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => setOneTime(null), children: "\u6211\u5DF2\u4FDD\u5B58\uFF0C\u5173\u95ED" })
+        /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tm-inline", style: { marginTop: 10 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: () => void copyToken(), children: copied ? "\u5DF2\u590D\u5236" : "\u590D\u5236 Token" }),
+          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { className: "tl-btn", onClick: () => setOneTime(null), children: "\u6211\u5DF2\u4FDD\u5B58\uFF0C\u5173\u95ED" })
         ] })
       ] })
     ] }) })
@@ -32662,10 +32884,10 @@ function UsersAdminView({ identity: identity3, online }) {
 }
 
 // src/client/views/TaskLedgerView.tsx
-var import_react19 = __toESM(require("react"), 1);
+var import_react20 = __toESM(require("react"), 1);
 
 // node_modules/@tanstack/react-table/build/lib/index.mjs
-var React9 = __toESM(require("react"), 1);
+var React10 = __toESM(require("react"), 1);
 
 // node_modules/@tanstack/table-core/build/lib/index.mjs
 function createColumnHelper() {
@@ -35332,7 +35554,7 @@ function expandRows(rowModel) {
 
 // node_modules/@tanstack/react-table/build/lib/index.mjs
 function flexRender(Comp, props) {
-  return !Comp ? null : isReactComponent(Comp) ? /* @__PURE__ */ React9.createElement(Comp, props) : Comp;
+  return !Comp ? null : isReactComponent(Comp) ? /* @__PURE__ */ React10.createElement(Comp, props) : Comp;
 }
 function isReactComponent(component) {
   return isClassComponent(component) || typeof component === "function" || isExoticComponent(component);
@@ -35356,10 +35578,10 @@ function useReactTable(options) {
     renderFallbackValue: null,
     ...options
   };
-  const [tableRef] = React9.useState(() => ({
+  const [tableRef] = React10.useState(() => ({
     current: createTable(resolvedOptions)
   }));
-  const [state, setState] = React9.useState(() => tableRef.current.initialState);
+  const [state, setState] = React10.useState(() => tableRef.current.initialState);
   tableRef.current.setOptions((prev) => ({
     ...prev,
     ...options,
@@ -35378,7 +35600,7 @@ function useReactTable(options) {
 }
 
 // node_modules/@tanstack/react-virtual/dist/esm/index.js
-var React10 = __toESM(require("react"), 1);
+var React11 = __toESM(require("react"), 1);
 var import_react_dom = require("react-dom");
 
 // node_modules/@tanstack/virtual-core/dist/esm/lazy-measurements.js
@@ -37805,16 +38027,16 @@ function calculateRangeImpl(measurements, outerSize, scrollOffset, lanes, flat, 
 }
 
 // node_modules/@tanstack/react-virtual/dist/esm/index.js
-var useIsomorphicLayoutEffect = typeof document !== "undefined" ? React10.useLayoutEffect : React10.useEffect;
+var useIsomorphicLayoutEffect = typeof document !== "undefined" ? React11.useLayoutEffect : React11.useEffect;
 function useVirtualizerBase({
   useFlushSync = true,
   directDomUpdates = false,
   directDomUpdatesMode = "transform",
   ...options
 }) {
-  const [, dispatch] = React10.useReducer((x) => x + 1, 0);
-  const rerender = React10.useRef(dispatch).current;
-  const directRef = React10.useRef({
+  const [, dispatch] = React11.useReducer((x) => x + 1, 0);
+  const rerender = React11.useRef(dispatch).current;
+  const directRef = React11.useRef({
     enabled: directDomUpdates,
     mode: directDomUpdatesMode,
     container: null,
@@ -37828,7 +38050,7 @@ function useVirtualizerBase({
   });
   directRef.current.enabled = directDomUpdates;
   directRef.current.mode = directDomUpdatesMode;
-  const measuringFromRef = React10.useRef(false);
+  const measuringFromRef = React11.useRef(false);
   const applyContainerSize = (instance2) => {
     const state = directRef.current;
     if (!state.enabled || !state.container) return;
@@ -37882,7 +38104,7 @@ function useVirtualizerBase({
       (_a2 = options.onChange) == null ? void 0 : _a2.call(options, instance2, sync);
     }
   };
-  const [instance] = React10.useState(() => {
+  const [instance] = React11.useState(() => {
     const v = new Virtualizer(
       resolvedOptions
     );
@@ -37966,15 +38188,15 @@ var createStoreImpl = (createState) => {
 var createStore = (createState) => createState ? createStoreImpl(createState) : createStoreImpl;
 
 // node_modules/zustand/esm/react.mjs
-var import_react10 = __toESM(require("react"), 1);
+var import_react11 = __toESM(require("react"), 1);
 var identity = (arg) => arg;
 function useStore(api2, selector2 = identity) {
-  const slice2 = import_react10.default.useSyncExternalStore(
+  const slice2 = import_react11.default.useSyncExternalStore(
     api2.subscribe,
-    import_react10.default.useCallback(() => selector2(api2.getState()), [api2, selector2]),
+    import_react11.default.useCallback(() => selector2(api2.getState()), [api2, selector2]),
     () => selector2(api2.getInitialState())
   );
-  import_react10.default.useDebugValue(slice2);
+  import_react11.default.useDebugValue(slice2);
   return slice2;
 }
 var createImpl = (createState) => {
@@ -38188,7 +38410,7 @@ var persistImpl = (config, baseOptions) => (set3, get2, api2) => {
 var persist2 = persistImpl;
 
 // src/client/store.ts
-var TABLE_PREFS_KEY = "dsh-task-ledger:table-prefs";
+var TABLE_PREFS_KEY = "dsh-ccteamtask:table-prefs";
 var hydrating = false;
 var scopedStateStorage = {
   getItem: (name) => scopedGetItem(name),
@@ -38248,7 +38470,7 @@ onStorageUserChange(async (userId) => {
 });
 
 // src/client/filter.ts
-var FILTER_STORAGE_KEY = "dsh-task-ledger:filter";
+var FILTER_STORAGE_KEY = "dsh-ccteamtask:filter";
 var FIELD_TYPES = {
   id: "text",
   parentId: "text",
@@ -38715,18 +38937,18 @@ function downloadBlob(filename, content, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
 function exportCsv(rows) {
-  downloadBlob("task-ledger.csv", toCsv(rows), "text/csv;charset=utf-8");
+  downloadBlob("ccteamtask.csv", toCsv(rows), "text/csv;charset=utf-8");
 }
 function exportJson(rows) {
-  downloadBlob("task-ledger.json", toJson(rows), "application/json;charset=utf-8");
+  downloadBlob("ccteamtask.json", toJson(rows), "application/json;charset=utf-8");
 }
 
 // src/client/views/FilterPanel.tsx
-var import_react11 = require("react");
-var import_jsx_runtime7 = require("react/jsx-runtime");
+var import_react12 = require("react");
+var import_jsx_runtime8 = require("react/jsx-runtime");
 function FilterPanel(props) {
   const { t: t2, filter: filter2, onChange, onClose, matchCount, total, taskTypes, tags } = props;
-  const dragRef = (0, import_react11.useRef)(null);
+  const dragRef = (0, import_react12.useRef)(null);
   function mapGroup(root, id, fn) {
     if (root.id === id) return fn(root);
     let changed = false;
@@ -38780,11 +39002,11 @@ function FilterPanel(props) {
     }));
   }
   function renderMulti(groupId, c) {
-    if (!tags.length) return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-empty", children: t2("filter.tagsEmpty") });
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-filter-tags", children: tags.map((tag) => {
+    if (!tags.length) return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-empty", children: t2("filter.tagsEmpty") });
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-filter-tags", children: tags.map((tag) => {
       const checked = c.values.includes(tag);
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("label", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("label", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
           "input",
           {
             type: "checkbox",
@@ -38803,18 +39025,18 @@ function FilterPanel(props) {
     const field2 = c.field;
     let options = [];
     if (field2 === "status") {
-      options = TASK_STATUSES.map((v) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: v, children: t2(`status.${v}`) }, v));
+      options = TASK_STATUSES.map((v) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: v, children: t2(`status.${v}`) }, v));
     } else if (field2 === "taskType") {
-      options = taskTypes.map((o) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: o.code, children: o.name === o.code ? o.code : o.name + " (" + o.code + ")" }, o.code));
+      options = taskTypes.map((o) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: o.code, children: o.name === o.code ? o.code : o.name + " (" + o.code + ")" }, o.code));
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
       "select",
       {
         className: "tl-select",
         value: c.value,
         onChange: (e2) => patchCondition(groupId, c.id, { value: e2.target.value }),
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "", children: t2("filter.selectPlaceholder") }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: t2("filter.selectPlaceholder") }),
           options
         ]
       }
@@ -38822,15 +39044,15 @@ function FilterPanel(props) {
   }
   function renderValue(groupId, c) {
     if (NO_VALUE_OPERATORS.has(c.operator)) {
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-novalue", children: t2("filter.noValue") });
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-novalue", children: t2("filter.noValue") });
     }
     const type = fieldTypeOf(c.field);
     if (type === "multi") return renderMulti(groupId, c);
     if (type === "single") return renderSingle(groupId, c);
     if (type === "date") {
       if (c.operator === "between") {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "input",
             {
               className: "tl-input",
@@ -38839,8 +39061,8 @@ function FilterPanel(props) {
               onChange: (e2) => patchCondition(groupId, c.id, { value: e2.target.value })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-sep", children: t2("filter.betweenSep") }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-sep", children: t2("filter.betweenSep") }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "input",
             {
               className: "tl-input",
@@ -38851,7 +39073,7 @@ function FilterPanel(props) {
           )
         ] });
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         "input",
         {
           className: "tl-input",
@@ -38863,8 +39085,8 @@ function FilterPanel(props) {
     }
     if (type === "number") {
       if (c.operator === "between") {
-        return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(import_jsx_runtime7.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+        return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(import_jsx_runtime8.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "input",
             {
               className: "tl-input",
@@ -38874,8 +39096,8 @@ function FilterPanel(props) {
               onChange: (e2) => patchCondition(groupId, c.id, { value: e2.target.value })
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-sep", children: t2("filter.betweenSep") }),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-sep", children: t2("filter.betweenSep") }),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "input",
             {
               className: "tl-input",
@@ -38887,7 +39109,7 @@ function FilterPanel(props) {
           )
         ] });
       }
-      return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+      return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
         "input",
         {
           className: "tl-input",
@@ -38898,7 +39120,7 @@ function FilterPanel(props) {
         }
       );
     }
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
       "input",
       {
         className: "tl-input",
@@ -38910,7 +39132,7 @@ function FilterPanel(props) {
     );
   }
   function renderCondition(groupId, c, index) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
       "div",
       {
         className: "tl-filter-row",
@@ -38920,7 +39142,7 @@ function FilterPanel(props) {
           handleDrop(groupId, index);
         },
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "span",
             {
               className: "tl-filter-drag",
@@ -38933,26 +39155,26 @@ function FilterPanel(props) {
               children: "\u22EE\u22EE"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "select",
             {
               className: "tl-select",
               value: c.field,
               onChange: (e2) => changeField(groupId, c.id, e2.target.value),
-              children: FILTER_FIELDS.map((f) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: f.field, children: t2(`columns.${f.field}`) }, f.field))
+              children: FILTER_FIELDS.map((f) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: f.field, children: t2(`columns.${f.field}`) }, f.field))
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "select",
             {
               className: "tl-select",
               value: c.operator,
               onChange: (e2) => patchCondition(groupId, c.id, { operator: e2.target.value }),
-              children: operatorsOf(c.field).map((op) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: op, children: t2(`filter.op.${op}`) }, op))
+              children: operatorsOf(c.field).map((op) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: op, children: t2(`filter.op.${op}`) }, op))
             }
           ),
           renderValue(groupId, c),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "button",
             {
               type: "button",
@@ -38968,16 +39190,16 @@ function FilterPanel(props) {
     );
   }
   function renderGroup(group, isRoot, dragInfo) {
-    return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
       "div",
       {
         className: "tl-filter-group" + (isRoot ? "" : " tl-filter-group--child"),
         onDragOver: dragInfo ? (e2) => e2.preventDefault() : void 0,
         onDrop: dragInfo ? () => handleDrop(dragInfo.groupId, dragInfo.index) : void 0,
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-filter-group-head", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-group-name", children: t2(isRoot ? "filter.rootGroup" : "filter.group") }),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-filter-logic", children: ["and", "or"].map((logic) => /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-filter-group-head", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-group-name", children: t2(isRoot ? "filter.rootGroup" : "filter.group") }),
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-filter-logic", children: ["and", "or"].map((logic) => /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -38987,7 +39209,7 @@ function FilterPanel(props) {
               },
               logic
             )) }),
-            !isRoot && dragInfo && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            !isRoot && dragInfo && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "span",
               {
                 className: "tl-filter-drag",
@@ -39000,8 +39222,8 @@ function FilterPanel(props) {
                 children: "\u22EE\u22EE"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-grow" }),
-            !isRoot && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-grow" }),
+            !isRoot && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
               "button",
               {
                 type: "button",
@@ -39012,13 +39234,13 @@ function FilterPanel(props) {
               }
             )
           ] }),
-          group.children.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-filter-empty", children: t2("filter.empty") }) : group.children.map((child, index) => child.kind === "group" ? renderGroup(child, false, { groupId: group.id, index }) : renderCondition(group.id, child, index)),
-          /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-filter-foot", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "tl-btn", onClick: () => addChild2(group.id, createCondition()), children: [
+          group.children.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-filter-empty", children: t2("filter.empty") }) : group.children.map((child, index) => child.kind === "group" ? renderGroup(child, false, { groupId: group.id, index }) : renderCondition(group.id, child, index)),
+          /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-filter-foot", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "tl-btn", onClick: () => addChild2(group.id, createCondition()), children: [
               "+ ",
               t2("filter.addCondition")
             ] }),
-            isRoot && /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("button", { type: "button", className: "tl-btn", onClick: () => addChild2(group.id, createGroup()), children: [
+            isRoot && /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("button", { type: "button", className: "tl-btn", onClick: () => addChild2(group.id, createGroup()), children: [
               "+ ",
               t2("filter.addGroup")
             ] })
@@ -39029,21 +39251,21 @@ function FilterPanel(props) {
     );
   }
   const incomplete = countIncompleteConditions(filter2);
-  return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-filter-panel", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("div", { className: "tl-filter-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-title", children: t2("filter.panelTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("span", { className: "tl-filter-match", children: t2("filter.match", { count: matchCount, total }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-grow" }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "tl-btn", onClick: () => onChange({ ...filter2, children: [] }), children: t2("filter.clear") }),
-      /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("button", { type: "button", className: "tl-btn", onClick: onClose, children: t2("common.close") })
+  return /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-filter-panel", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-filter-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-title", children: t2("filter.panelTitle") }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-filter-match", children: t2("filter.match", { count: matchCount, total }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-grow" }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "tl-btn", onClick: () => onChange({ ...filter2, children: [] }), children: t2("filter.clear") }),
+      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { type: "button", className: "tl-btn", onClick: onClose, children: t2("common.close") })
     ] }),
-    incomplete > 0 && /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-filter-warn", children: t2("filter.incomplete", { count: incomplete }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("div", { className: "tl-filter-body", children: renderGroup(filter2, true) })
+    incomplete > 0 && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-filter-warn", children: t2("filter.incomplete", { count: incomplete }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-filter-body", children: renderGroup(filter2, true) })
   ] });
 }
 
 // src/client/views/ImportDialog.tsx
-var import_react12 = __toESM(require("react"), 1);
+var import_react13 = __toESM(require("react"), 1);
 var STEP_KEYS = [
   [1, "import.step1"],
   [2, "import.step2"],
@@ -39059,17 +39281,17 @@ function fmtCell(f, v, t2) {
 }
 function ImportDialog(props) {
   const { t: t2, existing, onClose, onImport } = props;
-  const [step, setStep] = (0, import_react12.useState)(1);
-  const [file, setFile] = (0, import_react12.useState)(null);
-  const [hasHeader, setHasHeader] = (0, import_react12.useState)(true);
-  const [busy, setBusy] = (0, import_react12.useState)(false);
-  const [grid, setGrid] = (0, import_react12.useState)(null);
-  const [mapping, setMapping] = (0, import_react12.useState)(null);
-  const [analysis, setAnalysis] = (0, import_react12.useState)(null);
-  const [checked, setChecked] = (0, import_react12.useState)(/* @__PURE__ */ new Set());
-  const [notice, setNotice] = (0, import_react12.useState)(null);
-  const fileRef = import_react12.default.useRef(null);
-  const now = (0, import_react12.useMemo)(() => stampNow(), []);
+  const [step, setStep] = (0, import_react13.useState)(1);
+  const [file, setFile] = (0, import_react13.useState)(null);
+  const [hasHeader, setHasHeader] = (0, import_react13.useState)(true);
+  const [busy, setBusy] = (0, import_react13.useState)(false);
+  const [grid, setGrid] = (0, import_react13.useState)(null);
+  const [mapping, setMapping] = (0, import_react13.useState)(null);
+  const [analysis, setAnalysis] = (0, import_react13.useState)(null);
+  const [checked, setChecked] = (0, import_react13.useState)(/* @__PURE__ */ new Set());
+  const [notice, setNotice] = (0, import_react13.useState)(null);
+  const fileRef = import_react13.default.useRef(null);
+  const now = (0, import_react13.useMemo)(() => stampNow(), []);
   const pickFile = () => fileRef.current?.click();
   const onFile = (e2) => {
     const f = e2.target.files?.[0];
@@ -39156,16 +39378,16 @@ function ImportDialog(props) {
     return n;
   });
   const toggleAll = (on) => setChecked(on ? new Set(validRows.map((r) => r.rowIndex)) : /* @__PURE__ */ new Set());
-  const stepsBar = import_react12.default.createElement(
+  const stepsBar = import_react13.default.createElement(
     "div",
     { className: "tl-import-steps" },
-    STEP_KEYS.map(([n, key]) => import_react12.default.createElement(
+    STEP_KEYS.map(([n, key]) => import_react13.default.createElement(
       "span",
       {
         key,
         className: "tl-import-step" + (n === step ? " tl-import-step--active" : "") + (n < step ? " tl-import-step--done" : "")
       },
-      import_react12.default.createElement("b", null, String(n)),
+      import_react13.default.createElement("b", null, String(n)),
       t2(key)
     ))
   );
@@ -39173,77 +39395,77 @@ function ImportDialog(props) {
   const foot = renderFoot();
   function renderBody() {
     if (step === 1) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "div",
           { className: "tl-field" },
-          import_react12.default.createElement("label", null, t2("import.selectFile")),
-          import_react12.default.createElement(
+          import_react13.default.createElement("label", null, t2("import.selectFile")),
+          import_react13.default.createElement(
             "div",
             { style: { display: "flex", gap: 8, alignItems: "center" } },
-            import_react12.default.createElement("button", { className: "tl-btn", onClick: pickFile }, t2("import.selectFile")),
-            import_react12.default.createElement("span", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" } }, file ? file.name : t2("import.chooseFileHint"))
+            import_react13.default.createElement("button", { className: "tl-btn", onClick: pickFile }, t2("import.selectFile")),
+            import_react13.default.createElement("span", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)" } }, file ? file.name : t2("import.chooseFileHint"))
           ),
-          import_react12.default.createElement("input", { ref: fileRef, type: "file", accept: ".xlsx,.xls,.xlsm,.csv,.json", style: { display: "none" }, onChange: onFile })
+          import_react13.default.createElement("input", { ref: fileRef, type: "file", accept: ".xlsx,.xls,.xlsm,.csv,.json", style: { display: "none" }, onChange: onFile })
         ),
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "label",
           { style: { fontSize: 12, display: "inline-flex", gap: 6, alignItems: "center", marginBottom: 12 } },
-          import_react12.default.createElement("input", { type: "checkbox", className: "tl-checkbox", checked: hasHeader, onChange: (e2) => setHasHeader(e2.target.checked) }),
+          import_react13.default.createElement("input", { type: "checkbox", className: "tl-checkbox", checked: hasHeader, onChange: (e2) => setHasHeader(e2.target.checked) }),
           t2("import.firstRowHeader")
         ),
-        import_react12.default.createElement("div", { className: "tl-hint" }, t2("import.chooseFileHint"))
+        import_react13.default.createElement("div", { className: "tl-hint" }, t2("import.chooseFileHint"))
       );
     }
     if (step === 2 && grid && mapping) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        grid.sheets.length > 1 && import_react12.default.createElement(
+        grid.sheets.length > 1 && import_react13.default.createElement(
           "div",
           { className: "tl-field" },
-          import_react12.default.createElement("label", null, t2("import.sheet")),
-          import_react12.default.createElement(
+          import_react13.default.createElement("label", null, t2("import.sheet")),
+          import_react13.default.createElement(
             "select",
             { className: "tl-select", value: grid.sheetName, onChange: (e2) => {
               void runParse(e2.target.value);
             } },
-            grid.sheets.map((s) => import_react12.default.createElement("option", { key: s, value: s }, s))
+            grid.sheets.map((s) => import_react13.default.createElement("option", { key: s, value: s }, s))
           )
         ),
-        import_react12.default.createElement("div", { className: "tl-hint", style: { padding: "0 0 8px" } }, t2("import.mappingHint")),
-        import_react12.default.createElement(
+        import_react13.default.createElement("div", { className: "tl-hint", style: { padding: "0 0 8px" } }, t2("import.mappingHint")),
+        import_react13.default.createElement(
           "div",
           { className: "tl-import-map" },
-          PREVIEW_FIELDS.map((f) => import_react12.default.createElement(
+          PREVIEW_FIELDS.map((f) => import_react13.default.createElement(
             "div",
             { key: f, className: "tl-import-map-row" },
-            import_react12.default.createElement("span", { className: "tl-import-map-label" }, t2(`columns.${f}`)),
-            import_react12.default.createElement(
+            import_react13.default.createElement("span", { className: "tl-import-map-label" }, t2(`columns.${f}`)),
+            import_react13.default.createElement(
               "select",
               {
                 className: "tl-select",
                 value: mapping[f] ?? "",
                 onChange: (e2) => setMap(f, e2.target.value)
               },
-              import_react12.default.createElement("option", { value: "" }, t2("import.unmapped")),
-              grid.headers.map((h) => import_react12.default.createElement("option", { key: h, value: h }, h))
+              import_react13.default.createElement("option", { value: "" }, t2("import.unmapped")),
+              grid.headers.map((h) => import_react13.default.createElement("option", { key: h, value: h }, h))
             )
           ))
         )
       );
     }
     if (step === 3 && analysis) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "div",
           { className: "tl-import-summary" },
-          import_react12.default.createElement("span", null, t2("import.validCount", { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
-          analysis.invalidCount > 0 && import_react12.default.createElement(
+          import_react13.default.createElement("span", null, t2("import.validCount", { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
+          analysis.invalidCount > 0 && import_react13.default.createElement(
             "span",
             { style: { color: "var(--dsw-alias-state-error-primary)" } },
             t2("import.invalidCount", { invalid: String(analysis.invalidCount) })
@@ -39253,96 +39475,96 @@ function ImportDialog(props) {
       );
     }
     if (step === 4 && analysis) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "div",
           { className: "tl-import-summary" },
-          import_react12.default.createElement("span", null, t2("import.validCount", { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
-          import_react12.default.createElement("span", { style: { color: "var(--dsw-alias-label-secondary)" } }, t2("import.selectToImport"))
+          import_react13.default.createElement("span", null, t2("import.validCount", { valid: String(analysis.validCount), total: String(analysis.rows.length) })),
+          import_react13.default.createElement("span", { style: { color: "var(--dsw-alias-label-secondary)" } }, t2("import.selectToImport"))
         ),
         renderSelectTable(analysis)
       );
     }
-    return import_react12.default.createElement("div", { className: "tl-modal-body" });
+    return import_react13.default.createElement("div", { className: "tl-modal-body" });
   }
   function renderPreviewTable(a) {
-    return import_react12.default.createElement(
+    return import_react13.default.createElement(
       "div",
       { className: "tl-import-table-wrap" },
-      import_react12.default.createElement(
+      import_react13.default.createElement(
         "table",
         { className: "tl-import-table" },
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "thead",
           null,
-          import_react12.default.createElement(
+          import_react13.default.createElement(
             "tr",
             null,
-            import_react12.default.createElement("th", { className: "--sticky", style: { left: 0, minWidth: 220 } }, t2("import.checkResult")),
-            import_react12.default.createElement("th", null, t2("import.rowNo")),
-            PREVIEW_FIELDS.map((f) => import_react12.default.createElement("th", { key: f }, t2(`columns.${f}`)))
+            import_react13.default.createElement("th", { className: "--sticky", style: { left: 0, minWidth: 220 } }, t2("import.checkResult")),
+            import_react13.default.createElement("th", null, t2("import.rowNo")),
+            PREVIEW_FIELDS.map((f) => import_react13.default.createElement("th", { key: f }, t2(`columns.${f}`)))
           )
         ),
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "tbody",
           null,
-          a.rows.map((r) => import_react12.default.createElement(
+          a.rows.map((r) => import_react13.default.createElement(
             "tr",
             { key: r.rowIndex, className: r.record ? "" : "tl-import-row--error" },
-            import_react12.default.createElement(
+            import_react13.default.createElement(
               "td",
               { className: "--sticky tl-check-result", style: { left: 0 } },
               r.issues.length ? r.issues.map((i) => t2(i.messageKey, i.params)).join("\uFF1B") : "\u2713"
             ),
-            import_react12.default.createElement("td", null, String(r.rowIndex + 1)),
-            PREVIEW_FIELDS.map((f) => import_react12.default.createElement("td", { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t2)))
+            import_react13.default.createElement("td", null, String(r.rowIndex + 1)),
+            PREVIEW_FIELDS.map((f) => import_react13.default.createElement("td", { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t2)))
           ))
         )
       )
     );
   }
   function renderSelectTable(a) {
-    return import_react12.default.createElement(
+    return import_react13.default.createElement(
       "div",
       { className: "tl-import-table-wrap" },
-      import_react12.default.createElement(
+      import_react13.default.createElement(
         "table",
         { className: "tl-import-table" },
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "thead",
           null,
-          import_react12.default.createElement(
+          import_react13.default.createElement(
             "tr",
             null,
-            import_react12.default.createElement(
+            import_react13.default.createElement(
               "th",
               { className: "--sticky", style: { left: 0, width: 44 } },
-              import_react12.default.createElement("input", {
+              import_react13.default.createElement("input", {
                 type: "checkbox",
                 className: "tl-checkbox",
                 checked: allChecked,
                 onChange: (e2) => toggleAll(e2.target.checked)
               })
             ),
-            import_react12.default.createElement("th", null, t2("import.rowNo")),
-            SELECT_FIELDS.map((f) => import_react12.default.createElement("th", { key: f }, t2(`columns.${f}`))),
-            import_react12.default.createElement("th", null, t2("import.checkResult"))
+            import_react13.default.createElement("th", null, t2("import.rowNo")),
+            SELECT_FIELDS.map((f) => import_react13.default.createElement("th", { key: f }, t2(`columns.${f}`))),
+            import_react13.default.createElement("th", null, t2("import.checkResult"))
           )
         ),
-        import_react12.default.createElement(
+        import_react13.default.createElement(
           "tbody",
           null,
           a.rows.map((r) => {
             const ok = !!r.record;
-            return import_react12.default.createElement(
+            return import_react13.default.createElement(
               "tr",
               { key: r.rowIndex, className: ok ? "" : "tl-import-row--error" },
-              import_react12.default.createElement(
+              import_react13.default.createElement(
                 "td",
                 { className: "--sticky", style: { left: 0 } },
-                import_react12.default.createElement("input", {
+                import_react13.default.createElement("input", {
                   type: "checkbox",
                   className: "tl-checkbox",
                   disabled: !ok,
@@ -39350,9 +39572,9 @@ function ImportDialog(props) {
                   onChange: () => toggleRow(r.rowIndex)
                 })
               ),
-              import_react12.default.createElement("td", null, String(r.rowIndex + 1)),
-              SELECT_FIELDS.map((f) => import_react12.default.createElement("td", { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t2))),
-              import_react12.default.createElement(
+              import_react13.default.createElement("td", null, String(r.rowIndex + 1)),
+              SELECT_FIELDS.map((f) => import_react13.default.createElement("td", { key: f, title: r.cells[f] }, fmtCell(f, r.cells[f], t2))),
+              import_react13.default.createElement(
                 "td",
                 { className: "tl-check-result" },
                 ok ? "" : r.issues.map((i) => t2(i.messageKey, i.params)).join("\uFF1B")
@@ -39364,51 +39586,51 @@ function ImportDialog(props) {
     );
   }
   function renderFoot() {
-    const cancel = import_react12.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel"));
+    const cancel = import_react13.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel"));
     if (step === 1) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-foot" },
         cancel,
-        import_react12.default.createElement("button", { className: "tl-btn tl-btn--primary", disabled: !file || busy, onClick: () => {
+        import_react13.default.createElement("button", { className: "tl-btn tl-btn--primary", disabled: !file || busy, onClick: () => {
           void runParse();
         } }, t2("import.next"))
       );
     }
     if (step === 2) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-foot" },
         cancel,
-        import_react12.default.createElement("button", { className: "tl-btn", onClick: () => setStep(1) }, t2("import.back")),
-        import_react12.default.createElement("button", { className: "tl-btn tl-btn--primary", disabled: busy, onClick: () => {
+        import_react13.default.createElement("button", { className: "tl-btn", onClick: () => setStep(1) }, t2("import.back")),
+        import_react13.default.createElement("button", { className: "tl-btn tl-btn--primary", disabled: busy, onClick: () => {
           runCheck();
           setStep(3);
         } }, t2("import.check"))
       );
     }
     if (step === 3) {
-      return import_react12.default.createElement(
+      return import_react13.default.createElement(
         "div",
         { className: "tl-modal-foot" },
         cancel,
-        import_react12.default.createElement("button", { className: "tl-btn", onClick: () => setStep(2) }, t2("import.back")),
-        import_react12.default.createElement("button", { className: "tl-btn", disabled: busy, onClick: () => {
+        import_react13.default.createElement("button", { className: "tl-btn", onClick: () => setStep(2) }, t2("import.back")),
+        import_react13.default.createElement("button", { className: "tl-btn", disabled: busy, onClick: () => {
           void recheck();
         } }, t2("import.recheck")),
-        import_react12.default.createElement("button", {
+        import_react13.default.createElement("button", {
           className: "tl-btn tl-btn--primary",
           disabled: !analysis || analysis.validCount === 0 || busy,
           onClick: () => setStep(4)
         }, t2("import.confirm"))
       );
     }
-    return import_react12.default.createElement(
+    return import_react13.default.createElement(
       "div",
       { className: "tl-modal-foot" },
       cancel,
-      import_react12.default.createElement("button", { className: "tl-btn", onClick: () => setStep(3) }, t2("import.back")),
-      import_react12.default.createElement("button", {
+      import_react13.default.createElement("button", { className: "tl-btn", onClick: () => setStep(3) }, t2("import.back")),
+      import_react13.default.createElement("button", {
         className: "tl-btn tl-btn--primary",
         disabled: checked.size === 0 || busy,
         onClick: () => {
@@ -39417,29 +39639,29 @@ function ImportDialog(props) {
       }, t2("import.importSelected", { count: String(checked.size) }))
     );
   }
-  return import_react12.default.createElement(
+  return import_react13.default.createElement(
     "div",
     { className: "tl-modal-overlay", onClick: (e2) => {
       if (e2.target === e2.currentTarget && !busy) onClose();
     } },
-    import_react12.default.createElement(
+    import_react13.default.createElement(
       "div",
       { className: "tl-modal" },
-      import_react12.default.createElement(
+      import_react13.default.createElement(
         "div",
         { className: "tl-modal-head" },
-        import_react12.default.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t2("import.title")),
-        import_react12.default.createElement("div", { className: "tl-grow" }),
+        import_react13.default.createElement("div", { style: { fontWeight: 600, fontSize: 14 } }, t2("import.title")),
+        import_react13.default.createElement("div", { className: "tl-grow" }),
         stepsBar,
-        import_react12.default.createElement("div", { style: { width: 12 } }),
-        import_react12.default.createElement("button", {
+        import_react13.default.createElement("div", { style: { width: 12 } }),
+        import_react13.default.createElement("button", {
           className: "tl-btn",
           onClick: onClose,
           title: t2("common.close"),
           "aria-label": t2("common.close")
         }, "\xD7")
       ),
-      notice && import_react12.default.createElement("div", {
+      notice && import_react13.default.createElement("div", {
         className: "tl-notice" + (notice.error ? " tl-notice--error" : ""),
         style: { margin: "10px 18px 0" },
         onClick: () => setNotice(null)
@@ -39456,8 +39678,8 @@ function stampNow() {
 }
 
 // src/client/views/LogViewer.tsx
-var import_react13 = require("react");
-var import_jsx_runtime8 = require("react/jsx-runtime");
+var import_react14 = require("react");
+var import_jsx_runtime9 = require("react/jsx-runtime");
 function searchText(entry) {
   return `${entry.ts} ${entry.level} ${entry.tag} ${entry.msg} ${entry.meta ?? ""}`.toLowerCase();
 }
@@ -39468,24 +39690,24 @@ function lineClass(entry) {
 }
 function LogViewer(props) {
   const { t: t2, onClose } = props;
-  const [keyword, setKeyword] = (0, import_react13.useState)("");
-  const [entries, setEntries] = (0, import_react13.useState)(() => getLogEntries().slice());
-  (0, import_react13.useEffect)(() => {
+  const [keyword, setKeyword] = (0, import_react14.useState)("");
+  const [entries, setEntries] = (0, import_react14.useState)(() => getLogEntries().slice());
+  (0, import_react14.useEffect)(() => {
     const timer = window.setInterval(() => {
       const next = getLogEntries();
       setEntries((prev) => next.length === prev.length && next[next.length - 1] === prev[prev.length - 1] ? prev : next.slice());
     }, 1e3);
     return () => window.clearInterval(timer);
   }, []);
-  const filtered = (0, import_react13.useMemo)(() => {
+  const filtered = (0, import_react14.useMemo)(() => {
     const q = keyword.trim().toLowerCase();
     const hits = q ? entries.filter((entry) => searchText(entry).includes(q)) : entries;
     return [...hits].reverse();
   }, [entries, keyword]);
-  return /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-modal", style: { width: "min(880px, 100%)" }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-modal-head", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("strong", { children: t2("log.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-modal", style: { width: "min(880px, 100%)" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-modal-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t2("log.title") }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
         "input",
         {
           className: "tl-input",
@@ -39495,10 +39717,10 @@ function LogViewer(props) {
           onChange: (e2) => setKeyword(e2.target.value)
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { className: "tl-hint", style: { padding: 0, whiteSpace: "nowrap" }, children: t2("log.count", { hit: filtered.length, total: entries.length }) })
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tl-hint", style: { padding: 0, whiteSpace: "nowrap" }, children: t2("log.count", { hit: filtered.length, total: entries.length }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-modal-body", children: filtered.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: keyword.trim() ? t2("log.noMatch") : t2("log.empty") }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("div", { className: "tl-log-list", children: filtered.map((entry, index) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: lineClass(entry), children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { className: "tl-log-meta", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-modal-body", children: filtered.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: keyword.trim() ? t2("log.noMatch") : t2("log.empty") }) : /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-log-list", children: filtered.map((entry, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: lineClass(entry), children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { className: "tl-log-meta", children: [
         "[",
         entry.ts,
         "] [",
@@ -39507,21 +39729,21 @@ function LogViewer(props) {
         entry.tag,
         "]"
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("span", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("span", { children: [
         " ",
         entry.msg
       ] }),
-      entry.meta && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("pre", { className: "tl-log-meta-block", children: entry.meta })
+      entry.meta && /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("pre", { className: "tl-log-meta-block", children: entry.meta })
     ] }, `${entry.ts}-${index}`)) }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { className: "tl-modal-foot", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "tl-btn", onClick: onClose, children: t2("common.close") }),
-      /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("button", { className: "tl-btn", onClick: downloadLog, children: t2("log.export") })
+    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-modal-foot", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "tl-btn", onClick: onClose, children: t2("common.close") }),
+      /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "tl-btn", onClick: downloadLog, children: t2("log.export") })
     ] })
   ] }) });
 }
 
 // src/client/views/PageSettingsModal.tsx
-var import_jsx_runtime9 = require("react/jsx-runtime");
+var import_jsx_runtime10 = require("react/jsx-runtime");
 function PageSettingsModal(props) {
   const { t: t2, columns, frozenCount, onFrozenCountChange, typeOptions, onMoveType, onResetTypeOrder, onClose } = props;
   const fontSize = useTablePrefs((s) => s.fontSize);
@@ -39530,9 +39752,9 @@ function PageSettingsModal(props) {
   const setFontSize = useTablePrefs((s) => s.setFontSize);
   const setRowHeight = useTablePrefs((s) => s.setRowHeight);
   const setPageZoom = useTablePrefs((s) => s.setPageZoom);
-  const settingRange = (labelKey, value, min4, max4, step, format2, onChange) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "tl-settings-field", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { children: t2(labelKey) }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+  const settingRange = (labelKey, value, min4, max4, step, format2, onChange) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "tl-settings-field", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { children: t2(labelKey) }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
       "input",
       {
         type: "range",
@@ -39544,47 +39766,47 @@ function PageSettingsModal(props) {
         onChange: (e2) => onChange(Number(e2.target.value))
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { className: "tl-settings-value", children: format2(value) })
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tl-settings-value", children: format2(value) })
   ] });
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-modal", style: { width: "min(640px, 100%)" }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("strong", { children: t2("pageSettings.title") }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-modal-body", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-settings-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-settings-title", children: t2("pageSettings.display") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-settings-grid", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal", style: { width: "min(640px, 100%)" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t2("pageSettings.title") }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-body", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-settings-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-settings-title", children: t2("pageSettings.display") }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-settings-grid", children: [
           settingRange("pageSettings.fontSize", fontSize, 8, 18, 1, (v) => `${v}px`, setFontSize),
           settingRange("pageSettings.rowHeight", rowHeight, 28, 80, 1, (v) => `${v}px`, setRowHeight),
           settingRange("pageSettings.pageZoom", Math.round(pageZoom * 100), 20, 200, 5, (v) => `${v}%`, (v) => setPageZoom(v / 100))
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-settings-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-settings-title", children: t2("pageSettings.columns") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { className: "tl-settings-field", style: { marginBottom: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-settings-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-settings-title", children: t2("pageSettings.columns") }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { className: "tl-settings-field", style: { marginBottom: 8 }, children: [
           t2("columns.frozenCount"),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "select",
             {
               className: "tl-select",
               value: frozenCount,
               onChange: (e2) => onFrozenCountChange(Number(e2.target.value)),
-              children: [0, 1, 2, 3, 4, 5, 6].map((n) => /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("option", { value: n, children: String(n) }, n))
+              children: [0, 1, 2, 3, 4, 5, 6].map((n) => /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("option", { value: n, children: String(n) }, n))
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px 16px" }, children: columns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("label", { style: { fontSize: 12, display: "inline-flex", gap: 4, alignItems: "center" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("input", { type: "checkbox", className: "tl-checkbox", checked: col.visible, onChange: col.onToggle }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "8px 16px" }, children: columns.map((col) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("label", { style: { fontSize: 12, display: "inline-flex", gap: 4, alignItems: "center" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("input", { type: "checkbox", className: "tl-checkbox", checked: col.visible, onChange: col.onToggle }),
           col.label
         ] }, col.id)) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-settings-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { className: "tl-settings-title", style: { display: "flex", alignItems: "center", gap: 8 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { flex: 1 }, children: t2("pageSettings.typeOrder") }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "tl-btn", style: { padding: "0 8px", fontSize: 12, fontWeight: 400 }, onClick: onResetTypeOrder, children: t2("typeOrder.reset") })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-settings-group", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-settings-title", style: { display: "flex", alignItems: "center", gap: 8 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { flex: 1 }, children: t2("pageSettings.typeOrder") }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", style: { padding: "0 8px", fontSize: 12, fontWeight: 400 }, onClick: onResetTypeOrder, children: t2("typeOrder.reset") })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-hint", style: { padding: "0 0 6px" }, children: t2("typeOrder.hint") }),
-        /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { style: { maxHeight: 240, overflow: "auto" }, children: typeOptions.map((option, index) => /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", fontSize: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("span", { style: { flex: 1 }, children: option.name === option.code ? option.code : `${option.name}\uFF08${option.code}\uFF09` }),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: "0 0 6px" }, children: t2("typeOrder.hint") }),
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { maxHeight: 240, overflow: "auto" }, children: typeOptions.map((option, index) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, padding: "2px 0", fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { style: { flex: 1 }, children: option.name === option.code ? option.code : `${option.name}\uFF08${option.code}\uFF09` }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "button",
             {
               className: "tl-btn",
@@ -39595,7 +39817,7 @@ function PageSettingsModal(props) {
               children: "\u2191"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime9.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
             "button",
             {
               className: "tl-btn",
@@ -39609,22 +39831,22 @@ function PageSettingsModal(props) {
         ] }, option.code)) })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("div", { className: "tl-modal-foot", children: /* @__PURE__ */ (0, import_jsx_runtime9.jsx)("button", { className: "tl-btn", onClick: onClose, children: t2("common.close") }) })
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-foot", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: onClose, children: t2("common.close") }) })
   ] }) });
 }
 
 // src/client/views/TagSelect.tsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 var import_react_dom2 = require("react-dom");
 function TagSelect(props) {
   const { value, options, onChange, placeholder, className, style, title } = props;
-  const [open, setOpen] = (0, import_react14.useState)(false);
-  const [draft, setDraft] = (0, import_react14.useState)(null);
-  const [rect, setRect] = (0, import_react14.useState)(null);
-  const anchorRef = (0, import_react14.useRef)(null);
-  const menuRef = (0, import_react14.useRef)(null);
+  const [open, setOpen] = (0, import_react15.useState)(false);
+  const [draft, setDraft] = (0, import_react15.useState)(null);
+  const [rect, setRect] = (0, import_react15.useState)(null);
+  const anchorRef = (0, import_react15.useRef)(null);
+  const menuRef = (0, import_react15.useRef)(null);
   const tags = draft ?? splitTaskTags(value);
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     if (!open) return;
     const close = () => {
       setOpen(false);
@@ -39669,35 +39891,35 @@ function TagSelect(props) {
     setDraft(next);
     onChange(joinTaskTags(next));
   };
-  return import_react14.default.createElement(
-    import_react14.default.Fragment,
+  return import_react15.default.createElement(
+    import_react15.default.Fragment,
     null,
-    import_react14.default.createElement("span", {
+    import_react15.default.createElement("span", {
       ref: anchorRef,
       className: "tl-tag-select" + (className ? ` ${className}` : ""),
       style,
       title: title ?? (tags.join("\uFF0C") || placeholder),
       onClick: toggleOpen
-    }, tags.length ? tags.map((tag) => import_react14.default.createElement("span", { key: tag, className: "tl-chip" }, tag)) : placeholder ?? "\xA0"),
+    }, tags.length ? tags.map((tag) => import_react15.default.createElement("span", { key: tag, className: "tl-chip" }, tag)) : placeholder ?? "\xA0"),
     // 菜单挂载到 body，避免被表格滚动容器裁剪，也不受页面缩放影响。
     open && rect && (0, import_react_dom2.createPortal)(
-      import_react14.default.createElement(
+      import_react15.default.createElement(
         "div",
         {
           ref: menuRef,
           className: "tl-tag-menu",
           style: { left: rect.left, top: rect.top, width: rect.width }
         },
-        options.length === 0 ? import_react14.default.createElement("div", { className: "tl-tag-menu-empty" }, tr("filter.tagsEmpty")) : options.map((tag) => import_react14.default.createElement(
+        options.length === 0 ? import_react15.default.createElement("div", { className: "tl-tag-menu-empty" }, tr("filter.tagsEmpty")) : options.map((tag) => import_react15.default.createElement(
           "label",
           { key: tag, className: "tl-tag-menu-item" },
-          import_react14.default.createElement("input", {
+          import_react15.default.createElement("input", {
             type: "checkbox",
             className: "tl-checkbox",
             checked: tags.includes(tag),
             onChange: () => toggleTag(tag)
           }),
-          import_react14.default.createElement("span", null, tag)
+          import_react15.default.createElement("span", null, tag)
         ))
       ),
       document.body
@@ -39706,13 +39928,13 @@ function TagSelect(props) {
 }
 
 // src/client/views/ResizeGuide.tsx
-var import_react15 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 var import_react_dom3 = require("react-dom");
 function useResizeGuide() {
-  const [guide, setGuide] = (0, import_react15.useState)(null);
-  const cleanupRef = (0, import_react15.useRef)(null);
-  (0, import_react15.useEffect)(() => () => cleanupRef.current?.(), []);
-  const begin = (0, import_react15.useCallback)((e2) => {
+  const [guide, setGuide] = (0, import_react16.useState)(null);
+  const cleanupRef = (0, import_react16.useRef)(null);
+  (0, import_react16.useEffect)(() => () => cleanupRef.current?.(), []);
+  const begin = (0, import_react16.useCallback)((e2) => {
     cleanupRef.current?.();
     const wrap = e2.currentTarget.closest(".tl-table-wrap");
     const measure = () => {
@@ -39739,26 +39961,26 @@ function useResizeGuide() {
 function ResizeGuide(props) {
   const { guide } = props;
   if (!guide || typeof document === "undefined") return null;
-  return (0, import_react_dom3.createPortal)(import_react15.default.createElement("div", {
+  return (0, import_react_dom3.createPortal)(import_react16.default.createElement("div", {
     className: "tl-resize-guide",
     style: { left: guide.x, top: guide.top, bottom: guide.bottom }
   }), document.body);
 }
 
 // src/client/views/EditableCell.tsx
-var import_react16 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
 var import_react_dom4 = require("react-dom");
 var LONG_TEXT_BOX_GAP = 4;
 var LONG_TEXT_MIN_HEIGHT = 44;
 var LONG_TEXT_MAX_HEIGHT = 240;
 function EditableCell(props) {
   const { value, kind, options, cellClass, title, flex, plain, selectClass, onCommit } = props;
-  const [editing, setEditing] = (0, import_react16.useState)(false);
-  const [draft, setDraft] = (0, import_react16.useState)("");
-  const [popover, setPopover] = (0, import_react16.useState)(null);
-  const finishedRef = (0, import_react16.useRef)(false);
-  const draftRef = (0, import_react16.useRef)("");
-  const areaRef = (0, import_react16.useRef)(null);
+  const [editing, setEditing] = (0, import_react17.useState)(false);
+  const [draft, setDraft] = (0, import_react17.useState)("");
+  const [popover, setPopover] = (0, import_react17.useState)(null);
+  const finishedRef = (0, import_react17.useRef)(false);
+  const draftRef = (0, import_react17.useRef)("");
+  const areaRef = (0, import_react17.useRef)(null);
   const initial = value === null || value === void 0 ? "" : String(value);
   const isLongText = kind === "longtext";
   const commit = () => {
@@ -39773,14 +39995,14 @@ function EditableCell(props) {
     setEditing(false);
     setPopover(null);
   };
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     if (!editing || !isLongText) return;
     const el = areaRef.current;
     if (!el) return;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
   }, [editing, isLongText]);
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     if (!editing || !isLongText || !popover) return;
     const el = areaRef.current;
     if (!el) return;
@@ -39790,7 +40012,7 @@ function EditableCell(props) {
     el.style.height = `${next}px`;
     el.scrollTop = prevScrollTop;
   }, [editing, isLongText, draft, popover]);
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     if (!editing || !isLongText) return;
     const onScroll = (e2) => {
       if (e2.target === areaRef.current) return;
@@ -39805,12 +40027,12 @@ function EditableCell(props) {
     };
   }, [editing, isLongText, initial, onCommit]);
   if (kind === "select") {
-    return import_react16.default.createElement("select", {
+    return import_react17.default.createElement("select", {
       className: "tl-select tl-cell-select" + (selectClass ? " " + selectClass(initial) : ""),
       value: initial,
       title,
       onChange: (e2) => onCommit(e2.target.value)
-    }, (options ?? []).map((o) => import_react16.default.createElement("option", { key: o.value, value: o.value }, o.label)));
+    }, (options ?? []).map((o) => import_react17.default.createElement("option", { key: o.value, value: o.value }, o.label)));
   }
   const openLongText = (e2) => {
     const el = e2.currentTarget;
@@ -39846,11 +40068,11 @@ function EditableCell(props) {
   if (editing) {
     if (isLongText) {
       const className2 = "tl-cell-edit tl-cell-edit--active" + (flex ? " tl-cell-edit--flex" : "") + (plain ? " tl-cell-edit--plain" : "") + (cellClass ? ` ${cellClass}` : "");
-      return import_react16.default.createElement(
-        import_react16.default.Fragment,
+      return import_react17.default.createElement(
+        import_react17.default.Fragment,
         null,
-        import_react16.default.createElement("span", { className: className2, title }, draft || "\xA0"),
-        popover && (0, import_react_dom4.createPortal)(import_react16.default.createElement("textarea", {
+        import_react17.default.createElement("span", { className: className2, title }, draft || "\xA0"),
+        popover && (0, import_react_dom4.createPortal)(import_react17.default.createElement("textarea", {
           ref: areaRef,
           className: "tl-cell-popover",
           value: draft,
@@ -39881,7 +40103,7 @@ function EditableCell(props) {
         }), document.body)
       );
     }
-    return import_react16.default.createElement("input", {
+    return import_react17.default.createElement("input", {
       className: "tl-cell-input",
       autoFocus: true,
       type: kind === "number" ? "number" : kind === "date" ? "date" : "text",
@@ -39895,67 +40117,67 @@ function EditableCell(props) {
     });
   }
   const className = "tl-cell-edit" + (flex ? " tl-cell-edit--flex" : "") + (plain ? " tl-cell-edit--plain" : "") + (cellClass ? ` ${cellClass}` : "");
-  return import_react16.default.createElement("span", { className, title, onClick: start2 }, initial || "\xA0");
+  return import_react17.default.createElement("span", { className, title, onClick: start2 }, initial || "\xA0");
 }
 
 // src/client/views/CompleteTaskDialog.tsx
-var import_react17 = __toESM(require("react"), 1);
+var import_react18 = __toESM(require("react"), 1);
 function CompleteTaskDialog(props) {
   const { t: t2, dialog, onChange, onCancel, onConfirm } = props;
-  return import_react17.default.createElement(
+  return import_react18.default.createElement(
     "div",
     { className: "tl-modal-overlay" },
-    import_react17.default.createElement(
+    import_react18.default.createElement(
       "div",
       { className: "tl-modal", style: { width: "min(420px, 100%)" } },
-      import_react17.default.createElement(
+      import_react18.default.createElement(
         "div",
         { className: "tl-modal-head" },
-        import_react17.default.createElement("strong", null, t2("complete.title"))
+        import_react18.default.createElement("strong", null, t2("complete.title"))
       ),
-      import_react17.default.createElement(
+      import_react18.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        import_react17.default.createElement("div", { className: "tl-hint", style: { padding: "0 0 10px" } }, t2("complete.hint")),
-        import_react17.default.createElement(
+        import_react18.default.createElement("div", { className: "tl-hint", style: { padding: "0 0 10px" } }, t2("complete.hint")),
+        import_react18.default.createElement(
           "div",
           { className: "tl-field" },
-          import_react17.default.createElement("label", null, t2("columns.actualDate")),
-          import_react17.default.createElement("input", {
+          import_react18.default.createElement("label", null, t2("columns.actualDate")),
+          import_react18.default.createElement("input", {
             className: "tl-input",
             type: "date",
             value: dialog.actualDate,
             onChange: (e2) => onChange({ ...dialog, actualDate: e2.target.value, error: void 0 })
           })
         ),
-        dialog.isLeaf && import_react17.default.createElement(
+        dialog.isLeaf && import_react18.default.createElement(
           "div",
           { className: "tl-field" },
-          import_react17.default.createElement("label", null, t2("columns.workload")),
-          import_react17.default.createElement("input", {
+          import_react18.default.createElement("label", null, t2("columns.workload")),
+          import_react18.default.createElement("input", {
             className: "tl-input",
             type: "number",
             value: dialog.workload,
             onChange: (e2) => onChange({ ...dialog, workload: e2.target.value, error: void 0 })
           })
         ),
-        dialog.error && import_react17.default.createElement("div", { className: "tl-notice tl-notice--error" }, dialog.error)
+        dialog.error && import_react18.default.createElement("div", { className: "tl-notice tl-notice--error" }, dialog.error)
       ),
-      import_react17.default.createElement(
+      import_react18.default.createElement(
         "div",
         { className: "tl-modal-foot" },
-        import_react17.default.createElement("button", { className: "tl-btn", onClick: onCancel }, t2("common.cancel")),
-        import_react17.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: onConfirm }, t2("common.confirm"))
+        import_react18.default.createElement("button", { className: "tl-btn", onClick: onCancel }, t2("common.cancel")),
+        import_react18.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: onConfirm }, t2("common.confirm"))
       )
     )
   );
 }
 
 // src/client/views/useTaskInlineEdit.ts
-var import_react18 = require("react");
+var import_react19 = require("react");
 function useTaskInlineEdit(opts) {
   const { records, derived, setNotice } = opts;
-  const [completeDialog, setCompleteDialog] = (0, import_react18.useState)(null);
+  const [completeDialog, setCompleteDialog] = (0, import_react19.useState)(null);
   const patchCell = (id, field2, raw) => {
     const record = records.find((r) => r.id === id);
     if (!record) return;
@@ -40029,7 +40251,7 @@ function TaskLedgerView(props) {
   const { t: t2 } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react19.useMemo)(() => {
+  const derived = (0, import_react20.useMemo)(() => {
     try {
       return deriveAll(records, today);
     } catch (err) {
@@ -40037,48 +40259,49 @@ function TaskLedgerView(props) {
       throw err;
     }
   }, [records, today]);
-  const idSet = (0, import_react19.useMemo)(() => new Set(records.map((r) => r.id)), [records]);
-  const taskTypeOptions = (0, import_react19.useMemo)(() => allTaskTypes(records), [records]);
-  const headerMinSize = (0, import_react19.useMemo)(() => {
+  const idSet = (0, import_react20.useMemo)(() => new Set(records.map((r) => r.id)), [records]);
+  const optionsVersion = useOptionsVersion();
+  const taskTypeOptions = (0, import_react20.useMemo)(() => allTaskTypes(records), [records, optionsVersion]);
+  const headerMinSize = (0, import_react20.useMemo)(() => {
     const map3 = { __select: 32 };
     for (const colId of COLUMN_IDS) {
       map3[colId] = measureHeaderWidth(t2(`columns.${colId}`)) + (colId === "plannedDate" ? SORT_ICON_WIDTH : 0);
     }
     return map3;
   }, [t2]);
-  const [expanded, setExpanded] = (0, import_react19.useState)({});
-  const [search, setSearch] = (0, import_react19.useState)("");
-  const [selected, setSelected] = (0, import_react19.useState)(/* @__PURE__ */ new Set());
-  const [drawer, setDrawer] = (0, import_react19.useState)(null);
-  const [notice, setNotice] = (0, import_react19.useState)(null);
-  const [showPageSettings, setShowPageSettings] = (0, import_react19.useState)(false);
-  const [plannedSort, setPlannedSort] = (0, import_react19.useState)("none");
-  const [typeOrder, setTypeOrder] = (0, import_react19.useState)(() => getTaskTypeOrder());
-  const [importOpen, setImportOpen] = (0, import_react19.useState)(false);
-  const [exportOpen, setExportOpen] = (0, import_react19.useState)(false);
-  const [logOpen, setLogOpen] = (0, import_react19.useState)(false);
+  const [expanded, setExpanded] = (0, import_react20.useState)({});
+  const [search, setSearch] = (0, import_react20.useState)("");
+  const [selected, setSelected] = (0, import_react20.useState)(/* @__PURE__ */ new Set());
+  const [drawer, setDrawer] = (0, import_react20.useState)(null);
+  const [notice, setNotice] = (0, import_react20.useState)(null);
+  const [showPageSettings, setShowPageSettings] = (0, import_react20.useState)(false);
+  const [plannedSort, setPlannedSort] = (0, import_react20.useState)("none");
+  const [typeOrder, setTypeOrder] = (0, import_react20.useState)(() => getTaskTypeOrder());
+  const [importOpen, setImportOpen] = (0, import_react20.useState)(false);
+  const [exportOpen, setExportOpen] = (0, import_react20.useState)(false);
+  const [logOpen, setLogOpen] = (0, import_react20.useState)(false);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
-  const [showFilter, setShowFilter] = (0, import_react19.useState)(false);
-  const [filter2, setFilter] = (0, import_react19.useState)(() => loadFilter());
+  const [showFilter, setShowFilter] = (0, import_react20.useState)(false);
+  const [filter2, setFilter] = (0, import_react20.useState)(() => loadFilter());
   const updateFilter = (next) => {
     setFilter(next);
     saveFilter(next);
   };
-  const validFilterCount = (0, import_react19.useMemo)(() => countValidConditions(filter2), [filter2]);
-  const tagOptions = (0, import_react19.useMemo)(() => allTaskTags(records), [records]);
-  const orderedTypes = (0, import_react19.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
-  const typeRank = (0, import_react19.useMemo)(() => {
+  const validFilterCount = (0, import_react20.useMemo)(() => countValidConditions(filter2), [filter2]);
+  const tagOptions = (0, import_react20.useMemo)(() => allTaskTags(records), [records]);
+  const orderedTypes = (0, import_react20.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
+  const typeRank = (0, import_react20.useMemo)(() => {
     const rank = /* @__PURE__ */ new Map();
     orderedTypes.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [orderedTypes]);
-  const compareTasks = (0, import_react19.useCallback)((a, b) => {
+  const compareTasks = (0, import_react20.useCallback)((a, b) => {
     const ra = typeRank.get(taskTypeCode(a.taskType)) ?? Number.MAX_SAFE_INTEGER;
     const rb2 = typeRank.get(taskTypeCode(b.taskType)) ?? Number.MAX_SAFE_INTEGER;
     if (ra !== rb2) return ra - rb2;
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   }, [typeRank]);
-  const sortComparator = (0, import_react19.useCallback)((a, b) => {
+  const sortComparator = (0, import_react20.useCallback)((a, b) => {
     if (plannedSort !== "none") {
       const pa = a.plannedDate || "";
       const pb = b.plannedDate || "";
@@ -40113,7 +40336,7 @@ function TaskLedgerView(props) {
   const fontSize = useTablePrefs((s) => s.fontSize);
   const rowHeight = useTablePrefs((s) => s.rowHeight);
   const pageZoom = useTablePrefs((s) => s.pageZoom);
-  const childrenMap = (0, import_react19.useMemo)(() => {
+  const childrenMap = (0, import_react20.useMemo)(() => {
     const m2 = /* @__PURE__ */ new Map();
     for (const r of derived) {
       if (!r.parentId) continue;
@@ -40124,7 +40347,7 @@ function TaskLedgerView(props) {
     for (const list of m2.values()) list.sort(sortComparator);
     return m2;
   }, [derived, sortComparator]);
-  const quickHitSet = (0, import_react19.useMemo)(() => {
+  const quickHitSet = (0, import_react20.useMemo)(() => {
     const q = search.trim().toLowerCase();
     if (q.length === 0) return null;
     const hits = /* @__PURE__ */ new Set();
@@ -40134,11 +40357,11 @@ function TaskLedgerView(props) {
     }
     return hits;
   }, [derived, search]);
-  const filterHits = (0, import_react19.useMemo)(
+  const filterHits = (0, import_react20.useMemo)(
     () => evaluateFilter(derived, filter2, today),
     [derived, filter2, today]
   );
-  const hitSet = (0, import_react19.useMemo)(() => {
+  const hitSet = (0, import_react20.useMemo)(() => {
     if (!quickHitSet && !filterHits) return null;
     if (!quickHitSet) return filterHits;
     if (!filterHits) return quickHitSet;
@@ -40146,13 +40369,13 @@ function TaskLedgerView(props) {
     for (const id of quickHitSet) if (filterHits.has(id)) merged.add(id);
     return merged;
   }, [quickHitSet, filterHits]);
-  const activeSelected = (0, import_react19.useMemo)(() => {
+  const activeSelected = (0, import_react20.useMemo)(() => {
     if (!hitSet) return selected;
     const next = /* @__PURE__ */ new Set();
     for (const id of selected) if (hitSet.has(id)) next.add(id);
     return next;
   }, [selected, hitSet]);
-  const visibleIds = (0, import_react19.useMemo)(() => {
+  const visibleIds = (0, import_react20.useMemo)(() => {
     if (!hitSet) return null;
     const ids = new Set(hitSet);
     for (const r of derived) {
@@ -40165,7 +40388,7 @@ function TaskLedgerView(props) {
     }
     return ids;
   }, [hitSet, derived]);
-  const roots2 = (0, import_react19.useMemo)(() => {
+  const roots2 = (0, import_react20.useMemo)(() => {
     return derived.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (!r.parentId) return true;
@@ -40173,7 +40396,7 @@ function TaskLedgerView(props) {
       return visibleIds ? !visibleIds.has(r.parentId) : false;
     }).sort(sortComparator);
   }, [derived, visibleIds, idSet, sortComparator]);
-  const filteredChildren = (0, import_react19.useMemo)(() => {
+  const filteredChildren = (0, import_react20.useMemo)(() => {
     if (!visibleIds) return childrenMap;
     const m2 = /* @__PURE__ */ new Map();
     for (const [pid, list] of childrenMap) {
@@ -40182,14 +40405,14 @@ function TaskLedgerView(props) {
     }
     return m2;
   }, [childrenMap, visibleIds]);
-  const selectableIds = (0, import_react19.useMemo)(() => {
+  const selectableIds = (0, import_react20.useMemo)(() => {
     return derived.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (hitSet && !hitSet.has(r.id)) return false;
       return true;
     }).map((r) => r.id);
   }, [derived, visibleIds, hitSet]);
-  const depthMap = (0, import_react19.useMemo)(() => {
+  const depthMap = (0, import_react20.useMemo)(() => {
     const byId = new Map(derived.map((r) => [r.id, r]));
     const depths = /* @__PURE__ */ new Map();
     for (const r of derived) {
@@ -40208,7 +40431,7 @@ function TaskLedgerView(props) {
     return depths;
   }, [derived]);
   const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records, derived, setNotice });
-  const columns = (0, import_react19.useMemo)(() => {
+  const columns = (0, import_react20.useMemo)(() => {
     const editableStatus = ["taskType", "taskId", "name", "owner", "coOwner", "status", "plannedDate", "actualDate", "workload", "progress", "riskNext", "deliverable", "lastUpdated"];
     const defs = [];
     defs.push(columnHelper.display({
@@ -40216,7 +40439,7 @@ function TaskLedgerView(props) {
       size: 32,
       header: () => {
         const all = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
-        return import_react19.default.createElement("input", {
+        return import_react20.default.createElement("input", {
           type: "checkbox",
           className: "tl-checkbox",
           checked: all,
@@ -40232,7 +40455,7 @@ function TaskLedgerView(props) {
           }
         });
       },
-      cell: (info) => import_react19.default.createElement("input", {
+      cell: (info) => import_react20.default.createElement("input", {
         type: "checkbox",
         className: "tl-checkbox",
         disabled: !!(hitSet && !hitSet.has(info.row.original.id)),
@@ -40255,11 +40478,11 @@ function TaskLedgerView(props) {
       const kind = colId === "status" || colId === "taskType" ? "select" : colId === "workload" ? "number" : colId === "plannedDate" || colId === "actualDate" || colId === "lastUpdated" ? "date" : colId === "progress" || colId === "riskNext" || colId === "deliverable" ? "longtext" : "text";
       defs.push(columnHelper.accessor(colId, {
         id: colId,
-        header: (info) => import_react19.default.createElement(
+        header: (info) => import_react20.default.createElement(
           "div",
           { style: { display: "flex", alignItems: "center", width: "100%" } },
-          import_react19.default.createElement("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 } }, t2(`columns.${colId}`)),
-          colId === "plannedDate" && import_react19.default.createElement("button", {
+          import_react20.default.createElement("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 } }, t2(`columns.${colId}`)),
+          colId === "plannedDate" && import_react20.default.createElement("button", {
             className: "tl-sort-btn" + (plannedSort !== "none" ? " tl-sort-btn--active" : ""),
             title: t2("sort.cycle"),
             onClick: (e2) => {
@@ -40268,7 +40491,7 @@ function TaskLedgerView(props) {
             }
           }, plannedSort === "asc" ? "\u25B2" : plannedSort === "desc" ? "\u25BC" : "\u21C5"),
           // 手柄覆盖右侧内边距并压住分隔线，贴近边框悬停即可触发调整样式。
-          import_react19.default.createElement("div", {
+          import_react20.default.createElement("div", {
             onMouseDown: (e2) => {
               beginResizeGuide(e2);
               info.header.getResizeHandler()(e2);
@@ -40300,13 +40523,13 @@ function TaskLedgerView(props) {
             const boldClass = isRootRow ? "tl-cell--bold" : "";
             const depth = depthMap.get(row.id) ?? 0;
             const nameCellClass = [cellClass, boldClass].filter(Boolean).join(" ");
-            return import_react19.default.createElement(
+            return import_react20.default.createElement(
               "div",
               {
                 style: { display: "flex", alignItems: "center", width: "100%", boxSizing: "border-box", paddingLeft: depth * 12 }
               },
-              hasKids ? import_react19.default.createElement("span", { className: "tl-expand", onClick: () => info.row.toggleExpanded() }, isExpanded ? "\u25BE" : "\u25B8") : import_react19.default.createElement("span", { className: "tl-expand", style: { visibility: "hidden" } }, "\u25B8"),
-              editable ? import_react19.default.createElement(EditableCell, {
+              hasKids ? import_react20.default.createElement("span", { className: "tl-expand", onClick: () => info.row.toggleExpanded() }, isExpanded ? "\u25BE" : "\u25B8") : import_react20.default.createElement("span", { className: "tl-expand", style: { visibility: "hidden" } }, "\u25B8"),
+              editable ? import_react20.default.createElement(EditableCell, {
                 value,
                 kind: "text",
                 title: String(value ?? ""),
@@ -40314,8 +40537,8 @@ function TaskLedgerView(props) {
                 flex: true,
                 plain: true,
                 onCommit: (raw) => patchCell(row.id, "name", raw)
-              }) : import_react19.default.createElement("span", { className: nameCellClass }, String(value ?? "")),
-              import_react19.default.createElement("button", {
+              }) : import_react20.default.createElement("span", { className: nameCellClass }, String(value ?? "")),
+              import_react20.default.createElement("button", {
                 className: "tl-btn",
                 title: t2("actions.addChild"),
                 style: { padding: "0 6px", fontSize: 11 },
@@ -40324,7 +40547,7 @@ function TaskLedgerView(props) {
                   setDrawer({ mode: "create", parentId: row.id, presetTaskType: row.taskType });
                 }
               }, "\uFF0B"),
-              import_react19.default.createElement("button", {
+              import_react20.default.createElement("button", {
                 className: "tl-btn",
                 title: t2("actions.edit"),
                 style: { padding: "0 6px", fontSize: 11, marginLeft: 4 },
@@ -40336,7 +40559,7 @@ function TaskLedgerView(props) {
             );
           }
           if (colId === "taskTag") {
-            return import_react19.default.createElement(TagSelect, {
+            return import_react20.default.createElement(TagSelect, {
               value: row.taskTag ?? "",
               options: tagOptions,
               onChange: (next) => {
@@ -40346,19 +40569,19 @@ function TaskLedgerView(props) {
           }
           if (colId === "workload" && !row.isLeaf) {
             const display = value === null || value === void 0 ? "" : String(value);
-            return import_react19.default.createElement("span", { className: "tl-cell--bold", title: t2("detail.parentWorkloadAuto") }, display || "\xA0");
+            return import_react20.default.createElement("span", { className: "tl-cell--bold", title: t2("detail.parentWorkloadAuto") }, display || "\xA0");
           }
           if (!editable) {
             if (colId === "isLeaf") {
               const label = row.isLeaf ? t2("common.yes") : t2("common.no");
-              return import_react19.default.createElement("span", { className: cellClass, title: label }, label);
+              return import_react20.default.createElement("span", { className: cellClass, title: label }, label);
             }
             if (colId === "delayDays") {
               const v = row.delayDays > 0 ? String(row.delayDays) : "";
-              return import_react19.default.createElement("span", { className: cellClass, title: v }, v || "\xA0");
+              return import_react20.default.createElement("span", { className: cellClass, title: v }, v || "\xA0");
             }
             const display = value === null || value === void 0 ? "" : String(value);
-            return import_react19.default.createElement("span", { className: cellClass, title: display }, display || "\xA0");
+            return import_react20.default.createElement("span", { className: cellClass, title: display }, display || "\xA0");
           }
           let options;
           let displayValue2 = value;
@@ -40375,7 +40598,7 @@ function TaskLedgerView(props) {
             displayValue2 = value;
             selectTitle = taskTypeLabel(value, taskTypeOptions);
           }
-          return import_react19.default.createElement(EditableCell, {
+          return import_react20.default.createElement(EditableCell, {
             value: displayValue2,
             kind,
             options,
@@ -40424,14 +40647,14 @@ function TaskLedgerView(props) {
     stickyOffset += col.getSize();
   }
   const rows = table.getRowModel().rows;
-  const parentRef = (0, import_react19.useRef)(null);
+  const parentRef = (0, import_react20.useRef)(null);
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 16
   });
-  (0, import_react19.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     rowVirtualizer.measure();
   }, [rowHeight]);
   const doDelete = () => {
@@ -40462,7 +40685,7 @@ function TaskLedgerView(props) {
     log("info", "import", `imported ${rows2.length} rows ok`);
     setNotice({ text: tr("import.success", { count: String(rows2.length) }) });
   };
-  const exportScope = (0, import_react19.useMemo)(() => hitSet ? derived.filter((r) => hitSet.has(r.id)) : derived, [derived, hitSet]);
+  const exportScope = (0, import_react20.useMemo)(() => hitSet ? derived.filter((r) => hitSet.has(r.id)) : derived, [derived, hitSet]);
   const doExport = (format2) => {
     if (format2 === "csv") exportCsv(exportScope);
     else exportJson(exportScope);
@@ -40486,42 +40709,42 @@ function TaskLedgerView(props) {
     "--tl-font-size": `${fontSize}px`,
     "--tl-row-height": `${rowHeight}px`
   };
-  return import_react19.default.createElement(
+  return import_react20.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react19.default.createElement(
+    import_react20.default.createElement(
       "div",
       { className: "tl-page", style: pageStyle },
-      import_react19.default.createElement(
+      import_react20.default.createElement(
         "div",
         { className: "tl-toolbar" },
-        import_react19.default.createElement("input", { className: "tl-input", placeholder: t2("filter.placeholder"), value: search, onChange: (e2) => setSearch(e2.target.value), style: { width: 220 } }),
-        import_react19.default.createElement("button", {
+        import_react20.default.createElement("input", { className: "tl-input", placeholder: t2("filter.placeholder"), value: search, onChange: (e2) => setSearch(e2.target.value), style: { width: 220 } }),
+        import_react20.default.createElement("button", {
           className: "tl-btn" + (showFilter ? " tl-btn--active" : ""),
           onClick: () => setShowFilter((v) => !v)
-        }, t2("actions.filter"), validFilterCount > 0 && import_react19.default.createElement("span", { className: "tl-filter-badge" }, String(validFilterCount))),
-        import_react19.default.createElement("button", { className: "tl-btn", onClick: () => {
+        }, t2("actions.filter"), validFilterCount > 0 && import_react20.default.createElement("span", { className: "tl-filter-badge" }, String(validFilterCount))),
+        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => {
           setExpanded({});
         } }, t2("actions.collapseAll")),
-        import_react19.default.createElement("button", { className: "tl-btn", onClick: () => {
+        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => {
           const all = {};
           records.forEach((r) => {
             if (childrenMap.has(r.id)) all[r.id] = true;
           });
           setExpanded(all);
         } }, t2("actions.expandAll")),
-        import_react19.default.createElement("div", { className: "tl-grow" }),
-        import_react19.default.createElement("button", {
+        import_react20.default.createElement("div", { className: "tl-grow" }),
+        import_react20.default.createElement("button", {
           className: "tl-btn" + (showPageSettings ? " tl-btn--active" : ""),
           onClick: () => setShowPageSettings((v) => !v)
         }, t2("actions.pageSettings")),
-        import_react19.default.createElement("button", { className: "tl-btn", disabled: activeSelected.size === 0, onClick: doDelete }, t2("actions.delete")),
-        import_react19.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(true) }, t2("actions.export")),
-        import_react19.default.createElement("button", { className: "tl-btn", onClick: openImport }, t2("actions.import")),
-        import_react19.default.createElement("button", { className: "tl-btn", onClick: () => setLogOpen(true) }, t2("log.title")),
-        import_react19.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => setDrawer({ mode: "create", parentId: null }) }, t2("actions.add"))
+        import_react20.default.createElement("button", { className: "tl-btn", disabled: activeSelected.size === 0, onClick: doDelete }, t2("actions.delete")),
+        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(true) }, t2("actions.export")),
+        import_react20.default.createElement("button", { className: "tl-btn", onClick: openImport }, t2("actions.import")),
+        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setLogOpen(true) }, t2("log.title")),
+        import_react20.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => setDrawer({ mode: "create", parentId: null }) }, t2("actions.add"))
       ),
-      showFilter && import_react19.default.createElement(FilterPanel, {
+      showFilter && import_react20.default.createElement(FilterPanel, {
         t: t2,
         filter: filter2,
         onChange: updateFilter,
@@ -40531,23 +40754,23 @@ function TaskLedgerView(props) {
         taskTypes: taskTypeOptions,
         tags: tagOptions
       }),
-      notice && import_react19.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
-      import_react19.default.createElement(
+      notice && import_react20.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
+      import_react20.default.createElement(
         "div",
         { className: "tl-table-wrap tl-table-wrap--scroll-x", ref: parentRef },
-        import_react19.default.createElement(
+        import_react20.default.createElement(
           "div",
           { style: { height: totalSize, position: "relative", width: tableWidth + 240, minWidth: "100%" } },
-          import_react19.default.createElement(
+          import_react20.default.createElement(
             "table",
             { className: "tl-table", style: { width: tableWidth } },
-            import_react19.default.createElement(
+            import_react20.default.createElement(
               "thead",
               null,
-              table.getHeaderGroups().map((hg) => import_react19.default.createElement(
+              table.getHeaderGroups().map((hg) => import_react20.default.createElement(
                 "tr",
                 { key: hg.id },
-                hg.headers.map((header) => import_react19.default.createElement("th", {
+                hg.headers.map((header) => import_react20.default.createElement("th", {
                   key: header.id,
                   className: "tl-th" + (stickyLeft[header.column.id] !== void 0 ? " tl-th--sticky" : ""),
                   style: {
@@ -40557,16 +40780,16 @@ function TaskLedgerView(props) {
                 }, flexRender(header.column.columnDef.header, header.getContext())))
               ))
             ),
-            import_react19.default.createElement(
+            import_react20.default.createElement(
               "tbody",
               null,
-              virtualItems.length > 0 && import_react19.default.createElement("tr", { style: { height: virtualItems[0].start } }),
+              virtualItems.length > 0 && import_react20.default.createElement("tr", { style: { height: virtualItems[0].start } }),
               virtualItems.map((vi) => {
                 const row = rows[vi.index];
-                return import_react19.default.createElement(
+                return import_react20.default.createElement(
                   "tr",
                   { key: row.id, className: rowClass(row.original), style: { height: rowHeight } },
-                  row.getVisibleCells().map((cell) => import_react19.default.createElement("td", {
+                  row.getVisibleCells().map((cell) => import_react20.default.createElement("td", {
                     key: cell.id,
                     className: "tl-td" + (stickyLeft[cell.column.id] !== void 0 ? " tl-td--sticky" : "") + (cell.column.id === "delayDays" || cell.column.id === "workload" ? " tl-td--center" : ""),
                     style: {
@@ -40576,14 +40799,14 @@ function TaskLedgerView(props) {
                   }, flexRender(cell.column.columnDef.cell, cell.getContext())))
                 );
               }),
-              virtualItems.length > 0 && import_react19.default.createElement("tr", { style: { height: Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end) } })
+              virtualItems.length > 0 && import_react20.default.createElement("tr", { style: { height: Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end) } })
             )
           )
         ),
-        rows.length === 0 && import_react19.default.createElement("div", { className: "tl-empty" }, t2("common.empty"))
+        rows.length === 0 && import_react20.default.createElement("div", { className: "tl-empty" }, t2("common.empty"))
       )
     ),
-    showPageSettings && import_react19.default.createElement(PageSettingsModal, {
+    showPageSettings && import_react20.default.createElement(PageSettingsModal, {
       t: t2,
       columns: table.getAllLeafColumns().filter((c) => c.id !== "__select").map((col) => ({
         id: col.id,
@@ -40598,7 +40821,7 @@ function TaskLedgerView(props) {
       onResetTypeOrder: resetTypeOrder,
       onClose: () => setShowPageSettings(false)
     }),
-    drawer && import_react19.default.createElement(TaskDetailDrawer, {
+    drawer && import_react20.default.createElement(TaskDetailDrawer, {
       t: t2,
       mode: drawer.mode,
       parentId: drawer.parentId,
@@ -40611,52 +40834,52 @@ function TaskLedgerView(props) {
         else await db.tasks.update(record.id, record);
       }
     }),
-    completeDialog && import_react19.default.createElement(CompleteTaskDialog, {
+    completeDialog && import_react20.default.createElement(CompleteTaskDialog, {
       t: t2,
       dialog: completeDialog,
       onChange: (next) => setCompleteDialog(next),
       onCancel: () => setCompleteDialog(null),
       onConfirm: confirmComplete
     }),
-    importOpen && import_react19.default.createElement(ImportDialog, {
+    importOpen && import_react20.default.createElement(ImportDialog, {
       t: t2,
       existing: records,
       onClose: () => setImportOpen(false),
       onImport: doImport
     }),
-    exportOpen && import_react19.default.createElement(
+    exportOpen && import_react20.default.createElement(
       "div",
       { className: "tl-modal-overlay" },
-      import_react19.default.createElement(
+      import_react20.default.createElement(
         "div",
         { className: "tl-modal", style: { width: "min(420px, 100%)" } },
-        import_react19.default.createElement(
+        import_react20.default.createElement(
           "div",
           { className: "tl-modal-head" },
-          import_react19.default.createElement("strong", null, t2("export.title"))
+          import_react20.default.createElement("strong", null, t2("export.title"))
         ),
-        import_react19.default.createElement(
+        import_react20.default.createElement(
           "div",
           { className: "tl-modal-body" },
-          import_react19.default.createElement("div", { style: { fontSize: 12 } }, t2("export.count", { count: String(exportScope.length) })),
-          hitSet ? import_react19.default.createElement("div", { className: "tl-hint", style: { padding: "6px 0 0" } }, t2("export.scopeHit")) : null
+          import_react20.default.createElement("div", { style: { fontSize: 12 } }, t2("export.count", { count: String(exportScope.length) })),
+          hitSet ? import_react20.default.createElement("div", { className: "tl-hint", style: { padding: "6px 0 0" } }, t2("export.scopeHit")) : null
         ),
-        import_react19.default.createElement(
+        import_react20.default.createElement(
           "div",
           { className: "tl-modal-foot" },
-          import_react19.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(false) }, t2("common.cancel")),
-          import_react19.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => doExport("csv") }, t2("export.csv")),
-          import_react19.default.createElement("button", { className: "tl-btn", onClick: () => doExport("json") }, t2("export.json"))
+          import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(false) }, t2("common.cancel")),
+          import_react20.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => doExport("csv") }, t2("export.csv")),
+          import_react20.default.createElement("button", { className: "tl-btn", onClick: () => doExport("json") }, t2("export.json"))
         )
       )
     ),
-    logOpen && import_react19.default.createElement(LogViewer, { t: t2, onClose: () => setLogOpen(false) }),
-    import_react19.default.createElement(ResizeGuide, { guide: resizeGuide })
+    logOpen && import_react20.default.createElement(LogViewer, { t: t2, onClose: () => setLogOpen(false) }),
+    import_react20.default.createElement(ResizeGuide, { guide: resizeGuide })
   );
 }
 
 // src/client/views/ReminderView.tsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 var UNFINISHED = ["\u8FDB\u884C\u4E2D", "\u5F85\u542F\u52A8", "\u6682\u505C"];
 var COLUMNS = [
   "parentId",
@@ -40710,9 +40933,10 @@ function ReminderView(props) {
   const { t: t2 } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react20.useMemo)(() => deriveAll(records, today), [records, today]);
-  const [typeOrder, setTypeOrder] = (0, import_react20.useState)(() => getTaskTypeOrder());
-  const typeOptions = (0, import_react20.useMemo)(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder]);
+  const derived = (0, import_react21.useMemo)(() => deriveAll(records, today), [records, today]);
+  const [typeOrder, setTypeOrder] = (0, import_react21.useState)(() => getTaskTypeOrder());
+  const optionsVersion = useOptionsVersion();
+  const typeOptions = (0, import_react21.useMemo)(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder, optionsVersion]);
   const moveType = (code, delta) => {
     const list = typeOptions.map((option) => option.code);
     const at = list.indexOf(code);
@@ -40726,13 +40950,13 @@ function ReminderView(props) {
     saveTaskTypeOrder([]);
     setTypeOrder([]);
   };
-  const tagOptions = (0, import_react20.useMemo)(() => allTaskTags(records), [records]);
-  const typeRank = (0, import_react20.useMemo)(() => {
+  const tagOptions = (0, import_react21.useMemo)(() => allTaskTags(records), [records]);
+  const typeRank = (0, import_react21.useMemo)(() => {
     const rank = /* @__PURE__ */ new Map();
     typeOptions.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [typeOptions]);
-  const [sectionSort, setSectionSort] = (0, import_react20.useState)({
+  const [sectionSort, setSectionSort] = (0, import_react21.useState)({
     thisWeek: "asc",
     nextWeek: "asc",
     delayed: "asc",
@@ -40754,7 +40978,7 @@ function ReminderView(props) {
     if (ra !== rb2) return ra - rb2;
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   };
-  const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = (0, import_react20.useMemo)(() => {
+  const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = (0, import_react21.useMemo)(() => {
     const empty = {
       thisWeekRows: [],
       nextWeekRows: [],
@@ -40779,7 +41003,7 @@ function ReminderView(props) {
       doneRows: leaves.filter((r) => r.status === "\u5DF2\u5B8C\u6210" && inRange(r.actualDate, thisStart, thisEnd)).sort(compareTasks(sectionSort.doneThisWeek))
     };
   }, [derived, today, typeRank, sectionSort]);
-  const byId = (0, import_react20.useMemo)(() => new Map(records.map((r) => [r.id, r])), [records]);
+  const byId = (0, import_react21.useMemo)(() => new Map(records.map((r) => [r.id, r])), [records]);
   const parentPath = (record) => {
     const names = [];
     let cur = record.parentId;
@@ -40802,9 +41026,9 @@ function ReminderView(props) {
   const fontSize = useTablePrefs((s) => s.fontSize);
   const rowHeight = useTablePrefs((s) => s.rowHeight);
   const pageZoom = useTablePrefs((s) => s.pageZoom);
-  const [showPageSettings, setShowPageSettings] = (0, import_react20.useState)(false);
-  const [drawer, setDrawer] = (0, import_react20.useState)(null);
-  const [notice, setNotice] = (0, import_react20.useState)(null);
+  const [showPageSettings, setShowPageSettings] = (0, import_react21.useState)(false);
+  const [drawer, setDrawer] = (0, import_react21.useState)(null);
+  const [notice, setNotice] = (0, import_react21.useState)(null);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
   const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records, derived, setNotice });
   const widthOf = (id) => columnSizing[PREF_PREFIX + id] ?? DEFAULT_WIDTHS[id];
@@ -40838,11 +41062,11 @@ function ReminderView(props) {
     document.addEventListener("mouseup", onUp);
   };
   const columnLabel = (id) => id === "parentId" ? t2("reminder.parentTask") : t2(`columns.${id}`);
-  const statusOptions = (0, import_react20.useMemo)(
+  const statusOptions = (0, import_react21.useMemo)(
     () => TASK_STATUSES.map((s) => ({ label: t2(`status.${s}`), value: s })),
     [t2]
   );
-  const typeSelectOptions = (0, import_react20.useMemo)(
+  const typeSelectOptions = (0, import_react21.useMemo)(
     () => typeOptions.map((o) => ({ label: o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`, value: o.code })),
     [typeOptions]
   );
@@ -40850,13 +41074,13 @@ function ReminderView(props) {
     switch (id) {
       case "parentId": {
         const path = parentPath(r);
-        return import_react20.default.createElement("td", { className: "tl-td", title: path }, path || "\xA0");
+        return import_react21.default.createElement("td", { className: "tl-td", title: path }, path || "\xA0");
       }
       case "taskType":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.taskType,
             kind: "select",
             options: typeSelectOptions,
@@ -40865,10 +41089,10 @@ function ReminderView(props) {
           })
         );
       case "taskId":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.taskId,
             kind: "text",
             plain: true,
@@ -40877,13 +41101,13 @@ function ReminderView(props) {
           })
         );
       case "name":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(
+          import_react21.default.createElement(
             "div",
             { style: { display: "flex", alignItems: "center", width: "100%", boxSizing: "border-box" } },
-            import_react20.default.createElement(EditableCell, {
+            import_react21.default.createElement(EditableCell, {
               value: r.name,
               kind: "text",
               plain: true,
@@ -40891,7 +41115,7 @@ function ReminderView(props) {
               title: r.name,
               onCommit: (raw) => patchCell(r.id, "name", raw)
             }),
-            import_react20.default.createElement("button", {
+            import_react21.default.createElement("button", {
               className: "tl-btn",
               title: t2("actions.addChild"),
               style: { padding: "0 6px", fontSize: 11 },
@@ -40900,7 +41124,7 @@ function ReminderView(props) {
                 setDrawer({ mode: "create", parentId: r.id, presetTaskType: r.taskType });
               }
             }, "\uFF0B"),
-            import_react20.default.createElement("button", {
+            import_react21.default.createElement("button", {
               className: "tl-btn",
               title: t2("actions.edit"),
               style: { padding: "0 6px", fontSize: 11, marginLeft: 4 },
@@ -40912,10 +41136,10 @@ function ReminderView(props) {
           )
         );
       case "owner":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.owner,
             kind: "text",
             plain: true,
@@ -40924,10 +41148,10 @@ function ReminderView(props) {
           })
         );
       case "status":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.status,
             kind: "select",
             options: statusOptions,
@@ -40943,10 +41167,10 @@ function ReminderView(props) {
           })
         );
       case "plannedDate":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.plannedDate,
             kind: "date",
             title: r.plannedDate ?? "",
@@ -40954,10 +41178,10 @@ function ReminderView(props) {
           })
         );
       case "actualDate":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.actualDate,
             kind: "date",
             title: r.actualDate ?? "",
@@ -40965,12 +41189,12 @@ function ReminderView(props) {
           })
         );
       case "delayDays":
-        return import_react20.default.createElement("td", { className: "tl-td tl-td--center" }, r.delayDays > 0 ? tr("delay.days", { days: r.delayDays }) : "");
+        return import_react21.default.createElement("td", { className: "tl-td tl-td--center" }, r.delayDays > 0 ? tr("delay.days", { days: r.delayDays }) : "");
       case "workload":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td tl-td--center" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.workload,
             kind: "number",
             title: String(r.workload ?? ""),
@@ -40978,10 +41202,10 @@ function ReminderView(props) {
           })
         );
       case "progress":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.progress,
             kind: "longtext",
             title: r.progress ?? "",
@@ -40989,10 +41213,10 @@ function ReminderView(props) {
           })
         );
       case "riskNext":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.riskNext,
             kind: "longtext",
             title: r.riskNext ?? "",
@@ -41000,10 +41224,10 @@ function ReminderView(props) {
           })
         );
       case "deliverable":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.deliverable,
             kind: "longtext",
             title: r.deliverable ?? "",
@@ -41011,10 +41235,10 @@ function ReminderView(props) {
           })
         );
       case "taskTag":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(TagSelect, {
+          import_react21.default.createElement(TagSelect, {
             value: r.taskTag ?? "",
             options: tagOptions,
             onChange: (next) => {
@@ -41023,10 +41247,10 @@ function ReminderView(props) {
           })
         );
       case "lastUpdated":
-        return import_react20.default.createElement(
+        return import_react21.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react20.default.createElement(EditableCell, {
+          import_react21.default.createElement(EditableCell, {
             value: r.lastUpdated,
             kind: "date",
             title: r.lastUpdated ?? "",
@@ -41034,59 +41258,59 @@ function ReminderView(props) {
           })
         );
       default:
-        return import_react20.default.createElement("td", { className: "tl-td" });
+        return import_react21.default.createElement("td", { className: "tl-td" });
     }
   };
   const totalWidth = visibleColumns.reduce((sum3, id) => sum3 + widthOf(id), 0);
   const renderSection = (titleKey, sectionKey, rows, variant) => {
     const sort4 = sectionSort[sectionKey];
     const totalWorkload = rows.reduce((sum3, r) => sum3 + (r.workload ?? 0), 0);
-    return import_react20.default.createElement(
+    return import_react21.default.createElement(
       "div",
       { className: "tl-reminder-section", key: titleKey },
-      import_react20.default.createElement(
+      import_react21.default.createElement(
         "h4",
         { className: "tl-reminder-title" + (variant === "delayed" ? " tl-reminder-title--delayed" : "") },
         t2(titleKey),
-        import_react20.default.createElement("span", { className: "tl-reminder-count" }, tr("reminder.count", { count: String(rows.length) })),
-        sectionKey === "doneThisWeek" && import_react20.default.createElement(
+        import_react21.default.createElement("span", { className: "tl-reminder-count" }, tr("reminder.count", { count: String(rows.length) })),
+        sectionKey === "doneThisWeek" && import_react21.default.createElement(
           "span",
           { className: "tl-reminder-count" },
           tr("reminder.workloadTotal", { hours: Math.round(totalWorkload * 100) / 100 })
         )
       ),
-      import_react20.default.createElement(
+      import_react21.default.createElement(
         "div",
         { className: "tl-table-wrap tl-table-wrap--scroll-x" },
-        import_react20.default.createElement(
+        import_react21.default.createElement(
           "div",
           { style: { width: totalWidth + 240, minWidth: "100%" } },
-          import_react20.default.createElement(
+          import_react21.default.createElement(
             "table",
             { className: "tl-table", style: { width: totalWidth } },
-            import_react20.default.createElement(
+            import_react21.default.createElement(
               "colgroup",
               null,
-              visibleColumns.map((id) => import_react20.default.createElement("col", { key: id, style: { width: widthOf(id) } }))
+              visibleColumns.map((id) => import_react21.default.createElement("col", { key: id, style: { width: widthOf(id) } }))
             ),
-            import_react20.default.createElement(
+            import_react21.default.createElement(
               "thead",
               null,
-              import_react20.default.createElement(
+              import_react21.default.createElement(
                 "tr",
                 null,
-                visibleColumns.map((id) => import_react20.default.createElement(
+                visibleColumns.map((id) => import_react21.default.createElement(
                   "th",
                   {
                     key: id,
                     className: "tl-th" + (stickyLeft[id] !== void 0 ? " tl-th--sticky" : ""),
                     style: stickyLeft[id] !== void 0 ? { left: stickyLeft[id] } : void 0
                   },
-                  import_react20.default.createElement(
+                  import_react21.default.createElement(
                     "div",
                     { style: { display: "flex", alignItems: "center", width: "100%" } },
-                    import_react20.default.createElement("span", { style: { flex: 1, textAlign: id === "delayDays" || id === "workload" ? "center" : void 0 } }, columnLabel(id)),
-                    id === "plannedDate" && import_react20.default.createElement("button", {
+                    import_react21.default.createElement("span", { style: { flex: 1, textAlign: id === "delayDays" || id === "workload" ? "center" : void 0 } }, columnLabel(id)),
+                    id === "plannedDate" && import_react21.default.createElement("button", {
                       className: "tl-sort-btn" + (sort4 !== "none" ? " tl-sort-btn--active" : ""),
                       title: t2("sort.cycle"),
                       onClick: (e2) => {
@@ -41097,7 +41321,7 @@ function ReminderView(props) {
                         }));
                       }
                     }, sort4 === "asc" ? "\u25B2" : sort4 === "desc" ? "\u25BC" : "\u21C5"),
-                    import_react20.default.createElement("span", {
+                    import_react21.default.createElement("span", {
                       style: {
                         position: "absolute",
                         top: 0,
@@ -41113,17 +41337,17 @@ function ReminderView(props) {
                 ))
               )
             ),
-            import_react20.default.createElement(
+            import_react21.default.createElement(
               "tbody",
               null,
               rows.map((r) => {
-                return import_react20.default.createElement(
+                return import_react21.default.createElement(
                   "tr",
                   { key: r.id, className: "tl-row" + (variant === "delayed" ? " tl-row--delayed" : ""), style: { height: rowHeight } },
                   visibleColumns.map((id) => {
                     const cell = renderCell(r, id);
                     const left = stickyLeft[id];
-                    return left === void 0 ? import_react20.default.cloneElement(cell, { key: id }) : import_react20.default.cloneElement(cell, {
+                    return left === void 0 ? import_react21.default.cloneElement(cell, { key: id }) : import_react21.default.cloneElement(cell, {
                       key: id,
                       className: cell.props.className + " tl-td--sticky",
                       style: { ...cell.props.style, left }
@@ -41131,7 +41355,7 @@ function ReminderView(props) {
                   })
                 );
               }),
-              rows.length === 0 && import_react20.default.createElement("tr", null, import_react20.default.createElement("td", { className: "tl-empty", colSpan: Math.max(1, visibleColumns.length) }, t2("common.empty")))
+              rows.length === 0 && import_react21.default.createElement("tr", null, import_react21.default.createElement("td", { className: "tl-empty", colSpan: Math.max(1, visibleColumns.length) }, t2("common.empty")))
             )
           )
         )
@@ -41145,24 +41369,24 @@ function ReminderView(props) {
     "--tl-font-size": `${fontSize}px`,
     "--tl-row-height": `${rowHeight}px`
   };
-  return import_react20.default.createElement(
+  return import_react21.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react20.default.createElement(
+    import_react21.default.createElement(
       "div",
       { className: "tl-page", style: pageStyle },
-      import_react20.default.createElement(
+      import_react21.default.createElement(
         "div",
         { className: "tl-toolbar" },
-        import_react20.default.createElement("div", { className: "tl-grow" }),
-        import_react20.default.createElement("span", { className: "tl-hint" }, t2("reminder.scope")),
-        import_react20.default.createElement("button", {
+        import_react21.default.createElement("div", { className: "tl-grow" }),
+        import_react21.default.createElement("span", { className: "tl-hint" }, t2("reminder.scope")),
+        import_react21.default.createElement("button", {
           className: "tl-btn" + (showPageSettings ? " tl-btn--active" : ""),
           onClick: () => setShowPageSettings((v) => !v)
         }, t2("actions.pageSettings"))
       ),
-      notice && import_react20.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
-      import_react20.default.createElement(
+      notice && import_react21.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
+      import_react21.default.createElement(
         "div",
         { className: "tl-reminder-scroll" },
         renderSection("reminder.thisWeek", "thisWeek", thisWeekRows),
@@ -41171,7 +41395,7 @@ function ReminderView(props) {
         renderSection("reminder.doneThisWeek", "doneThisWeek", doneRows)
       )
     ),
-    showPageSettings && import_react20.default.createElement(PageSettingsModal, {
+    showPageSettings && import_react21.default.createElement(PageSettingsModal, {
       t: t2,
       columns: COLUMNS.map((id) => ({
         id,
@@ -41186,7 +41410,7 @@ function ReminderView(props) {
       onResetTypeOrder: resetTypeOrder,
       onClose: () => setShowPageSettings(false)
     }),
-    drawer && import_react20.default.createElement(TaskDetailDrawer, {
+    drawer && import_react21.default.createElement(TaskDetailDrawer, {
       t: t2,
       mode: drawer.mode,
       parentId: drawer.parentId,
@@ -41199,19 +41423,19 @@ function ReminderView(props) {
         else await db.tasks.update(record.id, record);
       }
     }),
-    completeDialog && import_react20.default.createElement(CompleteTaskDialog, {
+    completeDialog && import_react21.default.createElement(CompleteTaskDialog, {
       t: t2,
       dialog: completeDialog,
       onChange: (next) => setCompleteDialog(next),
       onCancel: () => setCompleteDialog(null),
       onConfirm: confirmComplete
     }),
-    import_react20.default.createElement(ResizeGuide, { guide: resizeGuide })
+    import_react21.default.createElement(ResizeGuide, { guide: resizeGuide })
   );
 }
 
 // src/client/views/DashboardView.tsx
-var import_react21 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 
 // node_modules/tslib/tslib.es6.js
 var extendStatics = function(d, b) {
@@ -116010,11 +116234,11 @@ function DashboardView(props) {
   const { t: t2 } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react21.useMemo)(() => deriveAll(records, today), [records, today]);
-  const leafs = (0, import_react21.useMemo)(() => derived.filter((r) => r.isLeaf), [derived]);
-  const stats = (0, import_react21.useMemo)(() => buildStats(leafs), [leafs]);
-  const refs = [(0, import_react21.useRef)(null), (0, import_react21.useRef)(null), (0, import_react21.useRef)(null), (0, import_react21.useRef)(null)];
-  (0, import_react21.useEffect)(() => {
+  const derived = (0, import_react22.useMemo)(() => deriveAll(records, today), [records, today]);
+  const leafs = (0, import_react22.useMemo)(() => derived.filter((r) => r.isLeaf), [derived]);
+  const stats = (0, import_react22.useMemo)(() => buildStats(leafs), [leafs]);
+  const refs = [(0, import_react22.useRef)(null), (0, import_react22.useRef)(null), (0, import_react22.useRef)(null), (0, import_react22.useRef)(null)];
+  (0, import_react22.useEffect)(() => {
     const charts2 = refs.map((ref) => ref.current ? init2(ref.current) : null);
     const statusLabels = Object.fromEntries(TASK_STATUSES.map((s) => [s, t2(`status.${s}`)]));
     const delayLabels = { \u662F: t2("delay.\u662F"), \u5426: t2("delay.\u5426"), \u5F85\u8865: t2("delay.\u5F85\u8865") };
@@ -116043,39 +116267,39 @@ function DashboardView(props) {
     ["dashboard.chart.owner", 2],
     ["dashboard.chart.delay", 3]
   ];
-  return import_react21.default.createElement(
+  return import_react22.default.createElement(
     "div",
     { className: "tl-root", style: { overflow: "auto" } },
-    import_react21.default.createElement("div", { className: "tl-hint", style: { paddingTop: 12 } }, t2("dashboard.leafOnly")),
-    import_react21.default.createElement(
+    import_react22.default.createElement("div", { className: "tl-hint", style: { paddingTop: 12 } }, t2("dashboard.leafOnly")),
+    import_react22.default.createElement(
       "div",
       { className: "tl-grid-cards" },
-      cards.map(([key, value]) => import_react21.default.createElement(
+      cards.map(([key, value]) => import_react22.default.createElement(
         "div",
         { key, className: "tl-card" },
-        import_react21.default.createElement("b", null, String(value)),
-        import_react21.default.createElement("span", null, t2(key))
+        import_react22.default.createElement("b", null, String(value)),
+        import_react22.default.createElement("span", null, t2(key))
       ))
     ),
-    import_react21.default.createElement(
+    import_react22.default.createElement(
       "div",
       { className: "tl-charts" },
-      charts.map(([key, idx]) => import_react21.default.createElement(
+      charts.map(([key, idx]) => import_react22.default.createElement(
         "div",
         { key, className: "tl-chart" },
-        import_react21.default.createElement("h4", null, t2(key)),
-        import_react21.default.createElement("div", { className: "tl-chart-box", ref: refs[idx] })
+        import_react22.default.createElement("h4", null, t2(key)),
+        import_react22.default.createElement("div", { className: "tl-chart-box", ref: refs[idx] })
       ))
     )
   );
 }
 
 // src/client/views/SyncView.tsx
-var import_react24 = require("react");
+var import_react25 = require("react");
 
 // src/client/views/SyncHistory.tsx
-var import_react22 = require("react");
-var import_jsx_runtime10 = require("react/jsx-runtime");
+var import_react23 = require("react");
+var import_jsx_runtime11 = require("react/jsx-runtime");
 function pad3(value) {
   return String(value).padStart(2, "0");
 }
@@ -116091,13 +116315,13 @@ function errorMessage(t2, error2) {
 }
 function SyncHistory(props) {
   const { t: t2, config, onChanged } = props;
-  const [entries, setEntries] = (0, import_react22.useState)([]);
-  const [busy, setBusy] = (0, import_react22.useState)(false);
-  const [error2, setError] = (0, import_react22.useState)("");
-  const [preview, setPreview] = (0, import_react22.useState)(null);
-  const [previewBusy, setPreviewBusy] = (0, import_react22.useState)(false);
-  const [confirm, setConfirm] = (0, import_react22.useState)(null);
-  const [restoring, setRestoring] = (0, import_react22.useState)(false);
+  const [entries, setEntries] = (0, import_react23.useState)([]);
+  const [busy, setBusy] = (0, import_react23.useState)(false);
+  const [error2, setError] = (0, import_react23.useState)("");
+  const [preview, setPreview] = (0, import_react23.useState)(null);
+  const [previewBusy, setPreviewBusy] = (0, import_react23.useState)(false);
+  const [confirm, setConfirm] = (0, import_react23.useState)(null);
+  const [restoring, setRestoring] = (0, import_react23.useState)(false);
   const load = async () => {
     if (validateConnection(config).length) {
       setEntries([]);
@@ -116114,7 +116338,7 @@ function SyncHistory(props) {
       setBusy(false);
     }
   };
-  (0, import_react22.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     void load();
   }, []);
   const openPreview = async (entry) => {
@@ -116157,7 +116381,7 @@ function SyncHistory(props) {
   const download = () => {
     if (!preview) return;
     downloadBlob(
-      `task-ledger-${preview.entry.shortId || preview.entry.id.slice(0, 8)}.json`,
+      `ccteamtask-${preview.entry.shortId || preview.entry.id.slice(0, 8)}.json`,
       toJson(preview.tasks),
       "application/json;charset=utf-8"
     );
@@ -116177,35 +116401,35 @@ function SyncHistory(props) {
       setRestoring(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("h3", { children: t2("sync.history") }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", disabled: busy || previewBusy, onClick: () => void load(), children: busy ? t2("sync.historyLoading") : t2("sync.historyRefresh") }),
-      error2 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: error2 })
+  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { children: t2("sync.history") }),
+    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", disabled: busy || previewBusy, onClick: () => void load(), children: busy ? t2("sync.historyLoading") : t2("sync.historyRefresh") }),
+      error2 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: error2 })
     ] }),
-    !entries.length ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.historyEmpty") }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 300 }, children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "tl-table", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("colgroup", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("col", { style: { width: "14%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("col", { style: { width: "38%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("col", { style: { width: "16%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("col", { style: { width: "18%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("col", { style: { width: "14%" } })
+    !entries.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.historyEmpty") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 300 }, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("table", { className: "tl-table", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("colgroup", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "14%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "38%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "16%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "18%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "14%" } })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: t2("sync.historyCommit") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: t2("sync.historyMessage") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: t2("sync.historyAuthor") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: t2("sync.historyTime") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", {})
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.historyCommit") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.historyMessage") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.historyAuthor") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.historyTime") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", {})
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: entries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { title: entry.id, children: entry.shortId || entry.id.slice(0, 8) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { title: entry.title, children: entry.title }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: entry.author }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: formatTime4(entry.date) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("td", { style: { whiteSpace: "nowrap" }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", disabled: previewBusy, onClick: () => void openPreview(entry), children: t2("sync.historyView") }),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("tbody", { children: entries.map((entry) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { title: entry.id, children: entry.shortId || entry.id.slice(0, 8) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { title: entry.title, children: entry.title }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { children: entry.author }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { children: formatTime4(entry.date) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("td", { style: { whiteSpace: "nowrap" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", disabled: previewBusy, onClick: () => void openPreview(entry), children: t2("sync.historyView") }),
+          /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
             "button",
             {
               className: "tl-btn",
@@ -116218,24 +116442,24 @@ function SyncHistory(props) {
         ] })
       ] }, entry.id)) })
     ] }) }),
-    preview && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal", style: { width: "min(640px, 100%)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-head", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t2("sync.previewTitle") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tl-hint", style: { marginLeft: "auto", padding: 0 }, children: preview.entry.shortId || preview.entry.id.slice(0, 8) })
+    preview && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal", style: { width: "min(640px, 100%)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-head", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t2("sync.previewTitle") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tl-hint", style: { marginLeft: "auto", padding: 0 }, children: preview.entry.shortId || preview.entry.id.slice(0, 8) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.previewTasks", { count: preview.tasks.length, local: preview.localCount }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.previewDiff", {
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.previewTasks", { count: preview.tasks.length, local: preview.localCount }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.previewDiff", {
           added: preview.added,
           updated: preview.updated,
           deleted: preview.deleted
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0" }, children: t2("sync.restoreWarn") })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0" }, children: t2("sync.restoreWarn") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: () => setPreview(null), children: t2("sync.close") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: download, children: t2("sync.historyDownload") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", onClick: () => setPreview(null), children: t2("sync.close") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", onClick: download, children: t2("sync.historyDownload") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
           "button",
           {
             className: "tl-btn tl-btn--primary",
@@ -116248,39 +116472,39 @@ function SyncHistory(props) {
         )
       ] })
     ] }) }),
-    confirm && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal", style: { width: "min(560px, 100%)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("strong", { children: t2("sync.restoreTitle") }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.restoreDesc", {
+    confirm && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal", style: { width: "min(560px, 100%)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t2("sync.restoreTitle") }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.restoreDesc", {
           commit: confirm.shortId || confirm.id.slice(0, 8),
           time: formatTime4(confirm.date)
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.restoreWarn") }),
-        error2 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginTop: 10 }, children: error2 })
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.restoreWarn") }),
+        error2 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginTop: 10 }, children: error2 })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", disabled: restoring, onClick: () => setConfirm(null), children: t2("sync.cancel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: restoring, onClick: () => void doRestore(), children: restoring ? t2("sync.restoreRunning") : t2("sync.restoreOk") })
+      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", disabled: restoring, onClick: () => setConfirm(null), children: t2("sync.cancel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: restoring, onClick: () => void doRestore(), children: restoring ? t2("sync.restoreRunning") : t2("sync.restoreOk") })
       ] })
     ] }) })
   ] });
 }
 
 // src/client/views/SyncCleanup.tsx
-var import_react23 = require("react");
-var import_jsx_runtime11 = require("react/jsx-runtime");
+var import_react24 = require("react");
+var import_jsx_runtime12 = require("react/jsx-runtime");
 function errorMessage2(t2, error2) {
   if (error2 instanceof SyncError) return t2(error2.key, { message: error2.detail || "" });
   return error2 instanceof Error ? error2.message : String(error2);
 }
 function SyncCleanup(props) {
   const { t: t2, config, onCleaned } = props;
-  const [types, setTypes] = (0, import_react23.useState)([]);
-  const [selected, setSelected] = (0, import_react23.useState)(/* @__PURE__ */ new Set());
-  const [busy, setBusy] = (0, import_react23.useState)(false);
-  const [error2, setError] = (0, import_react23.useState)("");
-  const [notice, setNotice] = (0, import_react23.useState)("");
-  const [step, setStep] = (0, import_react23.useState)(0);
+  const [types, setTypes] = (0, import_react24.useState)([]);
+  const [selected, setSelected] = (0, import_react24.useState)(/* @__PURE__ */ new Set());
+  const [busy, setBusy] = (0, import_react24.useState)(false);
+  const [error2, setError] = (0, import_react24.useState)("");
+  const [notice, setNotice] = (0, import_react24.useState)("");
+  const [step, setStep] = (0, import_react24.useState)(0);
   const load = async () => {
     if (validateConnection(config).length) {
       setTypes([]);
@@ -116300,10 +116524,10 @@ function SyncCleanup(props) {
       setBusy(false);
     }
   };
-  (0, import_react23.useEffect)(() => {
+  (0, import_react24.useEffect)(() => {
     void load();
   }, []);
-  const chosen = (0, import_react23.useMemo)(() => types.filter((item) => selected.has(item.code)), [types, selected]);
+  const chosen = (0, import_react24.useMemo)(() => types.filter((item) => selected.has(item.code)), [types, selected]);
   const totalRoots = chosen.reduce((sum3, item) => sum3 + item.rootCount, 0);
   const totalTasks = chosen.reduce((sum3, item) => sum3 + item.taskCount, 0);
   const toggle = (code, checked) => {
@@ -116332,12 +116556,12 @@ function SyncCleanup(props) {
       setBusy(false);
     }
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("h3", { children: t2("sync.cleanup") }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.cleanupSelectHint") }),
-    /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", disabled: busy, onClick: () => void load(), children: busy ? t2("sync.cleanupLoading") : t2("sync.cleanupRefresh") }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.cleanup") }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.cleanupSelectHint") }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: busy, onClick: () => void load(), children: busy ? t2("sync.cleanupLoading") : t2("sync.cleanupRefresh") }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
         "button",
         {
           className: "tl-btn tl-btn--danger",
@@ -116346,24 +116570,24 @@ function SyncCleanup(props) {
           children: t2("sync.cleanupBtn")
         }
       ),
-      notice && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tl-hint", style: { padding: 0 }, children: notice }),
-      error2 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("span", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: error2 })
+      notice && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-hint", style: { padding: 0 }, children: notice }),
+      error2 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: error2 })
     ] }),
-    !types.length ? /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.cleanupEmpty") }) : /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 240 }, children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("table", { className: "tl-table", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("colgroup", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "8%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "42%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "22%" } }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("col", { style: { width: "28%" } })
+    !types.length ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.cleanupEmpty") }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 240 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tl-table", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("colgroup", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "8%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "42%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "22%" } }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "28%" } })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", {}),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.cleanupTypes") }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.cleanupRootCount") }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("th", { children: t2("sync.cleanupTaskCount") })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", {}),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.cleanupTypes") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.cleanupRootCount") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.cleanupTaskCount") })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("tbody", { children: types.map((item) => /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: types.map((item) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
           "input",
           {
             type: "checkbox",
@@ -116372,53 +116596,53 @@ function SyncCleanup(props) {
             onChange: (e2) => toggle(item.code, e2.target.checked)
           }
         ) }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("td", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { children: [
           item.name,
           "\uFF08",
           item.code,
           "\uFF09"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { children: item.rootCount }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("td", { children: item.taskCount })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: item.rootCount }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: item.taskCount })
       ] }, item.code)) })
     ] }) }),
-    step === 1 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal", style: { width: "min(600px, 100%)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t2("sync.cleanupConfirmTitle") }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.cleanupConfirmDesc", {
+    step === 1 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { width: "min(600px, 100%)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: t2("sync.cleanupConfirmTitle") }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.cleanupConfirmDesc", {
           types: chosen.map((item) => `${item.name}\uFF08${item.code}\uFF09`).join("\u3001"),
           roots: totalRoots,
           tasks: totalTasks
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.cleanupConfirmWarn") }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.cleanupHistoryWarn") })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.cleanupConfirmWarn") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.cleanupHistoryWarn") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", onClick: () => setStep(0), children: t2("sync.cancel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => setStep(2), children: t2("sync.cleanupNext") })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", onClick: () => setStep(0), children: t2("sync.cancel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--danger", onClick: () => setStep(2), children: t2("sync.cleanupNext") })
       ] })
     ] }) }),
-    step === 2 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal", style: { width: "min(560px, 100%)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("strong", { children: t2("sync.cleanupSecondTitle") }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.cleanupSecondDesc", {
+    step === 2 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { width: "min(560px, 100%)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: t2("sync.cleanupSecondTitle") }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-body", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.cleanupSecondDesc", {
           types: chosen.map((item) => `${item.name}\uFF08${item.code}\uFF09`).join("\u3001"),
           roots: totalRoots,
           tasks: totalTasks
         }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.cleanupAllUsers") }),
-        error2 && /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginTop: 10 }, children: error2 })
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.cleanupAllUsers") }),
+        error2 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginTop: 10 }, children: error2 })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime11.jsxs)("div", { className: "tl-modal-foot", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn", disabled: busy, onClick: () => setStep(0), children: t2("sync.cancel") }),
-        /* @__PURE__ */ (0, import_jsx_runtime11.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: busy, onClick: () => void execute(), children: busy ? t2("sync.cleanupRunning") : t2("sync.cleanupSecondBtn") })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-foot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: busy, onClick: () => setStep(0), children: t2("sync.cancel") }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: busy, onClick: () => void execute(), children: busy ? t2("sync.cleanupRunning") : t2("sync.cleanupSecondBtn") })
       ] })
     ] }) })
   ] });
 }
 
 // src/client/views/SyncView.tsx
-var import_jsx_runtime12 = require("react/jsx-runtime");
+var import_jsx_runtime13 = require("react/jsx-runtime");
 var INTERVALS = [0, 6, 24, 72, 168];
 function pad4(value) {
   return String(value).padStart(2, "0");
@@ -116435,24 +116659,25 @@ function errorMessage3(t2, error2) {
 }
 function SyncView(props) {
   const { t: t2 } = props;
-  const [config, setConfig] = (0, import_react24.useState)(() => getSyncConfig());
-  const [state, setState] = (0, import_react24.useState)(() => getSyncState());
-  const [base2, setBase] = (0, import_react24.useState)(void 0);
-  const [busy, setBusy] = (0, import_react24.useState)(null);
-  const [notice, setNotice] = (0, import_react24.useState)(null);
+  const [config, setConfig] = (0, import_react25.useState)(() => getSyncConfig());
+  const [state, setState] = (0, import_react25.useState)(() => getSyncState());
+  const [base2, setBase] = (0, import_react25.useState)(void 0);
+  const [busy, setBusy] = (0, import_react25.useState)(null);
+  const [notice, setNotice] = (0, import_react25.useState)(null);
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const refresh = (0, import_react24.useCallback)(async () => {
+  const refresh = (0, import_react25.useCallback)(async () => {
     setState(getSyncState());
     setBase(await getSyncBase());
   }, []);
-  (0, import_react24.useEffect)(() => {
+  (0, import_react25.useEffect)(() => {
     void refresh();
     const timer = setInterval(() => {
       void refresh();
     }, 15e3);
     return () => clearInterval(timer);
   }, [refresh]);
-  const typeOptions = (0, import_react24.useMemo)(() => {
+  const optionsVersion = useOptionsVersion();
+  const typeOptions = (0, import_react25.useMemo)(() => {
     const list = allTaskTypes(records);
     const known = new Set(list.map((o) => o.code));
     for (const code of config.scopeTypes) {
@@ -116462,13 +116687,13 @@ function SyncView(props) {
       }
     }
     return list;
-  }, [records, config.scopeTypes]);
-  const preview = (0, import_react24.useMemo)(() => computeScopePreview(records, config), [records, config]);
-  const localScope = (0, import_react24.useMemo)(
+  }, [records, config.scopeTypes, optionsVersion]);
+  const preview = (0, import_react25.useMemo)(() => computeScopePreview(records, config), [records, config]);
+  const localScope = (0, import_react25.useMemo)(
     () => computeScope(records, [], base2?.tasks ?? [], config).ids,
     [records, base2, config]
   );
-  const dirty = (0, import_react24.useMemo)(() => {
+  const dirty = (0, import_react25.useMemo)(() => {
     if (!base2) return false;
     const local = records.filter((r) => localScope.has(r.id));
     const before = (base2.tasks ?? []).filter((r) => localScope.has(r.id));
@@ -116562,11 +116787,11 @@ function SyncView(props) {
     }
   };
   const result = state.lastResult;
-  return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-root", style: { overflow: "auto" }, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.desc") }),
-      notice && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-root", style: { overflow: "auto" }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.title") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.desc") }),
+      notice && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
         "div",
         {
           className: "tl-notice" + (notice.kind === "error" ? " tl-notice--error" : ""),
@@ -116575,27 +116800,27 @@ function SyncView(props) {
         }
       )
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.status") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.status") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
         state.lastSuccessAt ? t2("sync.lastSuccess", { time: formatTime5(state.lastSuccessAt) }) : t2("sync.lastNone"),
-        config.intervalHours > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
+        config.intervalHours > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
           " \xB7 ",
           nextAt ? t2("sync.next", { time: formatTime5(nextAt) }) : t2("sync.nextDue")
         ] })
       ] }),
-      state.lastErrorKey && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.lastError", { message: t2(state.lastErrorKey, { message: state.lastErrorDetail || "" }) }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
+      state.lastErrorKey && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.lastError", { message: t2(state.lastErrorKey, { message: state.lastErrorDetail || "" }) }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
         t2("sync.taskCount", { total: records.length, scoped: preview.ids.size }),
         " \xB7 ",
         base2 ? dirty ? t2("sync.localDirty") : t2("sync.localClean") : t2("sync.baseMissing")
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.connection") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.baseUrl") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.connection") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.baseUrl") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             className: "tl-input",
@@ -116605,9 +116830,9 @@ function SyncView(props) {
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.project") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.project") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             className: "tl-input",
@@ -116617,18 +116842,18 @@ function SyncView(props) {
           }
         )
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.branch") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.branch, onChange: (e2) => update("branch", e2.target.value) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.branchHint") })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.branch") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { className: "tl-input", value: config.branch, onChange: (e2) => update("branch", e2.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.branchHint") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.filePath") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => update("filePath", e2.target.value) })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.filePath") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => update("filePath", e2.target.value) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.token") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.token") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             className: "tl-input",
@@ -116638,10 +116863,10 @@ function SyncView(props) {
             autoComplete: "off"
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.tokenHint") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.tokenWarn") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.tokenHint") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.tokenWarn") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
             "input",
             {
               type: "checkbox",
@@ -116652,14 +116877,14 @@ function SyncView(props) {
           ),
           t2("sync.queryToken")
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.queryTokenHint") })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.queryTokenHint") })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.scope") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.scopeHint") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.scope") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.scopeHint") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             type: "radio",
@@ -116669,8 +116894,8 @@ function SyncView(props) {
         ),
         t2("sync.scopeAll")
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, marginTop: 4, fontSize: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "input",
           {
             type: "radio",
@@ -116680,9 +116905,9 @@ function SyncView(props) {
         ),
         t2("sync.scopeCustom")
       ] }),
-      !config.scopeAll && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_jsx_runtime12.Fragment, { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 8 }, children: typeOptions.map((option) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+      !config.scopeAll && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)(import_jsx_runtime13.Fragment, { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 8 }, children: typeOptions.map((option) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
             "input",
             {
               type: "checkbox",
@@ -116701,45 +116926,45 @@ function SyncView(props) {
           option.code,
           "\uFF09"
         ] }, option.code)) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRootHint") })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRootHint") })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRemoveHint") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopeUserHint") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopePreview", { roots: preview.roots.length, scoped: preview.ids.size, total: records.length }) })
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRemoveHint") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopeUserHint") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopePreview", { roots: preview.roots.length, scoped: preview.ids.size, total: records.length }) })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.auto") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: t2("sync.interval") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.auto") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-field", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { children: t2("sync.interval") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
           "select",
           {
             className: "tl-select",
             value: config.intervalHours,
             onChange: (e2) => update("intervalHours", Number(e2.target.value)),
-            children: INTERVALS.map((hours) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("option", { value: hours, children: hours === 0 ? t2("sync.interval.off") : t2(`sync.interval.${hours}h`) }, hours))
+            children: INTERVALS.map((hours) => /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("option", { value: hours, children: hours === 0 ? t2("sync.interval.off") : t2(`sync.interval.${hours}h`) }, hours))
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.autoHint") })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.autoHint") })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: onSave, children: busy === "save" ? t2("sync.saving") : t2("sync.save") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void onTest(), children: busy === "test" ? t2("sync.testing") : t2("sync.test") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void run("pull"), children: busy === "pull" ? t2("sync.pulling") : t2("sync.pull") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(busy), onClick: () => void run("sync"), children: busy === "sync" ? t2("sync.running") : t2("sync.run") })
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: onSave, children: busy === "save" ? t2("sync.saving") : t2("sync.save") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void onTest(), children: busy === "test" ? t2("sync.testing") : t2("sync.test") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void run("pull"), children: busy === "pull" ? t2("sync.pulling") : t2("sync.pull") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(busy), onClick: () => void run("sync"), children: busy === "sync" ? t2("sync.running") : t2("sync.run") })
     ] }) }),
-    state.needsInitialChoice && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.firstTitle") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.firstDesc") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void initialize("remote"), children: t2("sync.firstRemote") }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(busy), onClick: () => void initialize("merge"), children: t2("sync.firstMerge") })
+    state.needsInitialChoice && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.firstTitle") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.firstDesc") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void initialize("remote"), children: t2("sync.firstRemote") }),
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(busy), onClick: () => void initialize("merge"), children: t2("sync.firstMerge") })
       ] })
     ] }),
-    result && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: t2("sync.result") }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
+    result && /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("h3", { children: t2("sync.result") }),
+      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
         formatTime5(result.at),
         " \xB7 ",
         result.skipped ? t2("sync.skipped") : t2("sync.resultCount", {
@@ -116750,39 +116975,39 @@ function SyncView(props) {
         }),
         !result.skipped && ` \xB7 ${result.pushed ? t2("sync.pushed") : t2("sync.notPushed")}`
       ] }),
-      result.items.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 240 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tl-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("colgroup", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "18%" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "22%" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "14%" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "23%" } }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "23%" } })
+      result.items.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-table-wrap", style: { maxHeight: 240 }, children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("table", { className: "tl-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("colgroup", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: "18%" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: "22%" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: "14%" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: "23%" } }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("col", { style: { width: "23%" } })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.conflict.taskId") }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.conflict.task") }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.conflict.field") }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.conflict.local") }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: t2("sync.conflict.remote") })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { children: t2("sync.conflict.taskId") }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { children: t2("sync.conflict.task") }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { children: t2("sync.conflict.field") }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { children: t2("sync.conflict.local") }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("th", { children: t2("sync.conflict.remote") })
         ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: result.items.map((item, index) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: item.taskId }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { title: item.taskName, children: item.taskName }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: item.kind === "field" && item.field ? t2(`columns.${item.field}`) : t2("sync.conflict.deleted") }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { title: item.local, children: item.local ?? "" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { title: item.remote, children: item.remote ?? "" })
+        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("tbody", { children: result.items.map((item, index) => /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { children: item.taskId }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { title: item.taskName, children: item.taskName }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { children: item.kind === "field" && item.field ? t2(`columns.${item.field}`) : t2("sync.conflict.deleted") }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { title: item.local, children: item.local ?? "" }),
+          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("td", { title: item.remote, children: item.remote ?? "" })
         ] }, `${item.taskId}-${item.field ?? item.kind}-${index}`)) })
-      ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictEmpty") }),
-      result.items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictHint") })
+      ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictEmpty") }),
+      result.items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictHint") })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SyncHistory, { t: t2, config, onChanged: () => void refresh() }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SyncCleanup, { t: t2, config, onCleaned: () => void refresh() })
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SyncHistory, { t: t2, config, onChanged: () => void refresh() }),
+    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(SyncCleanup, { t: t2, config, onCleaned: () => void refresh() })
   ] });
 }
 
 // src/client/views/ErrorBoundary.tsx
-var import_react25 = __toESM(require("react"), 1);
-var ErrorBoundary = class extends import_react25.default.Component {
+var import_react26 = __toESM(require("react"), 1);
+var ErrorBoundary = class extends import_react26.default.Component {
   constructor(props) {
     super(props);
     __publicField(this, "reset", () => {
@@ -116815,21 +117040,21 @@ var ErrorBoundary = class extends import_react25.default.Component {
   render() {
     if (this.state.error) {
       const err = this.state.error;
-      return import_react25.default.createElement(
+      return import_react26.default.createElement(
         "div",
         { className: "tl-error" },
-        import_react25.default.createElement("div", { className: "tl-error-title" }, tr("log.crashTitle")),
-        import_react25.default.createElement("p", null, String(err.message)),
-        import_react25.default.createElement("pre", { className: "tl-pre" }, `${err.stack ?? ""}
+        import_react26.default.createElement("div", { className: "tl-error-title" }, tr("log.crashTitle")),
+        import_react26.default.createElement("p", null, String(err.message)),
+        import_react26.default.createElement("pre", { className: "tl-pre" }, `${err.stack ?? ""}
 ${this.state.info}`),
-        import_react25.default.createElement(
+        import_react26.default.createElement(
           "div",
           { className: "tl-error-actions" },
-          import_react25.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: downloadLog }, tr("log.export")),
-          import_react25.default.createElement("button", { className: "tl-btn", onClick: this.copyLog }, tr("log.copy")),
-          import_react25.default.createElement("button", { className: "tl-btn", onClick: this.reset }, tr("log.reset"))
+          import_react26.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: downloadLog }, tr("log.export")),
+          import_react26.default.createElement("button", { className: "tl-btn", onClick: this.copyLog }, tr("log.copy")),
+          import_react26.default.createElement("button", { className: "tl-btn", onClick: this.reset }, tr("log.reset"))
         ),
-        import_react25.default.createElement("div", { className: "tl-hint", style: { padding: "8px 0 0" } }, tr("log.hint"))
+        import_react26.default.createElement("div", { className: "tl-hint", style: { padding: "8px 0 0" } }, tr("log.hint"))
       );
     }
     return this.props.children ?? null;
@@ -116837,7 +117062,7 @@ ${this.state.info}`),
 };
 
 // src/client/views/LedgerChatPanel.tsx
-var import_react26 = __toESM(require("react"), 1);
+var import_react27 = __toESM(require("react"), 1);
 
 // src/client/chat/actions.ts
 function toPlanIssue(issue) {
@@ -117067,7 +117292,7 @@ function formatBytes(bytes) {
 var FULL_SNAPSHOT_MAX_CHARS = 12e3;
 var DELTA_MAX_CHARS = 6e3;
 var FULL_REFRESH_TURNS = 6;
-var SNAPSHOT_CACHE_PREFIX = "dsh-task-ledger:chat-snapshot:";
+var SNAPSHOT_CACHE_PREFIX = "dsh-ccteamtask:chat-snapshot:";
 var USER_QUESTION_MARKER = "<<<USER_QUESTION>>>";
 var TEXT_MAX = 80;
 var GLOBAL_HINTS = ["\u6240\u6709", "\u5168\u90E8", "\u6BCF\u4E2A", "\u54EA\u4E9B", "\u591A\u5C11", "\u5217\u51FA", "\u7EDF\u8BA1", "\u5206\u522B", "\u6C47\u603B"];
@@ -117341,7 +117566,7 @@ function buildLedgerSnapshot(records, options = {}) {
 }
 function buildChatPrompt(userText, snapshot, today) {
   const lines = [
-    "\u4F60\u662F\u300C\u4EFB\u52A1\u53F0\u8D26\u52A9\u624B\u300D\u3002\u7528\u7B80\u6D01\u81EA\u7136\u8BED\u8A00\u56DE\u7B54\u7528\u6237\u3002",
+    "\u4F60\u662F\u300C\u4E2A\u4EBA\u53F0\u8D26\u52A9\u624B\u300D\u3002\u7528\u7B80\u6D01\u81EA\u7136\u8BED\u8A00\u56DE\u7B54\u7528\u6237\u3002",
     "\u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u5728\u56DE\u7B54\u672B\u5C3E\u8FFD\u52A0\u4E00\u4E2A ```ledger-actions \u4EE3\u7801\u5757\uFF0C\u5185\u5BB9\u4E3A JSON\uFF1A",
     '{"version":1,"actions":[...]}',
     "\u53EF\u7528\u52A8\u4F5C\uFF1A",
@@ -117738,9 +117963,9 @@ var VoiceRecording = class {
 };
 
 // src/client/views/LedgerChatPanel.tsx
-var SESSION_KEY = "dsh-task-ledger:chat-session-id";
-var COLLAPSED_KEY = "dsh-task-ledger:chat-collapsed";
-var HINT_KEY = "dsh-task-ledger:chat-hint-dismissed";
+var SESSION_KEY = "dsh-ccteamtask:chat-session-id";
+var COLLAPSED_KEY = "dsh-ccteamtask:chat-collapsed";
+var HINT_KEY = "dsh-ccteamtask:chat-hint-dismissed";
 function readFlag(key) {
   return scopedGetItem(key) === "1";
 }
@@ -117855,74 +118080,74 @@ function LedgerChatPanel({
 }) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const [entries, setEntries] = (0, import_react26.useState)([]);
-  const [running2, setRunning] = (0, import_react26.useState)(false);
-  const [busy, setBusy] = (0, import_react26.useState)(false);
-  const [input, setInput] = (0, import_react26.useState)("");
-  const [notice, setNotice] = (0, import_react26.useState)(null);
-  const [systemMessages, setSystemMessages] = (0, import_react26.useState)([]);
-  const [plan, setPlan] = (0, import_react26.useState)(null);
-  const [collapsed, setCollapsed] = (0, import_react26.useState)(() => readFlag(COLLAPSED_KEY));
-  const [hintOpen, setHintOpen] = (0, import_react26.useState)(() => !readFlag(HINT_KEY));
-  const [attachments, setAttachments] = (0, import_react26.useState)([]);
-  const [modelState, setModelState] = (0, import_react26.useState)(null);
-  const [modelError, setModelError] = (0, import_react26.useState)(null);
-  const [voice, setVoice] = (0, import_react26.useState)(() => speech?.getReadiness() ?? {
+  const [entries, setEntries] = (0, import_react27.useState)([]);
+  const [running2, setRunning] = (0, import_react27.useState)(false);
+  const [busy, setBusy] = (0, import_react27.useState)(false);
+  const [input, setInput] = (0, import_react27.useState)("");
+  const [notice, setNotice] = (0, import_react27.useState)(null);
+  const [systemMessages, setSystemMessages] = (0, import_react27.useState)([]);
+  const [plan, setPlan] = (0, import_react27.useState)(null);
+  const [collapsed, setCollapsed] = (0, import_react27.useState)(() => readFlag(COLLAPSED_KEY));
+  const [hintOpen, setHintOpen] = (0, import_react27.useState)(() => !readFlag(HINT_KEY));
+  const [attachments, setAttachments] = (0, import_react27.useState)([]);
+  const [modelState, setModelState] = (0, import_react27.useState)(null);
+  const [modelError, setModelError] = (0, import_react27.useState)(null);
+  const [voice, setVoice] = (0, import_react27.useState)(() => speech?.getReadiness() ?? {
     catalog: null,
     connected: false,
     error: null
   });
-  const [voicePhase, setVoicePhase] = (0, import_react26.useState)("idle");
-  const [speechApi, setSpeechApi] = (0, import_react26.useState)(() => speech?.get() ?? null);
-  const [dragging, setDragging] = (0, import_react26.useState)(false);
-  const [skillOpen, setSkillOpen] = (0, import_react26.useState)(false);
-  const [skillLoading, setSkillLoading] = (0, import_react26.useState)(false);
-  const [skillLoaded, setSkillLoaded] = (0, import_react26.useState)(false);
-  const [skillAll, setSkillAll] = (0, import_react26.useState)([]);
-  const [skillOptions, setSkillOptions] = (0, import_react26.useState)([]);
-  const [skillIndex, setSkillIndex] = (0, import_react26.useState)(0);
-  const bindingRef = (0, import_react26.useRef)(null);
-  const releaseRef = (0, import_react26.useRef)(null);
-  const mountedAttachRef = (0, import_react26.useRef)(false);
-  const handledTurnRef = (0, import_react26.useRef)(0);
-  const sentRef = (0, import_react26.useRef)(false);
-  const aliveRef = (0, import_react26.useRef)(true);
-  const bodyRef = (0, import_react26.useRef)(null);
-  const textareaRef = (0, import_react26.useRef)(null);
-  const fileInputRef = (0, import_react26.useRef)(null);
-  const modelDirRef = (0, import_react26.useRef)(null);
-  const modelUnsubRef = (0, import_react26.useRef)(null);
-  const recordingRef = (0, import_react26.useRef)(null);
-  const recordTimerRef = (0, import_react26.useRef)(null);
-  const recordAnchorRef = (0, import_react26.useRef)(null);
-  const voiceAbortRef = (0, import_react26.useRef)(null);
-  const recordsRef = (0, import_react26.useRef)([]);
+  const [voicePhase, setVoicePhase] = (0, import_react27.useState)("idle");
+  const [speechApi, setSpeechApi] = (0, import_react27.useState)(() => speech?.get() ?? null);
+  const [dragging, setDragging] = (0, import_react27.useState)(false);
+  const [skillOpen, setSkillOpen] = (0, import_react27.useState)(false);
+  const [skillLoading, setSkillLoading] = (0, import_react27.useState)(false);
+  const [skillLoaded, setSkillLoaded] = (0, import_react27.useState)(false);
+  const [skillAll, setSkillAll] = (0, import_react27.useState)([]);
+  const [skillOptions, setSkillOptions] = (0, import_react27.useState)([]);
+  const [skillIndex, setSkillIndex] = (0, import_react27.useState)(0);
+  const bindingRef = (0, import_react27.useRef)(null);
+  const releaseRef = (0, import_react27.useRef)(null);
+  const mountedAttachRef = (0, import_react27.useRef)(false);
+  const handledTurnRef = (0, import_react27.useRef)(0);
+  const sentRef = (0, import_react27.useRef)(false);
+  const aliveRef = (0, import_react27.useRef)(true);
+  const bodyRef = (0, import_react27.useRef)(null);
+  const textareaRef = (0, import_react27.useRef)(null);
+  const fileInputRef = (0, import_react27.useRef)(null);
+  const modelDirRef = (0, import_react27.useRef)(null);
+  const modelUnsubRef = (0, import_react27.useRef)(null);
+  const recordingRef = (0, import_react27.useRef)(null);
+  const recordTimerRef = (0, import_react27.useRef)(null);
+  const recordAnchorRef = (0, import_react27.useRef)(null);
+  const voiceAbortRef = (0, import_react27.useRef)(null);
+  const recordsRef = (0, import_react27.useRef)([]);
   recordsRef.current = records;
-  const todayRef = (0, import_react26.useRef)(today);
+  const todayRef = (0, import_react27.useRef)(today);
   todayRef.current = today;
-  const inputRef = (0, import_react26.useRef)(input);
+  const inputRef = (0, import_react27.useRef)(input);
   inputRef.current = input;
-  const attachmentsRef = (0, import_react26.useRef)(attachments);
+  const attachmentsRef = (0, import_react27.useRef)(attachments);
   attachmentsRef.current = attachments;
-  const voicePhaseRef = (0, import_react26.useRef)(voicePhase);
+  const voicePhaseRef = (0, import_react27.useRef)(voicePhase);
   voicePhaseRef.current = voicePhase;
-  const voiceRef = (0, import_react26.useRef)(voice);
+  const voiceRef = (0, import_react27.useRef)(voice);
   voiceRef.current = voice;
-  const speechRef = (0, import_react26.useRef)(speech);
+  const speechRef = (0, import_react27.useRef)(speech);
   speechRef.current = speech;
-  const dragDepthRef = (0, import_react26.useRef)(0);
-  const skillSessionRef = (0, import_react26.useRef)(null);
-  const appendSystem = (0, import_react26.useCallback)((text3, error2) => {
+  const dragDepthRef = (0, import_react27.useRef)(0);
+  const skillSessionRef = (0, import_react27.useRef)(null);
+  const appendSystem = (0, import_react27.useCallback)((text3, error2) => {
     setSystemMessages((prev) => [...prev, { id: `s-${Date.now()}-${prev.length}`, role: "system", text: text3, error: error2 }]);
   }, []);
-  const clearModelDirectory = (0, import_react26.useCallback)(() => {
+  const clearModelDirectory = (0, import_react27.useCallback)(() => {
     modelUnsubRef.current?.();
     modelUnsubRef.current = null;
     modelDirRef.current = null;
     setModelState(null);
     setModelError(null);
   }, []);
-  const bindModelDirectory = (0, import_react26.useCallback)((binding) => {
+  const bindModelDirectory = (0, import_react27.useCallback)((binding) => {
     clearModelDirectory();
     const sessionId = binding?.session?.sessionId;
     if (!sessionId || !modelDirectories?.directoryFor) {
@@ -117953,7 +118178,7 @@ function LedgerChatPanel({
       log("warn", "model", `directory bind failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
     }
   }, [clearModelDirectory, modelDirectories]);
-  const attach = (0, import_react26.useCallback)(async (sessionId) => {
+  const attach = (0, import_react27.useCallback)(async (sessionId) => {
     if (!sessions?.retain) return null;
     const reference = sessions.retain(sessionId, { source: "taskLedgerChat" });
     try {
@@ -117992,7 +118217,7 @@ function LedgerChatPanel({
     };
     return binding;
   }, [bindModelDirectory, sessions]);
-  const ensureBinding = (0, import_react26.useCallback)(async () => {
+  const ensureBinding = (0, import_react27.useCallback)(async () => {
     if (bindingRef.current) return bindingRef.current;
     let sessionId = null;
     try {
@@ -118018,7 +118243,7 @@ function LedgerChatPanel({
     scopedSetItem(SESSION_KEY, created);
     return attach(created);
   }, [attach, sessionHome, sessions, t2]);
-  const ensureModelBinding = (0, import_react26.useCallback)(async () => {
+  const ensureModelBinding = (0, import_react27.useCallback)(async () => {
     if (!modelDirectories) return;
     if (modelDirRef.current) {
       if (modelState?.status === "error" || modelError) {
@@ -118029,7 +118254,7 @@ function LedgerChatPanel({
     const binding = bindingRef.current ?? await ensureBinding();
     if (binding && !modelDirRef.current) bindModelDirectory(binding);
   }, [bindModelDirectory, ensureBinding, modelDirectories, modelError, modelState]);
-  const detach = (0, import_react26.useCallback)(() => {
+  const detach = (0, import_react27.useCallback)(() => {
     releaseRef.current?.();
     releaseRef.current = null;
     bindingRef.current = null;
@@ -118037,7 +118262,7 @@ function LedgerChatPanel({
     setEntries([]);
     setRunning(false);
   }, [clearModelDirectory]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -118057,7 +118282,7 @@ function LedgerChatPanel({
       recordingRef.current = null;
     };
   }, []);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     if (mountedAttachRef.current) return;
     mountedAttachRef.current = true;
     if (!sessions?.retain) return;
@@ -118071,7 +118296,7 @@ function LedgerChatPanel({
       scopedRemoveItem(SESSION_KEY);
     });
   }, [attach, sessions]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     if (!speech) return void 0;
     const update = () => {
       setSpeechApi(speech.get() ?? null);
@@ -118080,7 +118305,7 @@ function LedgerChatPanel({
     update();
     return speech.subscribe(update);
   }, [speech]);
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     if (!sentRef.current) return;
     let lastEnd = null;
     for (const entry of entries) {
@@ -118100,12 +118325,12 @@ function LedgerChatPanel({
     if (parsed.actions.length === 0) return;
     setPlan(planActions(parsed.actions, recordsRef.current, todayRef.current));
   }, [entries, running2, t2, appendSystem]);
-  const messages = (0, import_react26.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
-  (0, import_react26.useEffect)(() => {
+  const messages = (0, import_react27.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
+  (0, import_react27.useEffect)(() => {
     const body2 = bodyRef.current;
     if (body2) body2.scrollTop = body2.scrollHeight;
   }, [messages.length, running2]);
-  const cancelRecording = (0, import_react26.useCallback)(() => {
+  const cancelRecording = (0, import_react27.useCallback)(() => {
     if (recordTimerRef.current !== null) {
       window.clearTimeout(recordTimerRef.current);
       recordTimerRef.current = null;
@@ -118245,7 +118470,7 @@ function LedgerChatPanel({
       }
     }
   };
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     const onBlur = () => cancelRecording();
     const onVisibility = () => {
       if (document.visibilityState === "hidden") cancelRecording();
@@ -118341,7 +118566,7 @@ function LedgerChatPanel({
       setSkillLoaded(true);
     }
   };
-  (0, import_react26.useEffect)(() => {
+  (0, import_react27.useEffect)(() => {
     const match = /^\/([^\s]*)$/.exec(input);
     if (!match) {
       if (skillOpen) {
@@ -118514,47 +118739,47 @@ function LedgerChatPanel({
   }
   const showVoice = voicePhase !== "idle" || Boolean(speechApi);
   const voiceLabel = voicePhase === "recording" ? t2("chat.voice.stop") : voicePhase === "transcribing" ? t2("chat.voice.transcribing") : t2("chat.voice.start");
-  const head = import_react26.default.createElement(
+  const head = import_react27.default.createElement(
     "div",
     { className: "tl-chat-head" },
-    import_react26.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
-    running2 && import_react26.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
-    import_react26.default.createElement("span", { className: "tl-grow" }),
-    !collapsed && import_react26.default.createElement("button", {
+    import_react27.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
+    running2 && import_react27.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
+    import_react27.default.createElement("span", { className: "tl-grow" }),
+    !collapsed && import_react27.default.createElement("button", {
       className: "tl-btn",
       onClick: () => void newSession(),
       disabled: busy || running2 || voicePhase !== "idle"
     }, t2("chat.newSession")),
-    import_react26.default.createElement("button", {
+    import_react27.default.createElement("button", {
       className: "tl-btn",
       onClick: toggleCollapsed
     }, collapsed ? t2("chat.expand") : t2("chat.collapse"))
   );
-  const body = collapsed ? null : import_react26.default.createElement(
+  const body = collapsed ? null : import_react27.default.createElement(
     "div",
     { className: "tl-chat-body", ref: bodyRef },
-    hintOpen && import_react26.default.createElement(
+    hintOpen && import_react27.default.createElement(
       "div",
       { className: "tl-chat-hint" },
-      import_react26.default.createElement("span", null, t2("chat.privacyHint")),
-      import_react26.default.createElement("button", { className: "tl-btn", onClick: dismissHint }, t2("common.close"))
+      import_react27.default.createElement("span", null, t2("chat.privacyHint")),
+      import_react27.default.createElement("button", { className: "tl-btn", onClick: dismissHint }, t2("common.close"))
     ),
-    notice && import_react26.default.createElement("div", {
+    notice && import_react27.default.createElement("div", {
       className: "tl-notice" + (notice.error ? " tl-notice--error" : ""),
       onClick: () => setNotice(null)
     }, t2(notice.key) + (notice.detail ? `: ${notice.detail}` : "")),
-    !sessions && import_react26.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
-    messages.length === 0 && import_react26.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
-    messages.map((message) => import_react26.default.createElement(
+    !sessions && import_react27.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
+    messages.length === 0 && import_react27.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
+    messages.map((message) => import_react27.default.createElement(
       "div",
       {
         key: message.id,
         className: `tl-msg tl-msg--${message.role}` + (message.error ? " tl-msg--error" : "")
       },
-      (message.attachments?.length ?? 0) > 0 && import_react26.default.createElement(
+      (message.attachments?.length ?? 0) > 0 && import_react27.default.createElement(
         "div",
         { className: "tl-msg-files" },
-        message.attachments.map((file, index) => import_react26.default.createElement("span", {
+        message.attachments.map((file, index) => import_react27.default.createElement("span", {
           key: index,
           className: "tl-msg-file",
           title: file.name
@@ -118562,30 +118787,30 @@ function LedgerChatPanel({
       ),
       message.text
     )),
-    running2 && import_react26.default.createElement("div", { className: "tl-msg tl-msg--assistant tl-msg--pending" }, t2("chat.thinking"))
+    running2 && import_react27.default.createElement("div", { className: "tl-msg tl-msg--assistant tl-msg--pending" }, t2("chat.thinking"))
   );
-  const attachmentBar = attachments.length > 0 && import_react26.default.createElement(
+  const attachmentBar = attachments.length > 0 && import_react27.default.createElement(
     "div",
     { className: "tl-chat-files" },
-    attachments.map((item) => import_react26.default.createElement(
+    attachments.map((item) => import_react27.default.createElement(
       "div",
       {
         key: item.id,
         className: "tl-file-chip" + (item.status === "error" ? " tl-file-chip--error" : ""),
         title: item.file.name
       },
-      import_react26.default.createElement("span", { className: "tl-file-name" }, item.file.name),
-      import_react26.default.createElement(
+      import_react27.default.createElement("span", { className: "tl-file-name" }, item.file.name),
+      import_react27.default.createElement(
         "span",
         { className: "tl-file-meta" },
         item.status === "uploading" ? `${t2("chat.uploading")}${item.total ? ` ${Math.round((item.loaded ?? 0) / item.total * 100)}%` : ""}` : item.status === "error" ? t2("chat.uploadFailed") : formatBytes(item.file.size)
       ),
-      item.status === "error" && import_react26.default.createElement("button", {
+      item.status === "error" && import_react27.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => retryAttachment(item.id),
         disabled: busy
       }, t2("chat.retryUpload")),
-      import_react26.default.createElement("button", {
+      import_react27.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => removeAttachment(item.id),
         disabled: busy || item.status === "uploading",
@@ -118595,7 +118820,7 @@ function LedgerChatPanel({
   );
   const modelStatus = modelError ? "error" : modelState?.status;
   const modelLabel = t2(modelStatus === "error" ? "chat.model.failed" : modelStatus === "loading" ? "chat.model.loading" : "chat.model.default");
-  const modelSelect = !modelDirectories ? null : modelDirRef.current ? import_react26.default.createElement(
+  const modelSelect = !modelDirectories ? null : modelDirRef.current ? import_react27.default.createElement(
     "select",
     {
       className: "tl-model-select",
@@ -118605,28 +118830,28 @@ function LedgerChatPanel({
       "aria-label": t2("chat.model.label"),
       onChange: (event) => void changeModel(event.target.value)
     },
-    !modelValue && import_react26.default.createElement("option", { value: "" }, modelLabel),
-    modelFallback && import_react26.default.createElement("option", { value: modelValue, disabled: true }, modelFallback),
-    modelGroups.map((group) => import_react26.default.createElement(
+    !modelValue && import_react27.default.createElement("option", { value: "" }, modelLabel),
+    modelFallback && import_react27.default.createElement("option", { value: modelValue, disabled: true }, modelFallback),
+    modelGroups.map((group) => import_react27.default.createElement(
       "optgroup",
       { key: group.id, label: group.name },
-      group.options.map((option) => import_react26.default.createElement("option", {
+      group.options.map((option) => import_react27.default.createElement("option", {
         key: option.value,
         value: option.value
       }, option.modelName))
     ))
-  ) : import_react26.default.createElement("button", {
+  ) : import_react27.default.createElement("button", {
     className: "tl-model-select tl-model-select--button",
     onClick: () => void ensureModelBinding(),
     disabled: !sessions || modelStatus === "loading",
     title: modelError ?? t2("chat.model.label")
   }, modelLabel);
-  const skillMenu = skillOpen && import_react26.default.createElement(
+  const skillMenu = skillOpen && import_react27.default.createElement(
     "div",
     { className: "tl-skill-menu" },
-    skillLoading && import_react26.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
-    !skillLoading && skillOptions.length === 0 && import_react26.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
-    skillOptions.map((skill, index) => import_react26.default.createElement(
+    skillLoading && import_react27.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
+    !skillLoading && skillOptions.length === 0 && import_react27.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
+    skillOptions.map((skill, index) => import_react27.default.createElement(
       "button",
       {
         key: skill.name,
@@ -118637,17 +118862,17 @@ function LedgerChatPanel({
           selectSkill(skill);
         }
       },
-      import_react26.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
-      skill.description && import_react26.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
-      skill.userOnly && import_react26.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
+      import_react27.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
+      skill.description && import_react27.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
+      skill.userOnly && import_react27.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
     ))
   );
-  const inputBar = collapsed ? null : import_react26.default.createElement(
+  const inputBar = collapsed ? null : import_react27.default.createElement(
     "div",
     { className: "tl-chat-input" },
     attachmentBar,
     skillMenu,
-    import_react26.default.createElement("textarea", {
+    import_react27.default.createElement("textarea", {
       ref: textareaRef,
       value: input,
       placeholder: t2("chat.placeholder"),
@@ -118682,10 +118907,10 @@ function LedgerChatPanel({
         }
       }
     }),
-    import_react26.default.createElement(
+    import_react27.default.createElement(
       "div",
       { className: "tl-chat-toolbar" },
-      import_react26.default.createElement("input", {
+      import_react27.default.createElement("input", {
         ref: fileInputRef,
         type: "file",
         multiple: true,
@@ -118695,15 +118920,15 @@ function LedgerChatPanel({
           event.target.value = "";
         }
       }),
-      import_react26.default.createElement("button", {
+      import_react27.default.createElement("button", {
         className: "tl-btn",
         onClick: () => fileInputRef.current?.click(),
         disabled: !sessions || busy || !fileUpload,
         title: t2("chat.attach")
       }, t2("chat.attach")),
-      import_react26.default.createElement("span", { className: "tl-grow" }),
+      import_react27.default.createElement("span", { className: "tl-grow" }),
       modelSelect,
-      showVoice && import_react26.default.createElement("button", {
+      showVoice && import_react27.default.createElement("button", {
         className: "tl-btn" + (voicePhase === "recording" ? " tl-btn--recording" : ""),
         onClick: () => {
           if (voicePhase === "recording") void stopRecording();
@@ -118712,67 +118937,67 @@ function LedgerChatPanel({
         disabled: voicePhase === "transcribing" || voicePhase === "requesting" || !sessions,
         title: voiceLabel
       }, voiceLabel),
-      running2 ? import_react26.default.createElement("button", { className: "tl-btn", onClick: stop2 }, t2("chat.stop")) : import_react26.default.createElement("button", {
+      running2 ? import_react27.default.createElement("button", { className: "tl-btn", onClick: stop2 }, t2("chat.stop")) : import_react27.default.createElement("button", {
         className: "tl-btn tl-btn--primary",
         onClick: () => void send(),
         disabled: busy || voicePhase !== "idle" || !sessions || !input.trim() && attachments.length === 0
       }, t2("chat.send"))
     )
   );
-  const planDialog = plan ? import_react26.default.createElement(
+  const planDialog = plan ? import_react27.default.createElement(
     "div",
     { className: "tl-modal-overlay" },
-    import_react26.default.createElement(
+    import_react27.default.createElement(
       "div",
       { className: "tl-modal", style: { width: "min(720px, 100%)" } },
-      import_react26.default.createElement(
+      import_react27.default.createElement(
         "div",
         { className: "tl-modal-head" },
-        import_react26.default.createElement("b", null, t2("chat.confirmTitle")),
-        import_react26.default.createElement("span", { className: "tl-grow" }),
-        import_react26.default.createElement(
+        import_react27.default.createElement("b", null, t2("chat.confirmTitle")),
+        import_react27.default.createElement("span", { className: "tl-grow" }),
+        import_react27.default.createElement(
           "span",
           { className: "tl-hint", style: { padding: 0 } },
           t2("chat.actionCount", { count: plan.rows.length })
         )
       ),
-      import_react26.default.createElement(
+      import_react27.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        plan.rows.map((row) => import_react26.default.createElement(
+        plan.rows.map((row) => import_react27.default.createElement(
           "div",
           { key: row.index, className: "tl-plan-row" },
-          import_react26.default.createElement(
+          import_react27.default.createElement(
             "div",
             { className: "tl-plan-head" },
-            import_react26.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
-            import_react26.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
-            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react26.default.createElement(
+            import_react27.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
+            import_react27.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
+            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react27.default.createElement(
               "span",
               { className: "tl-cell--warn" },
               t2("chat.descendants", { count: row.deleteIds.length - row.ids.length })
             )
           ),
-          describeChanges(row, t2).map((change, index) => import_react26.default.createElement("div", {
+          describeChanges(row, t2).map((change, index) => import_react27.default.createElement("div", {
             key: index,
             className: "tl-plan-change"
           }, `${change.label}: ${change.from} \u2192 ${change.to}`)),
-          row.issues.map((issue, index) => import_react26.default.createElement("div", {
+          row.issues.map((issue, index) => import_react27.default.createElement("div", {
             key: `i-${index}`,
             className: "tl-plan-issue"
           }, `${issue.field ? `[${t2(`columns.${issue.field}`)}] ` : ""}${t2(issue.messageKey, issue.params)}`))
         ))
       ),
-      import_react26.default.createElement(
+      import_react27.default.createElement(
         "div",
         { className: "tl-modal-foot" },
-        issueCount > 0 && import_react26.default.createElement(
+        issueCount > 0 && import_react27.default.createElement(
           "span",
           { className: "tl-cell--error" },
           t2("chat.issueCount", { count: issueCount })
         ),
-        import_react26.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
-        import_react26.default.createElement("button", {
+        import_react27.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
+        import_react27.default.createElement("button", {
           className: "tl-btn tl-btn--primary",
           disabled: issueCount > 0,
           onClick: () => void confirmPlan()
@@ -118808,10 +119033,10 @@ function LedgerChatPanel({
     }
     addFiles(event.dataTransfer.files);
   };
-  return import_react26.default.createElement(
-    import_react26.default.Fragment,
+  return import_react27.default.createElement(
+    import_react27.default.Fragment,
     null,
-    import_react26.default.createElement(
+    import_react27.default.createElement(
       "div",
       {
         className: "tl-chat" + (collapsed ? " tl-chat--collapsed" : "") + (dragging ? " tl-chat--dragging" : ""),
@@ -118829,8 +119054,8 @@ function LedgerChatPanel({
 }
 
 // src/client/views/ReminderBar.tsx
-var import_react27 = __toESM(require("react"), 1);
-var STORAGE_KEY2 = "dsh-task-ledger:reminder-checks";
+var import_react28 = __toESM(require("react"), 1);
+var STORAGE_KEY2 = "dsh-ccteamtask:reminder-checks";
 var UNFINISHED2 = ["\u8FDB\u884C\u4E2D", "\u5F85\u542F\u52A8", "\u6682\u505C"];
 var CHECK_GROUPS = [
   {
@@ -118843,7 +119068,8 @@ var CHECK_GROUPS = [
   {
     titleKey: "reminderBar.group.taskEntry",
     buttons: [
-      { scope: "weekly", key: "taskEntry", pendingKey: "reminderBar.check.entryPending", doneKey: "reminderBar.check.entryDone" }
+      { scope: "weekly", key: "taskEntry", pendingKey: "reminderBar.check.entryPending", doneKey: "reminderBar.check.entryDone" },
+      { scope: "weekly", key: "rdClose", pendingKey: "reminderBar.check.rdClosePending", doneKey: "reminderBar.check.rdCloseDone" }
     ]
   },
   {
@@ -118884,7 +119110,7 @@ function emptyChecks(today, weekStart) {
     date: today,
     daily: { morning: false, evening: false },
     weekStart,
-    weekly: { taskEntry: false, weeklyReport: false, standup: false, nextFocus: false, nextTopics: false }
+    weekly: { taskEntry: false, rdClose: false, weeklyReport: false, standup: false, nextFocus: false, nextTopics: false }
   };
 }
 function readChecks() {
@@ -118909,6 +119135,7 @@ function normalizeChecks(raw, today, weekStart) {
   if (raw.weekStart === weekStart && raw.weekly && typeof raw.weekly === "object") {
     base2.weekly = {
       taskEntry: raw.weekly.taskEntry === true,
+      rdClose: raw.weekly.rdClose === true,
       weeklyReport: raw.weekly.weeklyReport === true,
       standup: raw.weekly.standup === true,
       nextFocus: raw.weekly.nextFocus === true,
@@ -118921,14 +119148,14 @@ function writeChecks(checks) {
   scopedSetItem(STORAGE_KEY2, JSON.stringify(checks));
 }
 function ReminderBar(props) {
-  const { t: t2 } = props;
+  const { t: t2, auth } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const weekStart = (0, import_react27.useMemo)(() => {
+  const weekStart = (0, import_react28.useMemo)(() => {
     const base2 = parseDate(today);
     return base2 ? formatDate5(mondayOf2(base2)) : "";
   }, [today]);
-  const stats = (0, import_react27.useMemo)(() => {
+  const stats = (0, import_react28.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return { todayCount: 0, weekCount: 0, delayedCount: 0 };
     const monday = mondayOf2(base2);
@@ -118941,9 +119168,9 @@ function ReminderBar(props) {
       delayedCount: pending.filter((r) => r.isDelayed === "\u662F").length
     };
   }, [records, today]);
-  const [stored, setStored] = (0, import_react27.useState)(() => readChecks());
-  const checks = (0, import_react27.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
-  const dateLabel = (0, import_react27.useMemo)(() => {
+  const [stored, setStored] = (0, import_react28.useState)(() => readChecks());
+  const checks = (0, import_react28.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
+  const dateLabel = (0, import_react28.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return "";
     const weekday = base2.getDay() === 0 ? 7 : base2.getDay();
@@ -118954,7 +119181,7 @@ function ReminderBar(props) {
       weekday: t2(`reminderBar.weekday.${weekday}`)
     });
   }, [today, t2]);
-  const weekDays = (0, import_react27.useMemo)(() => {
+  const weekDays = (0, import_react28.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return [];
     const monday = mondayOf2(base2);
@@ -118982,50 +119209,51 @@ function ReminderBar(props) {
     ["reminderBar.stats.thisWeek", stats.weekCount],
     ["reminderBar.stats.delayed", stats.delayedCount]
   ];
-  return import_react27.default.createElement(
+  return import_react28.default.createElement(
     "div",
     { className: "tl-reminder-bar" },
-    import_react27.default.createElement(
+    import_react28.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--stats" },
-      statItems.map(([labelKey, count3]) => import_react27.default.createElement(
+      statItems.map(([labelKey, count3]) => import_react28.default.createElement(
         "div",
         { className: "tl-reminder-stat", key: labelKey },
-        import_react27.default.createElement("span", null, t2(labelKey)),
-        import_react27.default.createElement("b", {
+        import_react28.default.createElement("span", null, t2(labelKey)),
+        import_react28.default.createElement("b", {
           className: "tl-reminder-stat-value" + (labelKey === "reminderBar.stats.delayed" && count3 > 0 ? " tl-reminder-stat-value--danger" : "")
         }, String(count3))
       )),
-      (dateLabel || weekDays.length > 0) && import_react27.default.createElement(
+      (dateLabel || weekDays.length > 0) && import_react28.default.createElement(
         "div",
         { className: "tl-reminder-date-block" },
-        dateLabel && import_react27.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
-        weekDays.length > 0 && import_react27.default.createElement(
+        dateLabel && import_react28.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
+        weekDays.length > 0 && import_react28.default.createElement(
           "div",
           { className: "tl-reminder-week" },
-          weekDays.map((day) => import_react27.default.createElement(
+          weekDays.map((day) => import_react28.default.createElement(
             "div",
             {
               key: day.key,
               className: "tl-reminder-day" + (day.isToday ? " tl-reminder-day--today" : ""),
               title: day.key
             },
-            import_react27.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
-            import_react27.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
+            import_react28.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
+            import_react28.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
           ))
         )
-      )
+      ),
+      auth && import_react28.default.createElement("div", { className: "tl-reminder-auth" }, auth)
     ),
-    import_react27.default.createElement(
+    import_react28.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--checks" },
-      CHECK_GROUPS.map((group) => import_react27.default.createElement(
+      CHECK_GROUPS.map((group) => import_react28.default.createElement(
         "div",
         { className: "tl-reminder-group", key: group.titleKey },
-        import_react27.default.createElement("span", { className: "tl-reminder-group-title" }, t2(group.titleKey)),
+        import_react28.default.createElement("span", { className: "tl-reminder-group-title" }, t2(group.titleKey)),
         group.buttons.map((button) => {
           const done = button.scope === "daily" ? checks.daily[button.key] : checks.weekly[button.key];
-          return import_react27.default.createElement("button", {
+          return import_react28.default.createElement("button", {
             key: button.key,
             type: "button",
             className: "tl-reminder-check " + (done ? "tl-reminder-check--done" : "tl-reminder-check--pending"),
@@ -119045,57 +119273,78 @@ var ROLE_LABELS2 = {
   task_owner: "\u4EFB\u52A1\u8D1F\u8D23\u4EBA"
 };
 function WorkbenchRoot(props) {
-  const { t: t2, aiServices, identity: identity3, online, onLogout } = props;
-  const [tab, setTab] = (0, import_react28.useState)("team");
-  const isAdmin = identity3.role === "system_admin";
+  const { t: t2, aiServices, identity: identity3, online, onLogin, onLogout } = props;
+  const [tab, setTab] = (0, import_react29.useState)("ledger");
+  const [loginOpen, setLoginOpen] = (0, import_react29.useState)(false);
+  const isAdmin = identity3?.role === "system_admin";
   const tabs = [
     ["team", "\u56E2\u961F\u53F0\u8D26", false],
-    ["mine", "\u6211\u7684\u53F0\u8D26", false],
     ["ledger", "tabs.ledger", true],
     ["reminder", "tabs.reminder", true],
     ["sync", "tabs.sync", true],
-    ["dashboard", "tabs.dashboard", true],
-    ["archive", "\u5F52\u6863", false]
+    ["dashboard", "tabs.dashboard", true]
   ];
-  if (isAdmin) tabs.push(["users", "\u7528\u6237\u7BA1\u7406", false]);
+  if (identity3) {
+    tabs.splice(1, 0, ["mine", "\u6211\u7684\u53F0\u8D26", false]);
+    tabs.push(["archive", "\u5F52\u6863", false]);
+    if (isAdmin) tabs.push(["users", "\u7528\u6237\u7BA1\u7406", false]);
+  }
   const label = (text3, translate2) => translate2 ? t2(text3) : text3;
-  const view = tab === "team" ? import_react28.default.createElement(TeamLedgerView, { identity: identity3, online }) : tab === "mine" ? import_react28.default.createElement(MyLedgerView, { t: t2, identity: identity3, online }) : tab === "ledger" ? import_react28.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react28.default.createElement(ReminderView, { t: t2 }) : tab === "sync" ? import_react28.default.createElement(SyncView, { t: t2 }) : tab === "dashboard" ? import_react28.default.createElement(DashboardView, { t: t2 }) : tab === "archive" ? import_react28.default.createElement(ArchiveView, { identity: identity3, online }) : import_react28.default.createElement(UsersAdminView, { identity: identity3, online });
-  return import_react28.default.createElement(
+  const view = tab === "team" ? identity3 ? import_react29.default.createElement(TeamLedgerView, { identity: identity3, online }) : import_react29.default.createElement(
+    "div",
+    { className: "tl-empty" },
+    import_react29.default.createElement("div", null, "\u767B\u5F55\u540E\u53EF\u67E5\u770B\u4E0E\u7F16\u8F91\u56E2\u961F\u4EFB\u52A1"),
+    import_react29.default.createElement("button", {
+      className: "tl-btn tl-btn--primary",
+      onClick: () => setLoginOpen(true)
+    }, "\u767B\u5F55")
+  ) : tab === "ledger" ? import_react29.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react29.default.createElement(ReminderView, { t: t2 }) : tab === "sync" ? import_react29.default.createElement(SyncView, { t: t2 }) : tab === "dashboard" ? import_react29.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "mine" ? import_react29.default.createElement(MyLedgerView, { t: t2, identity: identity3, online }) : identity3 && tab === "archive" ? import_react29.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react29.default.createElement(UsersAdminView, { identity: identity3, online }) : import_react29.default.createElement(TaskLedgerView, { t: t2 });
+  const authNode = identity3 ? import_react29.default.createElement(
+    import_react29.default.Fragment,
+    null,
+    import_react29.default.createElement(
+      "span",
+      { className: "tl-reminder-auth-user" },
+      `${identity3.name}\uFF08${ROLE_LABELS2[identity3.role] ?? identity3.role}\uFF09`
+    ),
+    import_react29.default.createElement("span", {
+      className: online ? "tm-muted" : "tm-banner--warn",
+      title: online ? "\u670D\u52A1\u5728\u7EBF" : "\u670D\u52A1\u4E0D\u53EF\u7528 \xB7 \u56E2\u961F\u6570\u636E\u53EA\u8BFB\uFF08\u53EF\u80FD\u8FC7\u671F\uFF09"
+    }, online ? "\u5728\u7EBF" : "\u79BB\u7EBF\u53EA\u8BFB"),
+    import_react29.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
+  ) : import_react29.default.createElement(
+    import_react29.default.Fragment,
+    null,
+    import_react29.default.createElement("span", { className: "tm-muted" }, "\u672A\u767B\u5F55"),
+    import_react29.default.createElement("button", {
+      className: "tl-btn tl-btn--primary",
+      onClick: () => setLoginOpen(true)
+    }, "\u767B\u5F55")
+  );
+  return import_react29.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react28.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
-    import_react28.default.createElement(ReminderBar, { t: t2 }),
-    import_react28.default.createElement(
-      "div",
-      { className: "tm-banner" },
-      import_react28.default.createElement("span", null, `\u5F53\u524D\u7528\u6237\uFF1A${identity3.name}\uFF08${ROLE_LABELS2[identity3.role] ?? identity3.role}\uFF09`),
-      import_react28.default.createElement(
-        "span",
-        { className: online ? "tm-muted" : "tm-banner--warn" },
-        online ? "\u670D\u52A1\u5728\u7EBF" : "\u670D\u52A1\u4E0D\u53EF\u7528 \xB7 \u56E2\u961F\u6570\u636E\u53EA\u8BFB\uFF08\u53EF\u80FD\u8FC7\u671F\uFF09"
-      ),
-      import_react28.default.createElement("span", { className: "tl-grow" }),
-      import_react28.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
-    ),
-    import_react28.default.createElement(
+    import_react29.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
+    import_react29.default.createElement(ReminderBar, { t: t2, auth: authNode }),
+    import_react29.default.createElement(
       "div",
       { className: "tl-tabs" },
-      tabs.map(([key, text3, translate2]) => import_react28.default.createElement("button", {
+      tabs.map(([key, text3, translate2]) => import_react29.default.createElement("button", {
         key,
         className: "tl-tab" + (tab === key ? " tl-tab--active" : ""),
         onClick: () => setTab(key)
       }, label(text3, Boolean(translate2))))
     ),
-    import_react28.default.createElement(
+    import_react29.default.createElement(
       "div",
       { className: "tl-viewport" },
       // 渲染崩溃时用边界兜底，避免整块白屏；标签栏保持可用。
-      import_react28.default.createElement(ErrorBoundary, null, view)
+      import_react29.default.createElement(ErrorBoundary, null, view)
     ),
-    import_react28.default.createElement(
+    import_react29.default.createElement(
       ErrorBoundary,
       null,
-      import_react28.default.createElement(LedgerChatPanel, {
+      import_react29.default.createElement(LedgerChatPanel, {
         t: t2,
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
@@ -119104,101 +119353,13 @@ function WorkbenchRoot(props) {
         skills: aiServices?.skills,
         sessionHome: aiServices?.sessionHome
       })
-    )
+    ),
+    !identity3 && loginOpen ? import_react29.default.createElement(
+      "div",
+      { className: "tm-modal-mask" },
+      import_react29.default.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) })
+    ) : null
   );
-}
-
-// src/client/team/views/LoginView.tsx
-var import_react29 = require("react");
-var import_jsx_runtime13 = require("react/jsx-runtime");
-function LoginView({ onLogin }) {
-  const stored = getAuth();
-  const [baseUrl, setBaseUrl] = (0, import_react29.useState)(stored?.baseUrl ?? "http://localhost:8000");
-  const [token, setToken] = (0, import_react29.useState)("");
-  const [showToken, setShowToken] = (0, import_react29.useState)(false);
-  const [busy, setBusy] = (0, import_react29.useState)(false);
-  const [error2, setError] = (0, import_react29.useState)("");
-  const submit = async (e2) => {
-    e2.preventDefault();
-    const url = baseUrl.trim().replace(/\/+$/, "");
-    const value = token.trim();
-    if (!url) {
-      setError("\u8BF7\u586B\u5199\u670D\u52A1\u5730\u5740");
-      return;
-    }
-    if (!value) {
-      setError("\u8BF7\u586B\u5199 Access Token");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    try {
-      const me = await verifyLogin(url, value);
-      await onLogin(url, value, me);
-    } catch (err) {
-      if (err instanceof ApiRequestError) setError(err.message);
-      else setError("\u767B\u5F55\u5931\u8D25");
-    } finally {
-      setBusy(false);
-    }
-  };
-  return /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-root", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tm-login-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("form", { className: "tm-login-card", onSubmit: submit, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tm-login-title", children: "\u56E2\u961F\u4EFB\u52A1\u53F0\u8D26 \xB7 \u767B\u5F55" }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tm-muted", children: "\u4F7F\u7528\u4E2A\u4EBA Access Token \u63A5\u5165\u56E2\u961F\u670D\u52A1\uFF1B\u4E2A\u4EBA\u53F0\u8D26\u6570\u636E\u4EC5\u4FDD\u5B58\u5728\u672C\u673A\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tm-form", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tm-form-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { htmlFor: "tm-base-url", children: "\u670D\u52A1\u5730\u5740" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-          "input",
-          {
-            id: "tm-base-url",
-            className: "tl-input",
-            value: baseUrl,
-            onChange: (e2) => setBaseUrl(e2.target.value),
-            placeholder: "https://ccteamtask.example.com",
-            autoComplete: "off"
-          }
-        )
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tm-form-row", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("label", { htmlFor: "tm-token", children: "Access Token" }),
-        /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tm-inline", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-            "input",
-            {
-              id: "tm-token",
-              className: "tl-input",
-              style: { flex: 1 },
-              type: showToken ? "text" : "password",
-              value: token,
-              onChange: (e2) => setToken(e2.target.value),
-              placeholder: "cct_...",
-              autoComplete: "off",
-              spellCheck: false
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "button", className: "tl-btn", onClick: () => setShowToken((v) => !v), children: showToken ? "\u9690\u85CF" : "\u663E\u793A" }),
-          /* @__PURE__ */ (0, import_jsx_runtime13.jsx)(
-            "button",
-            {
-              type: "button",
-              className: "tl-btn",
-              onClick: () => {
-                setToken("");
-                clearSession();
-              },
-              children: "\u6E05\u9664"
-            }
-          )
-        ] })
-      ] })
-    ] }),
-    error2 && /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("div", { className: "tl-notice tl-notice--error", children: error2 }),
-    /* @__PURE__ */ (0, import_jsx_runtime13.jsxs)("div", { className: "tm-inline", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("button", { type: "submit", className: "tl-btn tl-btn--primary", disabled: busy, children: busy ? "\u767B\u5F55\u4E2D\u2026" : "\u767B\u5F55" }),
-      /* @__PURE__ */ (0, import_jsx_runtime13.jsx)("span", { className: "tm-muted", children: "Token \u4EC5\u4FDD\u5B58\u5728\u672C\u673A DSH \u5B58\u50A8\u76EE\u5F55\uFF1B\u751F\u4EA7\u73AF\u5883\u8BF7\u4F7F\u7528 HTTPS \u8BBF\u95EE\u3002" })
-    ] })
-  ] }) }) });
 }
 
 // src/client/team/TeamRoot.tsx
@@ -119214,11 +119375,14 @@ function TeamRoot(props) {
   }, []);
   const toLogin = (0, import_react30.useCallback)(() => {
     stopSync();
-    closeUserDbs();
     clearSession();
+    closeUserDbs();
     setIdentity(null);
     setOnline(true);
-    setPhase("login");
+    setPhase("boot");
+    void openUserDbs(LOCAL_USER_ID).catch((err) => {
+      log("error", "team", `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
+    }).finally(() => setPhase("app"));
   }, [stopSync]);
   (0, import_react30.useEffect)(() => {
     setUnauthorizedHandler(() => toLogin());
@@ -119273,7 +119437,13 @@ function TeamRoot(props) {
       if (auth && saved && saved.userId) {
         void beginApp({ ...saved, baseUrl: auth.baseUrl });
       } else {
-        setPhase("login");
+        try {
+          await openUserDbs(LOCAL_USER_ID);
+        } catch (err) {
+          log("error", "team", `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        if (!alive) return;
+        setPhase("app");
       }
     })();
     return () => {
@@ -119301,12 +119471,6 @@ function TeamRoot(props) {
       /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tl-root", children: /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) })
     ] });
   }
-  if (phase === "login" || !identity3) {
-    return /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)(import_jsx_runtime14.Fragment, { children: [
-      style,
-      /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(LoginView, { onLogin: handleLogin })
-    ] });
-  }
   return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
     WorkbenchRoot,
     {
@@ -119314,9 +119478,10 @@ function TeamRoot(props) {
       aiServices: props.aiServices,
       identity: identity3,
       online,
+      onLogin: handleLogin,
       onLogout: toLogin
     },
-    identity3.userId
+    identity3?.userId ?? "anonymous"
   );
 }
 
@@ -119374,7 +119539,7 @@ function createSessionHomeResolver(ctx, uiWorkspace) {
       const match = /^(.*?[\\/]\.dsh)(?:[\\/]|$)/.exec(cwd);
       if (!match) continue;
       const separator = match[1].includes("\\") ? "\\" : "/";
-      return `${match[1]}${separator}task-ledger`;
+      return `${match[1]}${separator}ccteamtask`;
     }
     return null;
   };
@@ -119387,8 +119552,8 @@ function createSessionHomeResolver(ctx, uiWorkspace) {
         const dsh = home.entries?.find((entry) => entry.name === ".dsh");
         const dshPath = dsh?.path ?? await uiWorkspace.createDirectory(home.home, ".dsh");
         const listing = await uiWorkspace.listDirectory(dshPath);
-        const ledger = listing.entries?.find((entry) => entry.name === "task-ledger");
-        path = ledger?.path ?? await uiWorkspace.createDirectory(dshPath, "task-ledger");
+        const ledger = listing.entries?.find((entry) => entry.name === "ccteamtask");
+        path = ledger?.path ?? await uiWorkspace.createDirectory(dshPath, "ccteamtask");
       } catch (error2) {
         log("warn", "workspace", `ledger directory failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
       }
@@ -119503,7 +119668,7 @@ function createSpeechBridge(ctx) {
       speech = null;
       publish({ catalog: null, connected: false, error: null });
       log("info", "voice", "speech service released");
-    }, "task-ledger: speech presence");
+    }, "ccteamtask: speech presence");
   });
   ctx.effect(() => () => {
     try {
@@ -119512,7 +119677,7 @@ function createSpeechBridge(ctx) {
     }
     speech = null;
     publish({ catalog: null, connected: false, error: null });
-  }, "task-ledger: speech bridge");
+  }, "ccteamtask: speech bridge");
   return {
     get: () => speech,
     getReadiness: () => readiness,
@@ -119536,7 +119701,7 @@ function createSpeechBridge(ctx) {
 }
 function apply(ctx) {
   installLogger();
-  log("info", "apply", "task-ledger client applying");
+  log("info", "apply", "ccteamtask client applying");
   installI18n(ctx);
   const uiWorkspace = ctx.get?.("uiWorkspace");
   const speech = createSpeechBridge(ctx);
@@ -119548,18 +119713,18 @@ function apply(ctx) {
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();
     return () => stopScheduler();
-  }, "task-ledger: gitlab sync scheduler");
+  }, "ccteamtask: gitlab sync scheduler");
   ctx.effect(() => {
     const disposeSidebar = ctx.slots.inject("sidebar.panellist", () => ctx.slots.register({
       name: "sidebar.panellist",
-      id: "task-ledger",
+      id: "ccteamtask",
       order: 20,
       label: () => tr("panel.title"),
       locale: I18N_NS
     }, PanelIcon));
     const disposeMain = ctx.slots.inject("main", () => ctx.slots.register({
       name: "main",
-      key: "task-ledger",
+      key: "ccteamtask",
       locale: I18N_NS,
       inject: () => ({
         aiServices: {
@@ -119576,7 +119741,7 @@ function apply(ctx) {
       disposeSidebar();
       disposeMain();
     };
-  }, "task-ledger: slots");
+  }, "ccteamtask: slots");
 }
 /*! Bundled license information:
 

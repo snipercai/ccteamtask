@@ -44,7 +44,7 @@ interface SessionHome {
 }
 
 /**
- * 为台账对话准备专用工作区：~/.dsh/task-ledger。
+ * 为台账对话准备专用工作区：~/.dsh/ccteamtask。
  * 优先用 browse 能力创建目录；桌面端只有 native picker 时，改为从现有会话 cwd
  * 推导路径，必要时让用户通过系统文件夹选择器指定。
  */
@@ -87,7 +87,7 @@ function createSessionHomeResolver(
       const match = /^(.*?[\\/]\.dsh)(?:[\\/]|$)/.exec(cwd);
       if (!match) continue;
       const separator = match[1].includes('\\') ? '\\' : '/';
-      return `${match[1]}${separator}task-ledger`;
+      return `${match[1]}${separator}ccteamtask`;
     }
     return null;
   };
@@ -102,8 +102,8 @@ function createSessionHomeResolver(
         const dsh = home.entries?.find((entry: any) => entry.name === '.dsh');
         const dshPath = dsh?.path ?? await uiWorkspace.createDirectory(home.home, '.dsh');
         const listing = await uiWorkspace.listDirectory(dshPath);
-        const ledger = listing.entries?.find((entry: any) => entry.name === 'task-ledger');
-        path = ledger?.path ?? await uiWorkspace.createDirectory(dshPath, 'task-ledger');
+        const ledger = listing.entries?.find((entry: any) => entry.name === 'ccteamtask');
+        path = ledger?.path ?? await uiWorkspace.createDirectory(dshPath, 'ccteamtask');
       } catch (error) {
         log('warn', 'workspace', `ledger directory failed: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -252,7 +252,7 @@ function createSpeechBridge(ctx: any): SpeechBridge {
       speech = null;
       publish({ catalog: null, connected: false, error: null });
       log('info', 'voice', 'speech service released');
-    }, 'task-ledger: speech presence');
+    }, 'ccteamtask: speech presence');
   });
 
   ctx.effect(() => () => {
@@ -263,7 +263,7 @@ function createSpeechBridge(ctx: any): SpeechBridge {
     }
     speech = null;
     publish({ catalog: null, connected: false, error: null });
-  }, 'task-ledger: speech bridge');
+  }, 'ccteamtask: speech bridge');
 
   return {
     get: () => speech,
@@ -290,7 +290,7 @@ function createSpeechBridge(ctx: any): SpeechBridge {
 export function apply(ctx: any): void {
   // 最先安装日志器：全局捕获 window error / unhandledrejection / console，便于排查白屏。
   installLogger();
-  log('info', 'apply', 'task-ledger client applying');
+  log('info', 'apply', 'ccteamtask client applying');
   // 第一件事：注册词典、绑定 t（locale 缺失时保持中文兜底）。
   installI18n(ctx);
   // uiWorkspace 可选：AI 分析“在会话中讨论”用到，缺失时仅复制。
@@ -306,12 +306,12 @@ export function apply(ctx: any): void {
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();
     return () => stopScheduler();
-  }, 'task-ledger: gitlab sync scheduler');
+  }, 'ccteamtask: gitlab sync scheduler');
 
   ctx.effect(() => {
     const disposeSidebar = ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
-      id: 'task-ledger',
+      id: 'ccteamtask',
       order: 20,
       label: () => tr('panel.title'),
       locale: I18N_NS,
@@ -319,7 +319,7 @@ export function apply(ctx: any): void {
 
     const disposeMain = ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main',
-      key: 'task-ledger',
+      key: 'ccteamtask',
       locale: I18N_NS,
       inject: () => ({
         aiServices: {
@@ -337,5 +337,5 @@ export function apply(ctx: any): void {
       disposeSidebar();
       disposeMain();
     };
-  }, 'task-ledger: slots');
+  }, 'ccteamtask: slots');
 }

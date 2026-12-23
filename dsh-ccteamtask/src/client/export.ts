@@ -39,9 +39,9 @@ export function downloadBlob(filename: string, content: string, mime: string): v
 }
 
 export function exportCsv(rows: readonly TaskRecord[]): void {
-  downloadBlob('task-ledger.csv', toCsv(rows), 'text/csv;charset=utf-8');
+  downloadBlob('ccteamtask.csv', toCsv(rows), 'text/csv;charset=utf-8');
 }
 
 export function exportJson(rows: readonly TaskRecord[]): void {
-  downloadBlob('task-ledger.json', toJson(rows), 'application/json;charset=utf-8');
+  downloadBlob('ccteamtask.json', toJson(rows), 'application/json;charset=utf-8');
 }

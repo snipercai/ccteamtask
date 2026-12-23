@@ -4,9 +4,10 @@ import { clearSession, getAuth } from '../../auth/tokenStore';
 
 interface Props {
   onLogin: (baseUrl: string, token: string, me: { id: number; name: string; role: string }) => Promise<void> | void;
+  onCancel?: () => void;
 }
 
-export function LoginView({ onLogin }: Props) {
+export function LoginView({ onLogin, onCancel }: Props) {
   const stored = getAuth();
   const [baseUrl, setBaseUrl] = useState(stored?.baseUrl ?? 'http://localhost:8000');
   const [token, setToken] = useState('');
@@ -40,62 +41,65 @@ export function LoginView({ onLogin }: Props) {
   };
 
   return (
-    <div className="tl-root">
-      <div className="tm-login-wrap">
-        <form className="tm-login-card" onSubmit={submit}>
-          <div className="tm-login-title">团队任务台账 · 登录</div>
-          <div className="tm-muted">使用个人 Access Token 接入团队服务；个人台账数据仅保存在本机。</div>
-          <div className="tm-form">
-            <div className="tm-form-row">
-              <label htmlFor="tm-base-url">服务地址</label>
-              <input
-                id="tm-base-url"
-                className="tl-input"
-                value={baseUrl}
-                onChange={e => setBaseUrl(e.target.value)}
-                placeholder="https://ccteamtask.example.com"
-                autoComplete="off"
-              />
-            </div>
-            <div className="tm-form-row">
-              <label htmlFor="tm-token">Access Token</label>
-              <div className="tm-inline">
-                <input
-                  id="tm-token"
-                  className="tl-input"
-                  style={{ flex: 1 }}
-                  type={showToken ? 'text' : 'password'}
-                  value={token}
-                  onChange={e => setToken(e.target.value)}
-                  placeholder="cct_..."
-                  autoComplete="off"
-                  spellCheck={false}
-                />
-                <button type="button" className="tl-btn" onClick={() => setShowToken(v => !v)}>
-                  {showToken ? '隐藏' : '显示'}
-                </button>
-                <button
-                  type="button"
-                  className="tl-btn"
-                  onClick={() => {
-                    setToken('');
-                    clearSession();
-                  }}
-                >
-                  清除
-                </button>
-              </div>
-            </div>
-          </div>
-          {error && <div className="tl-notice tl-notice--error">{error}</div>}
-          <div className="tm-inline">
-            <button type="submit" className="tl-btn tl-btn--primary" disabled={busy}>
-              {busy ? '登录中…' : '登录'}
-            </button>
-            <span className="tm-muted">Token 仅保存在本机 DSH 存储目录；生产环境请使用 HTTPS 访问。</span>
-          </div>
-        </form>
+    <form className="tm-login-card" onSubmit={submit}>
+      <div className="tm-inline">
+        <div className="tm-login-title tl-grow">团队任务台账 · 登录</div>
+        {onCancel && (
+          <button type="button" className="tl-btn" onClick={onCancel}>
+            关闭
+          </button>
+        )}
       </div>
-    </div>
+      <div className="tm-muted">使用个人 Access Token 接入团队服务；个人台账数据仅保存在本机。</div>
+      <div className="tm-form">
+        <div className="tm-form-row">
+          <label htmlFor="tm-base-url">服务地址</label>
+          <input
+            id="tm-base-url"
+            className="tl-input"
+            value={baseUrl}
+            onChange={e => setBaseUrl(e.target.value)}
+            placeholder="https://ccteamtask.example.com"
+            autoComplete="off"
+          />
+        </div>
+        <div className="tm-form-row">
+          <label htmlFor="tm-token">Access Token</label>
+          <div className="tm-inline">
+            <input
+              id="tm-token"
+              className="tl-input"
+              style={{ flex: 1 }}
+              type={showToken ? 'text' : 'password'}
+              value={token}
+              onChange={e => setToken(e.target.value)}
+              placeholder="cct_..."
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button type="button" className="tl-btn" onClick={() => setShowToken(v => !v)}>
+              {showToken ? '隐藏' : '显示'}
+            </button>
+            <button
+              type="button"
+              className="tl-btn"
+              onClick={() => {
+                setToken('');
+                clearSession();
+              }}
+            >
+              清除
+            </button>
+          </div>
+        </div>
+      </div>
+      {error && <div className="tl-notice tl-notice--error">{error}</div>}
+      <div className="tm-inline">
+        <button type="submit" className="tl-btn tl-btn--primary" disabled={busy}>
+          {busy ? '登录中…' : '登录'}
+        </button>
+        <span className="tm-muted">Token 仅保存在本机 DSH 存储目录；生产环境请使用 HTTPS 访问。</span>
+      </div>
+    </form>
   );
 }

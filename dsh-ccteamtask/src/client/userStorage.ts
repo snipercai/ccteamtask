@@ -1,6 +1,6 @@
 /**
  * 按 userId 隔离的键值访问层（底层由 hostStorage 写入 DSH 家目录 kv.json）。
- * 仅管理 dsh-task-ledger:* 键；认证与身份快照（dsh-ccteamtask:auth / identity）
+ * 仅管理 dsh-ccteamtask:* 键；认证与身份快照（dsh-ccteamtask:auth / identity）
  * 由 auth/tokenStore.ts 全局管理，不在此处隔离。
  * 键格式：<原键>:u<userId>；未登录时 scopedKey 返回 null，禁止读写任何用户数据。
  */

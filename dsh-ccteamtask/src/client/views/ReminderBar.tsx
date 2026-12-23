@@ -5,13 +5,17 @@ import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
 import { scopedGetItem, scopedSetItem } from '../userStorage';
 
-interface Props { t: Translate }
+interface Props {
+  t: Translate;
+  /** 登录入口 / 当前用户信息，渲染在今日待办数量所在行右侧。 */
+  auth?: React.ReactNode;
+}
 
-const STORAGE_KEY = 'dsh-task-ledger:reminder-checks';
+const STORAGE_KEY = 'dsh-ccteamtask:reminder-checks';
 const UNFINISHED = ['进行中', '待启动', '暂停'];
 
 type DailyKey = 'morning' | 'evening';
-type WeeklyKey = 'taskEntry' | 'weeklyReport' | 'standup' | 'nextFocus' | 'nextTopics';
+type WeeklyKey = 'taskEntry' | 'rdClose' | 'weeklyReport' | 'standup' | 'nextFocus' | 'nextTopics';
 type CheckScope = 'daily' | 'weekly';
 
 interface ReminderChecks {
@@ -52,6 +56,7 @@ const CHECK_GROUPS: readonly CheckGroupConfig[] = [
     titleKey: 'reminderBar.group.taskEntry',
     buttons: [
       { scope: 'weekly', key: 'taskEntry', pendingKey: 'reminderBar.check.entryPending', doneKey: 'reminderBar.check.entryDone' },
+      { scope: 'weekly', key: 'rdClose', pendingKey: 'reminderBar.check.rdClosePending', doneKey: 'reminderBar.check.rdCloseDone' },
     ],
   },
   {
@@ -99,7 +104,7 @@ function emptyChecks(today: string, weekStart: string): ReminderChecks {
     date: today,
     daily: { morning: false, evening: false },
     weekStart,
-    weekly: { taskEntry: false, weeklyReport: false, standup: false, nextFocus: false, nextTopics: false },
+    weekly: { taskEntry: false, rdClose: false, weeklyReport: false, standup: false, nextFocus: false, nextTopics: false },
   };
 }
 
@@ -127,6 +132,7 @@ function normalizeChecks(raw: StoredChecks | null, today: string, weekStart: str
   if (raw.weekStart === weekStart && raw.weekly && typeof raw.weekly === 'object') {
     base.weekly = {
       taskEntry: raw.weekly.taskEntry === true,
+      rdClose: raw.weekly.rdClose === true,
       weeklyReport: raw.weekly.weeklyReport === true,
       standup: raw.weekly.standup === true,
       nextFocus: raw.weekly.nextFocus === true,
@@ -141,7 +147,7 @@ function writeChecks(checks: ReminderChecks): void {
 }
 
 export function ReminderBar(props: Props) {
-  const { t } = props;
+  const { t, auth } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const weekStart = useMemo(() => {
@@ -230,6 +236,7 @@ export function ReminderBar(props: Props) {
             React.createElement('span', { className: 'tl-reminder-day-label' }, t(day.weekdayKey)),
             React.createElement('b', { className: 'tl-reminder-day-num' }, day.day)))),
       ),
+      auth && React.createElement('div', { className: 'tl-reminder-auth' }, auth),
     ),
     React.createElement('div', { className: 'tl-reminder-bar-row tl-reminder-bar-row--checks' },
       CHECK_GROUPS.map(group => React.createElement('div', { className: 'tl-reminder-group', key: group.titleKey },

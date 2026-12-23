@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { localToday } from './compute';
 import { subscribeDbChange } from './db';
+import { subscribeOptionsChange } from './options';
 
 /** 订阅内存库变更，表数据变化时自动重算。 */
 export function useLiveQuery<T>(querier: () => T | Promise<T>, deps: readonly unknown[] = []): T | undefined {
@@ -16,7 +17,7 @@ export function useLiveQuery<T>(querier: () => T | Promise<T>, deps: readonly un
           if (alive && current === seq) setValue(result);
         })
         .catch((error: unknown) => {
-          if (alive) console.error('[task-ledger] liveQuery error', error);
+          if (alive) console.error('[ccteamtask] liveQuery error', error);
         });
     };
     run();
@@ -28,6 +29,13 @@ export function useLiveQuery<T>(querier: () => T | Promise<T>, deps: readonly un
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
   return value;
+}
+
+/** 订阅选项变更（任务类型新增/修改/远端合并）并返回版本号，用于驱动视图重算。 */
+export function useOptionsVersion(): number {
+  const [version, setVersion] = useState(0);
+  useEffect(() => subscribeOptionsChange(() => setVersion(v => v + 1)), []);
+  return version;
 }
 
 /**

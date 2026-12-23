@@ -59,11 +59,11 @@
 
 - 前端基于既有个人台账代码实现；不大规模移动原有文件，团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`；`db.ts` 按设计方案第六章使用内存表 + 宿主文件持久化，不再使用 IndexedDB/Dexie。
 - 插件 id `dsh-ccteamtask` 必须在 `cordis.patch.yml`、`index.js`、`build.mjs`、`__ModuleLoader__.load({id})` 四处一致。
-- **Token 与身份**：只有 `src/client/auth/tokenStore.ts` 接触 Token；键为 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，存于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json`；Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除入口；401 自动清 Token 与 identity 并回登录页。
+- **Token 与身份**：只有 `src/client/auth/tokenStore.ts` 接触 Token；键为 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，存于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json`；Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除入口；401 自动清 Token 与 identity 并回到未登录工作台（默认个人台账）；首次打开默认展示个人台账（本地 `u0` 命名空间），不自动弹出登录框，点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的登录按钮才弹出登录框。
 - **渲染安全**：依赖 React 默认转义，不使用 `dangerouslySetInnerHTML`。
 - **前端持久化**：全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`）；`users/u<userId>/personal.json`、`users/u<userId>/team-cache.json` 按 `userId` 隔离，`kv.json` 存全局认证/身份与按 `userId` 隔离的偏好；必须经宿主路由 `/api/dsh-ccteamtask/storage` 与 `src/client/hostStorage.ts` 读写，禁止直接使用浏览器 `localStorage`/`indexedDB` 持久化；`teamTasks` 只读缓存，禁止本地改写，写操作走 API 并用响应更新缓存；`taskExt`、个人库数据永不上传；退出登录关闭内存库但不删文件；不读取、不删除、不迁移旧浏览器数据与旧个人库。
-- **个人台账键**：`dsh-task-ledger:*` 键统一经 `src/client/userStorage.ts` 追加 `:u<userId>` 后缀按用户隔离，不做线上同步；未登录不读写用户键；禁止绕过该模块直接读写这些键。
-- **离线与 401**：遵循设计方案 6.5、11.2；启动先渲染本地缓存并异步 `GET /me` 校验；401 清理并回登录页；网络失败时个人台账可用、团队台账只读并提示数据可能过期。
+- **个人台账键**：`dsh-ccteamtask:*` 键统一经 `src/client/userStorage.ts` 追加 `:u<userId>` 后缀按用户隔离，不做线上同步；未登录使用保留命名空间 `u0`，不读写真实用户键；禁止绕过该模块直接读写这些键。
+- **离线与 401**：遵循设计方案 6.5、11.2；启动先渲染本地缓存并异步 `GET /me` 校验；401 清理并回到未登录工作台（默认个人台账）；网络失败时个人台账可用、团队台账只读并提示数据可能过期。
 - **API 类型**：共享类型通过 `npx openapi-typescript` 生成到 `api-types.ts`，不手写共享 TS 类型；API 请求封装 `api.ts` 统一处理 Bearer、错误码与 401。
 - 权限提示仅用于按钮显隐，不得替代服务端校验；不得在客户端直接写团队数据。
 

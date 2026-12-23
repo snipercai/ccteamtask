@@ -34,7 +34,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 
 ### 团队协作
 
-- **登录与身份**：Access Token 登录（输入框 `type=password`，提供显示/隐藏与清除），`GET /me` 校验身份；Token 与身份快照由 `auth/tokenStore.ts` 统一管理；401 自动清理凭据并回登录页。
+- **登录与身份**：首次打开默认展示个人台账（使用本地 `u0` 命名空间），不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框。Access Token 登录（输入框 `type=password`，提供显示/隐藏与清除），`GET /me` 校验身份；Token 与身份快照由 `auth/tokenStore.ts` 统一管理；401 自动清理凭据并回到未登录工作台。
 - **团队台账**：树形展示团队任务，支持搜索、折叠、负责人用户名与状态徽标；按权限提示展示新增/编辑/指派/归档入口；服务端为权限唯一权威。
 - **任务抽屉与历史**：编辑白名单业务字段；负责人只读，需通过“指派”弹窗变更；历史页签按字段级前后对比展示操作人、时间与变更值。
 - **指派**：下拉来源 `GET /users?assignable=true`，提交 `/assign`；遇到 `rev_conflict` 时用最新行刷新缓存并保留草稿供重提。
@@ -45,18 +45,18 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 
 ### 保留的个人台账
 
-- **个人任务台账**：提供 18 字段树形台账、行内编辑、筛选、排序、页面设置、列偏好、待办提醒、顶部提醒栏、看板、导入导出与 GitLab 同步等个人功能；个人数据源使用独立命名的本地个人库，旧版个人台账遗留库不访问。
+- **个人台账**：提供 18 字段树形台账、行内编辑、筛选、排序、页面设置、列偏好、待办提醒、顶部提醒栏、看板、导入导出与 GitLab 同步等个人功能；任务类型支持新增与修改名称（可覆盖预置名称），GitLab 同步文件会携带 `taskTypes` 并在拉取/回滚时恢复类型名称；个人数据源使用独立命名的本地个人库，旧版个人台账遗留库不访问。
 - **对话助手**：底部常驻可折叠对话区，复用 DSH 宿主会话、模型与附件能力；台账修改需人工确认后写入本地个人库。
-- **数据隔离**：个人库 `users/u<userId>/personal.json`、团队缓存库 `users/u<userId>/team-cache.json` 与 `kv.json` 中个人台账键 `dsh-task-ledger:*:u<userId>` 均按 `userId` 隔离；个人数据与 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
+- **数据隔离**：个人库 `users/u<userId>/personal.json`、团队缓存库 `users/u<userId>/team-cache.json` 与 `kv.json` 中个人台账键 `dsh-ccteamtask:*:u<userId>` 均按 `userId` 隔离；未登录时个人台账使用保留命名空间 `u0`；个人数据与 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
 
 ## 技术要点
 
 - 侧栏 `sidebar.panellist` 与主面板 `main` 通过 `ctx.slots.inject()` 注册，`main` 槽位组件为 `team/TeamRoot.tsx`；保留原 GitLab 同步调度与宿主可选能力（locale、会话、附件、语音、模型目录等）注入。
 - 客户端为单 chunk `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })`，React/cordis/`@deepseek-ai/*` 作为外部模块由宿主提供。
-- 插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `task-ledger`（历史兼容标识，与插件 id 分离）。
+- 插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `ccteamtask`。
 - `index.js` 通过 `connection.fetch.register` 提供 `POST /api/dsh-ccteamtask/storage`，读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下 `kv.json` 与 `users/u<userId>/personal.json`、`team-cache.json`（临时文件 + rename 原子写入）。
-- `TeamRoot` 负责启动门禁：先加载 `kv.json`，存在 `auth` + `identity` 时加载当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；401 回登录页；网络失败降级为离线只读。
-- `hostStorage.ts` 负责宿主存储路由调用、`kv.json` 内存缓存与写队列；`db.ts` 使用内存表 + 整库文件持久化，以 `db` facade 兼容个人台账视图，并以变更订阅替代 Dexie liveQuery；`userStorage.ts` 将 `dsh-task-ledger:*` 键按 `userId` 追加 `:u<userId>` 后缀；切换用户时关闭旧内存库、切换命名空间并加载新用户文件，避免命中旧用户数据。
+- `TeamRoot` 负责启动加载：先加载 `kv.json`，存在 `auth` + `identity` 时加载当前用户两库并渲染本地缓存，再异步 `GET /me` 校验；校验成功后同步并启动 30s + focus 增量同步循环；不存在有效凭据时打开本地 `u0` 库并进入未登录工作台（默认展示个人台账，不自动弹出登录框）；401 回到未登录工作台；网络失败降级为离线只读。
+- `hostStorage.ts` 负责宿主存储路由调用、`kv.json` 内存缓存与写队列；`db.ts` 使用内存表 + 整库文件持久化，以 `db` facade 兼容个人台账视图，并以变更订阅替代 Dexie liveQuery；`userStorage.ts` 将 `dsh-ccteamtask:*` 键按 `userId` 追加 `:u<userId>` 后缀；切换用户时关闭旧内存库、切换命名空间并加载新用户文件，避免命中旧用户数据。
 - `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`；写操作统一走 API 包装函数。
 - `api.ts` 统一处理 Bearer 头、`credentials: 'omit'`、错误体解析与 401 清理；`auth/tokenStore.ts` 是唯一接触 Token 的文件，Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - `team/perm.ts` 仅按服务端同口径计算按钮显隐，真实授权以 `ccteamtask/app/permissions.py` 为准；不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
@@ -77,7 +77,7 @@ dsh-ccteamtask/
 │   ├── api-types.ts        # OpenAPI 生成的请求类型
 │   ├── auth/tokenStore.ts  # 唯一接触 Token 的模块
 │   ├── hostStorage.ts      # 宿主存储路由客户端（kv.json 与两库文件）
-│   ├── userStorage.ts      # 按 userId 隔离 dsh-task-ledger:* 键
+│   ├── userStorage.ts      # 按 userId 隔离 dsh-ccteamtask:* 键
 │   ├── db.ts               # 内存表 + 个人库/团队缓存库文件持久化
 │   ├── teamStore.ts        # 同步、缓存更新、API 包装
 │   ├── team/               # TeamRoot、perm.ts、teamStyles.ts 与团队视图

@@ -1,5 +1,5 @@
 /**
- * 任务台账日志器：内存环形缓冲 + 宿主 kv 持久化，捕获未处理异常与 console 输出，
+ * 个人台账日志器：内存环形缓冲 + 宿主 kv 持久化，捕获未处理异常与 console 输出，
  * 供「导出日志」按钮输出为 .log 文件排查白屏等问题。
  */
 import { onStorageUserChange, scopedGetItem, scopedSetItem } from './userStorage';
@@ -14,7 +14,7 @@ export interface LogEntry {
   meta?: string;
 }
 
-const STORAGE_KEY = 'dsh-task-ledger:logs';
+const STORAGE_KEY = 'dsh-ccteamtask:logs';
 const MAX_MEMORY = 2000;
 const MAX_PERSIST = 500;
 
@@ -125,7 +125,7 @@ export function installLogger(): void {
     origWarn(...args);
   };
 
-  append('info', 'boot', 'task-ledger logger installed');
+  append('info', 'boot', 'ccteamtask logger installed');
 }
 
 export function getLogEntries(): readonly LogEntry[] {
@@ -133,7 +133,7 @@ export function getLogEntries(): readonly LogEntry[] {
 }
 
 export function exportLogText(): string {
-  const header = `# dsh-task-ledger log\n# exported ${nowTs()}\n# entries: ${buffer.length}\n\n`;
+  const header = `# dsh-ccteamtask log\n# exported ${nowTs()}\n# entries: ${buffer.length}\n\n`;
   const lines = buffer.map(e => {
     const meta = e.meta ? '\n' + e.meta.split('\n').map(l => '    ' + l).join('\n') : '';
     return `[${e.ts}] [${e.level.toUpperCase()}] [${e.tag}] ${e.msg}${meta}`;
@@ -154,7 +154,7 @@ export function downloadLog(): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     const d = new Date();
-    const name = `task-ledger-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+    const name = `ccteamtask-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
       + `-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.log`;
     a.href = url;
     a.download = name;

@@ -42,7 +42,7 @@ export interface FilterGroup {
 }
 
 /** 宿主 kv 持久化键。 */
-export const FILTER_STORAGE_KEY = 'dsh-task-ledger:filter';
+export const FILTER_STORAGE_KEY = 'dsh-ccteamtask:filter';
 
 /** 各列对应的筛选字段类型（覆盖全部 18 列）。 */
 const FIELD_TYPES: Record<ColumnId, FilterFieldType> = {

@@ -8,11 +8,11 @@ import {
 } from './types';
 import { scopedGetItem, scopedSetItem } from './userStorage';
 
-const TYPES_KEY = 'dsh-task-ledger:custom-task-types';
-const TAGS_KEY = 'dsh-task-ledger:custom-task-tags';
-const DELETED_TAGS_KEY = 'dsh-task-ledger:deleted-task-tags';
-const TYPE_ORDER_KEY = 'dsh-task-ledger:task-type-order';
-const COMMON_OWNERS_KEY = 'dsh-task-ledger:common-owners';
+const TYPES_KEY = 'dsh-ccteamtask:custom-task-types';
+const TAGS_KEY = 'dsh-ccteamtask:custom-task-tags';
+const DELETED_TAGS_KEY = 'dsh-ccteamtask:deleted-task-tags';
+const TYPE_ORDER_KEY = 'dsh-ccteamtask:task-type-order';
+const COMMON_OWNERS_KEY = 'dsh-ccteamtask:common-owners';
 
 function readJSON<T>(key: string, fallback: T): T {
   try {
@@ -27,17 +27,40 @@ function writeJSON(key: string, value: unknown): void {
   scopedSetItem(key, JSON.stringify(value));
 }
 
-/** 自定义任务类型。 */
+type OptionsListener = () => void;
+const optionsListeners = new Set<OptionsListener>();
+
+/** 订阅任务类型等选项变更，供视图刷新展示名称。 */
+export function subscribeOptionsChange(listener: OptionsListener): () => void {
+  optionsListeners.add(listener);
+  return () => {
+    optionsListeners.delete(listener);
+  };
+}
+
+function notifyOptionsChange(): void {
+  for (const listener of [...optionsListeners]) {
+    try {
+      listener();
+    } catch {
+      /* 忽略单个监听器异常 */
+    }
+  }
+}
+
+/** 自定义任务类型（含对预置类型名称的覆盖）。 */
 export function getCustomTaskTypes(): TaskTypeOption[] {
   return readJSON<TaskTypeOption[]>(TYPES_KEY, []);
 }
 
-/** 全部可选任务类型：预置 ∪ 自定义 ∪ 历史记录中出现过的编码。 */
+/** 全部可选任务类型：预置（可被自定义覆盖）∪ 历史记录中出现过的编码。 */
 export function allTaskTypes(records: readonly TaskRecord[] = []): TaskTypeOption[] {
   const byCode = new Map<string, string>();
   for (const p of TASK_TYPE_PRESETS) byCode.set(p.code, p.name);
   for (const c of getCustomTaskTypes()) {
-    if (c && c.code && !byCode.has(c.code)) byCode.set(c.code, c.name || c.code);
+    const code = (c?.code ?? '').trim().toUpperCase();
+    if (!code) continue;
+    byCode.set(code, (c.name ?? '').trim() || code);
   }
   for (const r of records) {
     const code = taskTypeCode(r.taskType);
@@ -46,7 +69,7 @@ export function allTaskTypes(records: readonly TaskRecord[] = []): TaskTypeOptio
   return [...byCode].map(([code, name]) => ({ code, name }));
 }
 
-/** 新增自定义任务类型（按编码覆盖）。 */
+/** 新增或修改任务类型（按编码覆盖，可修改预置类型名称）。 */
 export function addCustomTaskType(option: TaskTypeOption): void {
   const code = option.code.trim().toUpperCase();
   const name = option.name.trim();
@@ -54,6 +77,31 @@ export function addCustomTaskType(option: TaskTypeOption): void {
   const list = getCustomTaskTypes().filter(x => x.code !== code);
   list.push({ code, name });
   writeJSON(TYPES_KEY, list);
+  notifyOptionsChange();
+}
+
+/** 合并远端同步文件中的任务类型定义：同编码以远端名称为准，保留本地其余类型。 */
+export function mergeCustomTaskTypes(incoming: readonly TaskTypeOption[]): boolean {
+  const list = getCustomTaskTypes();
+  const byCode = new Map<string, string>();
+  for (const item of list) {
+    const code = (item?.code ?? '').trim().toUpperCase();
+    if (code) byCode.set(code, (item.name ?? '').trim() || code);
+  }
+  let changed = false;
+  for (const item of incoming) {
+    const code = (item?.code ?? '').trim().toUpperCase();
+    const name = (item?.name ?? '').trim();
+    if (!/^[A-Z]{1,4}$/.test(code) || !name) continue;
+    if (byCode.get(code) === name) continue;
+    byCode.set(code, name);
+    changed = true;
+  }
+  if (!changed) return false;
+  const next = [...byCode].map(([code, name]) => ({ code, name }));
+  writeJSON(TYPES_KEY, next);
+  notifyOptionsChange();
+  return true;
 }
 
 /** 自定义任务标签。 */

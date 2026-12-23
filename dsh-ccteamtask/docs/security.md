@@ -22,7 +22,7 @@
 
 ### 3.1 登录与身份校验
 
-- 登录页输入后端服务地址与 Access Token；Token 输入框使用 `type=password`，提供显示/隐藏与清除入口；清除时同时清理本地凭据。
+- 未登录时点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮弹出登录框，输入后端服务地址与 Access Token；Token 输入框使用 `type=password`，提供显示/隐藏与清除入口；清除时同时清理本地凭据。
 - 登录校验使用显式输入的服务地址与 Token 调用 `GET /api/v1/me`，验证成功后才写入宿主 `kv.json`；验证失败不保存无效凭据。
 - 启动时若存在 `auth` 与 `identity`，先打开两库渲染本地缓存，再异步 `GET /me` 校验；校验失败按 401 或离线分支处理。
 - 后端保证 Token 使用安全随机数生成、数据库只保存哈希、禁用/重置/删除后立即失效；前端不生成、不解析、不展示 Token 哈希。
@@ -34,11 +34,11 @@
 - Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；请求统一通过 `Authorization: Bearer <token>` 发送，并使用 `credentials: 'omit'`。
 - 日志、错误提示、导出内容、测试记录与文档不得出现 Token 明文或哈希；不得把真实生产 Token 用于联调或写入仓库。
 - `kv.json` 中的 Token 为明文存储，存在本机文件读取、XSS 或共享 DSH 家目录风险：生产环境应使用 HTTPS、避免在公共设备登录、按需退出登录清除凭据，并限制 DSH 家目录文件权限。
-- `auth` 与 `identity` 为全局登录态；其余 `dsh-task-ledger:*` 键（偏好、GitLab 同步配置/令牌、日志、聊天缓存等）由 `userStorage.ts` 统一追加 `:u<userId>` 后缀，按用户隔离。
+- `auth` 与 `identity` 为全局登录态；其余 `dsh-ccteamtask:*` 键（偏好、GitLab 同步配置/令牌、日志、聊天缓存等）由 `userStorage.ts` 统一追加 `:u<userId>` 后缀，按用户隔离。
 
 ### 3.3 401 与退出登录
 
-- `api.ts` 收到 401 时立即清理 `auth` 与 `identity`、关闭两库（不删文件）、返回登录页，不保留失效凭据。
+- `api.ts` 收到 401 时立即清理 `auth` 与 `identity`、关闭两库（不删文件）、打开本地 `u0` 库并回到未登录工作台（默认个人台账），不保留失效凭据。
 - 退出登录执行同样清理流程并停止同步循环；切换用户登录后加载另一组 `users/u<userId>/` 文件与键命名空间，不显示上一用户数据与偏好。
 - 删除 `$DSH_HOME/storages/dsh-ccteamtask/` 会丢失本地个人库、团队缓存与本地凭据，需在文档与界面提示用户风险；清除浏览器站点数据不再影响前端持久化。
 
@@ -54,7 +54,7 @@
 
 - 本地个人库 `users/u<userId>/personal.json` 与团队缓存库 `users/u<userId>/team-cache.json` 均按 `userId` 隔离；切换用户前关闭旧内存库并加载新用户文件，`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。
 - 个人台账键（偏好、GitLab 同步配置/令牌、日志、聊天会话与快照缓存等）统一追加 `:u<userId>` 后缀，由 `userStorage.ts` 按当前登录用户读写 `kv.json`；退出登录/401 停用命名空间，不把上一用户配置带入下一用户。
-- 未登录状态不读写任何用户键；旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除。
+- 未登录状态使用保留本地命名空间 `u0`（`users/u0/` 与 `:u0` 键），不读写任何真实用户数据；旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除。
 - 个人数据与 `taskExt` 永不上传服务端；`taskExt` 仅保存在本地 `team-cache.json` 的 `taskExt` 表。
 - `teamTasks` 是只读缓存；团队数据创建、修改、指派、归档、恢复必须经服务端 API 完成，前端不得绕过 API 直接修改团队数据。
 - 团队服务不可用时团队台账只读并提示数据可能过期；不提供离线团队写队列。
@@ -101,7 +101,7 @@
 |---|---|---|
 | Token 不出现在 URL/控制台/错误/fetch query | 登录与调用 API 时检查 URL、控制台、网络请求；对应 TC-UI-LOGIN-01 | 未执行（源码已实现） |
 | 登录失败不保存无效凭据 | 使用无效/禁用 Token 登录；对应 TC-UI-LOGIN-03 | 未执行（源码已实现） |
-| 401 清理 `auth`/`identity` 并回登录页 | 模拟 401 或使用已重置 Token；对应 TC-LOCAL-07 | 未执行（源码已实现） |
+| 401 清理 `auth`/`identity` 并回到未登录工作台（默认个人台账） | 模拟 401 或使用已重置 Token；对应 TC-LOCAL-07 | 未执行（源码已实现） |
 | 切换用户数据隔离 | 切换 Token 登录另一用户；对应 TC-LOCAL-05 | 未执行（源码已实现） |
 | 个人数据与 `taskExt` 不上传 | 抓包与检查 API 请求；对应 TC-LOCAL-03 | 未执行（源码已实现） |
 | 用户管理仅系统管理员可见 | 非系统管理员登录检查入口；对应 TC-UI-ADMIN-01 | 未执行（源码已实现） |

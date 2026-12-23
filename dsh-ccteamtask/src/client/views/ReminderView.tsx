@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { db } from '../db';
 import { deriveAll, parseDate } from '../compute';
-import { useLiveQuery, useToday } from '../hooks';
+import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
 import { allTaskTags, allTaskTypes, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../options';
 import { useTablePrefs } from '../store';
@@ -18,7 +18,7 @@ interface Props { t: Translate }
 
 const UNFINISHED = ['进行中', '待启动', '暂停'];
 
-/** 列顺序与任务台账 COLUMN_IDS 保持一致。 */
+/** 列顺序与个人台账 COLUMN_IDS 保持一致。 */
 const COLUMNS = [
   'parentId', 'taskType', 'taskId', 'name', 'owner', 'status', 'plannedDate', 'actualDate',
   'delayDays', 'workload', 'progress', 'riskNext', 'deliverable', 'taskTag', 'lastUpdated',
@@ -72,9 +72,10 @@ export function ReminderView(props: Props) {
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const derived = useMemo(() => deriveAll(records, today), [records, today]);
 
-  // 与任务台账一致：任务类型顺序 → 任务ID 自然升序。
+  // 与个人台账一致：任务类型顺序 → 任务ID 自然升序。
   const [typeOrder, setTypeOrder] = useState<string[]>(() => getTaskTypeOrder());
-  const typeOptions = useMemo(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder]);
+  const optionsVersion = useOptionsVersion();
+  const typeOptions = useMemo(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder, optionsVersion]);
   const moveType = (code: string, delta: number) => {
     const list = typeOptions.map(option => option.code);
     const at = list.indexOf(code);

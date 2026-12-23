@@ -31,7 +31,7 @@
 | `src/client/views/WorkbenchRoot.tsx` | 改 | 新增用户栏（当前用户/在线状态/退出登录）与标签：团队台账、我的台账、个人台账、待办提醒、同步、看板、归档、用户管理（仅系统管理员） |
 | `src/client/auth/tokenStore.ts` | 新增 | 唯一接触 Token 的文件 |
 | `src/client/hostStorage.ts` | 新增 | 宿主存储路由客户端：`kv.json` 内存缓存与写队列、两库文件 `dbLoad`/`dbSave` |
-| `src/client/userStorage.ts` | 新增 | 按 `userId` 隔离 `dsh-task-ledger:*` 键与用户切换通知 |
+| `src/client/userStorage.ts` | 新增 | 按 `userId` 隔离 `dsh-ccteamtask:*` 键与用户切换通知 |
 | `src/client/api.ts` | 新增 | fetch 封装、`ApiRequestError`、401 清 Token、`verifyLogin` |
 | `src/client/api-types.ts` | 新增 | `openapi-typescript` 生成的请求类型（响应 DTO 由服务端未声明 `response_model`，未生成） |
 | `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId` |
@@ -45,7 +45,7 @@
 
 - 前端全部持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件；浏览器 IndexedDB 与 localStorage 不再作为持久化介质。
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
-- 个人台账键（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时读写返回空/忽略；不做线上同步。
+- 个人台账键（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。
 - 两库 JSON 文件（均按 `userId` 隔离）：
   - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）与 `sync`（GitLab 同步基准）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存）、`kv`（`lastRev`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，永不上传）。
@@ -68,9 +68,9 @@
 
 ## 6. 已实现的启动与同步行为
 
-- **启动**：若 `auth` 与 `identity` 存在，先打开两库并渲染本地缓存（个人台账 + 团队缓存只读），同时异步 `GET /api/v1/me` 校验身份；校验成功记录 `me` 并执行同步（无 `lastRev` 全量，否则增量）；401 由 `api.ts` 清 `auth`/`identity`、关闭两库、回登录页；网络失败保留个人台账可用，团队台账只读并在顶部提示“服务不可用 · 团队数据只读（可能过期）”。
+- **启动**：若 `auth` 与 `identity` 存在，先打开两库并渲染本地缓存（个人台账 + 团队缓存只读），同时异步 `GET /api/v1/me` 校验身份；校验成功记录 `me` 并执行同步（无 `lastRev` 全量，否则增量）；401 由 `api.ts` 清 `auth`/`identity`、关闭两库、打开本地 `u0` 库并回到未登录工作台；网络失败保留个人台账可用，团队台账只读并在顶部提示“服务不可用 · 团队数据只读（可能过期）”。无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示个人台账，不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框。
 - **登录**：`LoginView` 使用 `verifyLogin`（Bearer + `credentials: 'omit'`，验证前不持久化）验证 `GET /me`，成功后保存 `auth`/`identity` 到 `kv.json`、加载 `users/u<userId>/` 两库文件、全量同步 `since=0`，并启动 30s 定时 + 窗口 focus 增量同步。
-- **退出登录**：关闭两库连接（不清库）、清 `auth`/`identity`、回登录页。
+- **退出登录**：关闭两库连接（不清库）、清 `auth`/`identity`、打开本地 `u0` 库并回到未登录工作台（默认个人台账，团队台账页显示登录提示）。
 - **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；写操作成功后用响应 DTO 更新缓存（归档响应为墓碑则移除缓存）；归档/删除任务不删 `taskExt`。
 - **409 冲突**：抽屉保存、指派弹窗、归档恢复遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **Token 安全**：输入框 `type=password`，提供显示/隐藏与“清除”（同时清理本地凭据）；Token 不进入 URL query、`console.log`、错误上报或 fetch query 参数。
@@ -83,11 +83,11 @@
 - **Token 只走 `auth/tokenStore.ts`**：组件与业务代码不要直接读写 `kv.json` 中的 `dsh-ccteamtask:auth`；`api.ts` 统一加 Bearer 头、处理 401；不得把 Token 放入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - **团队数据只走服务端 API**：团队写操作统一调用 `teamStore.ts` 的包装函数；`teamTasks` 是只读缓存，写成功后用响应 DTO 更新缓存并推进 `kv.lastRev`，不要在本地伪造或覆盖团队数据。
 - **409 冲突处理**：遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
-- **用户数据隔离**：两库文件位于 `users/u<userId>/`；个人台账键统一经 `userStorage.ts` 追加 `:u<userId>` 后缀，禁止绕过它直接读写 `dsh-task-ledger:*`（`auth/tokenStore.ts` 管理的 `dsh-ccteamtask:auth`/`identity` 除外）；切换用户时先关闭旧内存库再加载新用户文件并切换命名空间；`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。旧浏览器数据不得读取、迁移或删除。
+- **用户数据隔离**：两库文件位于 `users/u<userId>/`；个人台账键统一经 `userStorage.ts` 追加 `:u<userId>` 后缀，禁止绕过它直接读写 `dsh-ccteamtask:*`（`auth/tokenStore.ts` 管理的 `dsh-ccteamtask:auth`/`identity` 除外）；切换用户时先关闭旧内存库再加载新用户文件并切换命名空间；`WorkbenchRoot` 以 `identity.userId` 为 `key` 重挂载。旧浏览器数据不得读取、迁移或删除。
 - **宿主存储路由**：所有持久化必须经 `hostStorage.ts` 调用 `/api/dsh-ccteamtask/storage`；不要在客户端直接使用 `localStorage`/`indexedDB`，也不要绕过路由直接拼文件路径。
 - **`taskExt` 永不上传**：团队任务归档/删除不清理 `taskExt`，仅在用户手动清理时删除；个人库数据同样不上传。
 - **权限仅做按钮提示**：`team/perm.ts` 只按服务端同口径计算按钮显隐，真实授权以服务端 `ccteamtask/app/permissions.py` 为准，不要在前端把提示当安全边界。
-- **插件 id 与构建产物**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `task-ledger`（历史兼容标识）。修改源码后必须重新执行 `node build.mjs` 并提交 `lib/client.js`。
+- **插件 id 与构建产物**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `ccteamtask`。修改源码后必须重新执行 `node build.mjs` 并提交 `lib/client.js`。
 - **渲染安全与文案**：不使用 `dangerouslySetInnerHTML`；界面文案走 i18n，中英文词典保持一致；`locale/*.json` 的 `meta.detail` 指向根目录 `docs/ccteamtask设计方案V1.5.md`，移动文档时需同步更新。
 - **API 类型同步**：后端请求模型变化后，在后端运行状态下重新执行 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`，不要手写共享类型。
 
@@ -100,9 +100,9 @@
 | 修改时提示 409 是什么？ | 乐观锁冲突；用最新行刷新缓存，保留草稿供重提，v1 不自动合并 |
 | 团队缓存能否本地直接改？ | 不能。`teamTasks` 只读，写操作必须通过服务端 API，成功后用响应更新缓存 |
 | 团队任务归档后本地 `taskExt` 还在吗？ | 在。不物理删除，界面标“关联任务已归档或不可用”，提供手动清理按钮 |
-| 切换 Token 会看到上一用户数据吗？ | 不会。`users/u<userId>/` 两库文件与 `kv.json` 中 `dsh-task-ledger:*:u<userId>` 键均按 `userId` 隔离；退出/401 停用旧命名空间，换用户加载另一组文件并以 `key={userId}` 重挂载工作台 |
+| 切换 Token 会看到上一用户数据吗？ | 不会。`users/u<userId>/` 两库文件与 `kv.json` 中 `dsh-ccteamtask:*:u<userId>` 键均按 `userId` 隔离；退出/401 停用旧命名空间，换用户加载另一组文件并以 `key={userId}` 重挂载工作台 |
 | 存储目录可以改吗？ | 通过环境变量 `DSH_HOME` 指定 DSH 家目录即可；未设置时为 `~/.dsh`，插件目录固定为 `storages/dsh-ccteamtask/` |
-| 升级后之前的列偏好/同步配置在哪？ | 位于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-task-ledger:*:u<userId>` 键；旧浏览器 localStorage 数据不再读取 |
+| 升级后之前的列偏好/同步配置在哪？ | 位于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:*:u<userId>` 键；旧浏览器 localStorage 数据不再读取 |
 | 为什么没有覆盖列偏好等原表格细节？ | 团队台账使用独立轻量树形表格（保留搜索、折叠、负责人用户名、状态徽标、权限提示），未复用原列偏好设置；属 v1 实现取舍，待界面验收反馈确认 |
 
 ## 9. 参考资料

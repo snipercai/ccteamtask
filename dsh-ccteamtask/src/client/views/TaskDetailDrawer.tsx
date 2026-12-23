@@ -74,6 +74,8 @@ export function TaskDetailDrawer(props: TaskDetailDrawerProps) {
   const [addingType, setAddingType] = useState(false);
   const [newTypeCode, setNewTypeCode] = useState('');
   const [newTypeName, setNewTypeName] = useState('');
+  const [editingType, setEditingType] = useState(false);
+  const [editTypeName, setEditTypeName] = useState('');
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
   const [commonOwners, setCommonOwners] = useState<string[]>(() => getCommonOwners());
@@ -205,6 +207,27 @@ export function TaskDetailDrawer(props: TaskDetailDrawerProps) {
   const typeList: TaskTypeOption[] = currentCode && !typeOptions.some(o => o.code === currentCode)
     ? [...typeOptions, { code: currentCode, name: currentCode }]
     : typeOptions;
+  const currentTypeName = typeList.find(o => o.code === currentCode)?.name ?? currentCode;
+
+  const startEditType = () => {
+    if (!currentCode) return;
+    setAddingType(false);
+    setEditTypeName(currentTypeName);
+    setEditingType(true);
+  };
+
+  const commitEditType = () => {
+    const name = editTypeName.trim();
+    if (!currentCode || !name) {
+      setIssues([tr('validation.typeNameRequired')]);
+      return;
+    }
+    addCustomTaskType({ code: currentCode, name });
+    setTypeOptions(allTaskTypes(existing));
+    setEditingType(false);
+    setEditTypeName('');
+    setIssues([]);
+  };
   const selectedTags = splitTaskTags(form.taskTag);
   const tagList = [...new Set([...tagOptions, ...selectedTags])];
   // 父节点工时只读，取全部后代叶子工时汇总值。
@@ -230,20 +253,32 @@ export function TaskDetailDrawer(props: TaskDetailDrawerProps) {
             React.createElement('select', {
               className: 'tl-select', style: { flex: 1 }, value: currentCode,
               onChange: e => {
-                if (e.target.value === '__add__') setAddingType(true);
-                else setTaskType(e.target.value);
+                if (e.target.value === '__add__') {
+                  setEditingType(false);
+                  setAddingType(true);
+                } else {
+                  setEditingType(false);
+                  setTaskType(e.target.value);
+                }
               },
             },
               typeList.map(o => React.createElement('option', { key: o.code, value: o.code }, o.name === o.code ? o.code : `${o.name}（${o.code}）`)),
               React.createElement('option', { key: '__add__', value: '__add__' }, '＋ ' + t('detail.addType')),
             ),
-            React.createElement('button', { type: 'button', className: 'tl-btn', onClick: () => setAddingType(v => !v) }, '＋ ' + t('detail.addType')),
+            React.createElement('button', { type: 'button', className: 'tl-btn', onClick: () => { setEditingType(false); setAddingType(v => !v); } }, '＋ ' + t('detail.addType')),
+            React.createElement('button', { type: 'button', className: 'tl-btn', onClick: startEditType, disabled: !currentCode }, t('detail.editType')),
           ),
           addingType && React.createElement('div', { style: inlineRowStyle },
             React.createElement('input', { className: 'tl-input', style: { width: 90 }, maxLength: 4, placeholder: t('detail.typeCode'), value: newTypeCode, onChange: e => setNewTypeCode(e.target.value.toUpperCase()) }),
             React.createElement('input', { className: 'tl-input', style: { flex: 1 }, placeholder: t('detail.typeName'), value: newTypeName, onChange: e => setNewTypeName(e.target.value) }),
             React.createElement('button', { type: 'button', className: 'tl-btn tl-btn--primary', onClick: commitNewType }, t('common.confirm')),
             React.createElement('button', { type: 'button', className: 'tl-btn', onClick: () => { setAddingType(false); setNewTypeCode(''); setNewTypeName(''); } }, t('common.cancel')),
+          ),
+          editingType && React.createElement('div', { style: inlineRowStyle },
+            React.createElement('input', { className: 'tl-input', style: { width: 90 }, value: currentCode, disabled: true }),
+            React.createElement('input', { className: 'tl-input', style: { flex: 1 }, placeholder: t('detail.typeName'), value: editTypeName, autoFocus: true, onChange: e => setEditTypeName(e.target.value), onKeyDown: e => { if (e.key === 'Enter') commitEditType(); } }),
+            React.createElement('button', { type: 'button', className: 'tl-btn tl-btn--primary', onClick: commitEditType }, t('common.confirm')),
+            React.createElement('button', { type: 'button', className: 'tl-btn', onClick: () => { setEditingType(false); setEditTypeName(''); } }, t('common.cancel')),
           ),
         )),
         field(t, 'taskId', () => React.createElement('input', { className: 'tl-input', value: form.taskId, onChange: e => set('taskId', e.target.value) })),

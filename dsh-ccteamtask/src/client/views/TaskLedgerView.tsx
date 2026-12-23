@@ -3,7 +3,7 @@ import { createColumnHelper, flexRender, getCoreRowModel, getExpandedRowModel, u
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { db } from '../db';
 import { daysBetween, deriveAll, subtreeIds } from '../compute';
-import { useLiveQuery, useToday } from '../hooks';
+import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
 import { log } from '../logger';
 import { useTablePrefs } from '../store';
@@ -62,7 +62,8 @@ export function TaskLedgerView(props: Props) {
     }
   }, [records, today]);
   const idSet = useMemo(() => new Set(records.map(r => r.id)), [records]);
-  const taskTypeOptions = useMemo(() => allTaskTypes(records), [records]);
+  const optionsVersion = useOptionsVersion();
+  const taskTypeOptions = useMemo(() => allTaskTypes(records), [records, optionsVersion]);
   const headerMinSize = useMemo(() => {
     const map: Record<string, number> = { __select: 32 };
     for (const colId of COLUMN_IDS) {

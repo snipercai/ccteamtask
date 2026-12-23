@@ -23,7 +23,7 @@
 - 服务端只存 `token_hash`（SHA-256）与 `token_prefix`（前 8 位）；明文只在创建用户/重置 Token 响应中返回一次。
 - 日志、审计、错误响应、导出、文档、测试数据不得出现 Token 明文或哈希；响应永不返回 Token 字段（一次性明文除外）。
 - 客户端 Token 只存储于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth`，由 `src/client/auth/tokenStore.ts` 唯一接触；不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
-- 401 自动清 Token 与 identity 回登录页；禁用 Token 或用户后立即失效；不得为多个用户复用 Token 或实现多 Token。
+- 401 自动清 Token 与 identity 并回到未登录工作台（默认个人台账）；禁用 Token 或用户后立即失效；不得为多个用户复用 Token 或实现多 Token。
 
 ### 3.3 配置文件与密钥
 

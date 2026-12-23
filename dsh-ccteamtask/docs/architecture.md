@@ -9,7 +9,7 @@
 架构目标：
 
 - 作为独立 DSH 客户端插件运行，通过原生槽位注册侧栏入口与主面板，不引入独立前端服务或中转服务。
-- 提供个人任务台账与团队协作视图；个人数据仅存本地，团队数据全部通过 `ccteamtask` 服务端 API 读写，服务端是团队数据的唯一权威。
+- 提供个人台账与团队协作视图；个人数据仅存本地，团队数据全部通过 `ccteamtask` 服务端 API 读写，服务端是团队数据的唯一权威。
 - 本地个人库与团队缓存库均按 `userId` 隔离；团队服务不可用时个人台账仍可用，团队台账只读并提示数据可能过期。
 - Token 与身份快照由专门模块集中管理；前端权限提示只改善交互，不构成安全边界。
 - 以 esbuild 单 chunk 产出 `lib/client.js`，宿主依赖作为外部模块由 DSH 提供，便于独立分发与版本管理。
@@ -28,7 +28,7 @@ flowchart TB
 
   subgraph CLIENT["lib/client.js（esbuild 单 chunk）"]
     ENTRY["src/client/index.ts"]
-    TEAMROOT["team/TeamRoot.tsx<br/>启动门禁 / 登录 / 401 / 离线降级"]
+    TEAMROOT["team/TeamRoot.tsx<br/>启动加载 / 登录入口 / 401 / 离线降级"]
     LOGIN["team/views/LoginView.tsx"]
     WORKBENCH["views/WorkbenchRoot.tsx<br/>标签栏 / 用户栏 / 提醒栏 / 对话区"]
     TEAMVIEWS["team/views/<br/>TeamLedgerView、MyLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView"]
@@ -86,7 +86,7 @@ flowchart TB
 
 - **Host 半边**：`index.js` 导出 `id` 与 `apply(ctx)`，注入 `connection` 后注册 `POST /api/dsh-ccteamtask/storage`，负责读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下的 JSON 文件；`cordis.patch.yml` 声明插件 id、入口与注入关系。实际渲染由客户端模块 `lib/client.js` 完成。
 - **客户端模块**：`build.mjs` 以 `src/client/index.ts` 为入口，输出单 chunk `lib/client.js`，通过 `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })` 注册。
-- **槽位注册**：`src/client/index.ts` 的 `apply(ctx)` 安装日志器、i18n、宿主可选能力桥接与 GitLab 同步调度，并注册 `sidebar.panellist` 与 `main` 槽位；`main` 槽位组件为 `team/TeamRoot.tsx`，槽位注册 id 为 `task-ledger`（历史兼容标识）。
+- **槽位注册**：`src/client/index.ts` 的 `apply(ctx)` 安装日志器、i18n、宿主可选能力桥接与 GitLab 同步调度，并注册 `sidebar.panellist` 与 `main` 槽位；`main` 槽位组件为 `team/TeamRoot.tsx`，槽位注册 id 为 `ccteamtask`。
 - **外部模块**：`react`、`react-dom`、`cordis`、`@deepseek-ai/*` 作为外部模块由宿主提供，避免双实例；其余依赖打包进 chunk。
 - **插件 id 一致性**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致。
 - **类型生成**：API 请求类型由 `openapi-typescript` 从后端 OpenAPI 生成到 `src/client/api-types.ts`，不手写共享类型。
@@ -98,9 +98,9 @@ flowchart TB
 | `index.js`、`cordis.patch.yml` | Host 半边入口、插件声明与宿主文件存储路由（`$DSH_HOME/storages/dsh-ccteamtask/`） | 宿主加载、connection |
 | `build.mjs`、`lib/client.js` | 构建脚本与单 chunk 产物 | esbuild |
 | `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接 | 视图、i18n、logger |
-| `src/client/team/TeamRoot.tsx` | 启动门禁（boot/login/app）、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、LoginView、WorkbenchRoot |
-| `src/client/team/views/LoginView.tsx` | 登录页：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
-| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：用户栏（当前用户/角色/在线状态/退出登录）、提醒栏、标签页、错误边界、底部对话区 | 各视图、ReminderBar、LedgerChatPanel |
+| `src/client/team/TeamRoot.tsx` | 启动加载（boot/app）、未登录打开本地 `u0` 库并进入工作台、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、WorkbenchRoot |
+| `src/client/team/views/LoginView.tsx` | 登录弹窗表单：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
+| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区；默认展示个人台账，未登录时隐藏团队标签与用户管理，点击登录按钮才弹出 `LoginView` 弹窗 | 各视图、LoginView、ReminderBar、LedgerChatPanel |
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：树形展示、搜索/折叠、负责人用户名、状态徽标、权限按钮提示、新增/编辑/指派/归档入口 | teamStore、perm、TaskDrawer、AssignModal |
 | `src/client/team/views/MyLedgerView.tsx` | 我的台账：个人库任务 + 团队缓存中 `ownerId = 我` 的任务适配为统一行；团队字段只读，可编辑本地 `taskExt` 并清理失联扩展 | db、teamStore |
 | `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：业务字段编辑、负责人只读、历史页签（字段级前后对比）、409 冲突刷新与保留草稿 | teamStore、perm |
@@ -112,7 +112,7 @@ flowchart TB
 | `src/client/api.ts` | fetch 封装：Bearer 头、`credentials: 'omit'`、统一 `ApiRequestError`、401 清理并回调、`verifyLogin` | tokenStore、api-types |
 | `src/client/auth/tokenStore.ts` | `auth` 与 `identity` 快照存取、401/退出清理，**唯一接触 Token 的文件** | hostStorage |
 | `src/client/hostStorage.ts` | 启动时加载 `kv.json`、写队列与 `dbLoad`/`dbSave` 宿主路由调用 | 宿主存储路由 |
-| `src/client/userStorage.ts` | 按 `userId` 隔离 `dsh-task-ledger:*` 键、用户切换通知 | hostStorage |
+| `src/client/userStorage.ts` | 按 `userId` 隔离 `dsh-ccteamtask:*` 键、用户切换通知 | hostStorage |
 | `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`、变更订阅 | hostStorage、types、compute、userStorage |
 | `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录缓存、API 包装、`kv.lastRev` | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
@@ -129,11 +129,11 @@ flowchart TB
 ### 5.1 启动、登录与退出
 
 1. 宿主加载插件并执行 `src/client/index.ts` 的 `apply(ctx)`：安装日志器、i18n、可选宿主能力桥接、GitLab 同步调度与槽位注册；`TeamRoot` 挂载后先调用宿主存储路由加载 `kv.json`。
-2. `TeamRoot` 进入 `boot`：若 `kv.json` 存在 `auth` 与 `identity`（且 `userId` 有效），打开该用户的两库文件并进入 `app`，渲染本地缓存（个人台账 + 团队缓存只读），同时异步调用 `GET /api/v1/me` 校验身份。
+2. `TeamRoot` 进入 `boot`：若 `kv.json` 存在 `auth` 与 `identity`（且 `userId` 有效），打开该用户的两库文件并进入 `app`，渲染本地缓存（个人台账 + 团队缓存只读），同时异步调用 `GET /api/v1/me` 校验身份；若不存在有效凭据，打开保留的本地命名空间 `users/u0/` 并进入 `app` 的未登录状态。
 3. 校验成功：更新 `identity` 快照与 `kv.me`，执行同步（无 `lastRev` 全量，否则增量），启动 30s 定时 + 窗口 `focus` 增量同步循环。
-4. 校验失败：401 由 `api.ts` 调用 `handleUnauthorized` 清理 `auth`/`identity` 并触发 `TeamRoot` 回登录页；网络失败则设置离线状态，保留个人台账与团队缓存只读可用，顶部提示“服务不可用 · 团队数据只读（可能过期）”。
-5. 登录：`LoginView` 用显式服务地址与 Token 调用 `verifyLogin`（`GET /me`，验证前不持久化），成功后保存 `auth`/`identity` 到 `kv.json`、打开 `users/u<userId>/` 两库并激活该用户的键命名空间，再强制全量同步。
-6. 退出登录 / 401：停止同步循环、关闭两库（不删文件）、停用键命名空间、清理 `auth` 与 `identity`、回到登录页。
+4. 校验失败：401 由 `api.ts` 调用 `handleUnauthorized` 清理 `auth`/`identity` 并触发 `TeamRoot` 关闭用户库、打开本地 `u0` 库并回到未登录工作台；网络失败则设置离线状态，保留个人台账与团队缓存只读可用，顶部提示“服务不可用 · 团队数据只读（可能过期）”。
+5. 登录：未登录时工作台默认展示个人台账，顶部提醒栏统计行（今日待办数量所在行）与团队台账页提供“登录”按钮，点击后才弹出 `LoginView` 弹窗；`LoginView` 用显式服务地址与 Token 调用 `verifyLogin`（`GET /me`，验证前不持久化），成功后保存 `auth`/`identity` 到 `kv.json`、打开 `users/u<userId>/` 两库并激活该用户的键命名空间，再强制全量同步，工作台切换为已登录标签与数据。
+6. 退出登录 / 401：停止同步循环、关闭两库（不删文件）、停用键命名空间、清理 `auth` 与 `identity`、打开本地 `u0` 库并回到未登录工作台（默认个人台账）。
 
 ### 5.2 同步与写操作
 
@@ -162,13 +162,13 @@ flowchart TB
 
 | 文件 | 内容 | 说明 |
 |---|---|---|
-| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-task-ledger:*:u<userId>`（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
-| `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段 |
+| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
+| `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、本地扩展 |
 
 - 团队缓存 `kv` 键：`lastRev`、`users`、`usersFetchedAt`、`me`。
 - `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；仅存本地，永不上传。
-- `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录状态下读写均返回空或忽略，不会读写任何用户数据。
+- `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录时打开保留命名空间 `u0`，个人台账与偏好写入 `:u0` 键，不读写任何真实用户数据。
 - 切换用户时先关闭旧用户内存库再加载新用户文件，不删除旧用户文件；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。
 - 本模块不做偏好线上同步；`kv.json` 与两库文件仅存本机 DSH 家目录。
 

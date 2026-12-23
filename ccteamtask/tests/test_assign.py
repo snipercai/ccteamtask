@@ -19,6 +19,7 @@ def assign(client, user, task_id, **body):
 def make_root(client, creator, name="root", owner=None, **extra):
     if owner is not None:
         extra["owner_id"] = owner["id"]
+    extra.setdefault("code", f"T-{name}")
     resp = create(client, creator, name=name, **extra)
     assert resp.status_code == 201, resp.text
     return resp.json()
@@ -29,7 +30,7 @@ def test_create_with_owner_and_invalid_owner_422(client, admin, task_admin, owne
     assert root["ownerId"] == owner2["id"]
 
     # 创建时指定 system_admin / 禁用用户 / 不存在用户 → 422
-    resp = create(client, task_admin, name="bad1", owner_id=admin["id"])
+    resp = create(client, task_admin, code="T-bad1", name="bad1", owner_id=admin["id"])
     assert resp.status_code == 422
     assert resp.json()["error"]["code"] == "invalid_owner"
 
@@ -39,8 +40,8 @@ def test_create_with_owner_and_invalid_owner_422(client, admin, task_admin, owne
     client.patch(
         f"/api/v1/admin/users/{disabled['id']}", json={"status": "disabled"}, headers=admin["headers"]
     )
-    assert create(client, task_admin, name="bad2", owner_id=disabled["id"]).status_code == 422
-    assert create(client, task_admin, name="bad3", owner_id=99999).status_code == 422
+    assert create(client, task_admin, code="T-bad2", name="bad2", owner_id=disabled["id"]).status_code == 422
+    assert create(client, task_admin, code="T-bad3", name="bad3", owner_id=99999).status_code == 422
 
     assert root["ownerId"] != task_admin["id"]
 
@@ -113,7 +114,7 @@ def test_after_assign_old_owner_loses_own_permission(client, task_admin, owner1,
 
 def test_ancestor_coverage_kept_after_child_assign(client, task_admin, owner1, owner2):
     root = make_root(client, task_admin, name="root", owner=owner1)
-    child = create(client, owner1, name="child", parent_id=root["id"]).json()
+    child = create(client, owner1, code="T-child-1", name="child", parent_id=root["id"]).json()
     resp = assign(client, owner1, child["id"], base_rev=child["rev"], owner_id=owner2["id"])
     assert resp.status_code == 200
     new_rev = resp.json()["rev"]
@@ -130,7 +131,7 @@ def test_ancestor_coverage_kept_after_child_assign(client, task_admin, owner1, o
 
 def test_assign_permission_matrix_and_deleted_task(client, admin, task_admin, owner1, owner2):
     root = make_root(client, task_admin, name="root", owner=owner1)
-    child = create(client, owner1, name="child", parent_id=root["id"]).json()
+    child = create(client, owner1, code="T-child-1", name="child", parent_id=root["id"]).json()
 
     # 任务管理员可指派根任务节点本身
     resp = assign(client, task_admin, root["id"], base_rev=root["rev"], owner_id=owner2["id"])

@@ -128,6 +128,7 @@ class TaskAssignBody(ApiModel):
 
 
 class TaskCreate(ApiModel):
+    code: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=200)
     parent_id: int | None = None
     owner_id: int | None = None
@@ -141,6 +142,14 @@ class TaskCreate(ApiModel):
     progress: str | None = Field(default=None, max_length=5000)
     risk_next: str | None = Field(default=None, max_length=5000)
     deliverable: str | None = Field(default=None, max_length=5000)
+
+    @field_validator("code")
+    @classmethod
+    def _strip_code(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务ID不能为空")
+        return value
 
     @field_validator("name")
     @classmethod

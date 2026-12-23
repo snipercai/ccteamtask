@@ -308,7 +308,7 @@ CREATE INDEX ix_audit_entity ON audit_log(entity_type, entity_id, id);
 ### 6.2 关键规则
 
 - 每个写操作同一事务：权限校验 → 改行 → `meta.rev = meta.rev + 1` 并赋给行 `rev` → 写 `audit_log`。任一步失败整体回滚。
-- `code` 服务端生成：根任务 `root_seq+1`；子任务 `父code.序号`；删除后序号不复用，不可编辑。
+- `code`（任务ID）由前端生成并随创建请求提交，规则复刻个人台账任务ID：根任务 `任务类型编码-两位序号`（如 `SP-01`），子任务 `父任务ID-两位序号`（如 `SP-01-01`），同组取最小可用序号；服务端校验必填、去空白非空、≤100 字符且全局唯一（重复返回 409 `task_code_exists`），创建后不可编辑。存量任务由只追加迁移 `003_recode_tasks.sql` 按同一规则一次性重排并推进 `rev`；旧 `meta.root_seq` 与 `tasks.child_seq` 保留以兼容存量数据，新任务不再使用。
 - `PATCH` 白名单：业务字段。`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`parent_id/code/deleted_*` 只能专用端点变化。
 - 软删除整棵子树共用 `delete_batch`；恢复按 batch 整批恢复；父任务仍删除时恢复返回 409。
 - 审计只追加；普通 API 不得更新/删除审计。

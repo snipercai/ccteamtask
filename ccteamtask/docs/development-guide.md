@@ -67,7 +67,7 @@
 | `DELETE /api/v1/admin/users/{id}/token` | system_admin | — | `{"user": {...}}`（`tokenStatus=none`） |
 | `GET /api/v1/admin/audit?entity_type=user&limit=200` | system_admin | — | `{"audit":[...]}`（`entity_type` 可 `user`/`task`，默认 `user`） |
 | `GET /api/v1/tasks?since=0` | 已认证 | — | `{"rev": <meta.rev>, "tasks": [...]}`；`since=0` 返回未删除全量，`since>0` 返回 `rev > since`（含已删除墓碑） |
-| `POST /api/v1/tasks` | 见权限矩阵 | `{name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由服务端生成；`status` 默认 `待启动` |
+| `POST /api/v1/tasks` | 见权限矩阵 | `{code, name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由前端生成并提交，重复 409 `task_code_exists`；`status` 默认 `待启动` |
 | `PATCH /api/v1/tasks/{id}` | canModify | `{base_rev, 白名单业务字段}`；`extra="forbid"`，非白名单字段 422 | 任务 DTO；只记录实际变化字段；无变化不增 `rev`/审计 |
 | `POST /api/v1/tasks/{id}/assign` | canAssign(=canModify) | `{base_rev, owner_id}` | 任务 DTO；审计 `assign` `{"owner_id":[旧,新]}` |
 | `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 被归档任务 DTO（`deletedAt`/`deleteBatch`）；整树同一 `delete_batch`，审计一条含数量 |
@@ -98,7 +98,7 @@
 - 路由使用同步 `def`，SQLite 使用同步 `sqlite3`，由 FastAPI 自动放入线程池；不改为 `async def` 或 `aiosqlite`。
 - 写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、数据修改、`rev` 自增与审计写入；写事务内不夹网络请求。任何步骤异常整体回滚。
 - 权限判断只在 `app/permissions.py` 实现，路由/服务层调用它。
-- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）与 `002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）。
+- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）、`002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）与 `003_recode_tasks.sql`（存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev`）。
 - Token 生成 `cct_` + `secrets.token_urlsafe(32)`，存 SHA-256 十六进制与前 8 位前缀；明文只在创建/重置响应与 CLI 输出一次；日志/审计/错误不出现明文或哈希。
 - 详细技术约束见 [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)，模块安全设计见 [`security.md`](security.md)，公共安全要求见 [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)。
 

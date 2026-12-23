@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`/`002`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）与 73 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`/`002`/`003`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）与 74 项 pytest 测试均已落地并通过。前端界面手工验收与 `sqlite3` CLI 备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
@@ -21,8 +21,10 @@
 | `app/main.py` | FastAPI 应用、CORS 白名单、统一错误体与异常映射、启动迁移、路由注册 |
 | `app/config.py` | 统一读取 `ccteamtask/.env` 与环境变量（环境变量优先）：`HOST`（默认 `127.0.0.1`）、`PORT`（默认 8000）、`DB_PATH`（默认 `ccteamtask/data/ccteamtask.db`，相对代码目录）、`CORS_ORIGINS`（默认 `*` 放通所有来源） |
 | `app/__main__.py` | `python -m app` 启动入口，按配置的 `HOST`/`PORT` 运行 uvicorn |
-| `app/db.py` | `sqlite3` 连接与 PRAGMA（WAL、busy_timeout、foreign_keys）、`BEGIN IMMEDIATE` 写事务、基于 `PRAGMA user_version` 的只追加迁移、`meta.rev` / `root_seq` |
+| `app/db.py` | `sqlite3` 连接与 PRAGMA（WAL、busy_timeout、foreign_keys）、`BEGIN IMMEDIATE` 写事务、基于 `PRAGMA user_version` 的只追加迁移、`meta.rev`（`root_seq` 仅存量兼容保留） |
 | `app/migrations/001_init.sql` | `meta`、`users`、`tasks`、`audit_log` 及索引 |
+| `app/migrations/002_task_types.sql` | 全局任务类型表与 11 个预置类型、扩展审计实体类型 |
+| `app/migrations/003_recode_tasks.sql` | 存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev` |
 | `app/models.py` | Pydantic v2 请求模型（请求字段 snake_case，`extra="forbid"`） |
 | `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）/SHA-256 哈希/前 8 位前缀、FastAPI 认证依赖、`require_system_admin` |
 | `app/permissions.py` | 权限纯函数唯一权威实现（own / under / isRoot、创建/修改/指派/整树归档恢复、用户管理权限） |

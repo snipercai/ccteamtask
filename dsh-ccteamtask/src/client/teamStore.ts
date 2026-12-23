@@ -1,8 +1,31 @@
 import { api, ApiRequestError, type ApiSchemas } from './api';
+import { suggestTaskId } from './compute';
 import { getTeamDb, type TeamTaskDto } from './db';
+import type { TaskRecord } from './types';
 
 export type TaskCreatePayload = ApiSchemas['TaskCreate'];
 export type TaskPatchPayload = ApiSchemas['TaskPatch'];
+
+/** 建议团队任务 ID：复用个人台账 suggestTaskId 规则（根：类型编码-01；子：父任务ID-01）。 */
+export function suggestTeamTaskId(
+  taskType: string,
+  parentId: number | null,
+  tasks: readonly TeamTaskDto[],
+  excludeId?: number,
+): string {
+  const records = tasks.map(task => ({
+    id: String(task.id),
+    parentId: task.parentId == null ? null : String(task.parentId),
+    taskType: task.taskType ?? '',
+    taskId: task.code,
+  })) as unknown as TaskRecord[];
+  return suggestTaskId(
+    taskType,
+    parentId == null ? null : String(parentId),
+    records,
+    excludeId == null ? undefined : String(excludeId),
+  );
+}
 
 export interface UserSummary {
   id: number;

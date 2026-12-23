@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-22）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **67 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-23）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **74 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -62,6 +62,8 @@
 | TC-PERM-09 | 任意普通用户查看未删除团队任务与历史 | 成功 | 已通过 |
 | TC-PERM-10 | 直接 PATCH 修改 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev` 等非白名单字段 | 被拒绝或忽略，不产生越权修改 | 已通过 |
 | TC-PERM-11 | 已归档任务执行普通修改或新建子任务 | 普通修改拒绝；父任务已归档禁止新建子任务 | 已通过 |
+| TC-PERM-12 | 创建任务的任务 ID（`code`）由前端提交 | 必填、去空白非空、≤100 字符，缺失/空白 422；与已有任务（含已归档）重复 409 `task_code_exists`；成功保存提交值且不可编辑 | 已通过 |
+| TC-MIG-03 | 迁移 `003_recode_tasks.sql` 重排存量任务 ID | 根任务按类型编码重排为 `类型编码-NN`（同类型按 id 升序）、子/孙任务按 `父任务ID-NN` 重排（同父按 id 升序），旧格式类型 `名称(CODE)` 提取 CODE，空/无效类型回退 `X`；归档任务同样重排；仅变更行写入新全局 `rev`；再次启动不重复变更 | 已通过 |
 
 ### 4.3 指派（TC-ASSIGN）
 

@@ -57,6 +57,7 @@
 | 404 | `not_found` | 未匹配路由 |
 | 409 | `rev_conflict` | 乐观锁 `base_rev` 与当前任务 `rev` 不一致；响应顶层附 `task` 最新 DTO |
 | 409 | `parent_archived` | 在已归档父任务下新建子任务 |
+| 409 | `task_code_exists` | 创建任务时前端提交的任务ID `code` 已存在（含已归档任务占用的编号） |
 | 409 | `task_not_deleted` | 恢复一个未归档任务 |
 | 409 | `parent_deleted` | 恢复任务时其父任务仍处于归档状态 |
 | 409 | `name_taken` | 创建/改名时非删除用户名重复 |
@@ -127,7 +128,7 @@
 | 方法与路径 | 认证/权限 | 请求 | 成功响应 |
 |---|---|---|---|
 | `GET /api/v1/tasks` | 已认证 | 查询 `since`（整数 ≥0，默认 0） | 200 `{"rev": <meta.rev>, "tasks":[任务 DTO]}` |
-| `POST /api/v1/tasks` | 见权限矩阵 | `{name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO |
+| `POST /api/v1/tasks` | 见权限矩阵 | `{code, name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由前端生成并提交，重复 409 `task_code_exists` |
 | `PATCH /api/v1/tasks/{id}` | `canModify` | `{base_rev, name?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 200 任务 DTO |
 | `POST /api/v1/tasks/{id}/assign` | `canAssign`（同 `canModify`） | `{base_rev, owner_id}` | 200 任务 DTO |
 | `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 200 被归档目标任务的 DTO（含 `deletedAt`/`deletedBy`/`deleteBatch`） |
@@ -137,10 +138,10 @@
 
 #### 4.4.1 创建任务（`POST /tasks`）
 
-- 请求字段约束：`name` 1–200 字符去空白非空；`task_type` ≤64；`task_tag` ≤500；`status` 为 `待启动/进行中/已完成/暂停/取消`，默认 `待启动`；`planned_date`/`actual_date` 为 `YYYY-MM-DD`；`workload` ≥0；`co_owners` ≤500；`progress`/`risk_next`/`deliverable` ≤5000；未知字段 422。
+- 请求字段约束：`code` 必填 1–100 字符去空白非空；`name` 1–200 字符去空白非空；`task_type` ≤64；`task_tag` ≤500；`status` 为 `待启动/进行中/已完成/暂停/取消`，默认 `待启动`；`planned_date`/`actual_date` 为 `YYYY-MM-DD`；`workload` ≥0；`co_owners` ≤500；`progress`/`risk_next`/`deliverable` ≤5000；未知字段 422。
 - 父任务：`parent_id` 存在时，父任务不存在返回 404 `parent_not_found`，父任务已归档返回 409 `parent_archived`，并按 `can_create_child` 校验权限；根任务按 `can_create_root` 校验。
 - 负责人：`owner_id` 未指定时默认当前操作者；必须是 `status='active'` 且非 `system_admin` 的用户，否则 422 `invalid_owner`（因此系统管理员新建任务时需显式指定负责人）。
-- 编号与版本：根任务 `code` 取 `meta.root_seq` 自增后的字符串；子任务先将父任务 `child_seq+1`，`code = <父 code>.<child_seq>`；写操作自增全局 `rev` 并赋给新行 `rev`。
+- 编号与版本：`code`（任务ID）由前端按个人台账任务ID规则生成（根 `类型编码-两位序号`，子 `父任务ID-两位序号`）并随请求提交；服务端不生成编号，校验 `tasks.code` 全局唯一（含已归档任务），重复返回 409 `task_code_exists`；写操作自增全局 `rev` 并赋给新行 `rev`。
 - 审计：写 `create`，`changes` 记录非空业务字段及 `owner_id` 的 `[null, 新值]`。
 - 响应：201 任务 DTO。
 

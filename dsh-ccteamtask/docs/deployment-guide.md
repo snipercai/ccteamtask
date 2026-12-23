@@ -257,6 +257,6 @@ npm publish --registry=https://registry.npmjs.org/
 - [`security.md`](security.md)：前端安全设计
 - [`development-guide.md`](development-guide.md)：前端开发指南（构建、本地存储与调试）
 - [`test-plan.md`](test-plan.md)：前端测试计划与手工验收清单
-- [`../../ccteamtask/docs/deployment-guide.md`](../../ccteamtask/docs/deployment-guide.md)：后端部署、备份与运维说明
+- [`../../ccteamtask/docs/deployment-guide.md`](../../ccteamtask/docs/deployment-guide.md)：后端离线打包、本地/Docker/K8s 部署、开发阶段部署与发布、备份与运维说明
 - [`../../docs/ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)：权威设计方案
 - [`../../CHANGELOG.md`](../../CHANGELOG.md)：项目变更记录

@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ccteamtask
+  namespace: ccteamtask
+spec:
+  # SQLite 单文件只允许单进程写入：固定 1 副本，不得扩容或配置 HPA
+  replicas: 1
+  strategy:
+    # 先停旧 Pod 再起新 Pod，避免两个进程同时写同一数据库
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ccteamtask
+  template:
+    metadata:
+      labels:
+        app: ccteamtask
+    spec:
+      securityContext:
+        # 与镜像内 uid/gid 10001 对应，确保挂载卷可写
+        fsGroup: 10001
+      containers:
+        - name: ccteamtask
+          # 离线环境先在各节点导入镜像 tar，并使用 IfNotPresent
+          image: ccteamtask:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: ccteamtask-config
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ccteamtask-data

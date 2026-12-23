@@ -31,6 +31,8 @@
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py` |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
 | `tests/` | pytest 67 项（认证、权限、任务、指派、审计、归档恢复、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `Dockerfile` / `.dockerignore` | 生产镜像构建（`python:3.12-slim`、非 root 用户 `10001`、可选离线 wheelhouse 安装） |
+| `deploy/` | 部署资源：`k8s/` 清单（namespace/configmap/pvc/deployment/service）、`local/ccteamtask.service` 与说明 |
 
 ## 4. 运行方式（已验证）
 
@@ -47,7 +49,7 @@ Copy-Item .env.example .env                                              # 统�
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。
 - 配置：统一在 `ccteamtask/.env`（模板 `.env.example`，不提交）；`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`（默认 `*` 放通所有来源，可改为逗号分隔白名单；仅允许 `Authorization`/`Content-Type` 头）。
 - 详细 API 与 DTO 见 [API 设计](docs/api-design.md)，数据库结构见 [数据库设计](docs/database-design.md)。
-- 部署、备份与安全说明见 [后端部署指南](docs/deployment-guide.md)。
+- 离线生产发布打包、本地（Linux/Windows）/Docker/K8s 部署、备份与安全说明见 [后端部署指南](docs/deployment-guide.md)；部署载体决策见 [模块决策 0001](docs/decisions/0001-deployment-offline-release.md)。
 
 ## 5. 关键约束
 
@@ -70,4 +72,5 @@ Copy-Item .env.example .env                                              # 统�
 - [`docs/security.md`](docs/security.md) — 后端安全设计
 - [`docs/development-guide.md`](docs/development-guide.md) — 后端开发指南（含 API 速查）
 - [`docs/test-plan.md`](docs/test-plan.md) — 后端测试计划与执行情况
-- [`docs/deployment-guide.md`](docs/deployment-guide.md) — 后端部署指南
+- [`docs/deployment-guide.md`](docs/deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
+- [`docs/decisions/README.md`](docs/decisions/README.md) — 后端模块技术决策（部署载体与离线生产发布 `0001`）

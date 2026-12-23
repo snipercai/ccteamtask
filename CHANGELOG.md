@@ -2,6 +2,16 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-23（后端离线生产发布与多载体部署文档）
+
+### 后端（ccteamtask）
+
+- 完善 `ccteamtask/docs/deployment-guide.md`：补充离线生产发布打包步骤（源码 `git archive`、Linux/Windows wheelhouse、`docker build/save` 镜像 tar、K8s 清单、`SHA256SUMS` 与归档）、本地部署（Linux systemd / Windows）、Docker 部署、Kubernetes 部署、部署验证、Python 标准库 `sqlite3` 在线备份、升级回滚与安全说明。
+- 补充 `ccteamtask/docs/deployment-guide.md` 第 5 章“开发阶段部署与发布”：本机开发与联调、开发/测试服务器部署（本地/Docker/K8s）、开发阶段发布流程及开发/生产环境差异；原第 5–13 章顺延为第 6–14 章并同步章节引用与 `deploy/README.md`。
+- 新增 `ccteamtask/Dockerfile`、`.dockerignore` 与 `ccteamtask/deploy/`（K8s `namespace/configmap/pvc/deployment/service` 清单、`local/ccteamtask.service` 模板与 `deploy/README.md`）。
+- 新增模块决策 `ccteamtask/docs/decisions/0001-deployment-offline-release.md` 与 `ccteamtask/docs/decisions/README.md`：Docker/K8s 仅作为单进程单副本、本地持久卷的部署载体；同步修订设计方案、AGENTS.md、README、`docs/ai/coding-standards.md` 及后端架构/功能需求/设计概览/安全文档中的 Docker/K8s 排除表述。
+- 已验证：离线 wheelhouse 下载（`win_amd64`、交叉下载 `manylinux2014_x86_64` cp312）、Windows 临时 venv 离线安装依赖、Python `sqlite3` 在线备份 API（临时 WAL 库）。未执行：Docker 镜像构建/导入/运行、K8s 部署、本地 Linux systemd 部署（本机无 Docker/kubectl/Linux 环境）。
+
 ## 2026-12-23（本周任务录入提醒增加研发关闭按钮）
 
 ### 前端（dsh-ccteamtask）

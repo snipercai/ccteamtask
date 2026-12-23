@@ -13,7 +13,7 @@
 - 所有写操作在同一 SQLite 事务内完成权限校验、数据修改、全局 `rev` 自增与审计写入；支持乐观锁并发控制。
 - 保持部署简单：Python + FastAPI + 标准库 `sqlite3` + uvicorn，单进程单文件 SQLite（WAL），不引入 ORM、消息队列、Redis、微服务或多节点。
 
-明确不做：多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、分发/签收/拒绝流程、物理删除、离线团队写队列等。
+明确不做：多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、分发/签收/拒绝流程、物理删除、离线团队写队列等。
 
 ## 2. 总体架构
 
@@ -181,8 +181,8 @@ HTTP 写请求
 
 - SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log` 四表；表结构与索引见 [`database-design.md`](database-design.md)。
 - 迁移：`app/migrations/NNN_*.sql` 只追加，启动自动执行，`PRAGMA user_version` 记录版本。
-- 部署：单进程 uvicorn；生产由反向代理终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘；备份使用 SQLite 在线备份（详见 [`deployment-guide.md`](deployment-guide.md)）。
-- 不使用 Docker/K8s、Redis、消息队列、微服务、多节点高可用；无独立前端服务或中转服务。
+- 部署：单进程单副本 uvicorn；支持本地（Linux/Windows）、Docker、Kubernetes 三种部署载体；生产由反向代理或 Ingress 终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷；备份使用 SQLite 在线备份（离线发布与部署详见 [`deployment-guide.md`](deployment-guide.md)，决策见 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)）。
+- 不引入依赖编排系统的多副本/水平扩容架构、Redis、消息队列、微服务、多节点高可用；Docker/K8s 仅作单进程单副本部署载体，不得多副本共享同一 SQLite 文件；无独立前端服务或中转服务。
 
 ## 8. 架构约束
 
@@ -202,6 +202,7 @@ HTTP 写请求
 - [`design-overview.md`](design-overview.md) — 后端模块设计概览
 - [`development-guide.md`](development-guide.md) — 后端开发指南
 - [`test-plan.md`](test-plan.md) — 后端测试计划
-- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南
+- [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
+- [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) — 部署载体与离线生产发布决策
 - [`../README.md`](../README.md) — 后端模块说明
 - [`../../dsh-ccteamtask/docs/architecture.md`](../../dsh-ccteamtask/docs/architecture.md) — 前端模块架构

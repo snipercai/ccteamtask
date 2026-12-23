@@ -9,7 +9,7 @@
 | 文件 | 用途 |
 |---|---|
 | `README.md` | 本目录说明 |
-| [`functional-requirements.md`](functional-requirements.md) | 前端功能需求（v1）：登录与认证、团队台账、用户管理、我的台账、个人台账、数据隔离、离线同步、安全与验收要点 |
+| [`functional-requirements.md`](functional-requirements.md) | 前端功能需求（v1）：登录与认证、团队台账、用户管理、个人台账、数据隔离、离线同步、安全与验收要点 |
 | [`design-overview.md`](design-overview.md) | 前端模块设计概览：模块定位、设计目标、设计文档导航、核心约定、决策索引与当前限制 |
 | [`architecture.md`](architecture.md) | 前端模块架构：总体架构、插件加载、模块划分与依赖、数据流、本地存储、构建分发与架构约束 |
 | [`security.md`](security.md) | 前端安全设计：信任边界、身份与 Token、权限提示、数据隔离、传输、渲染、日志、管理操作与安全验收要点 |

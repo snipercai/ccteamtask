@@ -80,7 +80,7 @@
 ### 7.1 任务模型与编号
 
 - 任务字段：名称、任务类型、任务标签、状态（`待启动`/`进行中`/`已完成`/`暂停`/`取消`，创建默认 `待启动`）、计划日期、实际日期、工时（≥0）、协作人、进展说明、风险与下一步、交付物、负责人、创建/更新/归档审计字段、`rev`。
-- `code`（任务ID）由前端生成并随创建请求提交、创建后不可修改：复刻个人台账任务ID规则，根任务为 `任务类型编码-两位序号`（如 `SP-01`），子任务为 `<父任务ID>-两位序号`（如 `SP-01-01`），同组取最小可用序号；服务端校验必填、去空白非空、≤100 字符且全局唯一，重复返回 409 `task_code_exists`。存量旧格式 `code` 保持不变，旧 `root_seq`/`child_seq` 不再参与新任务生成。
+- `code`（任务ID）由前端生成并随创建请求提交，创建后可在团队台账行内编辑或任务编辑抽屉中通过 `PATCH /tasks/:id` 修改：复刻个人台账任务ID规则，根任务为 `任务类型编码-两位序号`（如 `SP-01`），子任务为 `<父任务ID>-两位序号`（如 `SP-01-01`），同组取最小可用序号；创建与修改均校验必填、去空白非空、≤100 字符且全局唯一，重复返回 409 `task_code_exists`（修改时与其他任务含已归档任务冲突同样拒绝）；修改任务ID不级联修改其子任务ID。存量旧格式 `code` 可通过修改功能更新，旧 `root_seq`/`child_seq` 不再参与新任务生成。
 - 任务树通过 `parent_id` 表达；祖先链与子树使用数据库递归 CTE 实时计算；不引入冗余路径字段。
 - 不引入 `remark`、`sign_*`、`pendingOwnerId` 等已排除/不存在字段；不提供签收/拒绝流程。
 
@@ -93,7 +93,7 @@
 
 ### 7.3 修改与指派
 
-- 修改任务仅允许白名单业务字段（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）与必填 `base_rev`；未知字段（含 `owner_id`、`code`、`parent_id`、`deleted_*`、`rev`）返回 422。
+- 修改任务仅允许白名单业务字段（`code`、`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）与必填 `base_rev`；`code` 去空白非空、≤100 字符且与其他任务（含已归档）全局唯一，重复返回 409 `task_code_exists`；未知字段（含 `owner_id`、`id`、`parent_id`、`deleted_*`、`rev`）返回 422。
 - **全局任务类型元数据**：新增 `task_types` 表（`002_task_types.sql`）并预置 11 个类型（DS/PO/PD/DT/PM/SP/OM/TM/CP/GA/IM）；`GET /api/v1/task-types` 所有已认证用户可读；`POST /api/v1/task-types`、`PATCH /api/v1/task-types/{code}` 与 `DELETE /api/v1/task-types/{code}` 仅系统管理员/任务管理员可操作（`can_manage_task_types`）；编码 1–4 位字母（规范化大写）唯一，编码重复 409 `task_type_exists`；修改支持改名称与/或编码（至少提供一个字段，禁止 null，无变化不写审计）；修改编码时若旧类型仍被未归档任务引用返回 409 `task_type_in_use` 及引用数，仅改名称允许；删除前检查未归档任务引用（精确 code/name 或旧格式 名称(CODE)），仍被引用返回 409 `task_type_in_use` 及引用数，已归档任务不阻止删除/改码；增删改在同一事务内自增全局 `rev` 并写 `task_type.create`/`task_type.update`/`task_type.delete` 审计；任务的 `task_type` 保持自由字符串兼容历史数据。
 - 修改权限：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
 - 只更新并审计实际变化字段；无变化直接返回当前 DTO，不增 `rev`、不写审计。

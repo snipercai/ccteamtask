@@ -188,7 +188,6 @@ def test_patch_whitelist_and_only_changed_fields(client, admin, task_admin, owne
     for illegal in (
         {"owner_id": 99},
         {"id": 999},
-        {"code": "x"},
         {"parent_id": 123},
         {"deleted_at": "2026-01-01"},
         {"delete_batch": "b"},
@@ -225,6 +224,40 @@ def test_patch_whitelist_and_only_changed_fields(client, admin, task_admin, owne
     assert patch(client, owner1, root["id"], base_rev=rev_before, planned_date="2026/01/01").status_code == 422
     assert patch(client, owner1, root["id"], base_rev=rev_before, name=None).status_code == 422
     assert patch(client, owner1, root["id"], base_rev=rev_before, workload=-1).status_code == 422
+
+
+def test_patch_code_update_uniqueness_and_validation(client, admin, task_admin, owner1):
+    a = make_root(client, task_admin, name="a", owner=owner1)
+    b = make_root(client, task_admin, name="b", owner=owner1)
+    # 非法值
+    assert patch(client, owner1, a["id"], base_rev=a["rev"], code="   ").status_code == 422
+    assert patch(client, owner1, a["id"], base_rev=a["rev"], code=None).status_code == 422
+    assert patch(client, owner1, a["id"], base_rev=a["rev"], code="X" * 101).status_code == 422
+    # 与其他任务（含已归档任务）任务ID重复
+    dup = patch(client, owner1, a["id"], base_rev=a["rev"], code=b["code"])
+    assert dup.status_code == 409
+    assert dup.json()["error"]["code"] == "task_code_exists"
+    archived = delete(client, owner1, b["id"], b["rev"])
+    assert archived.status_code == 200
+    dup_archived = patch(client, owner1, a["id"], base_rev=a["rev"], code=b["code"])
+    assert dup_archived.status_code == 409
+
+    # 成功修改（裁剪首尾空格），写入审计与历史
+    ok = patch(client, owner1, a["id"], base_rev=a["rev"], code="  NEW-CODE  ")
+    assert ok.status_code == 200
+    assert ok.json()["code"] == "NEW-CODE"
+    assert ok.json()["rev"] > a["rev"]
+    history = client.get(f"/api/v1/tasks/{a['id']}/history", headers=owner1["headers"]).json()["history"]
+    entry = next(h for h in history if h["action"] == "update")
+    assert entry["changes"] == {"code": [a["code"], "NEW-CODE"]}
+    assert entry["entityLabel"] == "NEW-CODE"
+
+    # 无实际变化不增加 rev 与审计
+    same = patch(client, owner1, a["id"], base_rev=ok.json()["rev"], code="NEW-CODE")
+    assert same.status_code == 200
+    assert same.json()["rev"] == ok.json()["rev"]
+    history2 = client.get(f"/api/v1/tasks/{a['id']}/history", headers=owner1["headers"]).json()["history"]
+    assert len(history2) == len(history)
 
 
 def test_audit_create_and_history_order(client, admin, task_admin, owner1, owner2):

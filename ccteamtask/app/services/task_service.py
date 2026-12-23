@@ -183,6 +183,14 @@ def patch_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body:
             raise _rev_conflict(task)
 
         changes: dict = {}
+        if "code" in provided:
+            new_code = provided["code"]
+            old_code = task["code"]
+            if new_code != old_code:
+                dup = conn.execute("SELECT 1 FROM tasks WHERE code = ? AND id <> ?", (new_code, task_id)).fetchone()
+                if dup is not None:
+                    raise ApiError(409, "task_code_exists", "任务ID已存在")
+                changes["code"] = [old_code, new_code]
         for field in BUSINESS_FIELDS:
             if field not in provided:
                 continue
@@ -211,7 +219,7 @@ def patch_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body:
             action="update",
             entity_type="task",
             entity_id=task_id,
-            entity_label=task["code"],
+            entity_label=changes["code"][1] if "code" in changes else task["code"],
             changes=changes,
             at=now,
         )

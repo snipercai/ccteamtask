@@ -131,7 +131,7 @@ erDiagram
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
 | `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 任务 id |
-| `code` | TEXT | NOT NULL UNIQUE | 前端生成并经创建请求提交的任务ID（参照个人台账：根 `类型编码-NN`，子 `父任务ID-NN`），服务端校验非空、≤100 字符与唯一；创建后不可修改 |
+| `code` | TEXT | NOT NULL UNIQUE | 前端生成并经创建请求提交的任务ID（参照个人台账：根 `类型编码-NN`，子 `父任务ID-NN`），服务端校验非空、≤100 字符与唯一；创建后可通过 `PATCH /tasks/:id` 修改（同样校验去空白非空、≤100 字符与全局唯一，含已归档任务） |
 | `parent_id` | INTEGER | REFERENCES `tasks(id)` | 父任务 id；NULL 表示根任务 |
 | `child_seq` | INTEGER | NOT NULL DEFAULT 0 | 历史子任务序号计数，现仅保留存量兼容，新任务不再读写 |
 | `name` | TEXT | NOT NULL | 任务名称（1–200 字符，去首尾空白后非空） |
@@ -164,7 +164,7 @@ erDiagram
 数据规则：
 
 - 字段集合以实际个人版任务模型映射为 snake_case；未引入设计方案示例中的 `remark`、`sign_*`、`pendingOwnerId` 等已排除或不存在字段。
-- `owner_id` 只能通过创建时指定或 `/assign` 变更；`PATCH` 白名单不包含 `owner_id`。
+- `owner_id` 只能通过创建时指定或 `/assign` 变更；`PATCH` 白名单不包含 `owner_id`；`PATCH` 允许修改 `code`（全局唯一，含已归档任务），不级联修改子任务 `code`。
 - 已归档任务保留在表中（供同步墓碑、历史、归档列表与恢复）；除恢复、历史、归档列表外，普通任务接口将已归档任务视为不存在（404）。
 - 整树归档：目标节点及其未归档后代共享同一 `delete_batch`、同一 `deleted_at` 与同一新 `rev`；恢复按 `delete_batch` 整批恢复。
 - 祖先链与子树使用递归 CTE 实时查询（`get_ancestors` / `get_subtree`），不维护冗余路径字段。

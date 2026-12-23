@@ -181,7 +181,10 @@ export function EditableCell(props: EditableProps) {
       autoFocus: true,
       type: kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text',
       value: draft,
-      onChange: (e: React.ChangeEvent<HTMLInputElement>) => setDraft(e.target.value),
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+        draftRef.current = e.target.value;
+        setDraft(e.target.value);
+      },
       onBlur: commit,
       onKeyDown: (e: React.KeyboardEvent) => {
         if (e.key === 'Enter') commit();

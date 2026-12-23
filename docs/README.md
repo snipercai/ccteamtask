@@ -91,7 +91,7 @@
 | 文档 | 说明 |
 |---|---|
 | [`dsh-ccteamtask/docs/README.md`](../dsh-ccteamtask/docs/README.md) | 前端模块文档说明 |
-| [`dsh-ccteamtask/docs/functional-requirements.md`](../dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、我的台账、个人台账、数据隔离与验收要点 |
+| [`dsh-ccteamtask/docs/functional-requirements.md`](../dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、个人台账、数据隔离与验收要点 |
 | [`dsh-ccteamtask/docs/design-overview.md`](../dsh-ccteamtask/docs/design-overview.md) | 前端设计概览：模块定位、设计目标、文档导航与当前限制 |
 | [`dsh-ccteamtask/docs/architecture.md`](../dsh-ccteamtask/docs/architecture.md) | 前端模块架构：总体架构、模块划分、数据流、本地存储与构建分发 |
 | [`dsh-ccteamtask/docs/security.md`](../dsh-ccteamtask/docs/security.md) | 前端安全设计：Token、权限提示、数据隔离、传输、渲染与安全验收 |

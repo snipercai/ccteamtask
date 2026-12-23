@@ -31,7 +31,7 @@ flowchart TB
     TEAMROOT["team/TeamRoot.tsx<br/>启动加载 / 登录入口 / 401 / 离线降级"]
     LOGIN["team/views/LoginView.tsx"]
     WORKBENCH["views/WorkbenchRoot.tsx<br/>标签栏 / 用户栏 / 提醒栏 / 对话区"]
-    TEAMVIEWS["team/views/<br/>TeamLedgerView、MyLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView"]
+    TEAMVIEWS["team/views/<br/>TeamLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView"]
     PERSONAL["个人台账视图与逻辑<br/>TaskLedgerView、ReminderView、DashboardView、<br/>SyncView、LedgerChatPanel 等"]
     TEAMSTORE["teamStore.ts<br/>同步 / 缓存更新 / API 包装"]
     API["api.ts<br/>fetch 封装 / 401 处理"]
@@ -100,12 +100,11 @@ flowchart TB
 | `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接 | 视图、i18n、logger |
 | `src/client/team/TeamRoot.tsx` | 启动加载（boot/app）、未登录打开本地 `u0` 库并进入工作台、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、WorkbenchRoot |
 | `src/client/team/views/LoginView.tsx` | 登录弹窗表单：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
-| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区；默认展示个人台账，未登录时隐藏团队标签与用户管理，点击登录按钮才弹出 `LoginView` 弹窗 | 各视图、LoginView、ReminderBar、LedgerChatPanel |
+| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签与用户管理，点击登录按钮才弹出 `LoginView` 弹窗 | 各视图、LoginView、ReminderBar、LedgerChatPanel |
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：复用个人台账页的树形虚拟表格、列偏好/页面设置（含全局任务类型增删改与显示排序）、筛选、排序、行内编辑、完成弹窗、标签、批量归档、导入导出与日志；18 列映射团队 DTO，写操作经 `teamStore` API 并处理 409 | teamStore、perm、teamImport、个人台账共享组件（FilterPanel/EditableCell/TagSelect/PageSettingsModal/CompleteTaskDialog/ResizeGuide/import/export）与 TaskDrawer |
 | `src/client/views/PageSettingsModal.tsx` | 页面设置弹窗（台账与待办提醒复用）：分类卡片布局（标题/副标题、显示设置滑块卡片、列设置卡片含冻结列与显示列计数、任务类型卡片）；类型列表支持上移/下移与恢复默认；可选 `typeManager` 为团队台账提供全局任务类型新增、行内编辑（编码+名称、保存/取消、Enter/Esc）与删除（权限提示、错误提示、确认） | useTablePrefs、types |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
-| `src/client/team/views/MyLedgerView.tsx` | 我的台账：个人库任务 + 团队缓存中 `ownerId = 我` 的任务适配为统一行；团队字段只读，可编辑本地 `taskExt` 并清理失联扩展 | db、teamStore |
-| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式隐藏/禁用不可变字段（主键/上级/任务 ID），不包含任务类型管理 | teamStore、perm、options、types |
+| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式任务 ID 可编辑，隐藏/禁用不可变字段（主键/上级），不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：展示已归档任务与历史，调用 `/restore` 并处理 409 | teamStore |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
@@ -134,8 +133,8 @@ flowchart TB
 2. `TeamRoot` 进入 `boot`：若 `kv.json` 存在 `auth` 与 `identity`（且 `userId` 有效），打开该用户的两库文件并进入 `app`，渲染本地缓存（个人台账 + 团队缓存只读），同时异步调用 `GET /api/v1/me` 校验身份；若不存在有效凭据，打开保留的本地命名空间 `users/u0/` 并进入 `app` 的未登录状态。
 3. 校验成功：更新 `identity` 快照与 `kv.me`，执行同步（无 `lastRev` 全量，否则增量），启动 30s 定时 + 窗口 `focus` 增量同步循环。
 4. 校验失败：401 由 `api.ts` 调用 `handleUnauthorized` 清理 `auth`/`identity` 并触发 `TeamRoot` 关闭用户库、打开本地 `u0` 库并回到未登录工作台；网络失败则设置离线状态，保留个人台账与团队缓存只读可用，顶部提示“服务不可用 · 团队数据只读（可能过期）”。
-5. 登录：未登录时工作台默认展示个人台账，顶部提醒栏统计行（今日待办数量所在行）与团队台账页提供“登录”按钮，点击后才弹出 `LoginView` 弹窗；`LoginView` 用显式服务地址与 Token 调用 `verifyLogin`（`GET /me`，验证前不持久化），成功后保存 `auth`/`identity` 到 `kv.json`、打开 `users/u<userId>/` 两库并激活该用户的键命名空间，再强制全量同步，工作台切换为已登录标签与数据。
-6. 退出登录 / 401：停止同步循环、关闭两库（不删文件）、停用键命名空间、清理 `auth` 与 `identity`、打开本地 `u0` 库并回到未登录工作台（默认个人台账）。
+5. 登录：未登录时工作台默认展示待办提醒，顶部提醒栏统计行（今日待办数量所在行）与团队台账页提供“登录”按钮，点击后才弹出 `LoginView` 弹窗；`LoginView` 用显式服务地址与 Token 调用 `verifyLogin`（`GET /me`，验证前不持久化），成功后保存 `auth`/`identity` 到 `kv.json`、打开 `users/u<userId>/` 两库并激活该用户的键命名空间，再强制全量同步，工作台切换为已登录标签与数据。
+6. 退出登录 / 401：停止同步循环、关闭两库（不删文件）、停用键命名空间、清理 `auth` 与 `identity`、打开本地 `u0` 库并回到未登录工作台（默认待办提醒）。
 
 ### 5.2 同步与写操作
 
@@ -145,10 +144,10 @@ flowchart TB
 - **409 冲突**：抽屉保存、指派、恢复遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **离线**：团队写操作要求在线；离线时团队台账只读，个人台账仍可读写；不提供离线写队列。
 
-### 5.3 个人台账与我的台账
+### 5.3 个人台账
 
 - 个人台账视图通过 `db.ts` 的 `db` facade 访问当前用户的个人库；个人库字段沿用个人版 `TaskRecord` 模型，以便复用既有视图、计算与 GitLab 同步。
-- 我的台账从个人库读取个人任务，并从团队缓存读取 `ownerId = 当前用户` 的团队任务，统一适配为台账行；团队字段只读，本地扩展 `taskExt`（备注、下一步、个人状态等）可编辑且永不上传；关联团队任务不在缓存（归档/删除）时标记“关联任务已归档或不可用”并提供手动清理。
+- “我的台账”Tab 页及 `MyLedgerView` 视图已移除；`taskExt` 表结构与既有本地数据保留（不迁移、不删除、永不上传），仅不再提供界面查看/编辑。
 
 ## 6. 本地存储架构
 
@@ -166,10 +165,10 @@ flowchart TB
 |---|---|---|
 | `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
-| `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、本地扩展 |
+| `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 
 - 团队缓存 `kv` 键：`lastRev`、`users`、`usersFetchedAt`、`me`。
-- `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；仅存本地，永不上传。
+- `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；随“我的台账”Tab 页移除不再提供界面读写，仅保留以兼容既有本地缓存文件，永不上传。
 - `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录时打开保留命名空间 `u0`，个人台账与偏好写入 `:u0` 键，不读写任何真实用户数据。
 - 切换用户时先关闭旧用户内存库再加载新用户文件，不删除旧用户文件；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。
 - 本模块不做偏好线上同步；`kv.json` 与两库文件仅存本机 DSH 家目录。
@@ -186,7 +185,7 @@ flowchart TB
 
 - 不引入新的后端、中转服务或前端服务端渲染；团队数据访问统一走 `ccteamtask` REST API。
 - 前端不实现独立认证、不修改宿主鉴权、不做服务端权限判断；权限提示仅用于按钮显隐。
-- 个人数据与 `taskExt` 永不上传；`teamTasks` 是只读缓存；前端持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`，不读写浏览器 IndexedDB/localStorage 旧数据；个人台账键按 `userId` 隔离且不做线上同步。
+- 个人数据与历史本地 `taskExt` 永不上传；`teamTasks` 是只读缓存；前端持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`，不读写浏览器 IndexedDB/localStorage 旧数据；个人台账键按 `userId` 隔离且不做线上同步。
 - 不引入设计方案明确排除的流程或技术（待签收/签收/拒绝、团队任务下的个人子任务、离线团队写队列、实时推送等）。
 - 团队台账复刻个人台账页全部功能并复用列偏好/筛选/页面设置组件；团队写操作仍只经 `api.ts`/`teamStore.ts` 调用服务端 API，不在本地伪造团队缓存。团队导入导出经用户确认纳入（见 [`decisions/0001-team-ledger-reuse-personal.md`](decisions/0001-team-ledger-reuse-personal.md)），导入逐行调用 `POST /tasks`，导出仅基于本地缓存行。团队任务类型为后端全局元数据（`task_types` 表，`/api/v1/task-types`）：前端缓存于 `kv.taskTypes` 并随同步刷新；页面设置按角色提示增删，新增抽屉仅选择不管理；个人台账本地任务类型目录（`options.ts`）不受影响。
 

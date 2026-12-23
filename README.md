@@ -15,10 +15,10 @@
 | M1 | 用户与认证：SQLite 迁移、`init-admin`/`reset-admin`/`delete-admin`、Token 生命周期、用户管理 API、审计 | 已通过：pytest（认证/Token/末尾管理员保护/删除管理员后重建等） |
 | M2 | 权限矩阵、任务 CRUD、审计、归档恢复、历史、乐观锁、事务回滚 | 已通过：pytest（含表驱动权限单测、集成测试、真实 HTTP 冒烟） |
 | M3 | 创建时指定负责人、`/assign` 权限与审计、409 冲突处理 | 已通过：pytest |
-| M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理、我的台账与 `taskExt` | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
+| M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理（“我的台账”Tab 已移除） | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；`sqlite3` CLI 备份示例未在本机实操验证（本机未检测到 `sqlite3` 命令） |
 
-后端自动化测试：**73 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
+后端自动化测试：**75 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
 
 ## 主要功能（已实现）
 
@@ -104,7 +104,7 @@ node build.mjs                                                         # 产出 
 
 ## 实现约定与设计澄清（开发中确认）
 
-- **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用 `code`（由前端按个人台账任务ID规则生成并随创建请求提交，创建后不可修改），负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
+- **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用 `code`（由前端按个人台账任务ID规则生成并随创建请求提交，创建后可通过 `PATCH /tasks/:id` 修改，校验去空白非空、≤100 字符与全局唯一，含已归档任务），负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
 - **个人库模型**：个人库为 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（含 `tasks` 与 `sync`）；为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段。
 - **系统管理员创建任务**：默认 `owner_id = 创建者` 与“系统管理员不得被指派为任务负责人”冲突；实现为系统管理员创建时未显式指定 `owner_id` 返回 422 `invalid_owner`。
 - **已归档任务普通操作**：除恢复与查询历史/归档列表外，返回 404 `task_not_found`（对应 8.5“已删除除恢复外 404/403”）。
@@ -137,7 +137,7 @@ node build.mjs                                                         # 产出 
 | [ccteamtask/docs/deployment-guide.md](ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
 | [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（含部署载体与离线发布决策 `0001`） |
 | [dsh-ccteamtask/docs/README.md](dsh-ccteamtask/docs/README.md) | 前端模块文档说明 |
-| [dsh-ccteamtask/docs/functional-requirements.md](dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、我的台账、个人台账与验收要点 |
+| [dsh-ccteamtask/docs/functional-requirements.md](dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、个人台账与验收要点 |
 | [dsh-ccteamtask/docs/design-overview.md](dsh-ccteamtask/docs/design-overview.md) | 前端模块设计概览（定位、目标、文档导航与限制） |
 | [dsh-ccteamtask/docs/architecture.md](dsh-ccteamtask/docs/architecture.md) | 前端模块架构（总体架构、模块划分、数据流、本地存储与构建分发） |
 | [dsh-ccteamtask/docs/security.md](dsh-ccteamtask/docs/security.md) | 前端安全设计（Token、权限提示、数据隔离、传输、渲染与安全验收） |

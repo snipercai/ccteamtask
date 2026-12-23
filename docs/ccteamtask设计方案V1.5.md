@@ -99,7 +99,6 @@
 │  │  ├─ team/                       # 新增团队模块，不移动原有文件
 │  │  │  ├─ views/LoginView.tsx
 │  │  │  ├─ views/TeamLedgerView.tsx
-│  │  │  ├─ views/MyLedgerView.tsx
 │  │  │  ├─ views/TaskDrawer.tsx
 │  │  │  ├─ views/AssignModal.tsx
 │  │  │  ├─ views/ArchiveView.tsx
@@ -144,7 +143,7 @@
 ```text
 DSH 插件前端（dsh-ccteamtask，React 18）
   ├─ 团队台账视图 ── fetch(Bearer) ──► 独立后端 ccteamtask
-  └─ 我的台账视图 ── 宿主存储路由 /api/dsh-ccteamtask/storage ──► $DSH_HOME/storages/dsh-ccteamtask/
+  └─ 个人台账等本地视图 ── 宿主存储路由 /api/dsh-ccteamtask/storage ──► $DSH_HOME/storages/dsh-ccteamtask/
         ├─ kv.json（auth / identity / 按 userId 隔离的偏好）
         └─ users/u<userId>/personal.json 与 team-cache.json
 后端 ccteamtask：Python 3.12 + FastAPI + Pydantic v2 + sqlite3（同步）+ uvicorn
@@ -308,8 +307,8 @@ CREATE INDEX ix_audit_entity ON audit_log(entity_type, entity_id, id);
 ### 6.2 关键规则
 
 - 每个写操作同一事务：权限校验 → 改行 → `meta.rev = meta.rev + 1` 并赋给行 `rev` → 写 `audit_log`。任一步失败整体回滚。
-- `code`（任务ID）由前端生成并随创建请求提交，规则复刻个人台账任务ID：根任务 `任务类型编码-两位序号`（如 `SP-01`），子任务 `父任务ID-两位序号`（如 `SP-01-01`），同组取最小可用序号；服务端校验必填、去空白非空、≤100 字符且全局唯一（重复返回 409 `task_code_exists`），创建后不可编辑。存量任务由只追加迁移 `003_recode_tasks.sql` 按同一规则一次性重排并推进 `rev`；旧 `meta.root_seq` 与 `tasks.child_seq` 保留以兼容存量数据，新任务不再使用。
-- `PATCH` 白名单：业务字段。`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`parent_id/code/deleted_*` 只能专用端点变化。
+- `code`（任务ID）由前端生成并随创建请求提交，规则复刻个人台账任务ID：根任务 `任务类型编码-两位序号`（如 `SP-01`），子任务 `父任务ID-两位序号`（如 `SP-01-01`），同组取最小可用序号；服务端校验必填、去空白非空、≤100 字符且全局唯一（重复返回 409 `task_code_exists`）；创建后可通过 `PATCH /tasks/:id` 修改 `code`（同样校验去空白非空、≤100 字符与全局唯一，含已归档任务，不级联修改子任务ID）。存量任务由只追加迁移 `003_recode_tasks.sql` 按同一规则一次性重排并推进 `rev`；旧 `meta.root_seq` 与 `tasks.child_seq` 保留以兼容存量数据，新任务不再使用。
+- `PATCH` 白名单：业务字段（含 `code`）。`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`parent_id/deleted_*` 只能专用端点变化。
 - 软删除整棵子树共用 `delete_batch`；恢复按 batch 整批恢复；父任务仍删除时恢复返回 409。
 - 审计只追加；普通 API 不得更新/删除审计。
 - 响应永不返回 Token 字段（生成/重置响应除外）。
@@ -358,7 +357,7 @@ token: token.disable / token.enable / token.delete
 ```
 
 - `teamTasks` 只读缓存，不可本地改写；写操作走 API，成功后用响应更新缓存。
-- `taskExt` 永不上传；团队任务归档/删除时不删扩展，界面标“关联任务已归档或不可用”，提供手动清理按钮。
+- `taskExt` 永不上传；“我的台账”Tab 页及视图已移除，`taskExt` 仅保留既有本地数据以兼容缓存文件（不迁移、不删除），不再提供界面查看/编辑/清理。
 - 离线可读缓存并提示“数据可能过期”，写操作需在线。
 - v1 **不做** `localTasks`（团队任务下的个人子任务）。
 
@@ -374,9 +373,9 @@ token: token.disable / token.enable / token.delete
 - 登录成功后将 `{userId, name, role, baseUrl}` 存入 `kv.json` 的 `dsh-ccteamtask:identity`（不含 Token 或仅含必要字段）。
 - 启动时若 `kv.json` 中 `dsh-ccteamtask:auth` 有 Token 且 `identity` 有 `userId`：先加载两个库文件、渲染个人台账与团队缓存；同时异步 `GET /me` 校验。
 - `GET /me` 成功：刷新 `identity`，继续增量同步。
-- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭内存库，打开本地 `u0` 库并回到未登录工作台（默认个人台账）。
+- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭内存库，打开本地 `u0` 库并回到未登录工作台（默认待办提醒）。
 - `GET /me` 网络失败：保留个人台账可用；团队台账显示“服务不可用，数据可能过期”，禁止写操作。
-- 首次打开无需登录即可进入工作台并默认展示个人台账（本地 `u0` 命名空间），不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框；首次登录后获取 `userId` 并加载该用户个人库，之后离线可用个人台账。
+- 首次打开无需登录即可进入工作台并默认展示待办提醒（本地 `u0` 命名空间），不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框；首次登录后获取 `userId` 并加载该用户个人库，之后离线可用个人台账。
 
 ### 6.6 数据迁移
 
@@ -411,7 +410,7 @@ token: token.disable / token.enable / token.delete
 - 请求头 `Authorization: Bearer <token>`；客户端 `credentials: 'omit'`。
 - 每请求按 Token 查用户并校验 `status='active'` 且 `token_status='active'`；角色实时读取。
 - 每用户至多一个有效 Token。重置覆盖 `token_hash`，旧 Token 立即失效；禁用 Token = `token_status='disabled'`；删除 Token = `token_hash=NULL, token_status='none'`；禁用用户使全部 Token 失效。
-- 客户端 Token 存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 并回到未登录工作台（默认个人台账）；HTTPS 部署。
+- 客户端 Token 存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 并回到未登录工作台（默认待办提醒）；HTTPS 部署。
 
 ### 7.4 引导与管理
 
@@ -579,20 +578,19 @@ token: token.disable / token.enable / token.delete
 | 指派弹窗 | `GET /users?assignable=true` 下拉；提交 `/assign`；冲突 409 保留草稿并提示刷新 |
 | 归档 | 列表 + 历史 + 恢复 |
 | 用户管理 | 仅 system_admin 可见；用户列表、创建/重置 Token 一次性弹窗（提示立即复制）、Token 禁用/启用/删除、用户禁用/删除/改角色 |
-| 我的台账 | 个人库个人独立任务 + 我负责的团队任务；团队字段只读；可编辑 `taskExt` 与个人任务；个人数据永不上传 |
+| 我的台账（已移除） | 原“我的台账”Tab 页及视图已按需求删除；`taskExt` 仅保留既有本地数据，不再提供界面读写 |
 
 ### 11.2 启动、同步与离线
 
-- 启动：若 `auth` 与 `identity` 均存在，先打开两库渲染；异步 `GET /me` 校验并刷新 `identity`。401 清 `auth`、`identity`，关闭两库，打开本地 `u0` 库并回到未登录工作台（默认个人台账）；网络失败保留个人台账可用，团队台账只读并提示过期；无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示个人台账，不自动弹出登录框，点击顶部提醒栏统计行或团队台账页的登录按钮才弹出登录框。
+- 启动：若 `auth` 与 `identity` 均存在，先打开两库渲染；异步 `GET /me` 校验并刷新 `identity`。401 清 `auth`、`identity`，关闭两库，打开本地 `u0` 库并回到未登录工作台（默认待办提醒）；网络失败保留个人台账可用，团队台账只读并提示过期；无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示待办提醒，不自动弹出登录框，点击顶部提醒栏统计行或团队台账页的登录按钮才弹出登录框。
 - 同步：登录后 `since=0` 全量写 `teamTasks` 记 `kv.lastRev`；每 30s 及窗口 `focus` 拉 `GET /tasks?since=lastRev`；`deleted` 行从缓存移除；写成功用响应更新缓存。
 - 离线：个人台账可读写个人库；团队缓存只读，写操作需在线。
 
-### 11.3 我的台账
+### 11.3 我的台账（已移除）
 
-- 行来源：个人库 `tasks` 的个人独立任务 + 团队缓存库中 `ownerId = 我` 的团队任务。统一适配为 `LedgerRow` 后复用个人版表格与 `compute.ts`。
-- 团队字段只读；可编辑 `taskExt` 与个人任务。
-- 个人数据永不上传服务端。
-- 团队任务归档/删除时 `taskExt` 不删，界面标“关联任务已归档或不可用”，提供手动清理按钮。
+- 原“我的台账”Tab 页、`MyLedgerView` 视图及相关测试用例已按需求删除。
+- 个人任务统一在“个人台账”中维护；团队任务统一在“团队台账”中维护。
+- `taskExt` 本地扩展仅保留数据结构与既有本地数据（不迁移、不删除、永不上传），不再提供界面查看/编辑/清理。
 
 ### 11.4 类型生成
 
@@ -696,14 +694,14 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 
 ### M4 前端登录、两库、团队台账、抽屉历史、增量同步
 - 目标：个人台账默认首页、登录按钮弹窗、`users/u<userId>/personal.json` 与 `team-cache.json` 两库（未登录使用 `u0`）、identity 缓存、`since` 增量、任务表格、任务抽屉、历史页签。
-- 验收：首次打开默认展示个人台账且不自动弹出登录框（点击登录按钮才弹出）；401 回到未登录工作台（默认个人台账）；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧浏览器数据不读取。
+- 验收：首次打开默认展示待办提醒且不自动弹出登录框（点击登录按钮才弹出）；401 回到未登录工作台（默认待办提醒）；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧浏览器数据不读取。
 
 ### M5 指派弹窗、归档、用户管理
 - 目标：AssignModal、ArchiveView、UsersAdminView、Token 一次性弹窗。
 - 验收：手动验收清单覆盖指派、归档恢复、用户与 Token 管理。
 
-### M6 我的台账
-- 目标：个人库个人任务 + 我负责的团队任务；`taskExt` 编辑；失联标记与手动清理。
+### M6 我的台账（已移除）
+- 原“我的台账”Tab 页及视图已按需求删除；`taskExt` 仅保留既有本地数据。
 - 验收：个人数据不上传；个人台账功能正常；团队服务不可用时个人台账可用。
 
 ### M7 收尾
@@ -735,7 +733,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 两用户同时修改同一任务：一个成功，一个 409；事务失败回滚；审计失败整体回滚；归档期间并发修改不产生不一致；负责人变化与修改并发不允许旧负责人越权。
 
 ### 16.7 个人与本地库
-个人台账功能正常；新建/修改个人任务正常；团队服务不可用个人台账仍可用；修改 `taskExt` 不修改团队数据；团队任务归档不物理删除 `taskExt`；切换 Token 看不到上一用户两库数据；旧浏览器数据不被读取；前端持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`。
+个人台账功能正常；新建/修改个人任务正常；团队服务不可用个人台账仍可用；团队任务归档不物理删除 `taskExt`（“我的台账”Tab 已移除，`taskExt` 仅保留既有本地数据且不上传）；切换 Token 看不到上一用户两库数据；旧浏览器数据不被读取；前端持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`。
 
 ---
 
@@ -800,7 +798,7 @@ Python 类型检查、前端构建、后端构建、自动化测试通过；核�
 | D15 | 部署 | 团队内服务器独立部署，单进程单副本；支持本地/Docker/K8s 部署载体与离线发布（见 `ccteamtask-0001`） |
 | D16 | 前端 | 基于既有个人台账能力构建，独立安装 |
 | D17 | 团队缓存库 | `users/u<userId>/team-cache.json` |
-| D18 | 个人扩展 | `taskExt` 本地存储，永不上传 |
+| D18 | 个人扩展 | `taskExt` 本地存储、永不上传；“我的台账”Tab 已移除，仅保留既有数据 |
 | D19 | Token 存储 | 宿主 `kv.json` 封装，HTTPS |
 | D20 | 个人子任务 | v1 不做 |
 | D21 | 多租户 | 不实现 |

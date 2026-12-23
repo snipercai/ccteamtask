@@ -389,6 +389,8 @@ export interface components {
         TaskPatch: {
             /** Base Rev */
             base_rev: number;
+            /** Code */
+            code?: string | null;
             /** Name */
             name?: string | null;
             /** Task Type */

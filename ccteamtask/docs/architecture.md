@@ -151,8 +151,8 @@ HTTP 写请求
 
 ### 6.1 任务树与编号
 
-- `code`（任务ID）由前端按个人台账规则生成并随 `POST /tasks` 提交（根任务 `类型编码-两位序号`，子任务 `父任务ID-两位序号`，同组取最小可用序号）；服务端不再生成编号，只校验去空白非空与全局唯一（重复返回 409 `task_code_exists`）。
-- `meta.root_seq` 与 `tasks.child_seq` 保留在既有表结构中以兼容存量数据，新任务创建不再读写；存量旧格式 `code` 保持不变且不可编辑。
+- `code`（任务ID）由前端按个人台账规则生成并随 `POST /tasks` 提交（根任务 `类型编码-两位序号`，子任务 `父任务ID-两位序号`，同组取最小可用序号）；服务端不再生成编号，只校验去空白非空与全局唯一（重复返回 409 `task_code_exists`）；创建后支持通过 `PATCH /tasks/:id` 修改任务ID（`TaskPatch.code`，同样校验去空白非空、≤100 字符与全局唯一，含已归档任务），不级联改名子任务。
+- `meta.root_seq` 与 `tasks.child_seq` 保留在既有表结构中以兼容存量数据，新任务创建不再读写；存量旧格式 `code` 保持不变，但可通过任务编辑修改。
 - 祖先链查询 `get_ancestors` 使用 `WITH RECURSIVE`（`UNION` 去重防环），返回任务自身之外的全部祖先；子树查询 `get_subtree` 使用 `WITH RECURSIVE` 收集目标及全部后代。
 - 权限判断所需的 `own`/`under`/`isRoot` 由服务层从数据库最新数据构造后传入 `permissions.py` 纯函数。
 

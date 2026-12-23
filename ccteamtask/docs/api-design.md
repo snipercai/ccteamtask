@@ -57,7 +57,7 @@
 | 404 | `not_found` | 未匹配路由 |
 | 409 | `rev_conflict` | 乐观锁 `base_rev` 与当前任务 `rev` 不一致；响应顶层附 `task` 最新 DTO |
 | 409 | `parent_archived` | 在已归档父任务下新建子任务 |
-| 409 | `task_code_exists` | 创建任务时前端提交的任务ID `code` 已存在（含已归档任务占用的编号） |
+| 409 | `task_code_exists` | 创建或修改任务时提交的任务ID `code` 与其他任务（含已归档任务占用的编号）重复 |
 | 409 | `task_not_deleted` | 恢复一个未归档任务 |
 | 409 | `parent_deleted` | 恢复任务时其父任务仍处于归档状态 |
 | 409 | `name_taken` | 创建/改名时非删除用户名重复 |
@@ -147,9 +147,9 @@
 
 #### 4.4.2 修改任务（`PATCH /tasks/{id}`）
 
-- `base_rev` 必填；白名单业务字段可选（`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）。
-- 非白名单字段（如 `owner_id`、`id`、`code`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
-- 已归档/不存在任务返回 404 `task_not_found`；无权限 403；`base_rev` 不匹配返回 409 `rev_conflict` 并附最新 `task`。
+- `base_rev` 必填；白名单业务字段可选（`code`、`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）；`code` 为任务ID，去空白非空、≤100 字符，与任何其他任务（含已归档任务）重复返回 409 `task_code_exists`。
+- 非白名单字段（如 `owner_id`、`id`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；`code`/`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
+- 已归档/不存在任务返回 404 `task_not_found`；无权限 403；`base_rev` 不匹配返回 409 `rev_conflict` 并附最新 `task`；任务ID重复返回 409 `task_code_exists`（不附 `task`）。
 - 只记录并更新实际变化字段；无字段变化直接返回当前 DTO，不自增 `rev`、不写审计。
 - 更新 SQL 带 `WHERE id=? AND rev=?` 二次校验；受影响行数不为 1 时回滚并返回 409 `rev_conflict`（附最新任务）。
 - 成功后写 `update` 审计，`changes` 仅含变化字段的 `[旧, 新]`。

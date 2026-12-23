@@ -68,7 +68,7 @@
 | `GET /api/v1/admin/audit?entity_type=user&limit=200` | system_admin | — | `{"audit":[...]}`（`entity_type` 可 `user`/`task`，默认 `user`） |
 | `GET /api/v1/tasks?since=0` | 已认证 | — | `{"rev": <meta.rev>, "tasks": [...]}`；`since=0` 返回未删除全量，`since>0` 返回 `rev > since`（含已删除墓碑） |
 | `POST /api/v1/tasks` | 见权限矩阵 | `{code, name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由前端生成并提交，重复 409 `task_code_exists`；`status` 默认 `待启动` |
-| `PATCH /api/v1/tasks/{id}` | canModify | `{base_rev, 白名单业务字段}`；`extra="forbid"`，非白名单字段 422 | 任务 DTO；只记录实际变化字段；无变化不增 `rev`/审计 |
+| `PATCH /api/v1/tasks/{id}` | canModify | `{base_rev, 白名单业务字段（含 code）}`；`extra="forbid"`，非白名单字段 422；`code` 唯一冲突 409 `task_code_exists` | 任务 DTO；只记录实际变化字段；无变化不增 `rev`/审计 |
 | `POST /api/v1/tasks/{id}/assign` | canAssign(=canModify) | `{base_rev, owner_id}` | 任务 DTO；审计 `assign` `{"owner_id":[旧,新]}` |
 | `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 被归档任务 DTO（`deletedAt`/`deleteBatch`）；整树同一 `delete_batch`，审计一条含数量 |
 | `POST /api/v1/tasks/{id}/restore` | 同删除 | `{base_rev}` | 恢复后 DTO（整批恢复）；父任务仍归档 409 `parent_deleted`；未归档 409 `task_not_deleted` |

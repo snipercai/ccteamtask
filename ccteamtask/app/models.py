@@ -167,6 +167,7 @@ class TaskCreate(ApiModel):
 
 class TaskPatch(ApiModel):
     base_rev: int
+    code: str | None = Field(default=None, min_length=1, max_length=100)
     name: str | None = Field(default=None, min_length=1, max_length=200)
     task_type: str | None = Field(default=None, max_length=64)
     task_tag: str | None = Field(default=None, max_length=500)
@@ -179,11 +180,19 @@ class TaskPatch(ApiModel):
     risk_next: str | None = Field(default=None, max_length=5000)
     deliverable: str | None = Field(default=None, max_length=5000)
 
-    @field_validator("name", "status", mode="before")
+    @field_validator("code", "name", "status", mode="before")
     @classmethod
     def _reject_null(cls, value):
         if value is None:
             raise ValueError("字段不能为 null")
+        return value
+
+    @field_validator("code")
+    @classmethod
+    def _strip_code(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("任务ID不能为空")
         return value
 
     @field_validator("name")

@@ -454,7 +454,8 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-reminder-date { font-size: 12px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-reminder-auth { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: 4px; padding-left: 12px;
   border-left: 1px solid var(--dsw-alias-border-l1); font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.tl-reminder-auth-user { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.tl-reminder-auth-user { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.15; color: var(--dsw-alias-label-primary); font-weight: 600; }
+.tl-reminder-auth-role { font-size: 10px; font-weight: 400; color: var(--dsw-alias-label-secondary); }
 .tl-reminder-week { display: flex; gap: 4px; }
 .tl-reminder-day { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 32px; padding: 3px 0; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; background: var(--dsw-alias-bg-layer-1); box-sizing: border-box; }
 .tl-reminder-day-label { font-size: 10px; line-height: 1.2; color: var(--dsw-alias-label-secondary); white-space: nowrap; }

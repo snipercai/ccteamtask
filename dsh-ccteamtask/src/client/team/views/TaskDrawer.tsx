@@ -366,7 +366,7 @@ export function TaskDrawer(props: Props) {
     const messages: string[] = [];
     const taskId = form.taskId.trim();
     const name = form.name.trim();
-    if (mode === 'create' && !taskId) messages.push(tr('validation.taskIdRequired'));
+    if (!taskId) messages.push(tr('validation.taskIdRequired'));
     if (!name) messages.push(tr('validation.nameRequired'));
     if (Array.from(name).length > 200) messages.push(tr('team.validation.nameTooLong'));
     if (mode === 'create' && ownerId === '') messages.push(tr('validation.ownerRequired'));
@@ -396,6 +396,7 @@ export function TaskDrawer(props: Props) {
       return;
     }
     const payload: Record<string, unknown> = {
+      code: taskId,
       name,
       task_type: form.taskType.trim() || null,
       task_tag: form.taskTag.trim() || null,
@@ -415,7 +416,6 @@ export function TaskDrawer(props: Props) {
       if (mode === 'create' || !task) {
         const created = await createTeamTask({
           ...payload,
-          code: taskId,
           parent_id: createParentId,
           ...(ownerId ? { owner_id: Number(ownerId) } : {}),
         } as TaskCreatePayload);
@@ -566,12 +566,11 @@ export function TaskDrawer(props: Props) {
                     ))}
                   </select>
                 ))}
-                {formField('taskId', mode === 'edit' && task ? (
-                  <input className="tl-input" value={task.code} disabled />
-                ) : (
+                {formField('taskId', (
                   <input
                     className="tl-input"
                     value={form.taskId}
+                    maxLength={100}
                     onChange={e => setField('taskId', e.target.value)}
                   />
                 ))}

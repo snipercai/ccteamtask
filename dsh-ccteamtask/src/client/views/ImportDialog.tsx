@@ -22,6 +22,66 @@ const PREVIEW_FIELDS: FieldKey[] = [...FIELD_ORDER];
 /** 步骤四确认导入时展示的关键列。 */
 const SELECT_FIELDS: FieldKey[] = ['name', 'status', 'plannedDate', 'actualDate', 'workload', 'taskTag', 'owner', 'coOwner'];
 
+/** 步骤三预览表格支持排序的字段。 */
+type PreviewSortField = 'taskId' | 'owner' | 'plannedDate';
+type PreviewSort = { field: PreviewSortField; dir: 'asc' | 'desc' };
+
+const SORTABLE_FIELDS: readonly FieldKey[] = ['taskId', 'owner', 'plannedDate'];
+
+/** 预览行比较器：空值始终排在最后，相同值按原行序。 */
+function comparePreviewRows(a: ImportRowResult, b: ImportRowResult, sort: PreviewSort | null): number {
+  if (sort) {
+    const va = a.cells[sort.field] ?? '';
+    const vb = b.cells[sort.field] ?? '';
+    if (va !== vb) {
+      if (!va) return 1;
+      if (!vb) return -1;
+      const cmp = sort.field === 'plannedDate'
+        ? (va < vb ? -1 : 1)
+        : va.localeCompare(vb, undefined, { numeric: true });
+      return sort.dir === 'asc' ? cmp : -cmp;
+    }
+  }
+  return a.rowIndex - b.rowIndex;
+}
+
+interface PreviewTreeRow {
+  row: ImportRowResult;
+  depth: number;
+  hasChildren: boolean;
+}
+
+/** 按批内父子关系展开树状预览行（已折叠节点不展开子行），同级按当前排序。 */
+function buildPreviewTreeRows(
+  rows: ImportRowResult[],
+  parentOf: Map<number, number>,
+  childrenOf: Map<number, number[]>,
+  collapsed: Set<number>,
+  sort: PreviewSort | null,
+): PreviewTreeRow[] {
+  const byIndex = new Map(rows.map(r => [r.rowIndex, r]));
+  const visited = new Set<number>();
+  const result: PreviewTreeRow[] = [];
+  const visit = (index: number, depth: number, visible: boolean) => {
+    if (visited.has(index)) return;
+    const row = byIndex.get(index);
+    if (!row) return;
+    visited.add(index);
+    const kids = (childrenOf.get(index) ?? []).filter(k => byIndex.has(k));
+    if (visible) result.push({ row, depth, hasChildren: kids.length > 0 });
+    const childVisible = visible && !collapsed.has(index);
+    const ordered = [...kids].sort((a, b) => comparePreviewRows(byIndex.get(a) as ImportRowResult, byIndex.get(b) as ImportRowResult, sort));
+    for (const child of ordered) visit(child, depth + 1, childVisible);
+  };
+  const roots = rows.filter(r => !parentOf.has(r.rowIndex)).sort((a, b) => comparePreviewRows(a, b, sort));
+  for (const root of roots) visit(root.rowIndex, 0, true);
+  // 兜底展示批内环等无根节点，避免行在预览中丢失。
+  for (const row of [...rows].sort((a, b) => comparePreviewRows(a, b, sort))) {
+    if (!visited.has(row.rowIndex)) visit(row.rowIndex, 0, true);
+  }
+  return result;
+}
+
 export type ImportAnalyzer = (
   sourceRows: Record<string, unknown>[],
   mapping: FieldMapping,
@@ -55,6 +115,8 @@ export function ImportDialog(props: Props) {
   const [mapping, setMapping] = useState<FieldMapping | null>(null);
   const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
   const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [previewSort, setPreviewSort] = useState<PreviewSort | null>(null);
+  const [collapsed, setCollapsed] = useState<Set<number>>(new Set());
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const fileRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -89,6 +151,7 @@ export function ImportDialog(props: Props) {
     setMapping(null);
     setAnalysis(null);
     setChecked(new Set());
+    setCollapsed(new Set());
     setNotice(null);
   };
 
@@ -122,6 +185,7 @@ export function ImportDialog(props: Props) {
     const linkedA = linkImportAnalysis(a);
     setAnalysis(a);
     setChecked(new Set(linkedA.rows.filter(r => r.record).map(r => r.rowIndex)));
+    setCollapsed(new Set());
     setNotice(null);
   };
 
@@ -141,6 +205,7 @@ export function ImportDialog(props: Props) {
       setMapping(nextMapping);
       setAnalysis(a);
       setChecked(new Set(linkedA.rows.filter(r => r.record).map(r => r.rowIndex)));
+      setCollapsed(new Set());
     } catch (err) {
       setNotice({ text: t('import.readFailed', { message: translateError(String((err as Error)?.message ?? err)) }), error: true });
     } finally {
@@ -197,6 +262,10 @@ export function ImportDialog(props: Props) {
         n.add(cur);
         const p = parentOf.get(cur);
         if (p !== undefined) stack.push(p);
+        // 折叠状态下勾选父任务时，连同其下所有子任务一并勾选。
+        if (collapsed.has(cur)) {
+          for (const child of childrenOf.get(cur) ?? []) stack.push(child);
+        }
       } else {
         n.delete(cur);
         for (const child of childrenOf.get(cur) ?? []) stack.push(child);
@@ -206,6 +275,17 @@ export function ImportDialog(props: Props) {
   });
 
   const toggleAll = (on: boolean) => setChecked(on ? new Set(validRows.map(r => r.rowIndex)) : new Set());
+
+  const cyclePreviewSort = (field: PreviewSortField) => setPreviewSort(prev => {
+    if (prev?.field !== field) return { field, dir: 'asc' };
+    return prev.dir === 'asc' ? { field, dir: 'desc' } : null;
+  });
+
+  const toggleCollapsed = (idx: number) => setCollapsed(prev => {
+    const n = new Set(prev);
+    if (n.has(idx)) n.delete(idx); else n.add(idx);
+    return n;
+  });
 
   const stepsBar = React.createElement('div', { className: 'tl-import-steps' },
     STEP_KEYS.map(([n, key]) => React.createElement('span', {
@@ -263,7 +343,17 @@ export function ImportDialog(props: Props) {
             t('import.invalidCount', { invalid: String(linked.invalidCount) })),
           React.createElement('span', { style: { color: 'var(--dsw-alias-label-secondary)' } },
             t('import.selectedCount', { count: String(checked.size) }))),
-        React.createElement('div', { className: 'tl-hint', style: { padding: '0 0 8px' } }, t('import.selectToImport')),
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 8, padding: '0 0 8px' } },
+          React.createElement('div', { className: 'tl-hint', style: { padding: 0 } }, t('import.selectToImport')),
+          React.createElement('div', { className: 'tl-grow' }),
+          React.createElement('button', {
+            type: 'button', className: 'tl-btn', disabled: childrenOf.size === 0,
+            onClick: () => setCollapsed(new Set(childrenOf.keys())),
+          }, t('actions.collapseAll')),
+          React.createElement('button', {
+            type: 'button', className: 'tl-btn', disabled: childrenOf.size === 0,
+            onClick: () => setCollapsed(new Set()),
+          }, t('actions.expandAll'))),
         renderPreviewTable(linked),
       );
     }
@@ -283,6 +373,7 @@ export function ImportDialog(props: Props) {
   }
 
   function renderPreviewTable(a: LinkedImportAnalysis) {
+    const treeRows = buildPreviewTreeRows(a.rows, parentOf, childrenOf, collapsed, previewSort);
     return (
       <div className="tl-import-table-wrap">
         <table className="tl-import-table">
@@ -301,11 +392,31 @@ export function ImportDialog(props: Props) {
                 </label>
               </th>
               <th>{t('import.rowNo')}</th>
-              {PREVIEW_FIELDS.map(f => <th key={f}>{t(`columns.${f}`)}</th>)}
+              {PREVIEW_FIELDS.map(f => {
+                const sortable = SORTABLE_FIELDS.includes(f);
+                const dir = previewSort && previewSort.field === f ? previewSort.dir : null;
+                return (
+                  <th key={f}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                      {t(`columns.${f}`)}
+                      {sortable && (
+                        <button
+                          type="button"
+                          className={'tl-sort-btn' + (dir ? ' tl-sort-btn--active' : '')}
+                          title={t('import.sortCycle', { field: t(`columns.${f}`) })}
+                          onClick={() => cyclePreviewSort(f as PreviewSortField)}
+                        >
+                          {dir === 'asc' ? '▲' : dir === 'desc' ? '▼' : '⇅'}
+                        </button>
+                      )}
+                    </span>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
-            {a.rows.map(r => {
+            {treeRows.map(({ row: r, depth, hasChildren }) => {
               const ok = !!r.record;
               return (
                 <tr key={r.rowIndex} className={ok ? '' : 'tl-import-row--error'}>
@@ -323,7 +434,27 @@ export function ImportDialog(props: Props) {
                     </div>
                   </td>
                   <td>{String(r.rowIndex + 1)}</td>
-                  {PREVIEW_FIELDS.map(f => <td key={f} title={r.cells[f]}>{fmtCell(f, r.cells[f], t)}</td>)}
+                  {PREVIEW_FIELDS.map(f => (
+                    f === 'name' ? (
+                      <td key={f} title={r.cells[f]}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', paddingLeft: depth * 12 }}>
+                          {hasChildren ? (
+                            <span
+                              className="tl-expand"
+                              onClick={() => toggleCollapsed(r.rowIndex)}
+                            >
+                              {collapsed.has(r.rowIndex) ? '▸' : '▾'}
+                            </span>
+                          ) : (
+                            <span className="tl-expand" style={{ visibility: 'hidden' }}>▸</span>
+                          )}
+                          {fmtCell(f, r.cells[f], t)}
+                        </span>
+                      </td>
+                    ) : (
+                      <td key={f} title={r.cells[f]}>{fmtCell(f, r.cells[f], t)}</td>
+                    )
+                  ))}
                 </tr>
               );
             })}

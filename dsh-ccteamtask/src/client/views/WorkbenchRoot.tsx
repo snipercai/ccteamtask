@@ -5,7 +5,6 @@ import type { Identity } from '../auth/tokenStore';
 import { TEAM_CSS } from '../team/teamStyles';
 import { TeamLedgerView } from '../team/views/TeamLedgerView';
 import { LoginView } from '../team/views/LoginView';
-import { MyLedgerView } from '../team/views/MyLedgerView';
 import { ArchiveView } from '../team/views/ArchiveView';
 import { UsersAdminView } from '../team/views/UsersAdminView';
 import { TaskLedgerView } from './TaskLedgerView';
@@ -51,7 +50,7 @@ interface Props {
   onLogout: () => void;
 }
 
-type TabKey = 'team' | 'mine' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users';
+type TabKey = 'team' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users';
 
 const ROLE_LABELS: Record<string, string> = {
   system_admin: '系统管理员',
@@ -61,19 +60,18 @@ const ROLE_LABELS: Record<string, string> = {
 
 export function WorkbenchRoot(props: Props) {
   const { t, aiServices, identity, online, onLogin, onLogout } = props;
-  const [tab, setTab] = useState<TabKey>('ledger');
+  const [tab, setTab] = useState<TabKey>('reminder');
   const [loginOpen, setLoginOpen] = useState(false);
   const isAdmin = identity?.role === 'system_admin';
 
   const tabs: Array<[TabKey, string, boolean?]> = [
+    ['reminder', 'tabs.reminder', true],
     ['team', '团队台账', false],
     ['ledger', 'tabs.ledger', true],
-    ['reminder', 'tabs.reminder', true],
     ['sync', 'tabs.sync', true],
     ['dashboard', 'tabs.dashboard', true],
   ];
   if (identity) {
-    tabs.splice(1, 0, ['mine', '我的台账', false]);
     tabs.push(['archive', '归档', false]);
     if (isAdmin) tabs.push(['users', '用户管理', false]);
   }
@@ -95,7 +93,6 @@ export function WorkbenchRoot(props: Props) {
     : tab === 'reminder' ? React.createElement(ReminderView, { t })
     : tab === 'sync' ? React.createElement(SyncView, { t })
     : tab === 'dashboard' ? React.createElement(DashboardView, { t })
-    : identity && tab === 'mine' ? React.createElement(MyLedgerView, { t, identity, online })
     : identity && tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
     : identity && tab === 'users' ? React.createElement(UsersAdminView, { identity, online })
     : React.createElement(TaskLedgerView, { t });
@@ -103,7 +100,8 @@ export function WorkbenchRoot(props: Props) {
   const authNode = identity
     ? React.createElement(React.Fragment, null,
         React.createElement('span', { className: 'tl-reminder-auth-user' },
-          `${identity.name}（${ROLE_LABELS[identity.role] ?? identity.role}）`),
+          React.createElement('span', { className: 'tl-reminder-auth-name' }, identity.name),
+          React.createElement('span', { className: 'tl-reminder-auth-role' }, ROLE_LABELS[identity.role] ?? identity.role)),
         React.createElement('span', {
           className: online ? 'tm-muted' : 'tm-banner--warn',
           title: online ? '服务在线' : '服务不可用 · 团队数据只读（可能过期）',

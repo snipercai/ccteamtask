@@ -6,7 +6,7 @@
 
 **当前状态（2026-12-23）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`）已落地；本地 `pytest -q` 73 项通过；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`）已落地；本地 `pytest -q` 75 项通过；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；`sqlite3` CLI 在线备份。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
@@ -508,7 +508,7 @@ curl -fsS http://127.0.0.1:8000/health
 | 前端登录提示“无法连接服务”，后端日志出现 `OPTIONS /api/v1/me 405` | 旧版本默认未启用 CORS；现默认 `CORS_ORIGINS=*` 放通所有来源。如仍失败，检查 `.env` / 容器环境变量 / ConfigMap 是否把 `CORS_ORIGINS` 设为未包含当前页面来源的白名单，改为 `*` 或加入 `location.origin`，重启后端（本地重启服务/容器重启/K8s `rollout restart`）后重试 | 已验证（默认 `*` 预检返回 200 且带 `Access-Control-Allow-Origin: *`，见 `test_auth.py`；白名单限制见 `test_http_smoke.py`） |
 | 容器内服务无法从宿主机访问 | 检查是否将 `HOST` 设为 `0.0.0.0`、是否映射端口、容器日志与健康检查 | 待部署验证 |
 | K8s Pod 无法写入数据库 | 检查 PVC 是否 `Bound`、`fsGroup: 10001` 是否生效、存储卷是否支持 `ReadWriteOnce` 与本地磁盘 | 待部署验证 |
-| Token 无效或用户/Token 被禁用 | 返回 401，前端清除本地认证并回到未登录工作台（默认个人台账） | 后端测试通过；前端已实现，界面验收待执行 |
+| Token 无效或用户/Token 被禁用 | 返回 401，前端清除本地认证并回到未登录工作台（默认待办提醒） | 后端测试通过；前端已实现，界面验收待执行 |
 | 恢复任务返回 409 `parent_deleted` | 父任务仍处于删除状态，需先恢复父任务批次 | 后端测试通过 |
 | 并发修改返回 409 `rev_conflict` | 响应附最新任务行；前端刷新缓存、提示并保留草稿重提 | 后端测试通过；前端已实现，界面验收待执行 |
 | 数据库备份/恢复 | 使用第 9 节 Python `sqlite3` 在线备份 API（已验证）或 `sqlite3 ... ".backup"`（未实操验证）；不得直接拷贝 WAL 模式下的 `.db` 文件 | Python 备份 API 已验证；`sqlite3` CLI 未验证 |

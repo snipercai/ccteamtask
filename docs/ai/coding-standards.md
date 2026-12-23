@@ -46,7 +46,7 @@
 - 迁移：`PRAGMA user_version`，迁移脚本只追加，已发布迁移不可修改；迁移位于 `app/migrations/`。
 - **写事务边界**：同一事务内完成权限校验 → 修改数据行 → `meta.rev = meta.rev + 1` 并赋给行 `rev` → 写入 `audit_log`；任一步失败整体回滚。写事务内只做数据库操作，不夹网络请求。
 - **权限唯一实现**：`ccteamtask/app/permissions.py` 是权限判断的唯一权威；路由与服务层必须调用它，不得在其他位置重复分支。定义：`own(u,t) ≡ t.owner_id = u.id`；`under(u,t) ≡` 祖先链存在 `own`；`isRoot(t) ≡ t.parent_id IS NULL`；祖先链用服务端递归 CTE 实时计算。
-- 业务规则：`code`（任务ID）由前端按个人台账任务ID规则生成（根：类型编码-两位序号；子：父任务ID-两位序号）并随创建请求提交，服务端校验必填非空、长度与全局唯一（409 `task_code_exists`），创建后不可编辑；`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`PATCH` 仅允许白名单业务字段，不得修改 `id / code / creator_id / parent_id / deleted_* / rev / 审计字段`。
+- 业务规则：`code`（任务ID）由前端按个人台账任务ID规则生成（根：类型编码-两位序号；子：父任务ID-两位序号）并随创建请求提交，服务端校验必填非空、长度与全局唯一（409 `task_code_exists`）；创建后可通过 `PATCH /tasks/:id` 修改 `code`（同样校验去空白非空、≤100 字符与全局唯一，含已归档任务，不级联修改子任务ID）；`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`PATCH` 仅允许白名单业务字段（含 `code`），不得修改 `id / creator_id / parent_id / deleted_* / rev / 审计字段`。
 - 软删除：整棵子树共用 `delete_batch`，恢复按 batch 整批恢复；父任务仍删除时恢复返回 409；整树权限检查按设计方案 8.4 执行；已删除任务除恢复外一律拒绝。
 - 审计：`audit_log` 只追加，普通 API 不得更新或删除；`changes` 为字段级 diff（创建时旧值为 `null`）；`update` 只记录实际变化字段。
 - 乐观锁：写请求校验 `base_rev`，版本不一致返回 409 并附最新行。
@@ -59,11 +59,11 @@
 
 - 前端基于既有个人台账代码实现；不大规模移动原有文件，团队功能只新增 `src/client/team/`、`api.ts`、`auth/tokenStore.ts`、`teamStore.ts`、`api-types.ts`；`db.ts` 按设计方案第六章使用内存表 + 宿主文件持久化，不再使用 IndexedDB/Dexie。
 - 插件 id `dsh-ccteamtask` 必须在 `cordis.patch.yml`、`index.js`、`build.mjs`、`__ModuleLoader__.load({id})` 四处一致。
-- **Token 与身份**：只有 `src/client/auth/tokenStore.ts` 接触 Token；键为 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，存于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json`；Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除入口；401 自动清 Token 与 identity 并回到未登录工作台（默认个人台账）；首次打开默认展示个人台账（本地 `u0` 命名空间），不自动弹出登录框，点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的登录按钮才弹出登录框。
+- **Token 与身份**：只有 `src/client/auth/tokenStore.ts` 接触 Token；键为 `dsh-ccteamtask:auth` 与 `dsh-ccteamtask:identity`，存于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json`；Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数；输入框 `type=password`，提供显示/隐藏与清除入口；401 自动清 Token 与 identity 并回到未登录工作台（默认待办提醒）；首次打开默认展示待办提醒（本地 `u0` 命名空间），不自动弹出登录框，点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的登录按钮才弹出登录框。
 - **渲染安全**：依赖 React 默认转义，不使用 `dangerouslySetInnerHTML`。
-- **前端持久化**：全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`）；`users/u<userId>/personal.json`、`users/u<userId>/team-cache.json` 按 `userId` 隔离，`kv.json` 存全局认证/身份与按 `userId` 隔离的偏好；必须经宿主路由 `/api/dsh-ccteamtask/storage` 与 `src/client/hostStorage.ts` 读写，禁止直接使用浏览器 `localStorage`/`indexedDB` 持久化；`teamTasks` 只读缓存，禁止本地改写，写操作走 API 并用响应更新缓存；`taskExt`、个人库数据永不上传；退出登录关闭内存库但不删文件；不读取、不删除、不迁移旧浏览器数据与旧个人库。
+- **前端持久化**：全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`）；`users/u<userId>/personal.json`、`users/u<userId>/team-cache.json` 按 `userId` 隔离，`kv.json` 存全局认证/身份与按 `userId` 隔离的偏好；必须经宿主路由 `/api/dsh-ccteamtask/storage` 与 `src/client/hostStorage.ts` 读写，禁止直接使用浏览器 `localStorage`/`indexedDB` 持久化；`teamTasks` 只读缓存，禁止本地改写，写操作走 API 并用响应更新缓存；历史本地 `taskExt` 与个人库数据永不上传；退出登录关闭内存库但不删文件；不读取、不删除、不迁移旧浏览器数据与旧个人库。
 - **个人台账键**：`dsh-ccteamtask:*` 键统一经 `src/client/userStorage.ts` 追加 `:u<userId>` 后缀按用户隔离，不做线上同步；未登录使用保留命名空间 `u0`，不读写真实用户键；禁止绕过该模块直接读写这些键。
-- **离线与 401**：遵循设计方案 6.5、11.2；启动先渲染本地缓存并异步 `GET /me` 校验；401 清理并回到未登录工作台（默认个人台账）；网络失败时个人台账可用、团队台账只读并提示数据可能过期。
+- **离线与 401**：遵循设计方案 6.5、11.2；启动先渲染本地缓存并异步 `GET /me` 校验；401 清理并回到未登录工作台（默认待办提醒）；网络失败时个人台账可用、团队台账只读并提示数据可能过期。
 - **API 类型**：共享类型通过 `npx openapi-typescript` 生成到 `api-types.ts`，不手写共享 TS 类型；API 请求封装 `api.ts` 统一处理 Bearer、错误码与 401。
 - 权限提示仅用于按钮显隐，不得替代服务端校验；不得在客户端直接写团队数据。
 

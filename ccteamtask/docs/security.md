@@ -70,7 +70,7 @@
   - 修改/指派：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
   - 整树归档/恢复：`system_admin` 任意；`task_admin` 对根目标任务直接允许，其余要求子树/批次内每个节点满足 `can_modify`；`task_owner` 要求每个节点满足 `can_modify`；任一节点不满足整体 403，不产生部分成功。
   - 查看任务、历史、归档列表：所有已认证用户可访问；归档列表按恢复权限过滤。
-- 负责人变更只能通过创建时指定或 `/assign`；`PATCH` 白名单不包含 `owner_id`，`extra="forbid"` 拒绝非白名单字段（422）。
+- 负责人变更只能通过创建时指定或 `/assign`；`PATCH` 白名单不包含 `owner_id`，`extra="forbid"` 拒绝非白名单字段（422）；`PATCH` 允许修改 `code`，校验去空白非空、≤100 字符及全局唯一（含已归档任务），重复返回 409 `task_code_exists`。
 - 已归档任务除恢复、历史、归档列表外视为不存在（404 `task_not_found`），防止对已删除数据继续修改。
 
 ## 5. 输入校验与注入防护
@@ -81,7 +81,7 @@
   - 角色、用户状态、任务状态使用枚举/`Literal` 校验；`status` 任务默认 `待启动`。
   - 日期字段严格 `YYYY-MM-DD`；`workload >= 0`；文本字段按模型限制长度（`task_type` 64、`task_tag`/`co_owners` 500、`progress`/`risk_next`/`deliverable` 5000）。
   - 查询参数：`since >= 0`；`limit` 1–1000；`entity_type` 仅 `user`/`task`。
-- SQL 注入防护：所有值使用 SQLite 参数绑定（`?`）；`PATCH` 动态 `SET` 列名仅来自代码常量白名单 `BUSINESS_FIELDS`，不拼接用户输入；递归 CTE 使用绑定参数。
+- SQL 注入防护：所有值使用 SQLite 参数绑定（`?`）；`PATCH` 动态 `SET` 列名仅来自代码常量白名单 `BUSINESS_FIELDS` 与显式允许的 `code` 字段，不拼接用户输入；递归 CTE 使用绑定参数。
 - 路径/查询参数类型错误由 FastAPI 校验并映射为 422 `validation_error`。
 - 不返回 ORM/数据库异常细节；未处理异常由框架返回 500（不暴露堆栈给客户端，具体响应受 FastAPI/部署环境影响，需部署侧确认不返回调试信息）。
 

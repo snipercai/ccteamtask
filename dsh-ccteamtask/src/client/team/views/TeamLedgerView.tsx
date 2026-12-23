@@ -62,12 +62,13 @@ interface TeamLedgerRow extends TaskDerived {
 const TEAM_FILTER_KEY = 'dsh-ccteamtask:team-filter';
 const PLAIN_COLUMNS: ColumnId[] = ['taskId', 'name', 'owner', 'coOwner'];
 const EDITABLE_FIELDS: ColumnId[] = [
-  'taskType', 'name', 'coOwner', 'status', 'plannedDate', 'actualDate',
+  'taskType', 'taskId', 'name', 'coOwner', 'status', 'plannedDate', 'actualDate',
   'workload', 'progress', 'riskNext', 'deliverable', 'taskTag',
 ];
 /** 表格字段 → PATCH /tasks/:id 白名单字段。 */
 const FIELD_API: Partial<Record<ColumnId, keyof Omit<TaskPatchPayload, 'base_rev'>>> = {
   taskType: 'task_type',
+  taskId: 'code',
   name: 'name',
   coOwner: 'co_owners',
   status: 'status',
@@ -445,6 +446,17 @@ export function TeamLedgerView({ t, identity, online }: Props) {
       }
       if (Array.from(trimmed).length > 200) {
         setNotice({ text: t('team.validation.nameTooLong'), error: true });
+        return;
+      }
+      value = trimmed;
+    } else if (field === 'taskId') {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        setNotice({ text: t('validation.taskIdRequired'), error: true });
+        return;
+      }
+      if (Array.from(trimmed).length > 100) {
+        setNotice({ text: t('team.drawer.fieldTooLong', { field: t('columns.taskId'), max: '100' }), error: true });
         return;
       }
       value = trimmed;

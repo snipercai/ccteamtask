@@ -116,14 +116,11 @@ def create_task(conn: sqlite3.Connection, actor: sqlite3.Row, body: TaskCreate) 
         owner_id = body.owner_id if body.owner_id is not None else actor["id"]
         user_service.ensure_valid_owner(conn, owner_id)
 
-        rev = db.bump_rev(conn)
-        if parent is None:
-            code = str(db.next_root_seq(conn))
-        else:
-            conn.execute("UPDATE tasks SET child_seq = child_seq + 1 WHERE id = ?", (parent["id"],))
-            seq = conn.execute("SELECT child_seq FROM tasks WHERE id = ?", (parent["id"],)).fetchone()["child_seq"]
-            code = f"{parent['code']}.{seq}"
+        code = body.code
+        if conn.execute("SELECT 1 FROM tasks WHERE code = ?", (code,)).fetchone() is not None:
+            raise ApiError(409, "task_code_exists", "任务ID已存在")
 
+        rev = db.bump_rev(conn)
         cur = conn.execute(
             "INSERT INTO tasks (code, parent_id, name, task_type, task_tag, status, planned_date, actual_date,"
             " workload, co_owners, progress, risk_next, deliverable, owner_id, rev, created_by, created_at,"

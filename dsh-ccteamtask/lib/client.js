@@ -159,6 +159,7 @@ var zh_default = {
   "team.import.ownerUnknown": "\u8D1F\u8D23\u4EBA\u4E0D\u5B58\u5728\u6216\u4E0D\u53EF\u7528\uFF1A{value}",
   "team.import.ownerRequired": "\u7CFB\u7EDF\u7BA1\u7406\u5458\u5BFC\u5165\u4EFB\u52A1\u5FC5\u987B\u6307\u5B9A\u8D1F\u8D23\u4EBA",
   "team.import.parentCycle": "\u4E0A\u7EA7\u4EFB\u52A1\u5B58\u5728\u5FAA\u73AF\u5F15\u7528",
+  "team.import.duplicateTaskId": "\u4EFB\u52A1 ID \u91CD\u590D\u6216\u5DF2\u5B58\u5728\uFF1A{value}",
   "team.import.forbiddenRoot": "\u5F53\u524D\u7528\u6237\u65E0\u6743\u65B0\u5EFA\u6839\u4EFB\u52A1",
   "team.import.forbiddenChild": "\u5F53\u524D\u7528\u6237\u65E0\u6743\u5728\u8BE5\u4E0A\u7EA7\u4EFB\u52A1\u4E0B\u65B0\u5EFA\u5B50\u4EFB\u52A1",
   "team.import.tooLong": "{field} \u8D85\u8FC7\u6700\u5927\u957F\u5EA6 {max}",
@@ -168,6 +169,8 @@ var zh_default = {
   "team.drawer.lastUpdatedAuto": "\u7531\u670D\u52A1\u7AEF\u7EF4\u62A4",
   "team.drawer.parentRoot": "\u65E0\uFF08\u6839\u4EFB\u52A1\uFF09",
   "team.drawer.selectOwner": "\u8BF7\u9009\u62E9\u8D1F\u8D23\u4EBA",
+  "team.drawer.selectCoOwners": "\u8BF7\u9009\u62E9\u534F\u529E\u4EBA",
+  "team.drawer.noAssignable": "\u6682\u65E0\u53EF\u9009\u7528\u6237",
   "team.drawer.tagDeleted": "\u6807\u7B7E\u5DF2\u5220\u9664",
   "team.drawer.tagDeletePartial": "\u6807\u7B7E\u5DF2\u4ECE {updated} \u4E2A\u4EFB\u52A1\u79FB\u9664\uFF1B{failed} \u4E2A\u4EFB\u52A1\u66F4\u65B0\u5931\u8D25",
   "team.drawer.fieldTooLong": "{field} \u8D85\u8FC7\u6700\u5927\u957F\u5EA6 {max}",
@@ -667,6 +670,7 @@ var en_default = {
   "team.import.ownerUnknown": "Owner not found or unavailable: {value}",
   "team.import.ownerRequired": "System admin must specify an owner for imported tasks",
   "team.import.parentCycle": "Parent reference forms a cycle",
+  "team.import.duplicateTaskId": "Duplicate or existing task ID: {value}",
   "team.import.forbiddenRoot": "Current user cannot create root tasks",
   "team.import.forbiddenChild": "Current user cannot create a child under this parent",
   "team.import.tooLong": "{field} exceeds max length {max}",
@@ -676,6 +680,8 @@ var en_default = {
   "team.drawer.lastUpdatedAuto": "Maintained by server",
   "team.drawer.parentRoot": "None (root task)",
   "team.drawer.selectOwner": "Select owner",
+  "team.drawer.selectCoOwners": "Select co-owners",
+  "team.drawer.noAssignable": "No selectable users",
   "team.drawer.tagDeleted": "Tag deleted",
   "team.drawer.tagDeletePartial": "Tag removed from {updated} task(s); {failed} failed to update",
   "team.drawer.fieldTooLong": "{field} exceeds max length {max}",
@@ -30898,6 +30904,20 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 `;
 
 // src/client/teamStore.ts
+function suggestTeamTaskId(taskType, parentId, tasks, excludeId) {
+  const records = tasks.map((task) => ({
+    id: String(task.id),
+    parentId: task.parentId == null ? null : String(task.parentId),
+    taskType: task.taskType ?? "",
+    taskId: task.code
+  }));
+  return suggestTaskId(
+    taskType,
+    parentId == null ? null : String(parentId),
+    records,
+    excludeId == null ? void 0 : String(excludeId)
+  );
+}
 var KEY_LAST_REV = "lastRev";
 var KEY_USERS = "users";
 var KEY_USERS_FETCHED = "usersFetchedAt";
@@ -31126,6 +31146,51 @@ var TEAM_CSS = `
 .tm-form-row label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .tm-section-title { font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
 .tm-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tm-multiselect { position: relative; width: 100%; }
+.tm-multiselect-control {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  width: 100%; min-height: 32px; padding: 4px 8px; box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font-size: 12px; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease;
+}
+.tm-multiselect-control:hover { border-color: var(--dsw-alias-brand-primary); }
+.tm-multiselect-control--open {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+.tm-multiselect-placeholder { color: var(--dsw-alias-label-secondary); line-height: 20px; }
+.tm-multiselect-chip {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
+  padding: 1px 4px 1px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px;
+}
+.tm-multiselect-chip-del {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; padding: 0; border: none; border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1; cursor: pointer;
+}
+.tm-multiselect-chip-del:hover { color: var(--dsw-alias-state-error-primary); background: var(--dsw-alias-bg-layer-2); }
+.tm-multiselect-arrow { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 1; }
+.tm-multiselect-menu {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 2; margin-top: 4px;
+  max-height: 220px; overflow: auto; padding: 4px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-bg-overlay) 35%, transparent);
+}
+.tl-field .tm-multiselect-option {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 8px; border-radius: 6px;
+  font-size: 12px; color: var(--dsw-alias-label-primary); cursor: pointer;
+}
+.tl-field .tm-multiselect-option:hover { background: var(--dsw-alias-bg-layer-2); }
+.tl-field .tm-multiselect-option input[type="checkbox"] {
+  width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--dsw-alias-brand-primary);
+}
+.tm-multiselect-empty { padding: 4px 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.tm-multiselect-backdrop { position: fixed; inset: 0; z-index: 1; }
 `;
 
 // src/client/team/views/TeamLedgerView.tsx
@@ -38771,6 +38836,57 @@ function existingIndex(tasks) {
   }
   return map3;
 }
+function assignTeamTaskIds(records, existing) {
+  const existingByKey = existingIndex(existing);
+  const used = new Set(existing.map((task) => task.code));
+  for (const rec of records) if (rec.taskId) used.add(rec.taskId);
+  const batchById = /* @__PURE__ */ new Map();
+  for (const rec of records) if (!batchById.has(rec.id)) batchById.set(rec.id, rec);
+  const batchByTaskId = /* @__PURE__ */ new Map();
+  for (const rec of records) if (rec.taskId && !batchByTaskId.has(rec.taskId)) batchByTaskId.set(rec.taskId, rec);
+  const parentOf = (rec) => {
+    if (!rec.parentId) return void 0;
+    return batchById.get(rec.parentId) ?? batchByTaskId.get(rec.parentId);
+  };
+  const fallbackBase = (rec) => taskTypeCode(rec.taskType) || "X";
+  const allocate = (base2) => {
+    let idx = 1;
+    let value = "";
+    do {
+      value = `${base2}-${String(idx).padStart(2, "0")}`;
+      idx++;
+    } while (used.has(value));
+    used.add(value);
+    return value;
+  };
+  const remaining = records.filter((rec) => !rec.taskId);
+  let guard = remaining.length * 2 + 1;
+  while (remaining.length && guard-- > 0) {
+    let progressed = false;
+    for (let i = 0; i < remaining.length; i++) {
+      const rec = remaining[i];
+      let base2;
+      if (!rec.parentId) {
+        base2 = fallbackBase(rec);
+      } else {
+        const batchParent = parentOf(rec);
+        if (batchParent) {
+          if (batchParent !== rec && !batchParent.taskId) continue;
+          base2 = batchParent !== rec && batchParent.taskId ? batchParent.taskId : fallbackBase(rec);
+        } else {
+          const existingParent = existingByKey.get(rec.parentId);
+          base2 = existingParent ? existingParent.code : fallbackBase(rec);
+        }
+      }
+      rec.taskId = allocate(base2);
+      remaining.splice(i, 1);
+      i--;
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+  for (const rec of remaining) rec.taskId = allocate(fallbackBase(rec));
+}
 function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
   const get2 = (src, f) => mapping[f] ? src[mapping[f]] : void 0;
   const records = sourceRows.map((src, i) => {
@@ -38794,6 +38910,7 @@ function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
       lastUpdated: cleanDate(get2(src, "lastUpdated")) ?? now.slice(0, 10)
     };
   });
+  assignTeamTaskIds(records, ctx.tasks);
   const rowCount = /* @__PURE__ */ new Map();
   for (const rec of records) rowCount.set(rec.id, (rowCount.get(rec.id) ?? 0) + 1);
   const batchById = /* @__PURE__ */ new Map();
@@ -38834,15 +38951,27 @@ function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
   };
   const rows = [];
   let validCount = 0;
+  const seenTaskIds = new Set(ctx.tasks.map((task) => task.code));
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
     const issues = [];
     if ((rowCount.get(rec.id) ?? 0) > 1) {
       issues.push({ id: rec.id, field: "id", messageKey: "validation.duplicateId", params: { value: rec.id } });
     }
+    if (rec.taskId && seenTaskIds.has(rec.taskId)) {
+      issues.push({
+        id: rec.id,
+        field: "taskId",
+        messageKey: "team.import.duplicateTaskId",
+        params: { value: rec.taskId }
+      });
+    } else if (rec.taskId) {
+      seenTaskIds.add(rec.taskId);
+    }
     if (!rec.name.trim()) {
       issues.push({ id: rec.id, field: "name", messageKey: "validation.nameRequired" });
     }
+    pushLimit(issues, rec.id, "taskId", rec.taskId.trim(), 100);
     pushLimit(issues, rec.id, "name", rec.name.trim(), 200);
     pushLimit(issues, rec.id, "taskType", rec.taskType, 64);
     pushLimit(issues, rec.id, "taskTag", rec.taskTag, 500);
@@ -38946,6 +39075,7 @@ async function importTeamRecords(records, ctx) {
         ownerId = owner.id;
       }
       const payload = {
+        code: rec.taskId.trim(),
         name: rec.name.trim(),
         task_type: rec.taskType || null,
         task_tag: rec.taskTag || null,
@@ -39091,7 +39221,6 @@ function AssignModal({ task, identity: identity3, online, onClose, onAssigned })
 
 // src/client/team/views/TaskDrawer.tsx
 var import_jsx_runtime6 = require("react/jsx-runtime");
-var TEAM_STATUSES = ["\u5F85\u542F\u52A8", "\u8FDB\u884C\u4E2D", "\u5DF2\u5B8C\u6210", "\u6682\u505C", "\u53D6\u6D88"];
 var FIELD_LABELS = {
   name: "\u540D\u79F0",
   task_type: "\u4EFB\u52A1\u7C7B\u578B",
@@ -39181,6 +39310,7 @@ function HistoryPanel({ taskId, users }) {
   }) });
 }
 var EMPTY_FORM = {
+  taskId: "",
   name: "",
   taskType: "",
   taskTag: "",
@@ -39195,6 +39325,7 @@ var EMPTY_FORM = {
 };
 function formFromTask(task) {
   return {
+    taskId: task.code,
     name: task.name,
     taskType: task.taskType ?? "",
     taskTag: task.taskTag ?? "",
@@ -39210,6 +39341,9 @@ function formFromTask(task) {
 }
 var INLINE_ROW_STYLE = { display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" };
 var CHIP_STYLE = { padding: "2px 10px", fontSize: 12 };
+function splitCoOwners(value) {
+  return Array.from(new Set(value.split(/[,，、]/).map((name) => name.trim()).filter(Boolean)));
+}
 function tagRecordsOf(tasks) {
   return tasks.map((task) => ({ taskTag: task.taskTag ?? "" }));
 }
@@ -39226,7 +39360,12 @@ function TaskDrawer(props) {
     if (mode === "edit" && task) return formFromTask(task);
     const preset = presetTaskType ? taskTypeCode(presetTaskType) || presetTaskType.trim() : "";
     const fallback = taskTypes.find((t2) => t2.code === "SP")?.code ?? taskTypes[0]?.code ?? "SP";
-    return { ...EMPTY_FORM, taskType: preset || fallback };
+    const taskType = preset || fallback;
+    return {
+      ...EMPTY_FORM,
+      taskType,
+      taskId: suggestTeamTaskId(taskType, parentId ?? null, tasks)
+    };
   });
   const [baseRev, setBaseRev] = (0, import_react13.useState)(task?.rev ?? 0);
   const [tab, setTab] = (0, import_react13.useState)("detail");
@@ -39243,10 +39382,7 @@ function TaskDrawer(props) {
   const [confirmArchive, setConfirmArchive] = (0, import_react13.useState)(false);
   const [addingTag, setAddingTag] = (0, import_react13.useState)(false);
   const [newTag, setNewTag] = (0, import_react13.useState)("");
-  const [commonOwners, setCommonOwners] = (0, import_react13.useState)(() => getCommonOwners());
-  const [coOwnerPickerOpen, setCoOwnerPickerOpen] = (0, import_react13.useState)(() => getCommonOwners().length > 0);
-  const [addingOwner, setAddingOwner] = (0, import_react13.useState)(false);
-  const [newOwner, setNewOwner] = (0, import_react13.useState)("");
+  const [coOwnerOpen, setCoOwnerOpen] = (0, import_react13.useState)(false);
   const assignable = (0, import_react13.useMemo)(
     () => users.filter((u) => u.status === "active" && u.role !== "system_admin"),
     [users]
@@ -39273,6 +39409,20 @@ function TaskDrawer(props) {
   const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const selectedTags = splitTaskTags(form.taskTag);
   const tagList = [.../* @__PURE__ */ new Set([...tagOptions, ...selectedTags])];
+  const selectedCoOwners = splitCoOwners(form.coOwners);
+  const coOwnerOptions = Array.from(/* @__PURE__ */ new Set([...assignable.map((u) => u.name), ...selectedCoOwners]));
+  const parentLabel = (0, import_react13.useMemo)(() => {
+    if (!task || task.parentId == null) return tr("team.drawer.parentRoot");
+    const parent = tasks.find((item) => item.id === task.parentId);
+    return parent ? `${parent.code} \xB7 ${parent.name}` : `#${task.parentId}`;
+  }, [task, tasks]);
+  const toggleCoOwner = (name) => {
+    setForm((f) => {
+      const names = splitCoOwners(f.coOwners);
+      const next = names.includes(name) ? names.filter((item) => item !== name) : [...names, name];
+      return { ...f, coOwners: next.join(",") };
+    });
+  };
   const toggleTag = (tag) => setForm((f) => {
     const tags = new Set(splitTaskTags(f.taskTag));
     if (tags.has(tag)) tags.delete(tag);
@@ -39290,25 +39440,6 @@ function TaskDrawer(props) {
     });
     setNewTag("");
     setAddingTag(false);
-  };
-  const applyCommonOwner = (name) => {
-    setForm((f) => {
-      const names = f.coOwners.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
-      if (!names.includes(name)) names.push(name);
-      return { ...f, coOwners: names.join(",") };
-    });
-  };
-  const commitNewOwner = () => {
-    const name = newOwner.trim();
-    if (!name) return;
-    addCommonOwner(name);
-    setCommonOwners(getCommonOwners());
-    setNewOwner("");
-    setAddingOwner(false);
-  };
-  const removeOwner = (name) => {
-    removeCommonOwner(name);
-    setCommonOwners(getCommonOwners());
   };
   const removeTag = async (tag) => {
     if (!window.confirm(tr("detail.deleteTagConfirm", { tag }))) return;
@@ -39353,7 +39484,9 @@ function TaskDrawer(props) {
   const refreshHistoryKey = `${task?.id ?? ""}:${baseRev}`;
   const save = (0, import_react13.useCallback)(async () => {
     const messages = [];
+    const taskId = form.taskId.trim();
     const name = form.name.trim();
+    if (mode === "create" && !taskId) messages.push(tr("validation.taskIdRequired"));
     if (!name) messages.push(tr("validation.nameRequired"));
     if (Array.from(name).length > 200) messages.push(tr("team.validation.nameTooLong"));
     if (mode === "create" && ownerId === "") messages.push(tr("validation.ownerRequired"));
@@ -39361,6 +39494,7 @@ function TaskDrawer(props) {
       messages.push(tr("team.validation.badWorkload"));
     }
     const limits = [
+      ["taskId", taskId, 100],
       ["taskType", form.taskType.trim(), 64],
       ["taskTag", form.taskTag.trim(), 500],
       ["coOwner", form.coOwners.trim(), 500],
@@ -39401,6 +39535,7 @@ function TaskDrawer(props) {
       if (mode === "create" || !task) {
         const created = await createTeamTask({
           ...payload,
+          code: taskId,
           parent_id: createParentId,
           ...ownerId ? { owner_id: Number(ownerId) } : {}
         });
@@ -39483,14 +39618,30 @@ function TaskDrawer(props) {
         error2 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 8 }, children: error2 }),
         conflict && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice", style: { marginBottom: 8 }, children: conflict }),
         notice && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tl-notice", style: { marginBottom: 8 }, children: notice }),
-        tab === "history" && mode === "edit" && task ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(HistoryPanel, { taskId: task.id, users }) }, refreshHistoryKey) : mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-          formField("id", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", value: "", disabled: true, placeholder: tr("team.drawer.taskIdAuto"), title: tr("team.drawer.taskIdAuto") })),
-          formField("parentId", /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+        tab === "history" && mode === "edit" && task ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(HistoryPanel, { taskId: task.id, users }) }, refreshHistoryKey) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          formField("id", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "tl-input",
+              value: mode === "edit" && task ? task.id : "",
+              disabled: true,
+              placeholder: mode === "create" ? tr("team.drawer.taskIdAuto") : void 0,
+              title: mode === "create" ? tr("team.drawer.taskIdAuto") : void 0
+            }
+          )),
+          formField("parentId", mode === "edit" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", value: parentLabel, disabled: true }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
             "select",
             {
               className: "tl-select",
               value: createParentId === null ? "" : String(createParentId),
-              onChange: (e2) => setCreateParentId(e2.target.value === "" ? null : Number(e2.target.value)),
+              onChange: (e2) => {
+                const nextParent = e2.target.value === "" ? null : Number(e2.target.value);
+                setCreateParentId(nextParent);
+                setForm((f) => ({
+                  ...f,
+                  taskId: suggestTeamTaskId(f.taskType, nextParent, tasks)
+                }));
+              },
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: "", children: tr("team.drawer.parentRoot") }),
                 parentOptions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("option", { value: String(item.id), children: [
@@ -39506,11 +39657,29 @@ function TaskDrawer(props) {
             {
               className: "tl-select",
               value: currentTypeValue,
-              onChange: (e2) => setField("taskType", e2.target.value),
+              onChange: (e2) => {
+                const nextType = e2.target.value;
+                if (mode === "create") {
+                  setForm((f) => ({
+                    ...f,
+                    taskType: nextType,
+                    taskId: suggestTeamTaskId(nextType, createParentId, tasks)
+                  }));
+                } else {
+                  setField("taskType", nextType);
+                }
+              },
               children: typeOptions.map((o) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: o.code, children: o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09` }, o.code))
             }
           )),
-          formField("taskId", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", value: "", disabled: true, placeholder: tr("team.drawer.taskIdAuto"), title: tr("team.drawer.taskIdAuto") })),
+          formField("taskId", mode === "edit" && task ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", value: task.code, disabled: true }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "tl-input",
+              value: form.taskId,
+              onChange: (e2) => setField("taskId", e2.target.value)
+            }
+          )),
           formField("name", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
             "input",
             {
@@ -39520,7 +39689,7 @@ function TaskDrawer(props) {
               onChange: (e2) => setField("name", e2.target.value)
             }
           )),
-          formField("owner", /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+          formField("owner", mode === "create" ? /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
             "select",
             {
               id: "tm-owner-select",
@@ -39536,71 +39705,81 @@ function TaskDrawer(props) {
                 assignable.filter((u) => identity3.role === "system_admin" || u.id !== identity3.userId).map((u) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: String(u.id), children: u.name }, u.id))
               ]
             }
-          )),
-          formField("coOwner", /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+          ) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "input",
               {
                 className: "tl-input",
-                value: form.coOwners,
-                onChange: (e2) => setField("coOwners", e2.target.value),
-                onFocus: () => setCoOwnerPickerOpen(true)
+                style: { flex: 1 },
+                value: task ? userName(users, task.ownerId) : "",
+                disabled: true
               }
             ),
-            coOwnerPickerOpen && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: { ...INLINE_ROW_STYLE, marginTop: 8 }, children: [
-                commonOwners.map((name) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "tl-tag-chip", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "tl-btn", style: CHIP_STYLE, onClick: () => applyCommonOwner(name), children: name }),
+            task && editableHint && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "tl-btn",
+                onClick: () => setAssignOpen(true),
+                disabled: !online,
+                children: "\u6307\u6D3E"
+              }
+            )
+          ] })),
+          formField("coOwner", /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-multiselect", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
+              "div",
+              {
+                className: "tm-multiselect-control" + (coOwnerOpen ? " tm-multiselect-control--open" : ""),
+                role: "button",
+                tabIndex: 0,
+                "aria-expanded": coOwnerOpen,
+                onClick: () => setCoOwnerOpen((open) => !open),
+                onKeyDown: (e2) => {
+                  if (e2.key === "Enter" || e2.key === " ") {
+                    e2.preventDefault();
+                    setCoOwnerOpen((open) => !open);
+                  } else if (e2.key === "Escape") {
+                    setCoOwnerOpen(false);
+                  }
+                },
+                children: [
+                  selectedCoOwners.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tm-multiselect-placeholder", children: tr("team.drawer.selectCoOwners") }),
+                  selectedCoOwners.map((name) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { className: "tm-multiselect-chip", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: name }),
+                    /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+                      "button",
+                      {
+                        type: "button",
+                        className: "tm-multiselect-chip-del",
+                        title: tr("detail.deleteCommonOwner"),
+                        onClick: (e2) => {
+                          e2.stopPropagation();
+                          toggleCoOwner(name);
+                        },
+                        children: "\xD7"
+                      }
+                    )
+                  ] }, name)),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tm-multiselect-arrow", "aria-hidden": "true", children: coOwnerOpen ? "\u25B4" : "\u25BE" })
+                ]
+              }
+            ),
+            coOwnerOpen && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-multiselect-backdrop", onClick: () => setCoOwnerOpen(false) }),
+              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-multiselect-menu", role: "listbox", "aria-multiselectable": "true", children: [
+                coOwnerOptions.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("div", { className: "tm-multiselect-empty", children: tr("team.drawer.noAssignable") }),
+                coOwnerOptions.map((name) => /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("label", { className: "tm-multiselect-option", children: [
                   /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                    "button",
+                    "input",
                     {
-                      type: "button",
-                      className: "tl-tag-del",
-                      title: tr("detail.deleteCommonOwner"),
-                      onClick: () => removeOwner(name),
-                      children: "\xD7"
+                      type: "checkbox",
+                      checked: selectedCoOwners.includes(name),
+                      onChange: () => toggleCoOwner(name)
                     }
-                  )
-                ] }, name)),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    className: "tl-btn",
-                    style: CHIP_STYLE,
-                    onClick: () => setAddingOwner((v) => !v),
-                    children: "\uFF0B " + tr("detail.addCommonOwner")
-                  }
-                )
-              ] }),
-              addingOwner && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { style: INLINE_ROW_STYLE, children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                  "input",
-                  {
-                    className: "tl-input",
-                    style: { flex: 1 },
-                    placeholder: tr("detail.commonOwnerName"),
-                    value: newOwner,
-                    autoFocus: true,
-                    onChange: (e2) => setNewOwner(e2.target.value),
-                    onKeyDown: (e2) => {
-                      if (e2.key === "Enter") commitNewOwner();
-                    }
-                  }
-                ),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewOwner, children: tr("common.confirm") }),
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                  "button",
-                  {
-                    type: "button",
-                    className: "tl-btn",
-                    onClick: () => {
-                      setAddingOwner(false);
-                      setNewOwner("");
-                    },
-                    children: tr("common.cancel")
-                  }
-                )
+                  ),
+                  /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: name })
+                ] }, name))
               ] })
             ] })
           ] })),
@@ -39725,196 +39904,20 @@ function TaskDrawer(props) {
               )
             ] })
           ] })),
-          formField("lastUpdated", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("input", { className: "tl-input", type: "date", value: "", disabled: true, placeholder: tr("team.drawer.lastUpdatedAuto"), title: tr("team.drawer.lastUpdatedAuto") })),
+          formField("lastUpdated", /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            "input",
+            {
+              className: "tl-input",
+              type: "date",
+              value: mode === "edit" && task?.updatedAt ? task.updatedAt.slice(0, 10) : "",
+              disabled: true,
+              placeholder: mode === "create" ? tr("team.drawer.lastUpdatedAuto") : void 0,
+              title: tr("team.drawer.lastUpdatedAuto")
+            }
+          )),
           /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", style: { justifyContent: "flex-end" }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: onClose, children: tr("common.cancel") }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "button",
-              {
-                className: "tl-btn tl-btn--primary",
-                onClick: save,
-                disabled: busy || !online,
-                title: !online ? tr("team.offlineWrite") : void 0,
-                children: busy ? "\u5904\u7406\u4E2D\u2026" : tr("common.save")
-              }
-            )
-          ] })
-        ] }) : /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form", children: [
-          task && /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(import_jsx_runtime6.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { children: "\u4EFB\u52A1ID" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: task.code })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { children: "\u7248\u672C" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("span", { children: [
-                "rev ",
-                baseRev
-              ] })
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { children: "\u8D1F\u8D23\u4EBA" }),
-              /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { children: userName(users, task.ownerId) }),
-                editableHint && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-                  "button",
-                  {
-                    className: "tl-btn",
-                    onClick: () => setAssignOpen(true),
-                    disabled: !online,
-                    children: "\u6307\u6D3E"
-                  }
-                )
-              ] })
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-name", children: "\u540D\u79F0" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-name",
-                className: "tl-input",
-                value: form.name,
-                maxLength: 200,
-                onChange: (e2) => setField("name", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-type", children: "\u4EFB\u52A1\u7C7B\u578B" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-type",
-                className: "tl-input",
-                value: form.taskType,
-                placeholder: "\u5982 DS",
-                onChange: (e2) => setField("taskType", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-tag", children: "\u4EFB\u52A1\u6807\u7B7E" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-tag",
-                className: "tl-input",
-                value: form.taskTag,
-                placeholder: "\u591A\u4E2A\u6807\u7B7E\u7528\u9017\u53F7\u5206\u9694",
-                onChange: (e2) => setField("taskTag", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-status", children: "\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "select",
-              {
-                id: "tm-status",
-                className: "tl-select",
-                value: form.status,
-                onChange: (e2) => setField("status", e2.target.value),
-                children: TEAM_STATUSES.map((s) => /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("option", { value: s, children: s }, s))
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-planned", children: "\u8BA1\u5212\u5B8C\u6210" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-planned",
-                className: "tl-input",
-                type: "date",
-                value: form.plannedDate,
-                onChange: (e2) => setField("plannedDate", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-actual", children: "\u5B9E\u9645\u5B8C\u6210" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-actual",
-                className: "tl-input",
-                type: "date",
-                value: form.actualDate,
-                onChange: (e2) => setField("actualDate", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-workload", children: "\u5DE5\u65F6" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-workload",
-                className: "tl-input",
-                type: "number",
-                min: "0",
-                step: "0.5",
-                value: form.workload,
-                onChange: (e2) => setField("workload", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-coowners", children: "\u534F\u529E\u4EBA" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "input",
-              {
-                id: "tm-coowners",
-                className: "tl-input",
-                value: form.coOwners,
-                onChange: (e2) => setField("coOwners", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row tm-form-row--top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-progress", children: "\u8FDB\u5C55" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "textarea",
-              {
-                id: "tm-progress",
-                className: "tl-input",
-                rows: 3,
-                value: form.progress,
-                onChange: (e2) => setField("progress", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row tm-form-row--top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-risk", children: "\u98CE\u9669/\u4E0B\u4E00\u6B65" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "textarea",
-              {
-                id: "tm-risk",
-                className: "tl-input",
-                rows: 3,
-                value: form.riskNext,
-                onChange: (e2) => setField("riskNext", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-form-row tm-form-row--top", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("label", { htmlFor: "tm-deliverable", children: "\u4EA4\u4ED8\u7269" }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
-              "textarea",
-              {
-                id: "tm-deliverable",
-                className: "tl-input",
-                rows: 2,
-                value: form.deliverable,
-                onChange: (e2) => setField("deliverable", e2.target.value)
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)("div", { className: "tm-inline", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn tl-btn--primary", onClick: save, disabled: busy || !online, children: busy ? "\u5904\u7406\u4E2D\u2026" : "\u4FDD\u5B58\u4FEE\u6539" }),
-            task && editableHint && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_jsx_runtime6.Fragment, { children: !confirmArchive ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+            mode === "edit" && task && editableHint && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(import_jsx_runtime6.Fragment, { children: !confirmArchive ? /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
               "button",
               {
                 className: "tl-btn tl-btn--danger",
@@ -39934,8 +39937,18 @@ function TaskDrawer(props) {
               ),
               /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("button", { className: "tl-btn", onClick: () => setConfirmArchive(false), children: "\u53D6\u6D88" })
             ] }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tm-muted", children: "\u5199\u64CD\u4F5C\u9700\u5728\u7EBF\uFF1B\u8D1F\u8D23\u4EBA\u53D8\u66F4\u901A\u8FC7\u201C\u6307\u6D3E\u201D\u5B8C\u6210\u5E76\u5199\u5165\u5BA1\u8BA1\u3002" })
-          ] })
+            /* @__PURE__ */ (0, import_jsx_runtime6.jsx)(
+              "button",
+              {
+                className: "tl-btn tl-btn--primary",
+                onClick: save,
+                disabled: busy || !online,
+                title: !online ? tr("team.offlineWrite") : void 0,
+                children: busy ? "\u5904\u7406\u4E2D\u2026" : mode === "create" ? tr("common.save") : "\u4FDD\u5B58\u4FEE\u6539"
+              }
+            )
+          ] }),
+          mode === "edit" && /* @__PURE__ */ (0, import_jsx_runtime6.jsx)("span", { className: "tm-muted", children: "\u5199\u64CD\u4F5C\u9700\u5728\u7EBF\uFF1B\u8D1F\u8D23\u4EBA\u53D8\u66F4\u901A\u8FC7\u201C\u6307\u6D3E\u201D\u5B8C\u6210\u5E76\u5199\u5165\u5BA1\u8BA1\u3002" })
         ] })
       ] })
     ] }) }),

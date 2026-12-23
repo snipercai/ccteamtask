@@ -71,12 +71,5 @@ def bump_rev(conn: sqlite3.Connection) -> int:
     return int(row["value"])
 
 
-def next_root_seq(conn: sqlite3.Connection) -> int:
-    """自增根任务序号，删除后不复用。"""
-    conn.execute("UPDATE meta SET value = value + 1 WHERE key = 'root_seq'")
-    row = conn.execute("SELECT value FROM meta WHERE key = 'root_seq'").fetchone()
-    return int(row["value"])
-
-
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")

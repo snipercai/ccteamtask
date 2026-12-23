@@ -30,4 +30,49 @@ export const TEAM_CSS = `
 .tm-form-row label { font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .tm-section-title { font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
 .tm-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tm-multiselect { position: relative; width: 100%; }
+.tm-multiselect-control {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+  width: 100%; min-height: 32px; padding: 4px 8px; box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px;
+  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
+  font-size: 12px; cursor: pointer; transition: border-color .12s ease, box-shadow .12s ease;
+}
+.tm-multiselect-control:hover { border-color: var(--dsw-alias-brand-primary); }
+.tm-multiselect-control--open {
+  border-color: var(--dsw-alias-brand-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-brand-primary) 16%, transparent);
+}
+.tm-multiselect-placeholder { color: var(--dsw-alias-label-secondary); line-height: 20px; }
+.tm-multiselect-chip {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%;
+  padding: 1px 4px 1px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 32%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+  color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 18px;
+}
+.tm-multiselect-chip-del {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; padding: 0; border: none; border-radius: 999px;
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1; cursor: pointer;
+}
+.tm-multiselect-chip-del:hover { color: var(--dsw-alias-state-error-primary); background: var(--dsw-alias-bg-layer-2); }
+.tm-multiselect-arrow { margin-left: auto; color: var(--dsw-alias-label-secondary); font-size: 10px; line-height: 1; }
+.tm-multiselect-menu {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 2; margin-top: 4px;
+  max-height: 220px; overflow: auto; padding: 4px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-bg-overlay) 35%, transparent);
+}
+.tl-field .tm-multiselect-option {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 5px 8px; border-radius: 6px;
+  font-size: 12px; color: var(--dsw-alias-label-primary); cursor: pointer;
+}
+.tl-field .tm-multiselect-option:hover { background: var(--dsw-alias-bg-layer-2); }
+.tl-field .tm-multiselect-option input[type="checkbox"] {
+  width: 14px; height: 14px; margin: 0; flex: none; accent-color: var(--dsw-alias-brand-primary);
+}
+.tm-multiselect-empty { padding: 4px 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.tm-multiselect-backdrop { position: fixed; inset: 0; z-index: 1; }
 `;

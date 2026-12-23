@@ -105,7 +105,7 @@ def test_delete_in_use_blocked_then_allowed_after_archive(client, admin, task_ad
     create_type(client, admin, "QA", "质量保障")
     task = client.post(
         "/api/v1/tasks",
-        json={"name": "使用类型的任务", "task_type": "QA", "owner_id": owner1["id"]},
+        json={"code": "QA-01", "name": "使用类型的任务", "task_type": "QA", "owner_id": owner1["id"]},
         headers=task_admin["headers"],
     )
     assert task.status_code == 201, task.text
@@ -174,7 +174,7 @@ def test_update_type_name_and_code_with_audit_and_rev(client, admin, task_admin,
 def test_update_code_blocked_when_active_tasks_refer(client, admin, owner1):
     task = client.post(
         "/api/v1/tasks",
-        json={"name": "引用类型任务", "task_type": "DS", "owner_id": owner1["id"]},
+        json={"code": "DS-01", "name": "引用类型任务", "task_type": "DS", "owner_id": owner1["id"]},
         headers=admin["headers"],
     )
     assert task.status_code == 201, task.text
@@ -193,7 +193,7 @@ def test_delete_blocked_for_legacy_type_value(client, admin, owner1):
     create_type(client, admin, "QA", "质量保障")
     task = client.post(
         "/api/v1/tasks",
-        json={"name": "旧格式", "task_type": "质量保障(QA)", "owner_id": owner1["id"]},
+        json={"code": "QA-02", "name": "旧格式", "task_type": "质量保障(QA)", "owner_id": owner1["id"]},
         headers=admin["headers"],
     )
     assert task.status_code == 201, task.text

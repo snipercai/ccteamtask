@@ -105,7 +105,7 @@ flowchart TB
 | `src/client/views/PageSettingsModal.tsx` | 页面设置弹窗（台账与待办提醒复用）：分类卡片布局（标题/副标题、显示设置滑块卡片、列设置卡片含冻结列与显示列计数、任务类型卡片）；类型列表支持上移/下移与恢复默认；可选 `typeManager` 为团队台账提供全局任务类型新增、行内编辑（编码+名称、保存/取消、Enter/Esc）与删除（权限提示、错误提示、确认） | useTablePrefs、types |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
 | `src/client/team/views/MyLedgerView.tsx` | 我的台账：个人库任务 + 团队缓存中 `ownerId = 我` 的任务适配为统一行；团队字段只读，可编辑本地 `taskExt` 并清理失联扩展 | db、teamStore |
-| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：编辑模式业务字段编辑、负责人只读、历史页签（字段级前后对比）、409 冲突刷新与保留草稿；新增模式复刻个人新增抽屉（上级选择、全局任务类型下拉、标签多选/新增/删除、协办人常用人名、服务端生成字段只读、字段校验），不包含任务类型管理 | teamStore、perm、options、types |
+| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式隐藏/禁用不可变字段（主键/上级/任务 ID），不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：展示已归档任务与历史，调用 `/restore` 并处理 409 | teamStore |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-23）**：M0–M3 后端代码、迁移脚本（`001`、`002`）、全局任务类型元数据接口（查/增/改/删）、CLI 与 73 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-23）**：M0–M3 后端代码、迁移脚本（`001`、`002`、`003`）、全局任务类型元数据接口（查/增/改/删）、CLI 与 74 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -77,9 +77,10 @@ flowchart TB
 | `app/main.py` | 创建 FastAPI 应用、CORS、异常映射、lifespan 启动迁移、注册路由、`/health` | config、db、errors、routes |
 | `app/config.py` | 解析 `.env` 与环境变量：`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`（环境变量优先） | 标准库 |
 | `app/__main__.py` | `python -m app` 启动入口，按配置运行 uvicorn | config、main |
-| `app/db.py` | `sqlite3` 连接与 PRAGMA、只追加迁移、`write_tx`（`BEGIN IMMEDIATE`）、`bump_rev`、`next_root_seq`、`utc_now` | config、migrations |
+| `app/db.py` | `sqlite3` 连接与 PRAGMA、只追加迁移、`write_tx`（`BEGIN IMMEDIATE`）、`bump_rev`、`utc_now` | config、migrations |
 | `app/migrations/001_init.sql` | 初始表结构与索引（`meta`、`users`、`tasks`、`audit_log`） | SQLite |
 | `app/migrations/002_task_types.sql` | 全局任务类型表 `task_types`（预置 11 类）并扩展 `audit_log.entity_type` 支持 `task_type` | SQLite |
+| `app/migrations/003_recode_tasks.sql` | 存量任务 `code` 按个人台账任务ID规则一次性重排（根 `类型编码-NN`、子 `父任务ID-NN`），变更行写入新 `rev` | SQLite |
 | `app/models.py` | Pydantic v2 请求模型（`extra="forbid"`、字段长度/枚举/日期/数值校验） | Pydantic |
 | `app/errors.py` | `ApiError(status_code, code, message, **extra)` 统一业务错误 | — |
 | `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`get_db` | db、permissions、errors |
@@ -150,8 +151,8 @@ HTTP 写请求
 
 ### 6.1 任务树与编号
 
-- 根任务 `code` 来自 `meta.root_seq` 自增后的整数字符串；删除后不复用。
-- 子任务创建时先将父任务 `child_seq` 加 1，`code = <父 code>.<child_seq>`；删除子任务不回收序号。
+- `code`（任务ID）由前端按个人台账规则生成并随 `POST /tasks` 提交（根任务 `类型编码-两位序号`，子任务 `父任务ID-两位序号`，同组取最小可用序号）；服务端不再生成编号，只校验去空白非空与全局唯一（重复返回 409 `task_code_exists`）。
+- `meta.root_seq` 与 `tasks.child_seq` 保留在既有表结构中以兼容存量数据，新任务创建不再读写；存量旧格式 `code` 保持不变且不可编辑。
 - 祖先链查询 `get_ancestors` 使用 `WITH RECURSIVE`（`UNION` 去重防环），返回任务自身之外的全部祖先；子树查询 `get_subtree` 使用 `WITH RECURSIVE` 收集目标及全部后代。
 - 权限判断所需的 `own`/`under`/`isRoot` 由服务层从数据库最新数据构造后传入 `permissions.py` 纯函数。
 

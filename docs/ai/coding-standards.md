@@ -46,7 +46,7 @@
 - 迁移：`PRAGMA user_version`，迁移脚本只追加，已发布迁移不可修改；迁移位于 `app/migrations/`。
 - **写事务边界**：同一事务内完成权限校验 → 修改数据行 → `meta.rev = meta.rev + 1` 并赋给行 `rev` → 写入 `audit_log`；任一步失败整体回滚。写事务内只做数据库操作，不夹网络请求。
 - **权限唯一实现**：`ccteamtask/app/permissions.py` 是权限判断的唯一权威；路由与服务层必须调用它，不得在其他位置重复分支。定义：`own(u,t) ≡ t.owner_id = u.id`；`under(u,t) ≡` 祖先链存在 `own`；`isRoot(t) ≡ t.parent_id IS NULL`；祖先链用服务端递归 CTE 实时计算。
-- 业务规则：`code` 服务端生成（根 `root_seq+1`，子任务 `父code.序号`，删除后序号不复用，不可编辑）；`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`PATCH` 仅允许白名单业务字段，不得修改 `id / code / creator_id / parent_id / deleted_* / rev / 审计字段`。
+- 业务规则：`code`（任务ID）由前端按个人台账任务ID规则生成（根：类型编码-两位序号；子：父任务ID-两位序号）并随创建请求提交，服务端校验必填非空、长度与全局唯一（409 `task_code_exists`），创建后不可编辑；`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`PATCH` 仅允许白名单业务字段，不得修改 `id / code / creator_id / parent_id / deleted_* / rev / 审计字段`。
 - 软删除：整棵子树共用 `delete_batch`，恢复按 batch 整批恢复；父任务仍删除时恢复返回 409；整树权限检查按设计方案 8.4 执行；已删除任务除恢复外一律拒绝。
 - 审计：`audit_log` 只追加，普通 API 不得更新或删除；`changes` 为字段级 diff（创建时旧值为 `null`）；`update` 只记录实际变化字段。
 - 乐观锁：写请求校验 `base_rev`，版本不一致返回 409 并附最新行。

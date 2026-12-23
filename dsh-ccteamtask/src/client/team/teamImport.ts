@@ -17,7 +17,7 @@ import {
   type ImportRowResult,
 } from '../import';
 import { createTeamTask, type TaskCreatePayload, type UserSummary } from '../teamStore';
-import type { TaskRecord } from '../types';
+import { taskTypeCode, type TaskRecord } from '../types';
 import { canCreateChildHint, canCreateRootHint } from './perm';
 
 export interface TeamImportContext {
@@ -48,8 +48,64 @@ function existingIndex(tasks: readonly TeamTaskDto[]): Map<string, TeamTaskDto> 
 }
 
 /**
- * 团队台账导入行校验：字段映射沿用个人台账列，任务 ID / 最后更新由服务端生成，
- * 负责人按用户名匹配用户目录，上级可引用批内 id/taskId 或已有团队任务 id/code。
+ * 为空的任务 ID 分配值：复刻个人台账导入规则（根：任务类型缩写-NN；子：父任务 ID-NN），
+ * 避开已有团队任务编号与批内显式任务 ID；按层迭代，父级先于子级。
+ */
+function assignTeamTaskIds(records: TaskRecord[], existing: readonly TeamTaskDto[]): void {
+  const existingByKey = existingIndex(existing);
+  const used = new Set<string>(existing.map(task => task.code));
+  for (const rec of records) if (rec.taskId) used.add(rec.taskId);
+  const batchById = new Map<string, TaskRecord>();
+  for (const rec of records) if (!batchById.has(rec.id)) batchById.set(rec.id, rec);
+  const batchByTaskId = new Map<string, TaskRecord>();
+  for (const rec of records) if (rec.taskId && !batchByTaskId.has(rec.taskId)) batchByTaskId.set(rec.taskId, rec);
+  const parentOf = (rec: TaskRecord): TaskRecord | undefined => {
+    if (!rec.parentId) return undefined;
+    return batchById.get(rec.parentId) ?? batchByTaskId.get(rec.parentId);
+  };
+  const fallbackBase = (rec: TaskRecord): string => taskTypeCode(rec.taskType) || 'X';
+  const allocate = (base: string): string => {
+    let idx = 1;
+    let value = '';
+    do {
+      value = `${base}-${String(idx).padStart(2, '0')}`;
+      idx++;
+    } while (used.has(value));
+    used.add(value);
+    return value;
+  };
+  const remaining = records.filter(rec => !rec.taskId);
+  let guard = remaining.length * 2 + 1;
+  while (remaining.length && guard-- > 0) {
+    let progressed = false;
+    for (let i = 0; i < remaining.length; i++) {
+      const rec = remaining[i];
+      let base: string;
+      if (!rec.parentId) {
+        base = fallbackBase(rec);
+      } else {
+        const batchParent = parentOf(rec);
+        if (batchParent) {
+          if (batchParent !== rec && !batchParent.taskId) continue;
+          base = batchParent !== rec && batchParent.taskId ? batchParent.taskId : fallbackBase(rec);
+        } else {
+          const existingParent = existingByKey.get(rec.parentId);
+          base = existingParent ? existingParent.code : fallbackBase(rec);
+        }
+      }
+      rec.taskId = allocate(base);
+      remaining.splice(i, 1);
+      i--;
+      progressed = true;
+    }
+    if (!progressed) break;
+  }
+  for (const rec of remaining) rec.taskId = allocate(fallbackBase(rec));
+}
+
+/**
+ * 团队台账导入行校验：字段映射沿用个人台账列，任务 ID 为空时按个人台账规则在前端生成，
+ * 最后更新由服务端生成；负责人按用户名匹配用户目录，上级可引用批内 id/taskId 或已有团队任务 id/code。
  */
 export function analyzeTeamImport(
   sourceRows: Record<string, unknown>[],
@@ -81,6 +137,8 @@ export function analyzeTeamImport(
       lastUpdated: cleanDate(get(src, 'lastUpdated')) ?? now.slice(0, 10),
     };
   });
+
+  assignTeamTaskIds(records, ctx.tasks);
 
   const rowCount = new Map<string, number>();
   for (const rec of records) rowCount.set(rec.id, (rowCount.get(rec.id) ?? 0) + 1);
@@ -125,6 +183,7 @@ export function analyzeTeamImport(
 
   const rows: ImportRowResult[] = [];
   let validCount = 0;
+  const seenTaskIds = new Set<string>(ctx.tasks.map(task => task.code));
   for (let i = 0; i < records.length; i++) {
     const rec = records[i];
     const issues: ValidationIssue[] = [];
@@ -132,9 +191,20 @@ export function analyzeTeamImport(
     if ((rowCount.get(rec.id) ?? 0) > 1) {
       issues.push({ id: rec.id, field: 'id', messageKey: 'validation.duplicateId', params: { value: rec.id } });
     }
+    if (rec.taskId && seenTaskIds.has(rec.taskId)) {
+      issues.push({
+        id: rec.id,
+        field: 'taskId',
+        messageKey: 'team.import.duplicateTaskId',
+        params: { value: rec.taskId },
+      });
+    } else if (rec.taskId) {
+      seenTaskIds.add(rec.taskId);
+    }
     if (!rec.name.trim()) {
       issues.push({ id: rec.id, field: 'name', messageKey: 'validation.nameRequired' });
     }
+    pushLimit(issues, rec.id, 'taskId', rec.taskId.trim(), 100);
     pushLimit(issues, rec.id, 'name', rec.name.trim(), 200);
     pushLimit(issues, rec.id, 'taskType', rec.taskType, 64);
     pushLimit(issues, rec.id, 'taskTag', rec.taskTag, 500);
@@ -249,6 +319,7 @@ export async function importTeamRecords(records: readonly TaskRecord[], ctx: Tea
       }
 
       const payload: TaskCreatePayload = {
+        code: rec.taskId.trim(),
         name: rec.name.trim(),
         task_type: rec.taskType || null,
         task_tag: rec.taskTag || null,

@@ -79,12 +79,12 @@ def test_real_uvicorn_flow(tmp_path):
         worker = {"Authorization": f"Bearer {worker_token}"}
         task = httpx.post(
             f"{base}/api/v1/tasks",
-            json={"name": "冒烟任务", "owner_id": created.json()["user"]["id"]},
+            json={"code": "SP-01", "name": "冒烟任务", "owner_id": created.json()["user"]["id"]},
             headers=headers,
         )
         assert task.status_code == 201
         task = task.json()
-        assert task["code"] == "1" and task["ownerId"] == created.json()["user"]["id"]
+        assert task["code"] == "SP-01" and task["ownerId"] == created.json()["user"]["id"]
 
         patched = httpx.patch(
             f"{base}/api/v1/tasks/{task['id']}",

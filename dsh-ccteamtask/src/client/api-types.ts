@@ -352,6 +352,8 @@ export interface components {
         };
         /** TaskCreate */
         TaskCreate: {
+            /** Code */
+            code: string;
             /** Name */
             name: string;
             /** Parent Id */

@@ -4,20 +4,14 @@ import type { Identity } from '../../auth/tokenStore';
 import { getTeamDb, type TeamTaskDto } from '../../db';
 import { useOptionsVersion } from '../../hooks';
 import { tr } from '../../i18n';
-import {
-  addCommonOwner,
-  addCustomTaskTag,
-  allTaskTags,
-  getCommonOwners,
-  removeCommonOwner,
-  removeCustomTaskTag,
-} from '../../options';
+import { addCustomTaskTag, allTaskTags, removeCustomTaskTag } from '../../options';
 import {
   applyTaskResponse,
   archiveTeamTask,
   createTeamTask,
   fetchHistory,
   patchTeamTask,
+  suggestTeamTaskId,
   type HistoryEntry,
   type TaskCreatePayload,
   type TaskPatchPayload,
@@ -33,8 +27,6 @@ import {
 } from '../../types';
 import { canModifyHint } from '../perm';
 import { AssignModal } from './AssignModal';
-
-const TEAM_STATUSES = ['待启动', '进行中', '已完成', '暂停', '取消'];
 
 const FIELD_LABELS: Record<string, string> = {
   name: '名称',
@@ -161,6 +153,7 @@ interface Props {
 }
 
 interface FormState {
+  taskId: string;
   name: string;
   taskType: string;
   taskTag: string;
@@ -175,6 +168,7 @@ interface FormState {
 }
 
 const EMPTY_FORM: FormState = {
+  taskId: '',
   name: '',
   taskType: '',
   taskTag: '',
@@ -190,6 +184,7 @@ const EMPTY_FORM: FormState = {
 
 function formFromTask(task: TeamTaskDto): FormState {
   return {
+    taskId: task.code,
     name: task.name,
     taskType: task.taskType ?? '',
     taskTag: task.taskTag ?? '',
@@ -206,6 +201,10 @@ function formFromTask(task: TeamTaskDto): FormState {
 
 const INLINE_ROW_STYLE: React.CSSProperties = { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' };
 const CHIP_STYLE: React.CSSProperties = { padding: '2px 10px', fontSize: 12 };
+
+function splitCoOwners(value: string): string[] {
+  return Array.from(new Set(value.split(/[,，、]/).map(name => name.trim()).filter(Boolean)));
+}
 
 function tagRecordsOf(tasks: readonly TeamTaskDto[]): TaskRecord[] {
   return tasks.map(task => ({ taskTag: task.taskTag ?? '' } as TaskRecord));
@@ -227,7 +226,12 @@ export function TaskDrawer(props: Props) {
     if (mode === 'edit' && task) return formFromTask(task);
     const preset = presetTaskType ? (taskTypeCode(presetTaskType) || presetTaskType.trim()) : '';
     const fallback = taskTypes.find(t => t.code === 'SP')?.code ?? taskTypes[0]?.code ?? 'SP';
-    return { ...EMPTY_FORM, taskType: preset || fallback };
+    const taskType = preset || fallback;
+    return {
+      ...EMPTY_FORM,
+      taskType,
+      taskId: suggestTeamTaskId(taskType, parentId ?? null, tasks),
+    };
   });
   const [baseRev, setBaseRev] = useState<number>(task?.rev ?? 0);
   const [tab, setTab] = useState<'detail' | 'history'>('detail');
@@ -244,10 +248,7 @@ export function TaskDrawer(props: Props) {
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [addingTag, setAddingTag] = useState(false);
   const [newTag, setNewTag] = useState('');
-  const [commonOwners, setCommonOwners] = useState<string[]>(() => getCommonOwners());
-  const [coOwnerPickerOpen, setCoOwnerPickerOpen] = useState<boolean>(() => getCommonOwners().length > 0);
-  const [addingOwner, setAddingOwner] = useState(false);
-  const [newOwner, setNewOwner] = useState('');
+  const [coOwnerOpen, setCoOwnerOpen] = useState(false);
 
   const assignable = useMemo(
     () => users.filter(u => u.status === 'active' && u.role !== 'system_admin'),
@@ -278,6 +279,21 @@ export function TaskDrawer(props: Props) {
 
   const selectedTags = splitTaskTags(form.taskTag);
   const tagList = [...new Set([...tagOptions, ...selectedTags])];
+  const selectedCoOwners = splitCoOwners(form.coOwners);
+  const coOwnerOptions = Array.from(new Set([...assignable.map(u => u.name), ...selectedCoOwners]));
+  const parentLabel = useMemo(() => {
+    if (!task || task.parentId == null) return tr('team.drawer.parentRoot');
+    const parent = tasks.find(item => item.id === task.parentId);
+    return parent ? `${parent.code} · ${parent.name}` : `#${task.parentId}`;
+  }, [task, tasks]);
+
+  const toggleCoOwner = (name: string) => {
+    setForm(f => {
+      const names = splitCoOwners(f.coOwners);
+      const next = names.includes(name) ? names.filter(item => item !== name) : [...names, name];
+      return { ...f, coOwners: next.join(',') };
+    });
+  };
 
   const toggleTag = (tag: string) => setForm(f => {
     const tags = new Set(splitTaskTags(f.taskTag));
@@ -297,29 +313,6 @@ export function TaskDrawer(props: Props) {
     });
     setNewTag('');
     setAddingTag(false);
-  };
-
-  /** 常用人名点击：协办人按逗号追加并去重。 */
-  const applyCommonOwner = (name: string) => {
-    setForm(f => {
-      const names = f.coOwners.split(/[,，、]/).map(x => x.trim()).filter(Boolean);
-      if (!names.includes(name)) names.push(name);
-      return { ...f, coOwners: names.join(',') };
-    });
-  };
-
-  const commitNewOwner = () => {
-    const name = newOwner.trim();
-    if (!name) return;
-    addCommonOwner(name);
-    setCommonOwners(getCommonOwners());
-    setNewOwner('');
-    setAddingOwner(false);
-  };
-
-  const removeOwner = (name: string) => {
-    removeCommonOwner(name);
-    setCommonOwners(getCommonOwners());
   };
 
   /** 删除标签：逐任务经 PATCH 从有该标签的团队任务上移除（受服务端权限约束）。 */
@@ -371,7 +364,9 @@ export function TaskDrawer(props: Props) {
 
   const save = useCallback(async () => {
     const messages: string[] = [];
+    const taskId = form.taskId.trim();
     const name = form.name.trim();
+    if (mode === 'create' && !taskId) messages.push(tr('validation.taskIdRequired'));
     if (!name) messages.push(tr('validation.nameRequired'));
     if (Array.from(name).length > 200) messages.push(tr('team.validation.nameTooLong'));
     if (mode === 'create' && ownerId === '') messages.push(tr('validation.ownerRequired'));
@@ -379,6 +374,7 @@ export function TaskDrawer(props: Props) {
       messages.push(tr('team.validation.badWorkload'));
     }
     const limits: Array<[string, string, number]> = [
+      ['taskId', taskId, 100],
       ['taskType', form.taskType.trim(), 64],
       ['taskTag', form.taskTag.trim(), 500],
       ['coOwner', form.coOwners.trim(), 500],
@@ -419,6 +415,7 @@ export function TaskDrawer(props: Props) {
       if (mode === 'create' || !task) {
         const created = await createTeamTask({
           ...payload,
+          code: taskId,
           parent_id: createParentId,
           ...(ownerId ? { owner_id: Number(ownerId) } : {}),
         } as TaskCreatePayload);
@@ -511,16 +508,31 @@ export function TaskDrawer(props: Props) {
               <div key={refreshHistoryKey}>
                 <HistoryPanel taskId={task.id} users={users} />
               </div>
-            ) : mode === 'create' ? (
+            ) : (
               <>
                 {formField('id', (
-                  <input className="tl-input" value="" disabled placeholder={tr('team.drawer.taskIdAuto')} title={tr('team.drawer.taskIdAuto')} />
+                  <input
+                    className="tl-input"
+                    value={mode === 'edit' && task ? task.id : ''}
+                    disabled
+                    placeholder={mode === 'create' ? tr('team.drawer.taskIdAuto') : undefined}
+                    title={mode === 'create' ? tr('team.drawer.taskIdAuto') : undefined}
+                  />
                 ))}
-                {formField('parentId', (
+                {formField('parentId', mode === 'edit' ? (
+                  <input className="tl-input" value={parentLabel} disabled />
+                ) : (
                   <select
                     className="tl-select"
                     value={createParentId === null ? '' : String(createParentId)}
-                    onChange={e => setCreateParentId(e.target.value === '' ? null : Number(e.target.value))}
+                    onChange={e => {
+                      const nextParent = e.target.value === '' ? null : Number(e.target.value);
+                      setCreateParentId(nextParent);
+                      setForm(f => ({
+                        ...f,
+                        taskId: suggestTeamTaskId(f.taskType, nextParent, tasks),
+                      }));
+                    }}
                   >
                     <option value="">{tr('team.drawer.parentRoot')}</option>
                     {parentOptions.map(item => (
@@ -534,7 +546,18 @@ export function TaskDrawer(props: Props) {
                   <select
                     className="tl-select"
                     value={currentTypeValue}
-                    onChange={e => setField('taskType', e.target.value)}
+                    onChange={e => {
+                      const nextType = e.target.value;
+                      if (mode === 'create') {
+                        setForm(f => ({
+                          ...f,
+                          taskType: nextType,
+                          taskId: suggestTeamTaskId(nextType, createParentId, tasks),
+                        }));
+                      } else {
+                        setField('taskType', nextType);
+                      }
+                    }}
                   >
                     {typeOptions.map(o => (
                       <option key={o.code} value={o.code}>
@@ -543,8 +566,14 @@ export function TaskDrawer(props: Props) {
                     ))}
                   </select>
                 ))}
-                {formField('taskId', (
-                  <input className="tl-input" value="" disabled placeholder={tr('team.drawer.taskIdAuto')} title={tr('team.drawer.taskIdAuto')} />
+                {formField('taskId', mode === 'edit' && task ? (
+                  <input className="tl-input" value={task.code} disabled />
+                ) : (
+                  <input
+                    className="tl-input"
+                    value={form.taskId}
+                    onChange={e => setField('taskId', e.target.value)}
+                  />
                 ))}
                 {formField('name', (
                   <input
@@ -554,7 +583,7 @@ export function TaskDrawer(props: Props) {
                     onChange={e => setField('name', e.target.value)}
                   />
                 ))}
-                {formField('owner', (
+                {formField('owner', mode === 'create' ? (
                   <select
                     id="tm-owner-select"
                     className="tl-select"
@@ -573,68 +602,85 @@ export function TaskDrawer(props: Props) {
                         </option>
                       ))}
                   </select>
-                ))}
-                {formField('coOwner', (
-                  <>
+                ) : (
+                  <div className="tm-inline">
                     <input
                       className="tl-input"
-                      value={form.coOwners}
-                      onChange={e => setField('coOwners', e.target.value)}
-                      onFocus={() => setCoOwnerPickerOpen(true)}
+                      style={{ flex: 1 }}
+                      value={task ? userName(users, task.ownerId) : ''}
+                      disabled
                     />
-                    {coOwnerPickerOpen && (
-                      <>
-                        <div style={{ ...INLINE_ROW_STYLE, marginTop: 8 }}>
-                          {commonOwners.map(name => (
-                            <span key={name} className="tl-tag-chip">
-                              <button type="button" className="tl-btn" style={CHIP_STYLE} onClick={() => applyCommonOwner(name)}>
-                                {name}
-                              </button>
-                              <button
-                                type="button"
-                                className="tl-tag-del"
-                                title={tr('detail.deleteCommonOwner')}
-                                onClick={() => removeOwner(name)}
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
+                    {task && editableHint && (
+                      <button
+                        type="button"
+                        className="tl-btn"
+                        onClick={() => setAssignOpen(true)}
+                        disabled={!online}
+                      >
+                        指派
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {formField('coOwner', (
+                  <div className="tm-multiselect">
+                    <div
+                      className={'tm-multiselect-control' + (coOwnerOpen ? ' tm-multiselect-control--open' : '')}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={coOwnerOpen}
+                      onClick={() => setCoOwnerOpen(open => !open)}
+                      onKeyDown={e => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setCoOwnerOpen(open => !open);
+                        } else if (e.key === 'Escape') {
+                          setCoOwnerOpen(false);
+                        }
+                      }}
+                    >
+                      {selectedCoOwners.length === 0 && (
+                        <span className="tm-multiselect-placeholder">{tr('team.drawer.selectCoOwners')}</span>
+                      )}
+                      {selectedCoOwners.map(name => (
+                        <span key={name} className="tm-multiselect-chip">
+                          <span>{name}</span>
                           <button
                             type="button"
-                            className="tl-btn"
-                            style={CHIP_STYLE}
-                            onClick={() => setAddingOwner(v => !v)}
+                            className="tm-multiselect-chip-del"
+                            title={tr('detail.deleteCommonOwner')}
+                            onClick={e => {
+                              e.stopPropagation();
+                              toggleCoOwner(name);
+                            }}
                           >
-                            {'＋ ' + tr('detail.addCommonOwner')}
+                            ×
                           </button>
+                        </span>
+                      ))}
+                      <span className="tm-multiselect-arrow" aria-hidden="true">{coOwnerOpen ? '▴' : '▾'}</span>
+                    </div>
+                    {coOwnerOpen && (
+                      <>
+                        <div className="tm-multiselect-backdrop" onClick={() => setCoOwnerOpen(false)} />
+                        <div className="tm-multiselect-menu" role="listbox" aria-multiselectable="true">
+                          {coOwnerOptions.length === 0 && (
+                            <div className="tm-multiselect-empty">{tr('team.drawer.noAssignable')}</div>
+                          )}
+                          {coOwnerOptions.map(name => (
+                            <label key={name} className="tm-multiselect-option">
+                              <input
+                                type="checkbox"
+                                checked={selectedCoOwners.includes(name)}
+                                onChange={() => toggleCoOwner(name)}
+                              />
+                              <span>{name}</span>
+                            </label>
+                          ))}
                         </div>
-                        {addingOwner && (
-                          <div style={INLINE_ROW_STYLE}>
-                            <input
-                              className="tl-input"
-                              style={{ flex: 1 }}
-                              placeholder={tr('detail.commonOwnerName')}
-                              value={newOwner}
-                              autoFocus
-                              onChange={e => setNewOwner(e.target.value)}
-                              onKeyDown={e => { if (e.key === 'Enter') commitNewOwner(); }}
-                            />
-                            <button type="button" className="tl-btn tl-btn--primary" onClick={commitNewOwner}>
-                              {tr('common.confirm')}
-                            </button>
-                            <button
-                              type="button"
-                              className="tl-btn"
-                              onClick={() => { setAddingOwner(false); setNewOwner(''); }}
-                            >
-                              {tr('common.cancel')}
-                            </button>
-                          </div>
-                        )}
                       </>
                     )}
-                  </>
+                  </div>
                 ))}
                 {formField('status', (
                   <select className="tl-select" value={form.status} onChange={e => setField('status', e.target.value)}>
@@ -752,170 +798,18 @@ export function TaskDrawer(props: Props) {
                   </>
                 ))}
                 {formField('lastUpdated', (
-                  <input className="tl-input" type="date" value="" disabled placeholder={tr('team.drawer.lastUpdatedAuto')} title={tr('team.drawer.lastUpdatedAuto')} />
+                  <input
+                    className="tl-input"
+                    type="date"
+                    value={mode === 'edit' && task?.updatedAt ? task.updatedAt.slice(0, 10) : ''}
+                    disabled
+                    placeholder={mode === 'create' ? tr('team.drawer.lastUpdatedAuto') : undefined}
+                    title={tr('team.drawer.lastUpdatedAuto')}
+                  />
                 ))}
                 <div className="tm-inline" style={{ justifyContent: 'flex-end' }}>
                   <button className="tl-btn" onClick={onClose}>{tr('common.cancel')}</button>
-                  <button
-                    className="tl-btn tl-btn--primary"
-                    onClick={save}
-                    disabled={busy || !online}
-                    title={!online ? tr('team.offlineWrite') : undefined}
-                  >
-                    {busy ? '处理中…' : tr('common.save')}
-                  </button>
-                </div>
-              </>
-            ) : (
-              <div className="tm-form">
-                {task && (
-                  <>
-                    <div className="tm-form-row">
-                      <label>任务ID</label>
-                      <span>{task.code}</span>
-                    </div>
-                    <div className="tm-form-row">
-                      <label>版本</label>
-                      <span>rev {baseRev}</span>
-                    </div>
-                    <div className="tm-form-row">
-                      <label>负责人</label>
-                      <div className="tm-inline">
-                        <span>{userName(users, task.ownerId)}</span>
-                        {editableHint && (
-                          <button
-                            className="tl-btn"
-                            onClick={() => setAssignOpen(true)}
-                            disabled={!online}
-                          >
-                            指派
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </>
-                )}
-                <div className="tm-form-row">
-                  <label htmlFor="tm-name">名称</label>
-                  <input
-                    id="tm-name"
-                    className="tl-input"
-                    value={form.name}
-                    maxLength={200}
-                    onChange={e => setField('name', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-type">任务类型</label>
-                  <input
-                    id="tm-type"
-                    className="tl-input"
-                    value={form.taskType}
-                    placeholder="如 DS"
-                    onChange={e => setField('taskType', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-tag">任务标签</label>
-                  <input
-                    id="tm-tag"
-                    className="tl-input"
-                    value={form.taskTag}
-                    placeholder="多个标签用逗号分隔"
-                    onChange={e => setField('taskTag', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-status">状态</label>
-                  <select
-                    id="tm-status"
-                    className="tl-select"
-                    value={form.status}
-                    onChange={e => setField('status', e.target.value)}
-                  >
-                    {TEAM_STATUSES.map(s => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-planned">计划完成</label>
-                  <input
-                    id="tm-planned"
-                    className="tl-input"
-                    type="date"
-                    value={form.plannedDate}
-                    onChange={e => setField('plannedDate', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-actual">实际完成</label>
-                  <input
-                    id="tm-actual"
-                    className="tl-input"
-                    type="date"
-                    value={form.actualDate}
-                    onChange={e => setField('actualDate', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-workload">工时</label>
-                  <input
-                    id="tm-workload"
-                    className="tl-input"
-                    type="number"
-                    min="0"
-                    step="0.5"
-                    value={form.workload}
-                    onChange={e => setField('workload', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row">
-                  <label htmlFor="tm-coowners">协办人</label>
-                  <input
-                    id="tm-coowners"
-                    className="tl-input"
-                    value={form.coOwners}
-                    onChange={e => setField('coOwners', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row tm-form-row--top">
-                  <label htmlFor="tm-progress">进展</label>
-                  <textarea
-                    id="tm-progress"
-                    className="tl-input"
-                    rows={3}
-                    value={form.progress}
-                    onChange={e => setField('progress', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row tm-form-row--top">
-                  <label htmlFor="tm-risk">风险/下一步</label>
-                  <textarea
-                    id="tm-risk"
-                    className="tl-input"
-                    rows={3}
-                    value={form.riskNext}
-                    onChange={e => setField('riskNext', e.target.value)}
-                  />
-                </div>
-                <div className="tm-form-row tm-form-row--top">
-                  <label htmlFor="tm-deliverable">交付物</label>
-                  <textarea
-                    id="tm-deliverable"
-                    className="tl-input"
-                    rows={2}
-                    value={form.deliverable}
-                    onChange={e => setField('deliverable', e.target.value)}
-                  />
-                </div>
-                <div className="tm-inline">
-                  <button className="tl-btn tl-btn--primary" onClick={save} disabled={busy || !online}>
-                    {busy ? '处理中…' : '保存修改'}
-                  </button>
-                  {task && editableHint && (
+                  {mode === 'edit' && task && editableHint && (
                     <>
                       {!confirmArchive ? (
                         <button
@@ -941,9 +835,19 @@ export function TaskDrawer(props: Props) {
                       )}
                     </>
                   )}
-                  <span className="tm-muted">写操作需在线；负责人变更通过“指派”完成并写入审计。</span>
+                  <button
+                    className="tl-btn tl-btn--primary"
+                    onClick={save}
+                    disabled={busy || !online}
+                    title={!online ? tr('team.offlineWrite') : undefined}
+                  >
+                    {busy ? '处理中…' : mode === 'create' ? tr('common.save') : '保存修改'}
+                  </button>
                 </div>
-              </div>
+                {mode === 'edit' && (
+                  <span className="tm-muted">写操作需在线；负责人变更通过“指派”完成并写入审计。</span>
+                )}
+              </>
             )}
           </div>
         </div>

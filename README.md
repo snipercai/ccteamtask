@@ -104,7 +104,7 @@ node build.mjs                                                         # 产出 
 
 ## 实现约定与设计澄清（开发中确认）
 
-- **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用服务端 `code`，负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
+- **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用 `code`（由前端按个人台账任务ID规则生成并随创建请求提交，创建后不可修改），负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
 - **个人库模型**：个人库为 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（含 `tasks` 与 `sync`）；为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段。
 - **系统管理员创建任务**：默认 `owner_id = 创建者` 与“系统管理员不得被指派为任务负责人”冲突；实现为系统管理员创建时未显式指定 `owner_id` 返回 422 `invalid_owner`。
 - **已归档任务普通操作**：除恢复与查询历史/归档列表外，返回 404 `task_not_found`（对应 8.5“已删除除恢复外 404/403”）。

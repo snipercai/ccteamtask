@@ -2,6 +2,47 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-23（团队任务协办人多选、编辑抽屉统一与存量任务 ID 重排）
+
+### 前端（dsh-ccteamtask）
+
+- `TaskDrawer` 协办人由自由输入 + 常用人名改为下拉多选控件：候选用户与负责人一致（`active` 且非 `system_admin`），已选显示为可移除 chip，历史保留的非候选协办人名仍显示且可移除。
+- `TaskDrawer` 统一新增/编辑表单布局与控件：任务名称旁编辑入口打开的编辑抽屉复用同一表单（任务类型下拉、任务标签 chip 多选、协办人下拉多选等），数据库主键/上级任务/任务 ID 只读禁用，负责人只读并保留“指派”按钮，历史页签、409 草稿与归档入口保持不变。
+- 中英文词典新增 `team.drawer.selectCoOwners`、`team.drawer.noAssignable`。
+- 修复协办人下拉多选显示异常：新增独立 `.tm-multiselect-*` 样式（全宽触发框、品牌色选中 chip、悬停高亮菜单项、复选框固定 14px 覆盖 `.tl-field input` 全宽规则），移除内联样式。
+
+### 后端（ccteamtask）
+
+- 新增只追加迁移 `003_recode_tasks.sql`：按前端个人台账任务ID规则一次性重排存量 `tasks.code`（根 `任务类型编码-两位序号`、子 `父任务ID-两位序号`；同类型/同父按 id 升序；旧格式 `名称(CODE)` 提取 CODE，空/无效类型回退 `X`；含归档任务），仅变更行写入新全局 `rev` 以触发前端增量同步，不改写历史审计。
+- 新增 `tests/test_migrations.py` 覆盖 `003` 重排、`rev` 推进与 `user_version=3`；当前真实库（26 条任务）已应用迁移并更新为 `KR-01`、`KR-01-01` 等新编号。
+- 同步更新设计方案、前后端功能需求、架构、数据库设计、开发指南、测试计划、README 与 CHANGELOG。
+
+### 验证与未执行项
+
+- 后端 `pytest -q` 74 passed；前端 `node build.mjs` 构建通过；中英文词典键数一致；本地后端已重启，`/health` 正常，真实库 `user_version=3`。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
+## 2026-12-23（团队任务 ID 改由前端按个人台账规则生成）
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore.ts` 新增 `suggestTeamTaskId`：复用个人台账 `suggestTaskId` 规则（根任务 `任务类型编码-两位序号`，子任务 `父任务ID-两位序号`，同组取最小可用序号），基于团队缓存任务计算建议值。
+- `TaskDrawer` 新增模式任务 ID 改为前端生成的可编辑输入框（默认按当前上级与任务类型生成建议值，切换上级或任务类型后重算），保存时校验必填并随 `POST /tasks` 作为 `code` 提交；数据库主键仍只读服务端生成。
+- `teamImport.ts` 新增 `assignTeamTaskIds`：导入时复刻个人台账导入规则为空任务 ID 分配值（避开已有编号与批内显式任务 ID，按层处理父级先于子级），重复或已存在的显式任务 ID 标记为错误行；逐行创建时提交 `code`。
+- 中英文词典新增 `team.import.duplicateTaskId`；`api-types.ts` 由后端 OpenAPI 重新生成（`TaskCreate.code` 必填）。
+
+### 后端（ccteamtask）
+
+- `TaskCreate` 新增必填 `code`（1–100 字符、去空白非空）；`task_service.create_task` 不再按 `root_seq`/`child_seq` 生成编号，改为保存前端提交的 `code` 并校验全局唯一，重复返回 409 `task_code_exists`（含已归档任务占用编号）。
+- 移除 `db.next_root_seq`；`meta.root_seq` 与 `tasks.child_seq` 保留存量兼容，存量任务旧编号保持不变且不可编辑。
+- 适配全部任务测试：校验前端提交 `code` 必填/空白 422/重复 409/成功保存提交值；后端 `pytest -q` 73 passed。
+- 同步更新设计方案、AI 编码规范、前后端功能需求、架构、数据库、API、开发指南、测试计划与模块决策文档。
+
+### 验证与未执行项
+
+- 后端 `pytest -q` 73 passed；前端 `node build.mjs` 构建通过；中英文词典键数一致。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
 ## 2026-12-23（团队页面设置任务类型增删改、显示排序与布局美化）
 
 ### 前端（dsh-ccteamtask）

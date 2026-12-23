@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-22）**：初始迁移 `001_init.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 67 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
+**当前状态（2026-12-23）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 74 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
 
 ## 2. 数据库与连接约定
 
@@ -97,12 +97,12 @@ erDiagram
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| `key` | TEXT | PRIMARY KEY | 固定键：`rev`、`root_seq` |
+| `key` | TEXT | PRIMARY KEY | 固定键：`rev`、`root_seq`（`root_seq` 为存量兼容保留） |
 | `value` | INTEGER | NOT NULL | 计数值 |
 
 - 初始值：`rev=0`、`root_seq=0`。
 - `rev`：全局写版本号；每次成功写操作自增一次（用户写与任务写均自增），并写入被修改行的 `rev`；客户端通过 `GET /tasks?since=<rev>` 增量同步。
-- `root_seq`：根任务编号序列；新建根任务时自增并作为 `tasks.code`，删除后不复用。
+- `root_seq`：历史根任务编号序列，现仅保留存量数据兼容，新任务 `code` 由前端生成并随创建请求提交，不再自增该值。
 
 ### 4.2 `users`（用户与 Token）
 
@@ -131,9 +131,9 @@ erDiagram
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
 | `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 任务 id |
-| `code` | TEXT | NOT NULL UNIQUE | 服务端生成的任务编号：根任务为 `root_seq` 字符串，子任务为 `<父 code>.<child_seq>`；创建后不可修改 |
+| `code` | TEXT | NOT NULL UNIQUE | 前端生成并经创建请求提交的任务ID（参照个人台账：根 `类型编码-NN`，子 `父任务ID-NN`），服务端校验非空、≤100 字符与唯一；创建后不可修改 |
 | `parent_id` | INTEGER | REFERENCES `tasks(id)` | 父任务 id；NULL 表示根任务 |
-| `child_seq` | INTEGER | NOT NULL DEFAULT 0 | 该任务已创建的子任务序号计数；新建子任务时自增，删除不回收 |
+| `child_seq` | INTEGER | NOT NULL DEFAULT 0 | 历史子任务序号计数，现仅保留存量兼容，新任务不再读写 |
 | `name` | TEXT | NOT NULL | 任务名称（1–200 字符，去首尾空白后非空） |
 | `task_type` | TEXT | — | 任务类型（≤64 字符） |
 | `task_tag` | TEXT | — | 任务标签（≤500 字符，按现有模型存字符串） |
@@ -249,7 +249,7 @@ erDiagram
 - 迁移脚本命名：`app/migrations/NNN_<说明>.sql`（如 `001_init.sql`），按数字前缀升序执行。
 - `app/db.py` 的 `init_db()` 在应用启动（FastAPI lifespan）时执行：读取 `PRAGMA user_version`，对每个版本号大于当前值的脚本，在 `BEGIN ... COMMIT` 内执行脚本并设置 `PRAGMA user_version = <版本号>`。
 - 已发布迁移不可修改，只能追加新脚本；新脚本必须考虑已有数据的兼容与回滚说明。
-- 当前包含 `001_init.sql`（`meta`、`users`、`tasks`、`audit_log` 及索引，`user_version = 1`）与 `002_task_types.sql`（新增 `task_types` 表并预置 11 个类型、重建 `audit_log` 扩展 `entity_type` 允许 `task_type`，`user_version = 2`）。
+- 当前包含 `001_init.sql`（`meta`、`users`、`tasks`、`audit_log` 及索引，`user_version = 1`）、`002_task_types.sql`（新增 `task_types` 表并预置 11 个类型、重建 `audit_log` 扩展 `entity_type` 允许 `task_type`，`user_version = 2`）与 `003_recode_tasks.sql`（按前端个人台账任务ID规则一次性重算存量 `tasks.code`：根 `类型编码-NN`、子 `父任务ID-NN`，按类型/父级内 id 升序，无效类型回退 `X`；先置临时值避免唯一约束冲突；仅变更行写入新全局 `rev` 以触发前端增量同步，不改写历史审计，`user_version = 3`）。
 
 ## 7. 备份、恢复与数据保留
 

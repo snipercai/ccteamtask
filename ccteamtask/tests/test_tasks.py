@@ -1,10 +1,18 @@
 """M2 集成测试：任务 CRUD、权限矩阵、审计、归档恢复、乐观锁与事务。"""
 from __future__ import annotations
 
+import itertools
+
 import pytest
 
 from app import db
 from app.services import audit_service, task_service
+
+_CODE_SEQ = itertools.count(1)
+
+
+def _auto_code() -> str:
+    return f"T-{next(_CODE_SEQ)}"
 
 
 def create(client, user, **body):
@@ -30,79 +38,90 @@ def restore(client, user, task_id, base_rev):
 def make_root(client, creator, name="root", owner=None, **extra):
     if owner is not None:
         extra["owner_id"] = owner["id"]
+    extra.setdefault("code", _auto_code())
     resp = create(client, creator, name=name, **extra)
     assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def make_child(client, user, parent_id, name="child", **extra):
+    extra.setdefault("code", _auto_code())
     resp = create(client, user, name=name, parent_id=parent_id, **extra)
     assert resp.status_code == 201, resp.text
     return resp.json()
 
 
 def test_create_root_permissions_and_code_sequence(client, admin, task_admin, owner1):
-    r1 = create(client, task_admin, name="A")
-    assert r1.status_code == 201
-    assert r1.json()["code"] == "1"
+    r1 = create(client, task_admin, code="SP-01", name="A")
+    assert r1.status_code == 201, r1.text
+    assert r1.json()["code"] == "SP-01"
     assert r1.json()["ownerId"] == task_admin["id"]
 
-    r2 = create(client, admin, name="B", owner_id=owner1["id"])
+    r2 = create(client, admin, code="  SP-02  ", name="B", owner_id=owner1["id"])
     assert r2.status_code == 201
-    assert r2.json()["code"] == "2"
+    assert r2.json()["code"] == "SP-02"
     assert r2.json()["ownerId"] == owner1["id"]
 
-    denied = create(client, owner1, name="C")
+    denied = create(client, owner1, code="SP-03", name="C")
     assert denied.status_code == 403
     assert denied.json()["error"]["code"] == "forbidden"
 
     # 系统管理员未指定负责人时不能默认成为负责人
-    invalid = create(client, admin, name="D")
+    invalid = create(client, admin, code="SP-04", name="D")
     assert invalid.status_code == 422
     assert invalid.json()["error"]["code"] == "invalid_owner"
 
+    # 任务ID由前端提交，服务端校验必填、非空与唯一
+    assert create(client, task_admin, name="no-code").status_code == 422
+    assert create(client, task_admin, code="   ", name="blank-code").status_code == 422
+    duplicate = create(client, task_admin, code="SP-01", name="dup-code")
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "task_code_exists"
+
 
 def test_create_child_permissions_and_codes(client, admin, task_admin, owner1, owner2):
-    root = make_root(client, task_admin, name="root", owner=owner1)
+    root = make_root(client, task_admin, name="root", owner=owner1, code="SP-01")
     # 负责人本人在 own 父任务下建子任务，可指定任意 active 非管理员负责人
-    c1 = make_child(client, owner1, root["id"], name="c1", owner_id=owner2["id"])
-    assert c1["code"] == f"{root['code']}.1"
+    c1 = make_child(client, owner1, root["id"], name="c1", owner_id=owner2["id"], code="SP-01-01")
+    assert c1["code"] == "SP-01-01"
     assert c1["ownerId"] == owner2["id"]
 
     # owner2 负责 c1，在 c1 下建子任务成功
-    c2 = create(client, owner2, name="c2", parent_id=c1["id"])
+    c2 = create(client, owner2, code="SP-01-01-01", name="c2", parent_id=c1["id"])
     assert c2.status_code == 201
-    assert c2.json()["code"] == f"{c1['code']}.1"
+    assert c2.json()["code"] == "SP-01-01-01"
 
     # owner2 在 root 下建子任务：既非 own 也非 under → 403
-    forbidden = create(client, owner2, name="sib", parent_id=root["id"])
+    forbidden = create(client, owner2, code="SP-01-02", name="sib", parent_id=root["id"])
     assert forbidden.status_code == 403
 
     # 任务管理员在他人根任务下建子任务：非 own/under → 403
-    denied_admin = create(client, task_admin, name="x", parent_id=root["id"])
+    denied_admin = create(client, task_admin, code="SP-01-03", name="x", parent_id=root["id"])
     assert denied_admin.status_code == 403
 
     # 系统管理员可在任意父任务下建子任务
-    c3 = create(client, admin, name="c3", parent_id=root["id"], owner_id=task_admin["id"])
+    c3 = create(client, admin, code="SP-01-02", name="c3", parent_id=root["id"], owner_id=task_admin["id"])
     assert c3.status_code == 201
-    assert c3.json()["code"] == f"{root['code']}.2"
+    assert c3.json()["code"] == "SP-01-02"
 
     # 任务管理员在 own 父任务下建子任务并指定负责人
-    troot = make_root(client, task_admin, name="troot")
-    tchild = make_child(client, task_admin, troot["id"], name="tchild", owner_id=owner2["id"])
-    assert tchild["code"] == f"{troot['code']}.1"
+    troot = make_root(client, task_admin, name="troot", code="PM-01")
+    tchild = make_child(client, task_admin, troot["id"], name="tchild", owner_id=owner2["id"], code="PM-01-01")
+    assert tchild["code"] == "PM-01-01"
     assert tchild["ownerId"] == owner2["id"]
 
     # 父任务不存在
-    assert create(client, admin, name="x", parent_id=99999, owner_id=owner1["id"]).status_code == 404
+    assert create(client, admin, code="X-01", name="x", parent_id=99999, owner_id=owner1["id"]).status_code == 404
 
-    # 子任务序号删除后不复用
-    parent = make_root(client, task_admin, name="tr")
-    k1 = make_child(client, task_admin, parent["id"], name="k1")
-    assert k1["code"] == f"{parent['code']}.1"
+    # 删除后任务ID仍保留在表中，重复提交被拒绝
+    parent = make_root(client, task_admin, name="tr", code="PM-02")
+    k1 = make_child(client, task_admin, parent["id"], name="k1", code="PM-02-01")
     assert delete(client, task_admin, k1["id"], k1["rev"]).status_code == 200
-    k2 = make_child(client, task_admin, parent["id"], name="k2")
-    assert k2["code"] == f"{parent['code']}.2"
+    duplicate = create(client, task_admin, code="PM-02-01", name="k2", parent_id=parent["id"])
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "task_code_exists"
+    k2 = make_child(client, task_admin, parent["id"], name="k2", code="PM-02-02")
+    assert k2["code"] == "PM-02-02"
 
 
 def test_modify_permission_matrix(client, admin, task_admin, owner1, owner2):
@@ -276,7 +295,7 @@ def test_archive_single_and_restore(client, admin, task_admin, owner1):
 
     # 归档任务不可修改/不可建子任务
     assert patch(client, owner1, root["id"], base_rev=archived["rev"], name="x").status_code == 404
-    assert create(client, owner1, name="child", parent_id=root["id"]).status_code == 409
+    assert create(client, owner1, code="SP-ARCH-01", name="child", parent_id=root["id"]).status_code == 409
 
     # 可查归档列表与历史
     archive_list = client.get("/api/v1/archive", headers=owner1["headers"]).json()["tasks"]

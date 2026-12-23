@@ -13,7 +13,7 @@ export const DELTA_MAX_CHARS = 6000;
 export const FULL_REFRESH_TURNS = 6;
 
 /** 会话级快照缓存的宿主 kv 键前缀。 */
-export const SNAPSHOT_CACHE_PREFIX = 'dsh-task-ledger:chat-snapshot:';
+export const SNAPSHOT_CACHE_PREFIX = 'dsh-ccteamtask:chat-snapshot:';
 
 /** 用户原文在提示词中的分隔标记；投影消息时只展示其后的内容。 */
 export const USER_QUESTION_MARKER = '<<<USER_QUESTION>>>';
@@ -400,7 +400,7 @@ export function buildLedgerSnapshot(
  */
 export function buildChatPrompt(userText: string, snapshot: LedgerSnapshot, today: string): string {
   const lines: string[] = [
-    '你是「任务台账助手」。用简洁自然语言回答用户。',
+    '你是「个人台账助手」。用简洁自然语言回答用户。',
     '需要修改台账时，在回答末尾追加一个 ```ledger-actions 代码块，内容为 JSON：',
     '{"version":1,"actions":[...]}',
     '可用动作：',

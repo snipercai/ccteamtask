@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { db } from '../db';
-import { useLiveQuery } from '../hooks';
+import { useLiveQuery, useOptionsVersion } from '../hooks';
 import type { Translate } from '../i18n';
 import { fingerprintTasks } from '../merge';
 import { allTaskTypes } from '../options';
@@ -73,6 +73,7 @@ export function SyncView(props: Props) {
     return () => clearInterval(timer);
   }, [refresh]);
 
+  const optionsVersion = useOptionsVersion();
   const typeOptions = useMemo(() => {
     const list = allTaskTypes(records);
     const known = new Set(list.map(o => o.code));
@@ -83,7 +84,7 @@ export function SyncView(props: Props) {
       }
     }
     return list;
-  }, [records, config.scopeTypes]);
+  }, [records, config.scopeTypes, optionsVersion]);
 
   const preview = useMemo(() => computeScopePreview(records, config), [records, config]);
   const localScope = useMemo(

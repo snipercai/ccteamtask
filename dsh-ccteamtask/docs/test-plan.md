@@ -44,20 +44,21 @@
 | TC-LOCAL-04 | 团队任务归档/删除后查看 `taskExt` | `taskExt` 不物理删除；界面标“关联任务已归档或不可用”，提供手动清理按钮 | 未执行 |
 | TC-LOCAL-05 | 切换 Token 登录另一用户 | 加载另一组 `users/u<userId>/` 文件与 `kv.json` 中 `:u<userId>` 键；看不到上一用户个人任务、个人扩展、团队缓存、偏好、GitLab 同步配置与日志 | 未执行 |
 | TC-LOCAL-06 | 浏览器存在旧版个人台账遗留库或旧 localStorage 键 | 不打开、不删除、不迁移旧数据；新版界面不显示旧数据，持久化只写入 `$DSH_HOME/storages/dsh-ccteamtask/` | 未执行 |
-| TC-LOCAL-07 | 启动校验 `GET /me` 返回 401 | 清 `auth` 与 `identity`，关闭两库，回登录页 | 未执行 |
+| TC-LOCAL-07 | 启动校验 `GET /me` 返回 401 | 清 `auth` 与 `identity`，关闭两库，打开本地 `u0` 库并回到未登录工作台（默认个人台账，团队台账页显示登录提示） | 未执行 |
 | TC-LOCAL-08 | 两库文件与宿主路由 | `personal.json`、`team-cache.json` 缺失时按空数据打开，写入后自动创建目录并原子落盘；损坏文件返回错误并记录日志 | 未执行 |
 | TC-LOCAL-09 | 团队增量同步 `GET /tasks?since=<rev>`（每 30s 及窗口 focus） | 新/变更任务写入缓存，`deleted` 行从缓存移除，`kv.lastRev` 更新；写成功后用响应更新缓存 | 未执行 |
 | TC-LOCAL-10 | 登录成功执行全量同步 `since=0` | 未删除团队任务全量写入 `teamTasks`，记录 `lastRev`；`identity` 写入 `kv.json` | 未执行 |
-| TC-LOCAL-11 | 未设置 `DSH_HOME` 与设置自定义 `DSH_HOME` 启动 | 分别写入 `~/.dsh/storages/dsh-ccteamtask/` 与 `$DSH_HOME/storages/dsh-ccteamtask/`；未登录时不读写用户键 | 未执行 |
+| TC-LOCAL-11 | 未设置 `DSH_HOME` 与设置自定义 `DSH_HOME` 启动 | 分别写入 `~/.dsh/storages/dsh-ccteamtask/` 与 `$DSH_HOME/storages/dsh-ccteamtask/`；未登录时只读写保留命名空间 `u0`，不读写真实用户键 | 未执行 |
 
 ### 4.2 登录与认证交互（TC-UI-LOGIN）
 
 | 编号 | 测试场景 | 预期结果 | 状态 |
 |---|---|---|---|
-| TC-UI-LOGIN-01 | 登录页输入服务地址与 Token（`type=password`） | 提供显示/隐藏与清除入口；Token 不出现在 URL query、`console.log`、fetch query 参数 | 未执行 |
+| TC-UI-LOGIN-00 | 首次打开（无凭据） | 直接进入工作台并默认展示个人台账（本地 `u0` 命名空间），不自动弹出登录框；团队台账页显示登录提示 | 未执行 |
+| TC-UI-LOGIN-01 | 点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮后输入服务地址与 Token（`type=password`） | 登录按钮位于今日待办统计行右侧并与日期/周历排布美观；仅点击按钮时才弹出登录框；提供显示/隐藏与清除入口；Token 不出现在 URL query、`console.log`、fetch query 参数 | 未执行 |
 | TC-UI-LOGIN-02 | 登录成功 | `GET /me` 返回 `{id,name,role}`；保存 `auth` 与 `identity`；打开两库并全量拉取团队任务 | 未执行 |
 | TC-UI-LOGIN-03 | 登录失败（Token 无效/禁用/用户禁用） | 提示失败，不进入台账；不保存无效认证 | 未执行 |
-| TC-UI-LOGIN-04 | 退出登录 | 关闭两库连接但不清库；换用户登录后数据按 `userId` 隔离 | 未执行 |
+| TC-UI-LOGIN-04 | 退出登录 | 回到未登录工作台（默认个人台账，团队台账页显示登录提示）；关闭两库连接但不清库；换用户登录后数据按 `userId` 隔离 | 未执行 |
 
 ### 4.3 团队台账、抽屉与指派（TC-UI-TEAM）
 
@@ -80,6 +81,13 @@
 | TC-UI-MY-01 | 我的台账行来源 | 个人库任务 + 团队缓存中 `ownerId = 我` 的团队任务，统一适配为 `LedgerRow` 并复用个人版表格与 `compute.ts` | 未执行 |
 | TC-UI-MY-02 | 我的台账编辑边界 | 团队字段只读；可编辑 `taskExt` 与个人任务；个人数据不上传服务端 | 未执行 |
 
+### 4.5 个人台账任务类型与 GitLab 同步（TC-UI-TYPE）
+
+| 编号 | 测试场景 | 预期结果 | 状态 |
+|---|---|---|---|
+| TC-UI-TYPE-01 | 任务抽屉修改任务类型名称 | 类型选择旁同时显示“新增”“修改”两个按钮；点击“修改”修改当前类型名称（含预置类型覆盖）；保存后表格、筛选、待办提醒与同步范围选项立即显示新名称 | 未执行 |
+| TC-UI-TYPE-02 | GitLab 同步文件包含任务类型并恢复 | 提交的同步文件包含 `taskTypes`；在缺少本地自定义类型的客户端拉取或回滚版本后，任务类型名称按远端定义恢复，不显示为编码 | 未执行 |
+
 ## 5. 测试执行方式（当前）
 
 - **构建与打包校验（已验证）**：在 `dsh-ccteamtask/` 目录执行 `node build.mjs`，确认 `lib/client.js` 首行模块 ID 为 `dsh-ccteamtask`；执行 `npm pack --dry-run`，确认清单包含 `index.js`、`lib/client.js`、`cordis.patch.yml`、`locale/*.json`、`docs/*.md`、`icon.svg` 等且不含 `node_modules` 或临时文件。
@@ -97,11 +105,12 @@
 | TC-UI-TEAM-01 至 TC-UI-TEAM-06 | 无 | 未执行 | 需 DSH 宿主加载插件手工验收（源码与构建已完成） |
 | TC-UI-ADMIN-01 至 TC-UI-ADMIN-03 | 无 | 未执行 | 需 DSH 宿主加载插件手工验收（源码与构建已完成） |
 | TC-UI-MY-01 至 TC-UI-MY-02 | 无 | 未执行 | 需 DSH 宿主加载插件手工验收（源码与构建已完成） |
+| TC-UI-TYPE-01 至 TC-UI-TYPE-02 | 无 | 未执行 | 需 DSH 宿主加载插件与 GitLab 仓库手工验收（源码与构建已完成） |
 
 ## 7. 通过标准
 
 - 个人台账功能正常；`users/u<userId>/` 两库文件与 `kv.json` 中个人台账键均按 `userId` 隔离；持久化仅写入 `$DSH_HOME/storages/dsh-ccteamtask/`。
-- 401 回登录页、离线个人台账可用、团队缓存只读、`taskExt` 不删除/不上传、旧浏览器数据不被读取等场景验证通过。
+- 首次打开默认展示个人台账且不自动弹出登录框（点击登录按钮才弹出）、401 回到未登录工作台（默认个人台账）、离线个人台账可用、团队缓存只读、`taskExt` 不删除/不上传、旧浏览器数据不被读取等场景验证通过。
 - 设计方案 11.1–11.3 所述视图与交互验证通过；M4–M6 验收清单全部满足（设计方案第十五章）。
 - 前端构建成功（`node build.mjs` 产出 `lib/client.js`）；测试结果如实记录。
 

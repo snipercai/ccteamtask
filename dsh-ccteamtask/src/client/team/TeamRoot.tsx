@@ -1,21 +1,20 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiRequestError } from '../api';
 import { getAuth, getIdentity, saveAuth, saveIdentity, clearSession, setUnauthorizedHandler, type Identity } from '../auth/tokenStore';
-import { closeUserDbs, openUserDbs } from '../db';
+import { closeUserDbs, LOCAL_USER_ID, openUserDbs } from '../db';
 import { ensureHostStorage } from '../hostStorage';
 import { log } from '../logger';
 import { CSS } from '../styles';
 import { markMe, startSyncLoop, syncNow } from '../teamStore';
 import { WorkbenchRoot } from '../views/WorkbenchRoot';
 import { TEAM_CSS } from './teamStyles';
-import { LoginView } from './views/LoginView';
 
 interface Props {
   t: any;
   aiServices?: any;
 }
 
-type Phase = 'boot' | 'login' | 'app';
+type Phase = 'boot' | 'app';
 
 export function TeamRoot(props: Props) {
   const [phase, setPhase] = useState<Phase>('boot');
@@ -30,11 +29,16 @@ export function TeamRoot(props: Props) {
 
   const toLogin = useCallback(() => {
     stopSync();
-    closeUserDbs();
     clearSession();
+    closeUserDbs();
     setIdentity(null);
     setOnline(true);
-    setPhase('login');
+    setPhase('boot');
+    void openUserDbs(LOCAL_USER_ID)
+      .catch(err => {
+        log('error', 'team', `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
+      })
+      .finally(() => setPhase('app'));
   }, [stopSync]);
 
   useEffect(() => {
@@ -96,7 +100,13 @@ export function TeamRoot(props: Props) {
       if (auth && saved && saved.userId) {
         void beginApp({ ...saved, baseUrl: auth.baseUrl });
       } else {
-        setPhase('login');
+        try {
+          await openUserDbs(LOCAL_USER_ID);
+        } catch (err) {
+          log('error', 'team', `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        if (!alive) return;
+        setPhase('app');
       }
     })();
     return () => {
@@ -131,21 +141,14 @@ export function TeamRoot(props: Props) {
       </>
     );
   }
-  if (phase === 'login' || !identity) {
-    return (
-      <>
-        {style}
-        <LoginView onLogin={handleLogin} />
-      </>
-    );
-  }
   return (
     <WorkbenchRoot
-      key={identity.userId}
+      key={identity?.userId ?? 'anonymous'}
       t={props.t}
       aiServices={props.aiServices}
       identity={identity}
       online={online}
+      onLogin={handleLogin}
       onLogout={toLogin}
     />
   );

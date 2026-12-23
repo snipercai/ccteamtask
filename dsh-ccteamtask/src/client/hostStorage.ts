@@ -74,7 +74,7 @@ function enqueueWrite(payload: unknown): void {
     try {
       await call(payload);
     } catch (error) {
-      console.error('[task-ledger] host storage write failed', error);
+      console.error('[ccteamtask] host storage write failed', error);
     }
   });
 }

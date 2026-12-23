@@ -60,7 +60,7 @@
 | 前端存储根目录 | `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`） |
 | 个人库文件 | `users/u<userId>/personal.json` |
 | 团队缓存库文件 | `users/u<userId>/team-cache.json` |
-| 前端键值文件（认证/身份/偏好） | `kv.json`，含 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与 `dsh-task-ledger:*:u<userId>` |
+| 前端键值文件（认证/身份/偏好） | `kv.json`，含 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与 `dsh-ccteamtask:*:u<userId>` |
 | 后端程序名 | `ccteamtask` |
 | 后端 pyproject name | `ccteamtask` |
 | FastAPI title / OpenAPI | `CCTeamTask API` |
@@ -68,7 +68,7 @@
 | Token 前缀 | `cct_` |
 | 文档 | 总文档 `docs/ccteamtask-design-v1.5.md`；前端 `dsh-ccteamtask`；后端 `ccteamtask` |
 
-前端两库文件与 `kv.json` 中 `dsh-task-ledger:*:u<userId>` 键均按 `userId` 隔离；前端持久化全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`，浏览器 IndexedDB/localStorage 旧数据不读取、不迁移、不删除。
+前端两库文件与 `kv.json` 中 `dsh-ccteamtask:*:u<userId>` 键均按 `userId` 隔离，未登录时个人台账使用保留命名空间 `u0`；前端持久化全部位于 `$DSH_HOME/storages/dsh-ccteamtask/`，浏览器 IndexedDB/localStorage 旧数据不读取、不迁移、不删除。
 
 ---
 
@@ -87,7 +87,7 @@
 │  │  ├─ api.ts                      # 新增：fetch 封装，Bearer、错误码、401 清 Token
 │  │  ├─ auth/tokenStore.ts          # 新增：auth + identity 存取，唯一接触 Token 的文件
 │  │  ├─ hostStorage.ts              # 新增：宿主存储路由客户端（kv.json 与两库文件）
-│  │  ├─ userStorage.ts              # 新增：按 userId 隔离 dsh-task-ledger:* 键
+│  │  ├─ userStorage.ts              # 新增：按 userId 隔离 dsh-ccteamtask:* 键
 │  │  ├─ teamStore.ts                # 新增：增量拉取，写入团队缓存库
 │  │  ├─ api-types.ts                # 新增：openapi-typescript 生成
 │  │  ├─ db.ts                       # 新增：内存表 + 个人库/团队缓存库文件持久化
@@ -325,7 +325,7 @@ token: token.disable / token.enable / token.delete
 
 登录成功 `GET /me` 拿到 `userId` 后，加载该用户的两库文件。前端全部持久化位于 DSH 家目录 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件，临时文件 + rename 原子落盘：
 
-- `kv.json`：全局 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与按用户隔离的 `dsh-task-ledger:*:u<userId>` 键。
+- `kv.json`：全局 `dsh-ccteamtask:auth`、`dsh-ccteamtask:identity` 与按用户隔离的 `dsh-ccteamtask:*:u<userId>` 键。
 - 个人库：`users/u<userId>/personal.json`
 - 团队缓存库：`users/u<userId>/team-cache.json`
 
@@ -370,9 +370,9 @@ token: token.disable / token.enable / token.delete
 - 登录成功后将 `{userId, name, role, baseUrl}` 存入 `kv.json` 的 `dsh-ccteamtask:identity`（不含 Token 或仅含必要字段）。
 - 启动时若 `kv.json` 中 `dsh-ccteamtask:auth` 有 Token 且 `identity` 有 `userId`：先加载两个库文件、渲染个人台账与团队缓存；同时异步 `GET /me` 校验。
 - `GET /me` 成功：刷新 `identity`，继续增量同步。
-- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭内存库，回登录页。
+- `GET /me` 返回 401：清 `auth` 与 `identity`，关闭内存库，打开本地 `u0` 库并回到未登录工作台（默认个人台账）。
 - `GET /me` 网络失败：保留个人台账可用；团队台账显示“服务不可用，数据可能过期”，禁止写操作。
-- 首次使用必须登录一次获取 `userId`；之后离线可用个人台账。
+- 首次打开无需登录即可进入工作台并默认展示个人台账（本地 `u0` 命名空间），不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框；首次登录后获取 `userId` 并加载该用户个人库，之后离线可用个人台账。
 
 ### 6.6 数据迁移
 
@@ -407,7 +407,7 @@ token: token.disable / token.enable / token.delete
 - 请求头 `Authorization: Bearer <token>`；客户端 `credentials: 'omit'`。
 - 每请求按 Token 查用户并校验 `status='active'` 且 `token_status='active'`；角色实时读取。
 - 每用户至多一个有效 Token。重置覆盖 `token_hash`，旧 Token 立即失效；禁用 Token = `token_status='disabled'`；删除 Token = `token_hash=NULL, token_status='none'`；禁用用户使全部 Token 失效。
-- 客户端 Token 存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 回登录页；HTTPS 部署。
+- 客户端 Token 存 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:auth = {baseUrl, token}`，封装在 `src/client/auth/tokenStore.ts`；输入框 `type=password`；提供清除入口；401 自动清 Token 并回到未登录工作台（默认个人台账）；HTTPS 部署。
 
 ### 7.4 引导与管理
 
@@ -579,7 +579,7 @@ token: token.disable / token.enable / token.delete
 
 ### 11.2 启动、同步与离线
 
-- 启动：若 `auth` 与 `identity` 均存在，先打开两库渲染；异步 `GET /me` 校验并刷新 `identity`。401 清 `auth`、`identity`，关闭两库，回登录页；网络失败保留个人台账可用，团队台账只读并提示过期。
+- 启动：若 `auth` 与 `identity` 均存在，先打开两库渲染；异步 `GET /me` 校验并刷新 `identity`。401 清 `auth`、`identity`，关闭两库，打开本地 `u0` 库并回到未登录工作台（默认个人台账）；网络失败保留个人台账可用，团队台账只读并提示过期；无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示个人台账，不自动弹出登录框，点击顶部提醒栏统计行或团队台账页的登录按钮才弹出登录框。
 - 同步：登录后 `since=0` 全量写 `teamTasks` 记 `kv.lastRev`；每 30s 及窗口 `focus` 拉 `GET /tasks?since=lastRev`；`deleted` 行从缓存移除；写成功用响应更新缓存。
 - 离线：个人台账可读写个人库；团队缓存只读，写操作需在线。
 
@@ -600,7 +600,7 @@ token: token.disable / token.enable / token.delete
 - 输入框 `type=password`，提供显示/隐藏与清除入口。
 - Token 不得进入 URL query、`console.log`、错误上报、`fetch` query 参数。
 - 用户数据渲染依赖 React 默认转义，不使用 `dangerouslySetInnerHTML`。
-- 401 自动清 Token 与 identity 回登录页。
+- 401 自动清 Token 与 identity 并回到未登录工作台。
 
 ---
 
@@ -691,8 +691,8 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 - 验收：创建/指派给 system_admin 或禁用用户 422；`/assign` 后旧负责人失去 `own` 权限（除非仍因祖先覆盖）。
 
 ### M4 前端登录、两库、团队台账、抽屉历史、增量同步
-- 目标：登录页、`users/u<userId>/personal.json` 与 `team-cache.json` 两库、identity 缓存、`since` 增量、任务表格、任务抽屉、历史页签。
-- 验收：401 回登录页；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧浏览器数据不读取。
+- 目标：个人台账默认首页、登录按钮弹窗、`users/u<userId>/personal.json` 与 `team-cache.json` 两库（未登录使用 `u0`）、identity 缓存、`since` 增量、任务表格、任务抽屉、历史页签。
+- 验收：首次打开默认展示个人台账且不自动弹出登录框（点击登录按钮才弹出）；401 回到未登录工作台（默认个人台账）；离线可读团队缓存、个人台账可用；写成功更新缓存；切换 Token 看不到上一用户两库数据；旧浏览器数据不读取。
 
 ### M5 指派弹窗、归档、用户管理
 - 目标：AssignModal、ArchiveView、UsersAdminView、Token 一次性弹窗。

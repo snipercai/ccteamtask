@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { onStorageUserChange, scopedGetItem, scopedRemoveItem, scopedSetItem } from './userStorage';
 
-const TABLE_PREFS_KEY = 'dsh-task-ledger:table-prefs';
+const TABLE_PREFS_KEY = 'dsh-ccteamtask:table-prefs';
 
 let hydrating = false;
 const scopedStateStorage = {

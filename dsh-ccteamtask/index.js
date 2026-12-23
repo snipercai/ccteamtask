@@ -131,7 +131,7 @@ async function handleKvRemove(body) {
 function parseDbTarget(body) {
   const userId = body.userId;
   const kind = body.kind;
-  if (!Number.isSafeInteger(userId) || userId <= 0) {
+  if (!Number.isSafeInteger(userId) || userId < 0) {
     return { error: errorResponse(400, 'bad-request', 'invalid userId') };
   }
   if (typeof kind !== 'string' || !DB_KINDS.has(kind)) {

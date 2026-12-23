@@ -1,7 +1,7 @@
 import zh from './locales/zh.json';
 import en from './locales/en.json';
 
-export const I18N_NS = 'task-ledger';
+export const I18N_NS = 'ccteamtask';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 

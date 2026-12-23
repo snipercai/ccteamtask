@@ -22,7 +22,7 @@
 
 ## 主要功能（已实现）
 
-- **个人任务台账**：提供个人任务台账功能与交互（含看板、提醒、筛选、GitLab 同步等）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
+- **个人台账**：提供个人台账功能与交互（含看板、提醒、筛选、GitLab 同步等）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
 - **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比。
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。

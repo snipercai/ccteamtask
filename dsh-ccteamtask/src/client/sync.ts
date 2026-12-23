@@ -1,5 +1,5 @@
 import { db, type SyncBaseRow } from './db';
-import { allTaskTypes } from './options';
+import { allTaskTypes, getCustomTaskTypes, mergeCustomTaskTypes } from './options';
 import {
   fingerprintTasks,
   mergeTasks,
@@ -8,12 +8,12 @@ import {
   type MergeStats,
   type SyncConflict,
 } from './merge';
-import { TASK_STATUSES, taskTypeCode, taskTypeLabel, type TaskRecord, type TaskStatus } from './types';
+import { TASK_STATUSES, taskTypeCode, taskTypeLabel, type TaskRecord, type TaskStatus, type TaskTypeOption } from './types';
 import { log } from './logger';
 import { scopedGetItem, scopedSetItem } from './userStorage';
 
-const CONFIG_KEY = 'dsh-task-ledger:gitlab-sync';
-const STATE_KEY = 'dsh-task-ledger:gitlab-sync-state';
+const CONFIG_KEY = 'dsh-ccteamtask:gitlab-sync';
+const STATE_KEY = 'dsh-ccteamtask:gitlab-sync-state';
 const BASE_KEY = 'base';
 const CHECK_INTERVAL_MS = 60_000;
 
@@ -82,6 +82,7 @@ export interface CleanupResult {
 
 interface RemoteFileInfo {
   tasks: TaskRecord[];
+  taskTypes: TaskTypeOption[];
   lastCommitId: string | null;
 }
 
@@ -103,7 +104,7 @@ export function getDefaultSyncConfig(): SyncConfig {
     baseUrl: '',
     project: '',
     branch: 'main',
-    filePath: 'data/task-ledger.json',
+    filePath: 'data/ccteamtask.json',
     token: '',
     queryToken: false,
     intervalHours: 0,
@@ -326,7 +327,26 @@ function normalizeRemoteTask(raw: Record<string, unknown>, id: string): TaskReco
   };
 }
 
-export function parseRemoteTasks(text: string): TaskRecord[] {
+function normalizeRemoteTaskTypes(value: unknown): TaskTypeOption[] {
+  if (!Array.isArray(value)) return [];
+  const byCode = new Map<string, string>();
+  for (const item of value) {
+    if (!item || typeof item !== 'object') continue;
+    const raw = item as Record<string, unknown>;
+    const code = asText(raw.code).trim().toUpperCase();
+    const name = asText(raw.name).trim();
+    if (!/^[A-Z]{1,4}$/.test(code) || !name) continue;
+    byCode.set(code, name);
+  }
+  return [...byCode].map(([code, name]) => ({ code, name }));
+}
+
+export interface RemotePayload {
+  tasks: TaskRecord[];
+  taskTypes: TaskTypeOption[];
+}
+
+export function parseRemotePayload(text: string): RemotePayload {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -339,6 +359,9 @@ export function parseRemoteTasks(text: string): TaskRecord[] {
       ? (data as { tasks: unknown[] }).tasks
       : null;
   if (!list) throw new SyncError('sync.err.invalidRemote');
+  const taskTypes = data && typeof data === 'object' && !Array.isArray(data)
+    ? normalizeRemoteTaskTypes((data as { taskTypes?: unknown }).taskTypes)
+    : [];
   const seen = new Set<string>();
   const tasks: TaskRecord[] = [];
   for (const item of list) {
@@ -349,7 +372,11 @@ export function parseRemoteTasks(text: string): TaskRecord[] {
     seen.add(id);
     tasks.push(normalizeRemoteTask(raw, id));
   }
-  return tasks;
+  return { tasks, taskTypes };
+}
+
+export function parseRemoteTasks(text: string): TaskRecord[] {
+  return parseRemotePayload(text).tasks;
 }
 
 /* --------------------------------- GitLab -------------------------------- */
@@ -448,14 +475,15 @@ async function readRemote(config: SyncConfig): Promise<RemoteFileInfo | null> {
   if (response.status === 404) return null;
   if (!response.ok) throw await httpError(response);
   const data = await readJson<{ content?: unknown; last_commit_id?: unknown }>(response);
-  const tasks = parseRemoteTasks(decodeBase64Utf8(String(data.content ?? '')));
+  const parsed = parseRemotePayload(decodeBase64Utf8(String(data.content ?? '')));
   return {
-    tasks,
+    tasks: parsed.tasks,
+    taskTypes: parsed.taskTypes,
     lastCommitId: typeof data.last_commit_id === 'string' ? data.last_commit_id : null,
   };
 }
 
-async function readRemoteAt(config: SyncConfig, ref: string): Promise<{ tasks: TaskRecord[]; text: string }> {
+async function readRemoteAt(config: SyncConfig, ref: string): Promise<{ tasks: TaskRecord[]; taskTypes: TaskTypeOption[]; text: string }> {
   const response = await request(
     config,
     `/projects/${projectPath(config)}/repository/files/${encodedFilePath(config)}?ref=${encodeURIComponent(ref)}`,
@@ -463,13 +491,18 @@ async function readRemoteAt(config: SyncConfig, ref: string): Promise<{ tasks: T
   if (!response.ok) throw await httpError(response);
   const data = await readJson<{ content?: unknown }>(response);
   const text = decodeBase64Utf8(String(data.content ?? ''));
-  return { tasks: parseRemoteTasks(text), text };
+  const parsed = parseRemotePayload(text);
+  return { tasks: parsed.tasks, taskTypes: parsed.taskTypes, text };
 }
 
 function buildPayload(tasks: readonly TaskRecord[], config: SyncConfig): Record<string, unknown> {
   const sorted = tasks.slice().sort((a, b) => a.id.localeCompare(b.id));
+  const taskTypes = getCustomTaskTypes()
+    .map(item => ({ code: (item.code ?? '').trim().toUpperCase(), name: (item.name ?? '').trim() }))
+    .filter(item => /^[A-Z]{1,4}$/.test(item.code) && item.name)
+    .sort((a, b) => a.code.localeCompare(b.code));
   return {
-    schema: 'dsh-task-ledger-sync',
+    schema: 'dsh-ccteamtask-sync',
     version: 1,
     createdAt: new Date().toISOString(),
     taskCount: sorted.length,
@@ -477,6 +510,7 @@ function buildPayload(tasks: readonly TaskRecord[], config: SyncConfig): Record<
       mode: config.scopeAll ? 'all' : 'types',
       types: config.scopeAll ? [] : config.scopeTypes,
     },
+    taskTypes,
     tasks: toPlainTasks(sorted),
   };
 }
@@ -650,15 +684,15 @@ async function writeScopedLocal(merged: readonly TaskRecord[], localScope: reado
 }
 
 function commitMessage(count: number): string {
-  return `chore(sync): 任务台账同步（${count} 条） ${stamp()}`;
+  return `chore(sync): 个人台账同步（${count} 条） ${stamp()}`;
 }
 
 function cleanupMessage(codes: readonly string[]): string {
-  return `chore(sync): 清理任务台账类型 ${codes.join(',')} ${stamp()}`;
+  return `chore(sync): 清理个人台账类型 ${codes.join(',')} ${stamp()}`;
 }
 
 function restoreMessage(shortId: string): string {
-  return `chore(sync): 回滚任务台账到 ${shortId} ${stamp()}`;
+  return `chore(sync): 回滚个人台账到 ${shortId} ${stamp()}`;
 }
 
 interface SyncOptions {
@@ -685,6 +719,7 @@ async function runSync(config: SyncConfig, mode: SyncMode, options: SyncOptions)
   let concurrency: SyncError | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const remote = await readRemote(config);
+    if (remote && remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
     const local = await db.tasks.toArray();
     const base = await getSyncBase();
     const scope = computeScope(local, remote?.tasks ?? [], base?.tasks ?? [], config);
@@ -786,6 +821,7 @@ export async function initializeSyncRemote(config: SyncConfig): Promise<SyncOutc
     try {
       const remote = await readRemote(config);
       if (!remote) throw new SyncError('sync.err.noFile');
+      if (remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
       const local = await db.tasks.toArray();
       const base = await getSyncBase();
       const scope = computeScope(local, remote.tasks, base?.tasks ?? [], config);
@@ -859,6 +895,7 @@ export async function restoreVersion(config: SyncConfig, commitId: string): Prom
         const current = await readRemote(config);
         if (!current) throw new SyncError('sync.err.noFile');
         const target = await readRemoteAt(config, commitId);
+        if (target.taskTypes.length) mergeCustomTaskTypes(target.taskTypes);
         const local = await db.tasks.toArray();
         const base = await getSyncBase();
         const currentScope = computeScope(local, current.tasks, base?.tasks ?? [], config);
@@ -898,6 +935,11 @@ export async function listSharedTypes(config: SyncConfig): Promise<SharedTypeInf
   if (!remote) return [];
   const local = await db.tasks.toArray();
   const options = allTaskTypes(local);
+  for (const remoteType of remote.taskTypes) {
+    const hit = options.find(o => o.code === remoteType.code);
+    if (hit) hit.name = remoteType.name;
+    else options.push(remoteType);
+  }
   const view = new Map(remote.tasks.map(r => [r.id, r]));
   const children = new Map<string, string[]>();
   for (const record of view.values()) {

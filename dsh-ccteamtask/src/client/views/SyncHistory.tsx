@@ -121,7 +121,7 @@ export function SyncHistory(props: Props) {
   const download = () => {
     if (!preview) return;
     downloadBlob(
-      `task-ledger-${preview.entry.shortId || preview.entry.id.slice(0, 8)}.json`,
+      `ccteamtask-${preview.entry.shortId || preview.entry.id.slice(0, 8)}.json`,
       toJson(preview.tasks),
       'application/json;charset=utf-8',
     );

@@ -90,7 +90,7 @@ export function clearIdentity(): void {
   kvRemoveItem(IDENTITY_KEY);
 }
 
-/** 401：清 Token 与身份快照并通知上层回登录页。 */
+/** 401：清 Token 与身份快照并通知上层回到未登录工作台。 */
 export function handleUnauthorized(): void {
   clearAuth();
   clearIdentity();

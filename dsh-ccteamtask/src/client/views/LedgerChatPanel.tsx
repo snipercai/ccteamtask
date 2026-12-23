@@ -34,9 +34,9 @@ import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
 import type { TaskRecord } from '../types';
 
-const SESSION_KEY = 'dsh-task-ledger:chat-session-id';
-const COLLAPSED_KEY = 'dsh-task-ledger:chat-collapsed';
-const HINT_KEY = 'dsh-task-ledger:chat-hint-dismissed';
+const SESSION_KEY = 'dsh-ccteamtask:chat-session-id';
+const COLLAPSED_KEY = 'dsh-ccteamtask:chat-collapsed';
+const HINT_KEY = 'dsh-ccteamtask:chat-hint-dismissed';
 
 interface ChatAttachment {
   name: string;

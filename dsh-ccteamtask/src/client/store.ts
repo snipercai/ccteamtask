@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createDefaultReminderCategories, type ReminderCategory } from './reminderCategories';
+import type { TopBarConfig } from './reminderBarConfig';
 import { onStorageUserChange, scopedGetItem, scopedRemoveItem, scopedSetItem } from './userStorage';
 
 const TABLE_PREFS_KEY = 'dsh-ccteamtask:table-prefs';
@@ -28,6 +29,8 @@ interface TablePrefsState {
   pageZoom: number;
   /** 待办提醒分类配置（内置改名/显隐/排序与自定义筛选分类）。 */
   reminderCategories: ReminderCategory[];
+  /** 顶部栏统计与提醒配置；null 表示使用当前语言默认配置。 */
+  topBarConfig: TopBarConfig | null;
   setColumnSizing: (sizing: Record<string, number> | ((prev: Record<string, number>) => Record<string, number>)) => void;
   setColumnVisibility: (visibility: Record<string, boolean> | ((prev: Record<string, boolean>) => Record<string, boolean>)) => void;
   setFrozenCount: (count: number) => void;
@@ -36,12 +39,13 @@ interface TablePrefsState {
   setRowHeight: (height: number) => void;
   setPageZoom: (zoom: number) => void;
   setReminderCategories: (categories: ReminderCategory[]) => void;
+  setTopBarConfig: (config: TopBarConfig) => void;
   reset: () => void;
 }
 
 type TablePrefsValues = Pick<
   TablePrefsState,
-  'columnSizing' | 'columnVisibility' | 'frozenCount' | 'reminderFrozenCount' | 'fontSize' | 'rowHeight' | 'pageZoom' | 'reminderCategories'
+  'columnSizing' | 'columnVisibility' | 'frozenCount' | 'reminderFrozenCount' | 'fontSize' | 'rowHeight' | 'pageZoom' | 'reminderCategories' | 'topBarConfig'
 >;
 
 const DEFAULT_PREFS: TablePrefsValues = {
@@ -53,6 +57,7 @@ const DEFAULT_PREFS: TablePrefsValues = {
   rowHeight: 40,
   pageZoom: 1,
   reminderCategories: createDefaultReminderCategories(),
+  topBarConfig: null,
 };
 
 /** 兼容 TanStack 的函数式 Updater。 */
@@ -75,6 +80,7 @@ export const useTablePrefs = create<TablePrefsState>()(
       setRowHeight: height => set({ rowHeight: height }),
       setPageZoom: zoom => set({ pageZoom: zoom }),
       setReminderCategories: reminderCategories => set({ reminderCategories }),
+      setTopBarConfig: topBarConfig => set({ topBarConfig }),
       reset: () => set({ columnSizing: {}, columnVisibility: {}, fontSize: 12, rowHeight: 40, pageZoom: 1 }),
     }),
     {
@@ -89,6 +95,7 @@ export const useTablePrefs = create<TablePrefsState>()(
         rowHeight: s.rowHeight,
         pageZoom: s.pageZoom,
         reminderCategories: s.reminderCategories,
+        topBarConfig: s.topBarConfig,
       }),
     },
   ),

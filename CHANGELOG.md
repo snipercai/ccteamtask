@@ -2,6 +2,35 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（GitLab 同步支持按台账独立配置，团队台账支持单向推送备份）
+
+### 前端（dsh-ccteamtask）
+
+- `sync.ts` 支持多个台账独立配置与状态：新增 `SyncLedger`（`personal` / `team`）与 `SYNC_LEDGERS`；`getSyncConfig` / `saveSyncConfig` / `getSyncState` 按台账读写独立键（个人沿用 `dsh-ccteamtask:gitlab-sync` 与 `state` 键，团队使用 `:team` 后缀），新增 `getEnabledSyncLedgers` / `saveEnabledSyncLedgers`（键 `dsh-ccteamtask:gitlab-sync-ledgers`，默认仅 `personal`，兼容旧版本配置）；团队台账默认文件路径 `data/ccteamtask-team.json`，与个人台账默认 `data/ccteamtask.json` 不同。
+- 新增团队台账单向推送备份：`mapTeamTasksToRecords` 将团队 DTO 映射为任务记录格式（负责人转用户名、任务类型取编码、最后更新取日期），`getTeamLedgerSyncSnapshot` 读取当前用户团队缓存快照与全局任务类型；`pushTeamBackup` 仅读取缓存、按配置范围筛选并保留范围外远端任务后提交独立 JSON 文件（带 `ledger: "team"` 与全局 `taskTypes`），不拉取、不写本地团队缓存或服务端；未登录或团队缓存为空时跳过推送，不提供回滚与清理。
+- 自动同步调度按已启用台账逐个判断周期与状态执行（个人台账 `syncNow`，团队台账登录后 `pushTeamBackup`），失败互不影响。
+- 改造 `SyncView.tsx`：新增“同步台账”多选（个人台账/团队台账，默认仅个人台账）与配置台账切换；各台账的连接地址、项目、分支、文件路径、令牌、兼容模式、同步范围与自动周期独立编辑并保存，状态、范围预览、操作结果与错误按当前台账展示；个人台账保留立即同步/仅拉取/首次初始化/版本历史/共享数据清理，团队台账按钮为“推送备份”，未登录时提示并禁用推送，不展示回滚/清理；`WorkbenchRoot` 向同步页传入 `identity`。
+- 中英文词典新增 `sync.ledgers*`、`sync.ledger.*`、`sync.teamPushOnly*`、`sync.pushBackup`、`sync.err.ledgerRequired`、`sync.err.teamLogin`、`sync.filePathHint` 等文案并更新同步说明；同步更新功能需求、架构、安全、开发指南、测试计划（新增 TC-UI-TYPE-03）、设计方案 1.4 / 复用表 / 14.2 排除项修订、README 与变更记录；重新执行 `node build.mjs` 生成 `lib/client.js`。
+
+### 验证与未执行项
+
+- 前端 `node build.mjs` 构建通过；临时纯逻辑自检校验默认配置（个人/团队文件路径不同）、启用台账默认仅个人、团队任务映射（负责人/父级/类型/日期）、按类型范围筛选、未登录团队推送拦截均通过；类型检查仅剩工作区既有无关报错（`TeamLedgerView.tsx` 的 `TeamDerived`、`TaskLedgerView.tsx` 的 `EditableCell` 值类型）。
+- 未执行：GitLab 实际仓库联调与 DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
+## 2026-12-24（个人台账 / 团队台账 / 待办提醒表头排序扩展）
+
+### 前端（dsh-ccteamtask）
+
+- `compute.ts` 新增 `TaskSortField`、`TaskSort` 与 `compareByTaskSort`：按任务ID（自然序）、负责人、计划完成、实际完成、延期、工时比较，空值（含无延期）始终排在最后，相等返回 0 由视图按任务类型顺序 → 任务ID 兜底。
+- 个人台账 `TaskLedgerView` 与团队台账 `TeamLedgerView`：在原有“计划完成”排序基础上，为“任务ID、负责人、实际完成、延期、工时”列头统一增加排序按钮；点击同一字段在升序 / 降序 / 取消间循环，点击其他可排序字段切换到该字段升序（同时只生效一个排序字段）；表头最小宽度为全部可排序列预留排序图标宽度。
+- 待办提醒 `ReminderView`：各分类表“任务ID、负责人、计划完成、实际完成、延期、工时”列头均提供排序按钮；每个分类独立保存排序状态，默认仍为计划完成升序，同一字段点击切换升序 / 降序 / 取消，换字段从升序开始，取消后回到任务类型顺序 → 任务ID。
+- 中英文词典将 `sort.cycle` 扩展为按列名提示的 `sort.cycleField`；同步更新功能需求、架构、开发指南、测试计划（新增 TC-UI-REMIND-05 并补充 TC-LOCAL-01 / TC-UI-TEAM-03）、设计方案第 11.1 节与变更记录；重新执行 `node build.mjs` 生成 `lib/client.js`。
+
+### 验证与未执行项
+
+- 前端 `node build.mjs` 构建通过；临时纯逻辑自检校验六字段升降序与空值末尾通过；类型检查仅剩工作区既有无关报错（`TeamLedgerView.tsx` 的 `TeamDerived`、`TaskLedgerView.tsx` 的 `EditableCell` 值类型）。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
 ## 2026-12-24（顶部统计与提醒支持按用户本地配置）
 
 ### 前端（dsh-ccteamtask）

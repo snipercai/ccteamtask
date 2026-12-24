@@ -93,7 +93,7 @@ var zh_default = {
   "typeOrder.reset": "\u6062\u590D\u9ED8\u8BA4",
   "typeOrder.moveUp": "\u4E0A\u79FB",
   "typeOrder.moveDown": "\u4E0B\u79FB",
-  "sort.cycle": "\u6309\u8BA1\u5212\u5B8C\u6210\u6392\u5E8F\uFF1A\u70B9\u51FB\u5207\u6362\u5347\u5E8F / \u964D\u5E8F / \u53D6\u6D88",
+  "sort.cycleField": "\u6309{field}\u6392\u5E8F\uFF1A\u70B9\u51FB\u5207\u6362\u5347\u5E8F / \u964D\u5E8F / \u53D6\u6D88",
   "pageSettings.title": "\u9875\u9762\u8BBE\u7F6E",
   "pageSettings.subtitle": "\u7EDF\u4E00\u8C03\u6574\u8868\u683C\u663E\u793A\u3001\u5217\u4E0E\u4EFB\u52A1\u7C7B\u578B",
   "pageSettings.display": "\u663E\u793A\u8BBE\u7F6E",
@@ -496,7 +496,17 @@ var zh_default = {
   "filter.op.isFalse": "\u5426",
   "tabs.sync": "\u540C\u6B65GitLab",
   "sync.title": "GitLab \u6570\u636E\u540C\u6B65",
-  "sync.desc": "\u4EE5 GitLab \u4ED3\u5E93\u4E2D\u7684 JSON \u6587\u4EF6\u4F5C\u4E3A\u5171\u4EAB\u53F0\u8D26\uFF1B\u540C\u6B65\u4F1A\u62C9\u53D6\u8FDC\u7AEF\u3001\u6309\u5B57\u6BB5\u4E09\u5411\u5408\u5E76\u540E\u518D\u63D0\u4EA4\u3002\u4EE5\u6839\u4EFB\u52A1\u7684\u4EFB\u52A1\u7C7B\u578B\u786E\u5B9A\u8303\u56F4\uFF0C\u9009\u4E2D\u7C7B\u578B\u7684\u6839\u4EFB\u52A1\u8FDE\u540C\u5168\u90E8\u540E\u4EE3\u6574\u68F5\u540C\u6B65\u3002",
+  "sync.desc": "\u6309\u53F0\u8D26\u72EC\u7ACB\u914D\u7F6E GitLab \u4ED3\u5E93\u4E2D\u7684 JSON \u6587\u4EF6\u5E76\u540C\u6B65\uFF1A\u4E2A\u4EBA\u53F0\u8D26\u652F\u6301\u62C9\u53D6\u3001\u4E09\u5411\u5408\u5E76\u4E0E\u63D0\u4EA4\uFF1B\u56E2\u961F\u53F0\u8D26\u4EC5\u652F\u6301\u5355\u5411\u63A8\u9001\u5907\u4EFD\uFF0C\u4E0D\u62C9\u53D6\u3001\u4E0D\u8986\u76D6\u56E2\u961F\u6570\u636E\u3002\u4EE5\u6839\u4EFB\u52A1\u7684\u4EFB\u52A1\u7C7B\u578B\u786E\u5B9A\u8303\u56F4\uFF0C\u9009\u4E2D\u7C7B\u578B\u7684\u6839\u4EFB\u52A1\u8FDE\u540C\u5168\u90E8\u540E\u4EE3\u6574\u68F5\u540C\u6B65\u3002",
+  "sync.ledgers": "\u540C\u6B65\u53F0\u8D26",
+  "sync.ledgersHint": "\u9009\u62E9\u9700\u8981\u540C\u6B65\u7684\u53F0\u8D26\uFF08\u53EF\u591A\u9009\uFF0C\u9ED8\u8BA4\u4EC5\u4E2A\u4EBA\u53F0\u8D26\uFF09\uFF1B\u6BCF\u4E2A\u53F0\u8D26\u7684\u8FDE\u63A5\u3001\u6587\u4EF6\u8DEF\u5F84\u3001\u540C\u6B65\u8303\u56F4\u4E0E\u81EA\u52A8\u540C\u6B65\u5468\u671F\u72EC\u7ACB\u914D\u7F6E\u3002",
+  "sync.ledger.personal": "\u4E2A\u4EBA\u53F0\u8D26",
+  "sync.ledger.team": "\u56E2\u961F\u53F0\u8D26",
+  "sync.ledgerCurrent": "\u5F53\u524D\u914D\u7F6E\u53F0\u8D26\uFF1A{ledger}",
+  "sync.teamPushOnly": "\u56E2\u961F\u53F0\u8D26\u4EC5\u652F\u6301\u5355\u5411\u63A8\u9001\u5907\u4EFD\uFF1A\u5C06\u56E2\u961F\u53F0\u8D26\u7F13\u5B58\u6620\u5C04\u4E3A\u4EFB\u52A1\u8BB0\u5F55\u683C\u5F0F JSON \u5199\u5165\u72EC\u7ACB\u6587\u4EF6\uFF0C\u4E0D\u62C9\u53D6\u3001\u4E0D\u8986\u76D6\u670D\u52A1\u7AEF\u56E2\u961F\u6570\u636E\u3002",
+  "sync.teamLoginHint": "\u56E2\u961F\u53F0\u8D26\u540C\u6B65\u9700\u5148\u767B\u5F55\u5E76\u540C\u6B65\u56E2\u961F\u53F0\u8D26\u7F13\u5B58",
+  "sync.teamPushOnlyHint": "\u56E2\u961F\u53F0\u8D26\u4E3A\u5355\u5411\u63A8\u9001\u5907\u4EFD\u6A21\u5F0F\uFF0C\u4E0D\u63D0\u4F9B\u7248\u672C\u56DE\u6EDA\u4E0E\u5171\u4EAB\u6570\u636E\u6E05\u7406\u3002",
+  "sync.pushBackup": "\u63A8\u9001\u5907\u4EFD",
+  "sync.pushing": "\u63A8\u9001\u4E2D\u2026",
   "sync.status": "\u540C\u6B65\u72B6\u6001",
   "sync.lastSuccess": "\u4E0A\u6B21\u6210\u529F\uFF1A{time}",
   "sync.lastNone": "\u5C1A\u672A\u6210\u529F\u540C\u6B65",
@@ -513,7 +523,8 @@ var zh_default = {
   "sync.project": "\u9879\u76EE",
   "sync.projectPlaceholder": "group/project \u6216\u9879\u76EE ID",
   "sync.branch": "\u5206\u652F",
-  "sync.filePath": "\u5171\u4EAB\u6587\u4EF6\u8DEF\u5F84",
+  "sync.filePath": "\u540C\u6B65\u6587\u4EF6\u8DEF\u5F84",
+  "sync.filePathHint": "\u4E0D\u540C\u53F0\u8D26\u4F7F\u7528\u5404\u81EA\u72EC\u7ACB\u7684\u6587\u4EF6\u8DEF\u5F84\uFF0C\u4E92\u4E0D\u8986\u76D6\uFF1B\u8BF7\u4E3A\u56E2\u961F\u53F0\u8D26\u4E0E\u4E2A\u4EBA\u53F0\u8D26\u586B\u5199\u4E0D\u540C\u7684\u6587\u4EF6\u3002",
   "sync.token": "\u8BBF\u95EE\u4EE4\u724C",
   "sync.tokenHint": "\u9700\u8981 api \u6743\u9650\u7684\u4E2A\u4EBA\u8BBF\u95EE\u4EE4\u724C\uFF08PAT\uFF09\uFF1B\u4EC5\u8BFB\u53D6\u5386\u53F2\u53EF\u4F7F\u7528 read_api\u3002",
   "sync.tokenWarn": "\u4EE4\u724C\u4F1A\u4EE5\u660E\u6587\u4FDD\u5B58\u5728\u672C\u673A DSH \u5B58\u50A8\u76EE\u5F55\uFF08$DSH_HOME/storages/dsh-ccteamtask/kv.json\uFF09\uFF0C\u8BF7\u52FF\u5728\u5171\u4EAB\u8BBE\u5907\u4F7F\u7528\u3002",
@@ -614,6 +625,8 @@ var zh_default = {
   "sync.err.baseUrl": "GitLab \u5730\u5740\u9700\u4EE5 http:// \u6216 https:// \u5F00\u5934",
   "sync.err.token": "\u8BF7\u586B\u5199\u8BBF\u95EE\u4EE4\u724C",
   "sync.err.scope": "\u6307\u5B9A\u4EFB\u52A1\u7C7B\u578B\u65F6\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u7C7B\u578B",
+  "sync.err.ledgerRequired": "\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u9700\u8981\u540C\u6B65\u7684\u53F0\u8D26",
+  "sync.err.teamLogin": "\u8BF7\u5148\u767B\u5F55\u5E76\u540C\u6B65\u56E2\u961F\u53F0\u8D26\u540E\u518D\u63A8\u9001\u5907\u4EFD",
   "sync.err.busy": "\u5DF2\u6709\u540C\u6B65\u4EFB\u52A1\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u518D\u8BD5",
   "sync.err.unauthorized": "\u8BA4\u8BC1\u5931\u8D25\uFF08401\uFF09\uFF1A\u4EE4\u724C\u65E0\u6548\u3001\u8FC7\u671F\u6216\u6743\u9650\u4E0D\u8DB3\uFF08{message}\uFF09",
   "sync.err.forbidden": "\u65E0\u6743\u9650\uFF08403\uFF09\uFF1A\u4EE4\u724C\u9700 api \u6743\u9650\uFF0C\u4E14\u5206\u652F\u4E0D\u80FD\u53D7\u4FDD\u62A4\uFF08{message}\uFF09",
@@ -681,7 +694,7 @@ var en_default = {
   "typeOrder.reset": "Reset",
   "typeOrder.moveUp": "Move up",
   "typeOrder.moveDown": "Move down",
-  "sort.cycle": "Sort by planned date: click to cycle ascending / descending / off",
+  "sort.cycleField": "Sort by {field}: click to cycle ascending / descending / off",
   "pageSettings.title": "Page settings",
   "pageSettings.subtitle": "Adjust table display, columns and task types in one place",
   "pageSettings.display": "Display",
@@ -1084,7 +1097,17 @@ var en_default = {
   "filter.op.isFalse": "No",
   "tabs.sync": "Sync GitLab",
   "sync.title": "GitLab data sync",
-  "sync.desc": "Uses a JSON file in a GitLab repository as the shared ledger. Sync pulls remote data, performs a field-level three-way merge, then commits. Scope is determined by the root task's task type: the selected root tasks and all their descendants are synced as whole trees.",
+  "sync.desc": "Each ledger has its own GitLab JSON file configuration: the personal ledger supports pull, three-way merge and commit; the team ledger supports one-way backup push only and never pulls or overwrites team data. Scope is determined by the root task's task type: the selected root tasks and all their descendants are synced as whole trees.",
+  "sync.ledgers": "Synced ledgers",
+  "sync.ledgersHint": "Choose ledgers to sync (multi-select, personal ledger only by default). Each ledger configures its own connection, file path, scope and auto-sync interval.",
+  "sync.ledger.personal": "Personal ledger",
+  "sync.ledger.team": "Team ledger",
+  "sync.ledgerCurrent": "Configuring ledger: {ledger}",
+  "sync.teamPushOnly": "The team ledger supports one-way backup push only: the cached team tasks are mapped to the task record format and written to its own JSON file, without pulling or overwriting server-side team data.",
+  "sync.teamLoginHint": "Sign in and sync the team ledger cache before syncing the team ledger",
+  "sync.teamPushOnlyHint": "The team ledger is a one-way backup push mode; version rollback and shared data cleanup are not available.",
+  "sync.pushBackup": "Push backup",
+  "sync.pushing": "Pushing\u2026",
   "sync.status": "Sync status",
   "sync.lastSuccess": "Last success: {time}",
   "sync.lastNone": "Not synced yet",
@@ -1101,7 +1124,8 @@ var en_default = {
   "sync.project": "Project",
   "sync.projectPlaceholder": "group/project or project ID",
   "sync.branch": "Branch",
-  "sync.filePath": "Shared file path",
+  "sync.filePath": "Sync file path",
+  "sync.filePathHint": "Each ledger uses its own file path without overwriting the other; use different files for the team and personal ledgers.",
   "sync.token": "Access token",
   "sync.tokenHint": "A personal access token (PAT) with api scope; read_api is enough for history only.",
   "sync.tokenWarn": "The token is stored in plain text in the local DSH storage directory ($DSH_HOME/storages/dsh-ccteamtask/kv.json). Do not use on shared devices.",
@@ -1202,6 +1226,8 @@ var en_default = {
   "sync.err.baseUrl": "GitLab URL must start with http:// or https://",
   "sync.err.token": "Access token is required",
   "sync.err.scope": "Select at least one task type when using a custom scope",
+  "sync.err.ledgerRequired": "Select at least one ledger to sync",
+  "sync.err.teamLogin": "Sign in and sync the team ledger before pushing its backup",
   "sync.err.busy": "A sync is already running; try again later",
   "sync.err.unauthorized": "Authentication failed (401): token invalid, expired or lacking permission ({message})",
   "sync.err.forbidden": "Forbidden (403): token needs api scope and the branch must not be protected ({message})",
@@ -1655,6 +1681,37 @@ function subtreeIds(id, records) {
   }
   return out2;
 }
+function compareByTaskSort(a, b, sort4) {
+  const sign = sort4.dir === "asc" ? 1 : -1;
+  const compareText = (left, right) => {
+    const l = left || "";
+    const r = right || "";
+    if (l === r) return 0;
+    if (!l) return 1;
+    if (!r) return -1;
+    return l.localeCompare(r, void 0, { numeric: true }) * sign;
+  };
+  const compareNumber = (left, right) => {
+    if (left === right) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return (left - right) * sign;
+  };
+  switch (sort4.field) {
+    case "taskId":
+      return compareText(a.taskId, b.taskId);
+    case "owner":
+      return compareText(a.owner, b.owner);
+    case "plannedDate":
+      return compareText(a.plannedDate, b.plannedDate);
+    case "actualDate":
+      return compareText(a.actualDate, b.actualDate);
+    case "delayDays":
+      return compareNumber(a.delayDays > 0 ? a.delayDays : null, b.delayDays > 0 ? b.delayDays : null);
+    case "workload":
+      return compareNumber(a.workload ?? null, b.workload ?? null);
+  }
+}
 function suggestTaskId(taskType, parentId, existing, excludeId) {
   const abbr = taskTypeCode(taskType);
   if (!parentId) {
@@ -2005,6 +2062,9 @@ function closeUserDbs() {
   } catch {
   }
   if (had) notifyDbChange();
+}
+function getActiveUserId() {
+  return activeUserId2;
 }
 function getPersonalDb() {
   if (!activePersonal) throw new Error("\u4E2A\u4EBA\u5E93\u5C1A\u672A\u6253\u5F00");
@@ -29554,8 +29614,16 @@ function mergeTasks(base2, local, remote) {
 // src/client/sync.ts
 var CONFIG_KEY = "dsh-ccteamtask:gitlab-sync";
 var STATE_KEY = "dsh-ccteamtask:gitlab-sync-state";
+var LEDGERS_KEY = "dsh-ccteamtask:gitlab-sync-ledgers";
 var BASE_KEY = "base";
 var CHECK_INTERVAL_MS = 6e4;
+var SYNC_LEDGERS = ["personal", "team"];
+function configKey(ledger) {
+  return ledger === "personal" ? CONFIG_KEY : `${CONFIG_KEY}:${ledger}`;
+}
+function stateKey(ledger) {
+  return ledger === "personal" ? STATE_KEY : `${STATE_KEY}:${ledger}`;
+}
 function readJSON2(key, fallback) {
   try {
     const raw = scopedGetItem(key);
@@ -29567,12 +29635,12 @@ function readJSON2(key, fallback) {
 function writeJSON2(key, value) {
   scopedSetItem(key, JSON.stringify(value));
 }
-function getDefaultSyncConfig() {
+function getDefaultSyncConfig(ledger = "personal") {
   return {
     baseUrl: "",
     project: "",
     branch: "main",
-    filePath: "data/ccteamtask.json",
+    filePath: ledger === "team" ? "data/ccteamtask-team.json" : "data/ccteamtask.json",
     token: "",
     queryToken: false,
     intervalHours: 0,
@@ -29580,8 +29648,8 @@ function getDefaultSyncConfig() {
     scopeTypes: []
   };
 }
-function normalizeConfig(raw) {
-  const d = getDefaultSyncConfig();
+function normalizeConfig(raw, ledger) {
+  const d = getDefaultSyncConfig(ledger);
   const merged = { ...d, ...raw ?? {} };
   return {
     baseUrl: String(merged.baseUrl ?? "").trim(),
@@ -29595,11 +29663,21 @@ function normalizeConfig(raw) {
     scopeTypes: Array.isArray(merged.scopeTypes) ? [...new Set(merged.scopeTypes.map((c) => taskTypeCode(String(c))).filter(Boolean))] : []
   };
 }
-function getSyncConfig() {
-  return normalizeConfig(readJSON2(CONFIG_KEY, {}));
+function getSyncConfig(ledger = "personal") {
+  return normalizeConfig(readJSON2(configKey(ledger), {}), ledger);
 }
-function saveSyncConfig(config) {
-  writeJSON2(CONFIG_KEY, normalizeConfig(config));
+function saveSyncConfig(config, ledger = "personal") {
+  writeJSON2(configKey(ledger), normalizeConfig(config, ledger));
+}
+function getEnabledSyncLedgers() {
+  const raw = readJSON2(LEDGERS_KEY, null);
+  if (!Array.isArray(raw)) return ["personal"];
+  const list = SYNC_LEDGERS.filter((ledger) => raw.includes(ledger));
+  return list.length ? list : ["personal"];
+}
+function saveEnabledSyncLedgers(ledgers) {
+  const list = SYNC_LEDGERS.filter((ledger) => ledgers.includes(ledger));
+  writeJSON2(LEDGERS_KEY, list.length ? list : ["personal"]);
 }
 function defaultState() {
   return {
@@ -29611,12 +29689,12 @@ function defaultState() {
     lastResult: null
   };
 }
-function getSyncState() {
-  const raw = readJSON2(STATE_KEY, {});
+function getSyncState(ledger = "personal") {
+  const raw = readJSON2(stateKey(ledger), {});
   return { ...defaultState(), ...raw ?? {} };
 }
-function saveSyncState(state) {
-  writeJSON2(STATE_KEY, state);
+function saveSyncState(state, ledger = "personal") {
+  writeJSON2(stateKey(ledger), state);
 }
 async function getSyncBase() {
   return db.sync.get(BASE_KEY);
@@ -29881,12 +29959,13 @@ async function readRemoteAt(config, ref) {
   const parsed = parseRemotePayload(text3);
   return { tasks: parsed.tasks, taskTypes: parsed.taskTypes, text: text3 };
 }
-function buildPayload(tasks, config) {
+function buildPayload(tasks, config, options = {}) {
   const sorted = tasks.slice().sort((a, b) => a.id.localeCompare(b.id));
-  const taskTypes = getCustomTaskTypes().map((item) => ({ code: (item.code ?? "").trim().toUpperCase(), name: (item.name ?? "").trim() })).filter((item) => /^[A-Z]{1,4}$/.test(item.code) && item.name).sort((a, b) => a.code.localeCompare(b.code));
+  const taskTypes = (options.types ?? getCustomTaskTypes()).map((item) => ({ code: (item.code ?? "").trim().toUpperCase(), name: (item.name ?? "").trim() })).filter((item) => /^[A-Z]{1,4}$/.test(item.code) && item.name).sort((a, b) => a.code.localeCompare(b.code));
   return {
     schema: "dsh-ccteamtask-sync",
     version: 1,
+    ...options.ledger === "team" ? { ledger: "team" } : {},
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     taskCount: sorted.length,
     scope: {
@@ -29897,8 +29976,8 @@ function buildPayload(tasks, config) {
     tasks: toPlainTasks(sorted)
   };
 }
-async function putFile(config, tasks, lastCommitId, message) {
-  const content = JSON.stringify(buildPayload(tasks, config), null, 2);
+async function putFile(config, tasks, lastCommitId, message, options = {}) {
+  const content = JSON.stringify(buildPayload(tasks, config, options), null, 2);
   if (config.queryToken) {
     const response2 = await request(config, `/projects/${projectPath(config)}/repository/commits`, {
       method: "POST",
@@ -29990,8 +30069,8 @@ function shorten(value) {
   if (value === void 0) return void 0;
   return value.length > 200 ? value.slice(0, 200) : value;
 }
-function finish(mode, stats, conflicts, pushed, skipped) {
-  const state = getSyncState();
+function finish(mode, stats, conflicts, pushed, skipped, ledger = "personal") {
+  const state = getSyncState(ledger);
   const at = (/* @__PURE__ */ new Date()).toISOString();
   const result = {
     at,
@@ -30013,16 +30092,16 @@ function finish(mode, stats, conflicts, pushed, skipped) {
   state.lastErrorDetail = null;
   state.needsInitialChoice = false;
   state.lastResult = result;
-  saveSyncState(state);
+  saveSyncState(state, ledger);
   return { needsChoice: false, result };
 }
-function recordFailure(error2) {
+function recordFailure(error2, ledger = "personal") {
   const err = error2 instanceof SyncError ? error2 : new SyncError("sync.err.http", errorText(error2));
-  const state = getSyncState();
+  const state = getSyncState(ledger);
   state.lastErrorKey = err.key;
   state.lastErrorDetail = err.detail || "";
-  saveSyncState(state);
-  log("warn", "sync", "sync failed", { key: err.key, detail: err.detail });
+  saveSyncState(state, ledger);
+  log("warn", "sync", "sync failed", { ledger, key: err.key, detail: err.detail });
   return err;
 }
 async function writeScopedLocal(merged, localScope) {
@@ -30144,6 +30223,98 @@ async function runSync(config, mode, options) {
     }
     await saveSyncBase(merged);
     return finish(mode, statsVsLocal(merged, localScope2), conflicts, true, false);
+  }
+  throw concurrency ?? new SyncError("sync.err.concurrent");
+}
+function teamOwnerName(users, id) {
+  const hit = users.find((u) => u.id === id);
+  if (!hit) return `\u7528\u6237#${id}`;
+  return hit.status === "deleted" ? `${hit.name}\uFF08\u5DF2\u5220\u9664\uFF09` : hit.name;
+}
+function mapTeamTasksToRecords(tasks, users) {
+  return tasks.map((task) => ({
+    id: String(task.id),
+    parentId: task.parentId != null ? String(task.parentId) : null,
+    taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
+    taskId: task.code,
+    name: task.name,
+    owner: teamOwnerName(users, task.ownerId),
+    coOwner: task.coOwners ?? "",
+    status: task.status,
+    plannedDate: task.plannedDate,
+    actualDate: task.actualDate,
+    workload: task.workload,
+    progress: task.progress ?? "",
+    riskNext: task.riskNext ?? "",
+    deliverable: task.deliverable ?? "",
+    taskTag: task.taskTag ?? "",
+    lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null
+  }));
+}
+async function getTeamLedgerSyncSnapshot() {
+  const teamDb = getTeamDb();
+  const tasks = await teamDb.teamTasks.toArray();
+  const userRow = await teamDb.kv.get("users");
+  const typeRow = await teamDb.kv.get("taskTypes");
+  const users = Array.isArray(userRow?.value) ? userRow.value : [];
+  const rawTypes = Array.isArray(typeRow?.value) ? typeRow.value : [];
+  const taskTypes = rawTypes.map((item) => ({ code: String(item.code ?? "").trim().toUpperCase(), name: String(item.name ?? "").trim() })).filter((item) => /^[A-Z]{1,4}$/.test(item.code) && item.name).sort((a, b) => a.code.localeCompare(b.code));
+  return { records: mapTeamTasksToRecords(tasks, users), taskTypes };
+}
+function teamBackupMessage(count3) {
+  return `chore(sync): \u56E2\u961F\u53F0\u8D26\u5907\u4EFD\uFF08${count3} \u6761\uFF09 ${stamp()}`;
+}
+async function pushTeamBackup(config) {
+  assertSync(config);
+  return withLock(async () => {
+    const ledger = "team";
+    const state = getSyncState(ledger);
+    state.lastAttemptAt = (/* @__PURE__ */ new Date()).toISOString();
+    state.lastErrorKey = null;
+    state.lastErrorDetail = null;
+    saveSyncState(state, ledger);
+    try {
+      return await runTeamPush(config);
+    } catch (error2) {
+      throw recordFailure(error2, ledger);
+    }
+  });
+}
+async function runTeamPush(config) {
+  const active = getActiveUserId();
+  if (active === null || active === LOCAL_USER_ID) throw new SyncError("sync.err.teamLogin");
+  let concurrency = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const remote = await readRemote(config);
+    let snapshot;
+    try {
+      snapshot = await getTeamLedgerSyncSnapshot();
+    } catch {
+      throw new SyncError("sync.err.teamLogin");
+    }
+    const scope = computeScope(snapshot.records, remote?.tasks ?? [], [], config);
+    const localScope = snapshot.records.filter((r) => scope.ids.has(r.id));
+    if (localScope.length === 0) {
+      return finish("sync", zeroStats(), [], false, true, "team");
+    }
+    const outside = (remote?.tasks ?? []).filter((r) => !scope.ids.has(r.id));
+    const fileTasks = [...outside, ...localScope].sort((a, b) => a.id.localeCompare(b.id));
+    if (remote && fingerprintTasks(fileTasks) === fingerprintTasks(remote.tasks)) {
+      return finish("sync", zeroStats(), [], false, true, "team");
+    }
+    try {
+      await putFile(config, fileTasks, remote?.lastCommitId ?? null, teamBackupMessage(fileTasks.length), {
+        types: snapshot.taskTypes,
+        ledger: "team"
+      });
+    } catch (error2) {
+      if (isConcurrencyError(error2) && attempt < 2) {
+        concurrency = error2;
+        continue;
+      }
+      throw error2;
+    }
+    return finish("sync", statsVsLocal(fileTasks, remote?.tasks ?? []), [], true, false, "team");
   }
   throw concurrency ?? new SyncError("sync.err.concurrent");
 }
@@ -30368,17 +30539,24 @@ function isDue(config, state) {
 }
 var scheduler = null;
 async function autoTick() {
-  const config = getSyncConfig();
-  if (!config.intervalHours) return;
-  if (validateSyncConfig(config).length) return;
-  const state = getSyncState();
-  if (state.needsInitialChoice) return;
-  if (running || !isDue(config, state)) return;
-  try {
-    await syncNow(config, "sync");
-    log("info", "sync", "auto sync completed");
-  } catch (error2) {
-    log("warn", "sync", "auto sync failed", error2 instanceof SyncError ? { key: error2.key, detail: error2.detail } : errorText(error2));
+  for (const ledger of getEnabledSyncLedgers()) {
+    const config = getSyncConfig(ledger);
+    if (!config.intervalHours) continue;
+    if (validateSyncConfig(config).length) continue;
+    const state = getSyncState(ledger);
+    if (state.needsInitialChoice) continue;
+    if (running || !isDue(config, state)) continue;
+    if (ledger === "team") {
+      const active = getActiveUserId();
+      if (active === null || active === LOCAL_USER_ID) continue;
+    }
+    try {
+      if (ledger === "team") await pushTeamBackup(config);
+      else await syncNow(config, "sync");
+      log("info", "sync", `auto sync completed (${ledger})`);
+    } catch (error2) {
+      log("warn", "sync", `auto sync failed (${ledger})`, error2 instanceof SyncError ? { key: error2.key, detail: error2.detail } : errorText(error2));
+    }
   }
 }
 function startSyncScheduler() {
@@ -41113,7 +41291,9 @@ var EDITABLE_FIELDS = [
 ];
 var columnHelper = createColumnHelper();
 var HEADER_CHROME_WIDTH = 23;
+var SORTABLE_COLUMNS = ["taskId", "owner", "plannedDate", "actualDate", "delayDays", "workload"];
 var SORT_ICON_WIDTH = 16;
+var isSortable = (colId) => SORTABLE_COLUMNS.includes(colId);
 function measureHeaderWidth(label) {
   let textWidth = 0;
   try {
@@ -41197,7 +41377,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
   const headerMinSize = (0, import_react16.useMemo)(() => {
     const map3 = { __select: 32 };
     for (const colId of COLUMN_IDS) {
-      map3[colId] = measureHeaderWidth(t2(`columns.${colId}`)) + (colId === "plannedDate" ? SORT_ICON_WIDTH : 0);
+      map3[colId] = measureHeaderWidth(t2(`columns.${colId}`)) + (isSortable(colId) ? SORT_ICON_WIDTH : 0);
     }
     return map3;
   }, [t2]);
@@ -41207,7 +41387,13 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
   const [drawer, setDrawer] = (0, import_react16.useState)(null);
   const [notice, setNotice] = (0, import_react16.useState)(null);
   const [showPageSettings, setShowPageSettings] = (0, import_react16.useState)(false);
-  const [plannedSort, setPlannedSort] = (0, import_react16.useState)("none");
+  const [sort4, setSort] = (0, import_react16.useState)(null);
+  const cycleSort = (field2) => {
+    setSort((prev) => {
+      if (!prev || prev.field !== field2) return { field: field2, dir: "asc" };
+      return prev.dir === "asc" ? { field: field2, dir: "desc" } : null;
+    });
+  };
   const [typeOrder, setTypeOrder] = (0, import_react16.useState)(() => getTaskTypeOrder());
   const [importOpen, setImportOpen] = (0, import_react16.useState)(false);
   const [exportOpen, setExportOpen] = (0, import_react16.useState)(false);
@@ -41238,18 +41424,12 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   }, [rankOf]);
   const sortComparator = (0, import_react16.useCallback)((a, b) => {
-    if (plannedSort !== "none") {
-      const pa = a.plannedDate || "";
-      const pb = b.plannedDate || "";
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return plannedSort === "asc" ? cmp : -cmp;
-      }
+    if (sort4) {
+      const cmp = compareByTaskSort(a, b, sort4);
+      if (cmp !== 0) return cmp;
     }
     return compareTasks(a, b);
-  }, [plannedSort, compareTasks]);
+  }, [sort4, compareTasks]);
   const moveType = (code, delta) => {
     const list = orderedTypes.map((option) => option.code);
     const at = list.indexOf(code);
@@ -41538,16 +41718,16 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
         id: colId,
         header: (info) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("div", { style: { display: "flex", alignItems: "center", width: "100%" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 }, children: t2(`columns.${colId}`) }),
-          colId === "plannedDate" && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
+          isSortable(colId) && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
             "button",
             {
-              className: "tl-sort-btn" + (plannedSort !== "none" ? " tl-sort-btn--active" : ""),
-              title: t2("sort.cycle"),
+              className: "tl-sort-btn" + (sort4?.field === colId ? " tl-sort-btn--active" : ""),
+              title: t2("sort.cycleField", { field: t2(`columns.${colId}`) }),
               onClick: (e2) => {
                 e2.stopPropagation();
-                setPlannedSort((prev) => prev === "none" ? "asc" : prev === "asc" ? "desc" : "none");
+                cycleSort(colId);
               },
-              children: plannedSort === "asc" ? "\u25B2" : plannedSort === "desc" ? "\u25BC" : "\u21C5"
+              children: sort4?.field === colId ? sort4.dir === "asc" ? "\u25B2" : "\u25BC" : "\u21C5"
             }
           ),
           /* @__PURE__ */ (0, import_jsx_runtime8.jsx)(
@@ -41727,7 +41907,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     tagOptions,
     headerMinSize,
     depthMap,
-    plannedSort,
+    sort4,
     beginResizeGuide,
     online,
     identity3,
@@ -42922,7 +43102,9 @@ function useTaskInlineEdit(opts) {
 var PLAIN_COLUMNS2 = ["taskId", "name", "owner", "coOwner"];
 var columnHelper2 = createColumnHelper();
 var HEADER_CHROME_WIDTH2 = 23;
+var SORTABLE_COLUMNS2 = ["taskId", "owner", "plannedDate", "actualDate", "delayDays", "workload"];
 var SORT_ICON_WIDTH2 = 16;
+var isSortable2 = (colId) => SORTABLE_COLUMNS2.includes(colId);
 function measureHeaderWidth2(label) {
   let textWidth = 0;
   try {
@@ -42955,7 +43137,7 @@ function TaskLedgerView(props) {
   const headerMinSize = (0, import_react22.useMemo)(() => {
     const map3 = { __select: 32 };
     for (const colId of COLUMN_IDS) {
-      map3[colId] = measureHeaderWidth2(t2(`columns.${colId}`)) + (colId === "plannedDate" ? SORT_ICON_WIDTH2 : 0);
+      map3[colId] = measureHeaderWidth2(t2(`columns.${colId}`)) + (isSortable2(colId) ? SORT_ICON_WIDTH2 : 0);
     }
     return map3;
   }, [t2]);
@@ -42965,7 +43147,13 @@ function TaskLedgerView(props) {
   const [drawer, setDrawer] = (0, import_react22.useState)(null);
   const [notice, setNotice] = (0, import_react22.useState)(null);
   const [showPageSettings, setShowPageSettings] = (0, import_react22.useState)(false);
-  const [plannedSort, setPlannedSort] = (0, import_react22.useState)("none");
+  const [sort4, setSort] = (0, import_react22.useState)(null);
+  const cycleSort = (field2) => {
+    setSort((prev) => {
+      if (!prev || prev.field !== field2) return { field: field2, dir: "asc" };
+      return prev.dir === "asc" ? { field: field2, dir: "desc" } : null;
+    });
+  };
   const [typeOrder, setTypeOrder] = (0, import_react22.useState)(() => getTaskTypeOrder());
   const [importOpen, setImportOpen] = (0, import_react22.useState)(false);
   const [exportOpen, setExportOpen] = (0, import_react22.useState)(false);
@@ -42992,18 +43180,12 @@ function TaskLedgerView(props) {
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   }, [typeRank]);
   const sortComparator = (0, import_react22.useCallback)((a, b) => {
-    if (plannedSort !== "none") {
-      const pa = a.plannedDate || "";
-      const pb = b.plannedDate || "";
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return plannedSort === "asc" ? cmp : -cmp;
-      }
+    if (sort4) {
+      const cmp = compareByTaskSort(a, b, sort4);
+      if (cmp !== 0) return cmp;
     }
     return compareTasks(a, b);
-  }, [plannedSort, compareTasks]);
+  }, [sort4, compareTasks]);
   const moveType = (code, delta) => {
     const list = orderedTypes.map((option) => option.code);
     const at = list.indexOf(code);
@@ -43172,14 +43354,14 @@ function TaskLedgerView(props) {
           "div",
           { style: { display: "flex", alignItems: "center", width: "100%" } },
           import_react22.default.createElement("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 } }, t2(`columns.${colId}`)),
-          colId === "plannedDate" && import_react22.default.createElement("button", {
-            className: "tl-sort-btn" + (plannedSort !== "none" ? " tl-sort-btn--active" : ""),
-            title: t2("sort.cycle"),
+          isSortable2(colId) && import_react22.default.createElement("button", {
+            className: "tl-sort-btn" + (sort4?.field === colId ? " tl-sort-btn--active" : ""),
+            title: t2("sort.cycleField", { field: t2(`columns.${colId}`) }),
             onClick: (e2) => {
               e2.stopPropagation();
-              setPlannedSort((prev) => prev === "none" ? "asc" : prev === "asc" ? "desc" : "none");
+              cycleSort(colId);
             }
-          }, plannedSort === "asc" ? "\u25B2" : plannedSort === "desc" ? "\u25BC" : "\u21C5"),
+          }, sort4?.field === colId ? sort4.dir === "asc" ? "\u25B2" : "\u25BC" : "\u21C5"),
           // 手柄覆盖右侧内边距并压住分隔线，贴近边框悬停即可触发调整样式。
           import_react22.default.createElement("div", {
             onMouseDown: (e2) => {
@@ -43308,7 +43490,7 @@ function TaskLedgerView(props) {
       }));
     }
     return defs;
-  }, [t2, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, plannedSort, beginResizeGuide]);
+  }, [t2, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, sort4, beginResizeGuide]);
   const table = useReactTable({
     data: roots2,
     columns,
@@ -43831,6 +44013,9 @@ var COLUMNS = [
   "taskTag",
   "lastUpdated"
 ];
+var SORTABLE_COLUMNS3 = ["taskId", "owner", "plannedDate", "actualDate", "delayDays", "workload"];
+var isSortable3 = (id) => SORTABLE_COLUMNS3.includes(id);
+var DEFAULT_SORT = { field: "plannedDate", dir: "asc" };
 var DEFAULT_WIDTHS = {
   source: 96,
   parentId: 160,
@@ -43922,17 +44107,18 @@ function ReminderView(props) {
   );
   const leafRows = (0, import_react24.useMemo)(() => rows.filter((r) => r.isLeaf), [rows]);
   const [sectionSort, setSectionSort] = (0, import_react24.useState)({});
-  const sortOf = (key) => sectionSort[key] ?? "asc";
+  const sortOf = (key) => key in sectionSort ? sectionSort[key] : DEFAULT_SORT;
+  const cycleSort = (categoryId, field2) => {
+    setSectionSort((prev) => {
+      const current = categoryId in prev ? prev[categoryId] : DEFAULT_SORT;
+      const next = !current || current.field !== field2 ? { field: field2, dir: "asc" } : current.dir === "asc" ? { field: field2, dir: "desc" } : null;
+      return { ...prev, [categoryId]: next };
+    });
+  };
   const compareTasks = (sort4) => (a, b) => {
-    if (sort4 !== "none") {
-      const pa = a.plannedDate || "";
-      const pb = b.plannedDate || "";
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return sort4 === "asc" ? cmp : -cmp;
-      }
+    if (sort4) {
+      const cmp = compareByTaskSort(a, b, sort4);
+      if (cmp !== 0) return cmp;
     }
     const ra = typeRank.get(taskTypeCode(a.taskType)) ?? Number.MAX_SAFE_INTEGER;
     const rb2 = typeRank.get(taskTypeCode(b.taskType)) ?? Number.MAX_SAFE_INTEGER;
@@ -44545,20 +44731,14 @@ function ReminderView(props) {
                     "div",
                     { style: { display: "flex", alignItems: "center", width: "100%" } },
                     import_react24.default.createElement("span", { style: { flex: 1, textAlign: id === "delayDays" || id === "workload" ? "center" : void 0 } }, columnLabel(id)),
-                    id === "plannedDate" && import_react24.default.createElement("button", {
-                      className: "tl-sort-btn" + (sort4 !== "none" ? " tl-sort-btn--active" : ""),
-                      title: t2("sort.cycle"),
+                    isSortable3(id) && import_react24.default.createElement("button", {
+                      className: "tl-sort-btn" + (sort4?.field === id ? " tl-sort-btn--active" : ""),
+                      title: t2("sort.cycleField", { field: t2(`columns.${id}`) }),
                       onClick: (e2) => {
                         e2.stopPropagation();
-                        setSectionSort((prev) => {
-                          const current = prev[category.id] ?? "asc";
-                          return {
-                            ...prev,
-                            [category.id]: current === "none" ? "asc" : current === "asc" ? "desc" : "none"
-                          };
-                        });
+                        cycleSort(category.id, id);
                       }
-                    }, sort4 === "asc" ? "\u25B2" : sort4 === "desc" ? "\u25BC" : "\u21C5"),
+                    }, sort4?.field === id ? sort4.dir === "asc" ? "\u25B2" : "\u25BC" : "\u21C5"),
                     import_react24.default.createElement("span", {
                       style: {
                         position: "absolute",
@@ -119918,6 +120098,7 @@ function SyncCleanup(props) {
 // src/client/views/SyncView.tsx
 var import_jsx_runtime15 = require("react/jsx-runtime");
 var INTERVALS = [0, 6, 24, 72, 168];
+var EMPTY_SNAPSHOT = { records: [], taskTypes: [] };
 function pad4(value) {
   return String(value).padStart(2, "0");
 }
@@ -119932,16 +120113,36 @@ function errorMessage3(t2, error2) {
   return error2 instanceof Error ? error2.message : String(error2);
 }
 function SyncView(props) {
-  const { t: t2 } = props;
-  const [config, setConfig] = (0, import_react28.useState)(() => getSyncConfig());
-  const [state, setState] = (0, import_react28.useState)(() => getSyncState());
+  const { t: t2, identity: identity3 } = props;
+  const [enabled, setEnabled] = (0, import_react28.useState)(() => getEnabledSyncLedgers());
+  const [activeLedger, setActiveLedger] = (0, import_react28.useState)(() => {
+    const list = getEnabledSyncLedgers();
+    return list.includes("personal") ? "personal" : list[0] ?? "personal";
+  });
+  const [configs, setConfigs] = (0, import_react28.useState)(() => ({
+    personal: getSyncConfig("personal"),
+    team: getSyncConfig("team")
+  }));
+  const [states, setStates] = (0, import_react28.useState)(() => ({
+    personal: getSyncState("personal"),
+    team: getSyncState("team")
+  }));
   const [base2, setBase] = (0, import_react28.useState)(void 0);
+  const [teamSnapshot, setTeamSnapshot] = (0, import_react28.useState)(EMPTY_SNAPSHOT);
   const [busy, setBusy] = (0, import_react28.useState)(null);
   const [notice, setNotice] = (0, import_react28.useState)(null);
-  const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const config = configs[activeLedger];
+  const state = states[activeLedger];
+  const personalRecords = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const records = activeLedger === "team" ? teamSnapshot.records : personalRecords;
   const refresh = (0, import_react28.useCallback)(async () => {
-    setState(getSyncState());
+    setStates({ personal: getSyncState("personal"), team: getSyncState("team") });
     setBase(await getSyncBase());
+    try {
+      setTeamSnapshot(await getTeamLedgerSyncSnapshot());
+    } catch {
+      setTeamSnapshot(EMPTY_SNAPSHOT);
+    }
   }, []);
   (0, import_react28.useEffect)(() => {
     void refresh();
@@ -119952,7 +120153,7 @@ function SyncView(props) {
   }, [refresh]);
   const optionsVersion = useOptionsVersion();
   const typeOptions = (0, import_react28.useMemo)(() => {
-    const list = allTaskTypes(records);
+    const list = activeLedger === "team" ? [...teamSnapshot.taskTypes] : allTaskTypes(personalRecords);
     const known = new Set(list.map((o) => o.code));
     for (const code of config.scopeTypes) {
       if (!known.has(code)) {
@@ -119961,29 +120162,44 @@ function SyncView(props) {
       }
     }
     return list;
-  }, [records, config.scopeTypes, optionsVersion]);
+  }, [activeLedger, teamSnapshot.taskTypes, personalRecords, config.scopeTypes, optionsVersion]);
   const preview = (0, import_react28.useMemo)(() => computeScopePreview(records, config), [records, config]);
   const localScope = (0, import_react28.useMemo)(
-    () => computeScope(records, [], base2?.tasks ?? [], config).ids,
-    [records, base2, config]
+    () => computeScope(personalRecords, [], base2?.tasks ?? [], configs.personal).ids,
+    [personalRecords, base2, configs.personal]
   );
   const dirty = (0, import_react28.useMemo)(() => {
-    if (!base2) return false;
-    const local = records.filter((r) => localScope.has(r.id));
+    if (activeLedger !== "personal" || !base2) return false;
+    const local = personalRecords.filter((r) => localScope.has(r.id));
     const before = (base2.tasks ?? []).filter((r) => localScope.has(r.id));
     return fingerprintTasks(local) !== fingerprintTasks(before);
-  }, [records, base2, localScope]);
+  }, [activeLedger, personalRecords, base2, localScope]);
   const nextAt = getNextSyncTime(config, state);
   const errors = validateSyncConfig(config);
   const update = (key, value) => {
-    setConfig((prev) => ({ ...prev, [key]: value }));
+    setConfigs((prev) => ({ ...prev, [activeLedger]: { ...prev[activeLedger], [key]: value } }));
+  };
+  const toggleLedger = (ledger, checked) => {
+    const set3 = new Set(enabled);
+    if (checked) set3.add(ledger);
+    else set3.delete(ledger);
+    const next = SYNC_LEDGERS.filter((item) => set3.has(item));
+    setEnabled(next);
+    if (checked) setActiveLedger(ledger);
+    else if (activeLedger === ledger) setActiveLedger(next[0] ?? ledger);
   };
   const persist3 = () => {
+    if (!enabled.length) {
+      setNotice({ kind: "error", text: t2("sync.err.ledgerRequired") });
+      return false;
+    }
     if (errors.length) {
       setNotice({ kind: "error", text: t2(errors[0]) });
       return false;
     }
-    saveSyncConfig(config);
+    saveSyncConfig(configs.personal, "personal");
+    saveSyncConfig(configs.team, "team");
+    saveEnabledSyncLedgers(enabled);
     return true;
   };
   const describe = (outcome) => {
@@ -120036,7 +120252,7 @@ function SyncView(props) {
     }
     setBusy(mode === "sync" ? "sync" : "pull");
     try {
-      const outcome = await syncNow(config, mode);
+      const outcome = activeLedger === "team" ? await pushTeamBackup(config) : await syncNow(config, mode);
       setNotice({ kind: "ok", text: describe(outcome) });
       await refresh();
     } catch (error2) {
@@ -120061,6 +120277,7 @@ function SyncView(props) {
     }
   };
   const result = state.lastResult;
+  const teamBlocked = activeLedger === "team" && !identity3;
   return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-root", style: { overflow: "auto" }, children: [
     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: t2("sync.title") }),
@@ -120075,7 +120292,40 @@ function SyncView(props) {
       )
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: t2("sync.status") }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: t2("sync.ledgers") }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.ledgersHint") }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { style: { display: "flex", flexWrap: "wrap", gap: "6px 16px", marginTop: 8 }, children: SYNC_LEDGERS.map((ledger) => /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+          "input",
+          {
+            type: "checkbox",
+            className: "tl-checkbox",
+            checked: enabled.includes(ledger),
+            onChange: (e2) => toggleLedger(ledger, e2.target.checked)
+          }
+        ),
+        t2(`sync.ledger.${ledger}`)
+      ] }, ledger)) }),
+      enabled.length > 1 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 10 }, children: enabled.map((ledger) => /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        "button",
+        {
+          className: "tl-btn" + (activeLedger === ledger ? " tl-btn--active" : ""),
+          onClick: () => setActiveLedger(ledger),
+          children: t2(`sync.ledger.${ledger}`)
+        },
+        ledger
+      )) }),
+      enabled.length === 1 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.ledgerCurrent", { ledger: t2(`sync.ledger.${enabled[0]}`) }) }),
+      enabled.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.err.ledgerRequired") }),
+      activeLedger === "team" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.teamPushOnly") }),
+      teamBlocked && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.teamLoginHint") })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("h3", { children: [
+        t2("sync.status"),
+        " \xB7 ",
+        t2(`sync.ledger.${activeLedger}`)
+      ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
         state.lastSuccessAt ? t2("sync.lastSuccess", { time: formatTime5(state.lastSuccessAt) }) : t2("sync.lastNone"),
         config.intervalHours > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
@@ -120086,8 +120336,10 @@ function SyncView(props) {
       state.lastErrorKey && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.lastError", { message: t2(state.lastErrorKey, { message: state.lastErrorDetail || "" }) }) }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
         t2("sync.taskCount", { total: records.length, scoped: preview.ids.size }),
-        " \xB7 ",
-        base2 ? dirty ? t2("sync.localDirty") : t2("sync.localClean") : t2("sync.baseMissing")
+        activeLedger === "personal" && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+          " \xB7 ",
+          base2 ? dirty ? t2("sync.localDirty") : t2("sync.localClean") : t2("sync.baseMissing")
+        ] })
       ] })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
@@ -120123,7 +120375,8 @@ function SyncView(props) {
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-field", children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("label", { children: t2("sync.filePath") }),
-        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => update("filePath", e2.target.value) })
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => update("filePath", e2.target.value) }),
+        /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0" }, children: t2("sync.filePathHint") })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-field", children: [
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("label", { children: t2("sync.token") }),
@@ -120203,7 +120456,7 @@ function SyncView(props) {
         /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRootHint") })
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.scopeRemoveHint") }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopeUserHint") }),
+      activeLedger === "personal" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopeUserHint") }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: t2("sync.scopePreview", { roots: preview.roots.length, scoped: preview.ids.size, total: records.length }) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
@@ -120225,10 +120478,18 @@ function SyncView(props) {
     /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: onSave, children: busy === "save" ? t2("sync.saving") : t2("sync.save") }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void onTest(), children: busy === "test" ? t2("sync.testing") : t2("sync.test") }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void run("pull"), children: busy === "pull" ? t2("sync.pulling") : t2("sync.pull") }),
-      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(busy), onClick: () => void run("sync"), children: busy === "sync" ? t2("sync.running") : t2("sync.run") })
+      activeLedger === "personal" && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("button", { className: "tl-btn", disabled: Boolean(busy), onClick: () => void run("pull"), children: busy === "pull" ? t2("sync.pulling") : t2("sync.pull") }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(
+        "button",
+        {
+          className: "tl-btn tl-btn--primary",
+          disabled: Boolean(busy) || teamBlocked,
+          onClick: () => void run("sync"),
+          children: activeLedger === "team" ? busy === "sync" ? t2("sync.pushing") : t2("sync.pushBackup") : busy === "sync" ? t2("sync.running") : t2("sync.run")
+        }
+      )
     ] }) }),
-    state.needsInitialChoice && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+    activeLedger === "personal" && state.needsInitialChoice && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: t2("sync.firstTitle") }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.firstDesc") }),
       /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { style: { display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }, children: [
@@ -120274,8 +120535,13 @@ function SyncView(props) {
       ] }) }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictEmpty") }),
       result.items.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: "6px 0 0" }, children: t2("sync.conflictHint") })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SyncHistory, { t: t2, config, onChanged: () => void refresh() }),
-    /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SyncCleanup, { t: t2, config, onCleaned: () => void refresh() })
+    activeLedger === "personal" ? /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)(import_jsx_runtime15.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SyncHistory, { t: t2, config, onChanged: () => void refresh() }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)(SyncCleanup, { t: t2, config, onCleaned: () => void refresh() })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("h3", { children: t2("sync.history") }),
+      /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: t2("sync.teamPushOnlyHint") })
+    ] })
   ] });
 }
 
@@ -122538,7 +122804,7 @@ function WorkbenchRoot(props) {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
-  ) : tab === "ledger" ? import_react32.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react32.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react32.default.createElement(SyncView, { t: t2 }) : tab === "dashboard" ? import_react32.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react32.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react32.default.createElement(UsersAdminView, { identity: identity3, online }) : import_react32.default.createElement(TaskLedgerView, { t: t2 });
+  ) : tab === "ledger" ? import_react32.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react32.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react32.default.createElement(SyncView, { t: t2, identity: identity3 }) : tab === "dashboard" ? import_react32.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react32.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react32.default.createElement(UsersAdminView, { identity: identity3, online }) : import_react32.default.createElement(TaskLedgerView, { t: t2 });
   const authNode = identity3 ? import_react32.default.createElement(
     import_react32.default.Fragment,
     null,

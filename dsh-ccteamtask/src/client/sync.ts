@@ -1,5 +1,6 @@
-import { db, type SyncBaseRow } from './db';
+import { db, getActiveUserId, getTeamDb, LOCAL_USER_ID, type SyncBaseRow, type TeamTaskDto } from './db';
 import { allTaskTypes, getCustomTaskTypes, mergeCustomTaskTypes } from './options';
+import type { TaskTypeSummary, UserSummary } from './teamStore';
 import {
   fingerprintTasks,
   mergeTasks,
@@ -14,8 +15,21 @@ import { scopedGetItem, scopedSetItem } from './userStorage';
 
 const CONFIG_KEY = 'dsh-ccteamtask:gitlab-sync';
 const STATE_KEY = 'dsh-ccteamtask:gitlab-sync-state';
+const LEDGERS_KEY = 'dsh-ccteamtask:gitlab-sync-ledgers';
 const BASE_KEY = 'base';
 const CHECK_INTERVAL_MS = 60_000;
+
+/** 支持 GitLab 同步的台账种类：个人台账双向同步，团队台账仅单向推送备份。 */
+export type SyncLedger = 'personal' | 'team';
+export const SYNC_LEDGERS: readonly SyncLedger[] = ['personal', 'team'];
+
+function configKey(ledger: SyncLedger): string {
+  return ledger === 'personal' ? CONFIG_KEY : `${CONFIG_KEY}:${ledger}`;
+}
+
+function stateKey(ledger: SyncLedger): string {
+  return ledger === 'personal' ? STATE_KEY : `${STATE_KEY}:${ledger}`;
+}
 
 export interface SyncConfig {
   baseUrl: string;
@@ -99,12 +113,12 @@ function writeJSON(key: string, value: unknown): void {
   scopedSetItem(key, JSON.stringify(value));
 }
 
-export function getDefaultSyncConfig(): SyncConfig {
+export function getDefaultSyncConfig(ledger: SyncLedger = 'personal'): SyncConfig {
   return {
     baseUrl: '',
     project: '',
     branch: 'main',
-    filePath: 'data/ccteamtask.json',
+    filePath: ledger === 'team' ? 'data/ccteamtask-team.json' : 'data/ccteamtask.json',
     token: '',
     queryToken: false,
     intervalHours: 0,
@@ -113,8 +127,8 @@ export function getDefaultSyncConfig(): SyncConfig {
   };
 }
 
-function normalizeConfig(raw: Partial<SyncConfig> | null | undefined): SyncConfig {
-  const d = getDefaultSyncConfig();
+function normalizeConfig(raw: Partial<SyncConfig> | null | undefined, ledger: SyncLedger): SyncConfig {
+  const d = getDefaultSyncConfig(ledger);
   const merged = { ...d, ...(raw ?? {}) };
   return {
     baseUrl: String(merged.baseUrl ?? '').trim(),
@@ -131,12 +145,25 @@ function normalizeConfig(raw: Partial<SyncConfig> | null | undefined): SyncConfi
   };
 }
 
-export function getSyncConfig(): SyncConfig {
-  return normalizeConfig(readJSON<Partial<SyncConfig>>(CONFIG_KEY, {}));
+export function getSyncConfig(ledger: SyncLedger = 'personal'): SyncConfig {
+  return normalizeConfig(readJSON<Partial<SyncConfig>>(configKey(ledger), {}), ledger);
 }
 
-export function saveSyncConfig(config: SyncConfig): void {
-  writeJSON(CONFIG_KEY, normalizeConfig(config));
+export function saveSyncConfig(config: SyncConfig, ledger: SyncLedger = 'personal'): void {
+  writeJSON(configKey(ledger), normalizeConfig(config, ledger));
+}
+
+/** 已启用同步的台账种类；默认仅个人台账，兼容旧版本配置。 */
+export function getEnabledSyncLedgers(): SyncLedger[] {
+  const raw = readJSON<unknown>(LEDGERS_KEY, null);
+  if (!Array.isArray(raw)) return ['personal'];
+  const list = SYNC_LEDGERS.filter(ledger => raw.includes(ledger));
+  return list.length ? list : ['personal'];
+}
+
+export function saveEnabledSyncLedgers(ledgers: readonly SyncLedger[]): void {
+  const list = SYNC_LEDGERS.filter(ledger => ledgers.includes(ledger));
+  writeJSON(LEDGERS_KEY, list.length ? list : ['personal']);
 }
 
 function defaultState(): SyncState {
@@ -150,13 +177,13 @@ function defaultState(): SyncState {
   };
 }
 
-export function getSyncState(): SyncState {
-  const raw = readJSON<Partial<SyncState>>(STATE_KEY, {});
+export function getSyncState(ledger: SyncLedger = 'personal'): SyncState {
+  const raw = readJSON<Partial<SyncState>>(stateKey(ledger), {});
   return { ...defaultState(), ...(raw ?? {}) };
 }
 
-function saveSyncState(state: SyncState): void {
-  writeJSON(STATE_KEY, state);
+function saveSyncState(state: SyncState, ledger: SyncLedger = 'personal'): void {
+  writeJSON(stateKey(ledger), state);
 }
 
 export async function getSyncBase(): Promise<SyncBaseRow | undefined> {
@@ -495,15 +522,26 @@ async function readRemoteAt(config: SyncConfig, ref: string): Promise<{ tasks: T
   return { tasks: parsed.tasks, taskTypes: parsed.taskTypes, text };
 }
 
-function buildPayload(tasks: readonly TaskRecord[], config: SyncConfig): Record<string, unknown> {
+interface PutFileOptions {
+  /** 覆盖写入文件的任务类型定义（团队台账使用服务端全局类型，个人台账沿用本地自定义类型）。 */
+  types?: readonly TaskTypeOption[];
+  ledger?: SyncLedger;
+}
+
+function buildPayload(
+  tasks: readonly TaskRecord[],
+  config: SyncConfig,
+  options: PutFileOptions = {},
+): Record<string, unknown> {
   const sorted = tasks.slice().sort((a, b) => a.id.localeCompare(b.id));
-  const taskTypes = getCustomTaskTypes()
+  const taskTypes = (options.types ?? getCustomTaskTypes())
     .map(item => ({ code: (item.code ?? '').trim().toUpperCase(), name: (item.name ?? '').trim() }))
     .filter(item => /^[A-Z]{1,4}$/.test(item.code) && item.name)
     .sort((a, b) => a.code.localeCompare(b.code));
   return {
     schema: 'dsh-ccteamtask-sync',
     version: 1,
+    ...(options.ledger === 'team' ? { ledger: 'team' } : {}),
     createdAt: new Date().toISOString(),
     taskCount: sorted.length,
     scope: {
@@ -520,8 +558,9 @@ async function putFile(
   tasks: readonly TaskRecord[],
   lastCommitId: string | null,
   message: string,
+  options: PutFileOptions = {},
 ): Promise<void> {
-  const content = JSON.stringify(buildPayload(tasks, config), null, 2);
+  const content = JSON.stringify(buildPayload(tasks, config, options), null, 2);
   if (config.queryToken) {
     // 兼容模式：PUT 会触发预检，改用 Commits API（POST + 表单编码）写入。
     const response = await request(config, `/projects/${projectPath(config)}/repository/commits`, {
@@ -637,8 +676,9 @@ function finish(
   conflicts: SyncConflict[],
   pushed: boolean,
   skipped: boolean,
+  ledger: SyncLedger = 'personal',
 ): SyncOutcome {
-  const state = getSyncState();
+  const state = getSyncState(ledger);
   const at = new Date().toISOString();
   const result: SyncResultSummary = {
     at,
@@ -660,17 +700,17 @@ function finish(
   state.lastErrorDetail = null;
   state.needsInitialChoice = false;
   state.lastResult = result;
-  saveSyncState(state);
+  saveSyncState(state, ledger);
   return { needsChoice: false, result };
 }
 
-function recordFailure(error: unknown): SyncError {
+function recordFailure(error: unknown, ledger: SyncLedger = 'personal'): SyncError {
   const err = error instanceof SyncError ? error : new SyncError('sync.err.http', errorText(error));
-  const state = getSyncState();
+  const state = getSyncState(ledger);
   state.lastErrorKey = err.key;
   state.lastErrorDetail = err.detail || '';
-  saveSyncState(state);
-  log('warn', 'sync', 'sync failed', { key: err.key, detail: err.detail });
+  saveSyncState(state, ledger);
+  log('warn', 'sync', 'sync failed', { ledger, key: err.key, detail: err.detail });
   return err;
 }
 
@@ -811,6 +851,121 @@ async function runSync(config: SyncConfig, mode: SyncMode, options: SyncOptions)
     }
     await saveSyncBase(merged);
     return finish(mode, statsVsLocal(merged, localScope2), conflicts, true, false);
+  }
+  throw concurrency ?? new SyncError('sync.err.concurrent');
+}
+
+/* ------------------------------ 团队台账备份 ------------------------------ */
+
+export interface TeamLedgerSyncSnapshot {
+  records: TaskRecord[];
+  taskTypes: TaskTypeOption[];
+}
+
+function teamOwnerName(users: readonly UserSummary[], id: number): string {
+  const hit = users.find(u => u.id === id);
+  if (!hit) return `用户#${id}`;
+  return hit.status === 'deleted' ? `${hit.name}（已删除）` : hit.name;
+}
+
+/** 团队任务 DTO 映射为任务记录格式（负责人转为用户名，不含 Token 等敏感信息）。 */
+export function mapTeamTasksToRecords(
+  tasks: readonly TeamTaskDto[],
+  users: readonly UserSummary[],
+): TaskRecord[] {
+  return tasks.map(task => ({
+    id: String(task.id),
+    parentId: task.parentId != null ? String(task.parentId) : null,
+    taskType: taskTypeCode(task.taskType) || (task.taskType ?? '').trim(),
+    taskId: task.code,
+    name: task.name,
+    owner: teamOwnerName(users, task.ownerId),
+    coOwner: task.coOwners ?? '',
+    status: task.status as TaskStatus,
+    plannedDate: task.plannedDate,
+    actualDate: task.actualDate,
+    workload: task.workload,
+    progress: task.progress ?? '',
+    riskNext: task.riskNext ?? '',
+    deliverable: task.deliverable ?? '',
+    taskTag: task.taskTag ?? '',
+    lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+  }));
+}
+
+/** 读取当前用户团队缓存快照（任务映射记录 + 全局任务类型），供备份推送与范围预览使用。 */
+export async function getTeamLedgerSyncSnapshot(): Promise<TeamLedgerSyncSnapshot> {
+  const teamDb = getTeamDb();
+  const tasks = await teamDb.teamTasks.toArray();
+  const userRow = await teamDb.kv.get('users');
+  const typeRow = await teamDb.kv.get('taskTypes');
+  const users = Array.isArray(userRow?.value) ? (userRow.value as UserSummary[]) : [];
+  const rawTypes = Array.isArray(typeRow?.value) ? (typeRow.value as TaskTypeSummary[]) : [];
+  const taskTypes = rawTypes
+    .map(item => ({ code: String(item.code ?? '').trim().toUpperCase(), name: String(item.name ?? '').trim() }))
+    .filter(item => /^[A-Z]{1,4}$/.test(item.code) && item.name)
+    .sort((a, b) => a.code.localeCompare(b.code));
+  return { records: mapTeamTasksToRecords(tasks, users), taskTypes };
+}
+
+function teamBackupMessage(count: number): string {
+  return `chore(sync): 团队台账备份（${count} 条） ${stamp()}`;
+}
+
+/** 团队台账单向推送备份：读取团队缓存映射后写入独立 GitLab 文件，不拉取、不改本地缓存。 */
+export async function pushTeamBackup(config: SyncConfig): Promise<SyncOutcome> {
+  assertSync(config);
+  return withLock(async () => {
+    const ledger: SyncLedger = 'team';
+    const state = getSyncState(ledger);
+    state.lastAttemptAt = new Date().toISOString();
+    state.lastErrorKey = null;
+    state.lastErrorDetail = null;
+    saveSyncState(state, ledger);
+    try {
+      return await runTeamPush(config);
+    } catch (error) {
+      throw recordFailure(error, ledger);
+    }
+  });
+}
+
+async function runTeamPush(config: SyncConfig): Promise<SyncOutcome> {
+  const active = getActiveUserId();
+  if (active === null || active === LOCAL_USER_ID) throw new SyncError('sync.err.teamLogin');
+  let concurrency: SyncError | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const remote = await readRemote(config);
+    let snapshot: TeamLedgerSyncSnapshot;
+    try {
+      snapshot = await getTeamLedgerSyncSnapshot();
+    } catch {
+      throw new SyncError('sync.err.teamLogin');
+    }
+    const scope = computeScope(snapshot.records, remote?.tasks ?? [], [], config);
+    const localScope = snapshot.records.filter(r => scope.ids.has(r.id));
+    // 团队缓存为空时（未登录、登录后尚未同步或正在全量刷新）不推送空备份，避免清空远端历史备份。
+    if (localScope.length === 0) {
+      return finish('sync', zeroStats(), [], false, true, 'team');
+    }
+    const outside = (remote?.tasks ?? []).filter(r => !scope.ids.has(r.id));
+    const fileTasks = [...outside, ...localScope].sort((a, b) => a.id.localeCompare(b.id));
+    if (remote && fingerprintTasks(fileTasks) === fingerprintTasks(remote.tasks)) {
+      return finish('sync', zeroStats(), [], false, true, 'team');
+    }
+    try {
+      await putFile(config, fileTasks, remote?.lastCommitId ?? null, teamBackupMessage(fileTasks.length), {
+        types: snapshot.taskTypes,
+        ledger: 'team',
+      });
+    } catch (error) {
+      if (isConcurrencyError(error) && attempt < 2) {
+        concurrency = error as SyncError;
+        continue;
+      }
+      throw error;
+    }
+    return finish('sync', statsVsLocal(fileTasks, remote?.tasks ?? []), [], true, false, 'team');
   }
   throw concurrency ?? new SyncError('sync.err.concurrent');
 }
@@ -1062,17 +1217,24 @@ function isDue(config: SyncConfig, state: SyncState): boolean {
 let scheduler: ReturnType<typeof setInterval> | null = null;
 
 async function autoTick(): Promise<void> {
-  const config = getSyncConfig();
-  if (!config.intervalHours) return;
-  if (validateSyncConfig(config).length) return;
-  const state = getSyncState();
-  if (state.needsInitialChoice) return;
-  if (running || !isDue(config, state)) return;
-  try {
-    await syncNow(config, 'sync');
-    log('info', 'sync', 'auto sync completed');
-  } catch (error) {
-    log('warn', 'sync', 'auto sync failed', error instanceof SyncError ? { key: error.key, detail: error.detail } : errorText(error));
+  for (const ledger of getEnabledSyncLedgers()) {
+    const config = getSyncConfig(ledger);
+    if (!config.intervalHours) continue;
+    if (validateSyncConfig(config).length) continue;
+    const state = getSyncState(ledger);
+    if (state.needsInitialChoice) continue;
+    if (running || !isDue(config, state)) continue;
+    if (ledger === 'team') {
+      const active = getActiveUserId();
+      if (active === null || active === LOCAL_USER_ID) continue;
+    }
+    try {
+      if (ledger === 'team') await pushTeamBackup(config);
+      else await syncNow(config, 'sync');
+      log('info', 'sync', `auto sync completed (${ledger})`);
+    } catch (error) {
+      log('warn', 'sync', `auto sync failed (${ledger})`, error instanceof SyncError ? { key: error.key, detail: error.detail } : errorText(error));
+    }
   }
 }
 

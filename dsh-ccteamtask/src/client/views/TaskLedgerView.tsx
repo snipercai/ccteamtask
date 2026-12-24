@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createColumnHelper, flexRender, getCoreRowModel, getExpandedRowModel, useReactTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { db } from '../db';
-import { daysBetween, deriveAll, subtreeIds } from '../compute';
+import { compareByTaskSort, daysBetween, deriveAll, subtreeIds, type TaskSort, type TaskSortField } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
 import { log } from '../logger';
@@ -27,8 +27,11 @@ const PLAIN_COLUMNS: ColumnId[] = ['taskId', 'name', 'owner', 'coOwner'];
 const columnHelper = createColumnHelper<TaskDerived>();
 /** 表头最小宽度 = 文案宽度 + 左右内边距 16 + 拖拽柄 6 + 右边框 1。 */
 const HEADER_CHROME_WIDTH = 23;
-/** 计划完成列头的排序图标占位宽度。 */
+/** 可排序列头：与计划完成列头一致展示排序按钮。 */
+const SORTABLE_COLUMNS: readonly ColumnId[] = ['taskId', 'owner', 'plannedDate', 'actualDate', 'delayDays', 'workload'];
+/** 排序图标占位宽度。 */
 const SORT_ICON_WIDTH = 16;
+const isSortable = (colId: ColumnId): colId is TaskSortField => (SORTABLE_COLUMNS as readonly string[]).includes(colId);
 
 /** 测量表头文案宽度，保证列宽不小于表头本身。 */
 function measureHeaderWidth(label: string): number {
@@ -67,7 +70,7 @@ export function TaskLedgerView(props: Props) {
   const headerMinSize = useMemo(() => {
     const map: Record<string, number> = { __select: 32 };
     for (const colId of COLUMN_IDS) {
-      map[colId] = measureHeaderWidth(t(`columns.${colId}`)) + (colId === 'plannedDate' ? SORT_ICON_WIDTH : 0);
+      map[colId] = measureHeaderWidth(t(`columns.${colId}`)) + (isSortable(colId) ? SORT_ICON_WIDTH : 0);
     }
     return map;
   }, [t]);
@@ -78,7 +81,13 @@ export function TaskLedgerView(props: Props) {
   const [drawer, setDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: string | null; presetTaskType?: string | null; initial?: TaskDerived | null } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [showPageSettings, setShowPageSettings] = useState(false);
-  const [plannedSort, setPlannedSort] = useState<'none' | 'asc' | 'desc'>('none');
+  const [sort, setSort] = useState<TaskSort | null>(null);
+  const cycleSort = (field: TaskSortField) => {
+    setSort(prev => {
+      if (!prev || prev.field !== field) return { field, dir: 'asc' };
+      return prev.dir === 'asc' ? { field, dir: 'desc' } : null;
+    });
+  };
   const [typeOrder, setTypeOrder] = useState<string[]>(() => getTaskTypeOrder());
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -103,20 +112,14 @@ export function TaskLedgerView(props: Props) {
     if (ra !== rb) return ra - rb;
     return (a.taskId || '').localeCompare(b.taskId || '', undefined, { numeric: true });
   }, [typeRank]);
-  // 计划完成排序生效时优先按计划完成比较（空值始终排在最后），相同再按任务类型顺序 → 任务ID。
+  // 表头排序生效时优先按所选字段比较（空值始终排在最后），相同再按任务类型顺序 → 任务ID。
   const sortComparator = useCallback((a: TaskDerived, b: TaskDerived) => {
-    if (plannedSort !== 'none') {
-      const pa = a.plannedDate || '';
-      const pb = b.plannedDate || '';
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return plannedSort === 'asc' ? cmp : -cmp;
-      }
+    if (sort) {
+      const cmp = compareByTaskSort(a, b, sort);
+      if (cmp !== 0) return cmp;
     }
     return compareTasks(a, b);
-  }, [plannedSort, compareTasks]);
+  }, [sort, compareTasks]);
   const moveType = (code: string, delta: number) => {
     const list = orderedTypes.map(option => option.code);
     const at = list.indexOf(code);
@@ -303,14 +306,14 @@ export function TaskLedgerView(props: Props) {
         id: colId,
         header: info => React.createElement('div', { style: { display: 'flex', alignItems: 'center', width: '100%' } },
           React.createElement('span', { style: { flex: 1, textAlign: colId === 'delayDays' || colId === 'workload' ? 'center' : undefined } }, t(`columns.${colId}`)),
-          colId === 'plannedDate' && React.createElement('button', {
-            className: 'tl-sort-btn' + (plannedSort !== 'none' ? ' tl-sort-btn--active' : ''),
-            title: t('sort.cycle'),
+          isSortable(colId) && React.createElement('button', {
+            className: 'tl-sort-btn' + (sort?.field === colId ? ' tl-sort-btn--active' : ''),
+            title: t('sort.cycleField', { field: t(`columns.${colId}`) }),
             onClick: (e: React.MouseEvent) => {
               e.stopPropagation();
-              setPlannedSort(prev => prev === 'none' ? 'asc' : prev === 'asc' ? 'desc' : 'none');
+              cycleSort(colId);
             },
-          }, plannedSort === 'asc' ? '▲' : plannedSort === 'desc' ? '▼' : '⇅'),
+          }, sort?.field === colId ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'),
           // 手柄覆盖右侧内边距并压住分隔线，贴近边框悬停即可触发调整样式。
           React.createElement('div', {
             onMouseDown: (e: React.MouseEvent) => {
@@ -429,7 +432,7 @@ export function TaskLedgerView(props: Props) {
       }));
     }
     return defs;
-  }, [t, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, plannedSort, beginResizeGuide]);
+  }, [t, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, sort, beginResizeGuide]);
 
   const table = useReactTable({
     data: roots,

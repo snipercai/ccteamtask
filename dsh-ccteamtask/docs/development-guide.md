@@ -42,7 +42,7 @@
 | `src/client/team/useTeamTaskEdit.ts` | 新增 | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存、完成弹窗提交；团队台账与待办提醒共用 |
 | `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`（合并团队与个人归档任务、任务来源列、恢复/历史/彻底删除）、`UsersAdminView` |
 | `src/client/team/teamImport.ts` | 新增 | 团队导入分析器与逐行 `POST /tasks` 创建（父级先建、负责人匹配、权限行校验、失败返回已成功条数） |
-| 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互；聊天助手提示词允许使用宿主工具查询外部网页/GitHub，台账写入仍走确认动作块，审批交互通过可选 `uiSession` 桥接（见模块决策 `dsh-ccteamtask-0006`） |
+| 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互；聊天助手提示词允许使用宿主工具查询外部网页/GitHub，台账写入仍走确认动作块，审批交互通过可选 `uiSession` 桥接（见模块决策 `dsh-ccteamtask-0006`）；`views/CompactHScroll.tsx` 为待办提醒、团队台账与个人台账共用的横向短滚动条容器 |
 
 ## 4. 本地存储与配置
 
@@ -153,3 +153,4 @@
 | 2026-12-24 | 整库恢复后团队台账刷新修复：`teamStore.fullSync` 将 `lastRev` 设为服务端 `rev`，`incrementalSync` 检测到服务端 `rev` 回退时改为全量同步；`BackupAdminView` 整库恢复成功后立即执行 `syncNow(true)` |
 | 2026-12-24 | 备份恢复页支持离线上传：`api.ts` 新增 `api.upload`（`FormData` 的 `file` 字段上传）；`BackupAdminView` 数据库区新增“上传备份文件”调用 `POST /api/v1/admin/backups/upload` 并刷新列表；`gitlabMigration.readOfflineMigrationSnapshot` 解析本地快照 JSON，`BackupAdminView` 新增“选择离线快照文件”复用快照详情/校验预览/恢复，操作记录触发方式新增“离线上传” |
 | 2026-12-24 | 备份恢复页布局与反馈优化：`BackupAdminView` 改为“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片，共用操作记录移至两场景之后；备份列表、操作记录、GitLab 历史备份使用固定表格布局百分比列宽与 `tm-list-scroll` 限高滚动（表头吸顶）；顶部工具栏与反馈区固定，操作结果使用 `tm-alert` 醒目提示条（成功淡绿、错误红、预览中性）且跨场景可见；页面挂载时按本地已保存的完整 GitLab 配置自动静默刷新一次历史备份（`useEffect` 仅执行一次，配置不完整静默跳过） |
+| 2026-12-24 | 团队/个人台账勾选父任务时级联勾选/取消全部后代（团队台账跳过不可勾选与筛选禁用行）；`index.js` 宿主启动确保 `~/.dsh/ccteamtask` 目录存在修复助手会话落入“未分组”，`chat.workspaceTitle` 改为“团队台账”并在复用工作区时校正标题；待办提醒工具栏口径提示语靠左且`views/CompactHScroll.tsx` 统一封装隐藏原生横向滚动条与右下角短滚动条（内容超出时显示、可拖动/点击定位），待办提醒各分类、团队台账与个人台账共用（台账模式保留纵向滚动条并移除表格容器多余的 240px 占位宽度）；`UsersAdminView` 改为卡片布局（创建用户/用户列表/用户管理审计、语义徽标、单行紧凑操作列、`tm-actions-grid`）；团队台账刷新反馈移至刷新按钮后就近显示并精简为“已同步” |

@@ -23,6 +23,7 @@ import { EditableCell, type SelectOption } from './EditableCell';
 import { CompleteTaskDialog } from './CompleteTaskDialog';
 import { useTaskInlineEdit } from './useTaskInlineEdit';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
+import { CompactHScroll } from './CompactHScroll';
 
 interface Props {
   t: Translate;
@@ -604,8 +605,8 @@ export function ReminderView(props: Props) {
         React.createElement('span', { className: 'tl-reminder-count' }, tr('reminder.count', { count: String(rows.length) })),
         isDoneThisWeek && React.createElement('span', { className: 'tl-reminder-count' },
           tr('reminder.workloadTotal', { hours: Math.round(totalWorkload * 100) / 100 }))),
-      React.createElement('div', { className: 'tl-table-wrap tl-table-wrap--scroll-x' },
-        React.createElement('div', { style: { width: totalWidth + 240, minWidth: '100%' } },
+      React.createElement(CompactHScroll, { contentWidth: totalWidth },
+        React.createElement('div', { style: { width: totalWidth, minWidth: '100%' } },
         React.createElement('table', { className: 'tl-table', style: { width: totalWidth } },
           React.createElement('colgroup', null,
             visibleColumns.map(id => React.createElement('col', { key: id, style: { width: widthOf(id) } }))),
@@ -669,8 +670,8 @@ export function ReminderView(props: Props) {
       '服务不可用，当前为团队缓存只读视图，数据可能过期；写操作需在线。'),
     React.createElement('div', { className: 'tl-page', style: pageStyle },
       React.createElement('div', { className: 'tl-toolbar' },
+        React.createElement('span', { className: 'tl-hint', style: { padding: 0 } }, t('reminder.scope')),
         React.createElement('div', { className: 'tl-grow' }),
-        React.createElement('span', { className: 'tl-hint' }, t('reminder.scope')),
         React.createElement('button', {
           className: 'tl-btn' + (showCategorySettings ? ' tl-btn--active' : ''),
           onClick: () => setShowCategorySettings(v => !v),

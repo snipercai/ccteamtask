@@ -85,7 +85,7 @@ flowchart TB
 
 ## 3. 插件加载与运行
 
-- **Host 半边**：`index.js` 导出 `id` 与 `apply(ctx)`，注入 `connection` 后注册 `POST /api/dsh-ccteamtask/storage`，负责读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下的 JSON 文件；`cordis.patch.yml` 声明插件 id、入口与注入关系。实际渲染由客户端模块 `lib/client.js` 完成。
+- **Host 半边**：`index.js` 导出 `id` 与 `apply(ctx)`，启动时确保 `~/.dsh/ccteamtask` 目录存在（供台账助手会话创建/归属“团队台账”工作区），注入 `connection` 后注册 `POST /api/dsh-ccteamtask/storage`，负责读写 `$DSH_HOME/storages/dsh-ccteamtask/` 下的 JSON 文件；`cordis.patch.yml` 声明插件 id、入口与注入关系。实际渲染由客户端模块 `lib/client.js` 完成。
 - **客户端模块**：`build.mjs` 以 `src/client/index.ts` 为入口，输出单 chunk `lib/client.js`，通过 `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", factory })` 注册。
 - **槽位注册**：`src/client/index.ts` 的 `apply(ctx)` 安装日志器、i18n、宿主可选能力桥接与 GitLab 同步调度，并注册 `sidebar.panellist` 与 `main` 槽位；`main` 槽位组件为 `team/TeamRoot.tsx`，槽位注册 id 为 `ccteamtask`。
 - **外部模块**：`react`、`react-dom`、`cordis`、`@deepseek-ai/*` 作为外部模块由宿主提供，避免双实例；其余依赖打包进 chunk。

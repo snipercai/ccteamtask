@@ -194,6 +194,10 @@ async function handleStorageRequest(request) {
 }
 
 export function apply(ctx) {
+  // 客户端创建台账会话工作区时要求目录已存在，这里提前创建 ~/.dsh/ccteamtask。
+  fs.mkdir(join(resolveDshHome(), 'ccteamtask'), { recursive: true }).catch(error => {
+    console.warn(`[dsh-ccteamtask] failed to prepare ledger workspace: ${error instanceof Error ? error.message : String(error)}`);
+  });
   ctx.inject(['connection'], scope => {
     const connection = typeof scope.get === 'function' ? scope.get('connection') : scope.connection;
     const register = connection?.fetch?.register;

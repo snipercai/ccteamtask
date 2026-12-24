@@ -31,6 +31,24 @@ const TOKEN_STATUS_LABELS: Record<string, string> = {
   none: '无 Token',
 };
 
+function roleTone(role: string): string {
+  if (role === 'system_admin') return 'brand';
+  if (role === 'task_admin') return 'done';
+  return 'neutral';
+}
+
+function statusTone(status: string): string {
+  if (status === 'active') return 'done';
+  if (status === 'disabled') return 'warn';
+  return 'cancel';
+}
+
+function tokenTone(status: string): string {
+  if (status === 'active') return 'done';
+  if (status === 'disabled') return 'warn';
+  return 'cancel';
+}
+
 function formatTime(iso: string | null | undefined): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -190,31 +208,22 @@ export function UsersAdminView({ identity, online }: Props) {
     <div className="tm-page">
       {!online && <div className="tm-banner tm-banner--warn">服务不可用，用户管理需要在线操作。</div>}
       <div className="tl-toolbar">
-        <input
-          className="tl-input"
-          placeholder="新用户名"
-          value={newName}
-          onChange={e => setNewName(e.target.value)}
-          style={{ width: 160 }}
-        />
-        <select className="tl-select" value={newRole} onChange={e => setNewRole(e.target.value)}>
-          <option value="task_owner">任务负责人</option>
-          <option value="task_admin">任务管理员</option>
-          <option value="system_admin">系统管理员</option>
-        </select>
-        <button className="tl-btn tl-btn--primary" onClick={() => void createUser()} disabled={!online || busyKey === 'create'}>
-          {busyKey === 'create' ? '创建中…' : '创建用户并生成 Token'}
-        </button>
-        <button className="tl-btn" onClick={() => void load()} disabled={!online}>
-          刷新
-        </button>
+        <strong>用户管理</strong>
+        <span className="tm-muted">创建用户、分配角色并管理 Access Token</span>
         <span className="tl-grow" />
         <span className="tm-muted">当前管理员 {identity.name}</span>
+        <button className="tl-btn" disabled={!online || loading} onClick={() => void load()}>
+          刷新
+        </button>
       </div>
-      {error && <div className="tl-notice tl-notice--error" style={{ margin: '8px 12px' }}>{error}</div>}
-      {notice && (
-        <div className={notice.error ? 'tl-notice tl-notice--error' : 'tl-notice'} style={{ margin: '8px 12px' }}>
-          {notice.text}
+      {(error || notice) && (
+        <div className="tm-feedback">
+          {error && <div className="tm-alert tm-alert--error">{error}</div>}
+          {notice && (
+            <div className={'tm-alert' + (notice.error ? ' tm-alert--error' : '')}>
+              <span className="tm-alert-text">{notice.text}</span>
+            </div>
+          )}
         </div>
       )}
       <div className="tm-scroll" style={{ paddingTop: 8 }}>
@@ -222,122 +231,210 @@ export function UsersAdminView({ identity, online }: Props) {
           <div className="tl-empty">正在加载…</div>
         ) : (
           <>
-            <table className="tm-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 50 }}>ID</th>
-                  <th>用户名</th>
-                  <th style={{ width: 110 }}>角色</th>
-                  <th style={{ width: 80 }}>状态</th>
-                  <th style={{ width: 110 }}>Token 状态</th>
-                  <th style={{ width: 120 }}>Token 前缀</th>
-                  <th style={{ width: 300 }}>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {users.map(u => (
-                  <tr key={u.id}>
-                    <td>{u.id}</td>
-                    <td>
-                      {editId === u.id ? (
-                        <div className="tm-inline">
-                          <input className="tl-input" value={editName} onChange={e => setEditName(e.target.value)} style={{ width: 110 }} />
-                          <select className="tl-select" value={editRole} onChange={e => setEditRole(e.target.value)}>
-                            <option value="task_owner">任务负责人</option>
-                            <option value="task_admin">任务管理员</option>
-                            <option value="system_admin">系统管理员</option>
-                          </select>
-                          <button className="tl-btn tl-btn--primary" onClick={() => void saveEdit(u)} disabled={busyKey === `edit-${u.id}`}>
-                            保存
-                          </button>
-                          <button className="tl-btn" onClick={() => setEditId(null)}>
-                            取消
-                          </button>
-                        </div>
-                      ) : (
-                        u.name
-                      )}
-                    </td>
-                    <td>{ROLE_LABELS[u.role] ?? u.role}</td>
-                    <td>{STATUS_LABELS[u.status] ?? u.status}</td>
-                    <td>{TOKEN_STATUS_LABELS[u.tokenStatus ?? 'none'] ?? u.tokenStatus}</td>
-                    <td>{u.tokenPrefix ?? '—'}</td>
-                    <td>
-                      <div className="tm-row-actions">
-                        {u.status !== 'deleted' && (
-                          <button
-                            className="tl-btn"
-                            disabled={!online || editId === u.id}
-                            onClick={() => {
-                              setEditId(u.id);
-                              setEditName(u.name);
-                              setEditRole(u.role);
-                            }}
-                          >
-                            改名/角色
-                          </button>
-                        )}
-                        {u.status !== 'deleted' && (
-                          <>
-                            <button className="tl-btn" disabled={!online || busyKey === `reset-${u.id}`} onClick={() => void resetToken(u)}>
-                              重置Token
-                            </button>
-                            {u.tokenStatus !== 'none' && (
-                              <button className="tl-btn" disabled={!online || busyKey === `token-${u.id}`} onClick={() => void toggleToken(u)}>
-                                {u.tokenStatus === 'disabled' ? '启用Token' : '禁用Token'}
-                              </button>
-                            )}
-                            {u.tokenStatus !== 'none' && (
-                              <button className="tl-btn" disabled={!online || busyKey === `token-${u.id}`} onClick={() => void deleteToken(u)}>
-                                删除Token
-                              </button>
-                            )}
-                            <button
-                              className="tl-btn"
-                              disabled={!online || busyKey === `status-${u.id}`}
-                              onClick={() => void setUserStatus(u, u.status === 'active' ? 'disabled' : 'active')}
-                            >
-                              {u.status === 'active' ? '禁用用户' : '启用用户'}
-                            </button>
-                            <button className="tl-btn tl-btn--danger" disabled={!online || busyKey === `delete-${u.id}`} onClick={() => void deleteUser(u)}>
-                              删除用户
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="tm-card">
+              <div className="tm-card-head">
+                <span className="tm-card-title">创建用户</span>
+              </div>
+              <div className="tm-card-body tm-card-body--row">
+                <input
+                  className="tl-input"
+                  placeholder="新用户名"
+                  value={newName}
+                  onChange={e => setNewName(e.target.value)}
+                  style={{ width: 200 }}
+                />
+                <select className="tl-select" value={newRole} onChange={e => setNewRole(e.target.value)}>
+                  <option value="task_owner">任务负责人</option>
+                  <option value="task_admin">任务管理员</option>
+                  <option value="system_admin">系统管理员</option>
+                </select>
+                <button className="tl-btn tl-btn--primary" onClick={() => void createUser()} disabled={!online || busyKey === 'create'}>
+                  {busyKey === 'create' ? '创建中…' : '创建用户并生成 Token'}
+                </button>
+              </div>
+            </div>
 
-            <div className="tm-section-title">用户管理审计（最近 100 条）</div>
-            {audit.length === 0 ? (
-              <div className="tl-empty">暂无审计记录</div>
-            ) : (
-              <table className="tm-table">
-                <thead>
-                  <tr>
-                    <th style={{ width: 160 }}>时间</th>
-                    <th style={{ width: 100 }}>操作人</th>
-                    <th style={{ width: 130 }}>动作</th>
-                    <th style={{ width: 120 }}>对象</th>
-                    <th>变更</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {audit.map(a => (
-                    <tr key={a.id}>
-                      <td>{formatTime(a.at)}</td>
-                      <td>{a.actorName}</td>
-                      <td>{a.action}</td>
-                      <td>{a.entityLabel ?? `#${a.entityId}`}</td>
-                      <td className="tm-cell-wrap">{a.changes ? JSON.stringify(a.changes) : a.note ?? '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+            <div className="tm-card">
+              <div className="tm-card-head">
+                <span className="tm-card-title">用户列表</span>
+                <span className="tm-pill">{users.length}</span>
+              </div>
+              {users.length === 0 ? (
+                <div className="tl-empty">暂无用户</div>
+              ) : (
+                <div className="tm-list-scroll" style={{ maxHeight: 'none' }}>
+                  <table className="tm-table tm-table--fixed" style={{ minWidth: 1000 }}>
+                    <colgroup>
+                      <col style={{ width: '5%' }} />
+                      <col style={{ width: '16%' }} />
+                      <col style={{ width: '10%' }} />
+                      <col style={{ width: '7%' }} />
+                      <col style={{ width: '9%' }} />
+                      <col style={{ width: '10%' }} />
+                      <col style={{ width: '43%' }} />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>ID</th>
+                        <th>用户名</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>Token 状态</th>
+                        <th>Token 前缀</th>
+                        <th>操作</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {users.map(u => {
+                        const editing = editId === u.id;
+                        const deleted = u.status === 'deleted';
+                        const tokenStatus = u.tokenStatus ?? 'none';
+                        return (
+                          <tr key={u.id}>
+                            <td>{u.id}</td>
+                            <td>
+                              {editing ? (
+                                <input
+                                  className="tl-input"
+                                  value={editName}
+                                  onChange={e => setEditName(e.target.value)}
+                                  style={{ width: '100%', boxSizing: 'border-box' }}
+                                />
+                              ) : (
+                                u.name
+                              )}
+                            </td>
+                            <td>
+                              {editing ? (
+                                <select
+                                  className="tl-select"
+                                  value={editRole}
+                                  onChange={e => setEditRole(e.target.value)}
+                                  style={{ width: '100%', boxSizing: 'border-box' }}
+                                >
+                                  <option value="task_owner">任务负责人</option>
+                                  <option value="task_admin">任务管理员</option>
+                                  <option value="system_admin">系统管理员</option>
+                                </select>
+                              ) : (
+                                <span className={`tl-chip tl-tone--${roleTone(u.role)}`}>
+                                  {ROLE_LABELS[u.role] ?? u.role}
+                                </span>
+                              )}
+                            </td>
+                            <td>
+                              <span className={`tl-chip tl-tone--${statusTone(u.status)}`}>
+                                {STATUS_LABELS[u.status] ?? u.status}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`tl-chip tl-tone--${tokenTone(tokenStatus)}`}>
+                                {TOKEN_STATUS_LABELS[tokenStatus] ?? u.tokenStatus}
+                              </span>
+                            </td>
+                            <td className="tm-cell-mono">{u.tokenPrefix ?? '—'}</td>
+                            <td>
+                              {editing ? (
+                                <div className="tm-row-actions">
+                                  <button className="tl-btn tl-btn--primary" onClick={() => void saveEdit(u)} disabled={busyKey === `edit-${u.id}`}>
+                                    保存
+                                  </button>
+                                  <button className="tl-btn" onClick={() => setEditId(null)}>
+                                    取消
+                                  </button>
+                                </div>
+                              ) : deleted ? (
+                                <span className="tm-muted">—</span>
+                              ) : (
+                                <div className="tm-actions-grid">
+                                  <button
+                                    className="tl-btn"
+                                    disabled={!online}
+                                    onClick={() => {
+                                      setEditId(u.id);
+                                      setEditName(u.name);
+                                      setEditRole(u.role);
+                                    }}
+                                  >
+                                    改名/角色
+                                  </button>
+                                  <button className="tl-btn" disabled={!online || busyKey === `reset-${u.id}`} onClick={() => void resetToken(u)}>
+                                    重置Token
+                                  </button>
+                                  {tokenStatus !== 'none' && (
+                                    <>
+                                      <button className="tl-btn" disabled={!online || busyKey === `token-${u.id}`} onClick={() => void toggleToken(u)}>
+                                        {tokenStatus === 'disabled' ? '启用Token' : '禁用Token'}
+                                      </button>
+                                      <button className="tl-btn" disabled={!online || busyKey === `token-${u.id}`} onClick={() => void deleteToken(u)}>
+                                        删除Token
+                                      </button>
+                                    </>
+                                  )}
+                                  <button
+                                    className="tl-btn"
+                                    disabled={!online || busyKey === `status-${u.id}`}
+                                    onClick={() => void setUserStatus(u, u.status === 'active' ? 'disabled' : 'active')}
+                                  >
+                                    {u.status === 'active' ? '禁用用户' : '启用用户'}
+                                  </button>
+                                  <button className="tl-btn tl-btn--danger" disabled={!online || busyKey === `delete-${u.id}`} onClick={() => void deleteUser(u)}>
+                                    删除用户
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="tm-card">
+              <div className="tm-card-head">
+                <span className="tm-card-title">用户管理审计</span>
+                <span className="tm-pill">{audit.length}</span>
+                <span className="tm-muted">最近 100 条</span>
+              </div>
+              {audit.length === 0 ? (
+                <div className="tl-empty">暂无审计记录</div>
+              ) : (
+                <div className="tm-list-scroll" style={{ maxHeight: 360 }}>
+                  <table className="tm-table tm-table--fixed" style={{ minWidth: 760 }}>
+                    <colgroup>
+                      <col style={{ width: 160 }} />
+                      <col style={{ width: 90 }} />
+                      <col style={{ width: 120 }} />
+                      <col style={{ width: 140 }} />
+                      <col />
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>时间</th>
+                        <th>操作人</th>
+                        <th>动作</th>
+                        <th>对象</th>
+                        <th>变更</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {audit.map(a => (
+                        <tr key={a.id}>
+                          <td className="tm-cell-ellipsis" title={formatTime(a.at)}>{formatTime(a.at)}</td>
+                          <td className="tm-cell-ellipsis">{a.actorName}</td>
+                          <td className="tm-cell-ellipsis">{a.action}</td>
+                          <td className="tm-cell-ellipsis" title={a.entityLabel ?? `#${a.entityId}`}>{a.entityLabel ?? `#${a.entityId}`}</td>
+                          <td className="tm-cell-wrap">{a.changes ? JSON.stringify(a.changes) : a.note ?? '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>
@@ -349,7 +446,7 @@ export function UsersAdminView({ identity, online }: Props) {
               <div className="tl-grow">一次性 Token · {oneTime.name}</div>
             </div>
             <div className="tl-modal-body">
-              <div className="tl-notice tl-notice--error" style={{ marginBottom: 10 }}>
+              <div className="tm-alert tm-alert--error" style={{ marginBottom: 10 }}>
                 请立即复制并安全保存；关闭后将无法再次查看明文。
               </div>
               <input

@@ -21,6 +21,7 @@ import { TagSelect } from './TagSelect';
 import { ResizeGuide, useResizeGuide } from './ResizeGuide';
 import { EditableCell, type EditableKind, type SelectOption } from './EditableCell';
 import { CompleteTaskDialog } from './CompleteTaskDialog';
+import { CompactHScroll } from './CompactHScroll';
 import { useTaskInlineEdit } from './useTaskInlineEdit';
 
 /** 纯文本展示列：行内编辑，但不套常显控件描边。 */
@@ -237,6 +238,20 @@ export function TaskLedgerView(props: Props) {
     }).map(r => r.id);
   }, [derived, visibleIds, hitSet]);
 
+  // 勾选/取消父任务时级联其后代任务。
+  const descendantIds = useCallback((id: string) => {
+    const out: string[] = [];
+    const stack = [id];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      for (const child of childrenMap.get(cur) ?? []) {
+        out.push(child.id);
+        stack.push(child.id);
+      }
+    }
+    return out;
+  }, [childrenMap]);
+
   /** 每个任务相对根任务的层级，用于名称列逐级缩进。 */
   const depthMap = useMemo(() => {
     const byId = new Map(derived.map(r => [r.id, r]));
@@ -284,10 +299,16 @@ export function TaskLedgerView(props: Props) {
         disabled: !!(hitSet && !hitSet.has(info.row.original.id)),
         checked: selected.has(info.row.original.id),
         onChange: e => {
-          const id = info.row.original.id;
+          const cascade = [info.row.original.id, ...descendantIds(info.row.original.id)];
           setSelected(prev => {
             const n = new Set(prev);
-            if (e.target.checked) n.add(id); else n.delete(id);
+            for (const target of cascade) {
+              if (e.target.checked) {
+                if (!(hitSet && !hitSet.has(target))) n.add(target);
+              } else {
+                n.delete(target);
+              }
+            }
             return n;
           });
         },
@@ -439,7 +460,7 @@ export function TaskLedgerView(props: Props) {
       }));
     }
     return defs;
-  }, [t, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, sort, beginResizeGuide]);
+  }, [t, selected, idSet, filteredChildren, today, records, selectableIds, hitSet, taskTypeOptions, tagOptions, headerMinSize, depthMap, sort, beginResizeGuide, descendantIds]);
 
   const table = useReactTable({
     data: roots,
@@ -572,8 +593,8 @@ export function TaskLedgerView(props: Props) {
         tags: tagOptions,
       }),
       notice && React.createElement('div', { className: 'tl-notice' + (notice.error ? ' tl-notice--error' : ''), style: { margin: '8px 12px 0' }, onClick: () => setNotice(null) }, notice.text),
-      React.createElement('div', { className: 'tl-table-wrap tl-table-wrap--scroll-x', ref: parentRef },
-        React.createElement('div', { style: { height: totalSize, position: 'relative', width: tableWidth + 240, minWidth: '100%' } },
+      React.createElement(CompactHScroll, { fill: true, scrollRef: parentRef, contentWidth: tableWidth },
+        React.createElement('div', { style: { height: totalSize, position: 'relative', width: tableWidth, minWidth: '100%' } },
           React.createElement('table', { className: 'tl-table', style: { width: tableWidth } },
             React.createElement('thead', null,
               table.getHeaderGroups().map(hg => React.createElement('tr', { key: hg.id },

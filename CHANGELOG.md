@@ -2,6 +2,22 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（新增备份恢复页与 GitLab 数据迁移备份/恢复）
+
+### 后端（ccteamtask）
+
+- 新增 `app/routes/migrations.py` 与 `app/services/migration_service.py`：仅系统管理员可用的 `GET /api/v1/admin/migrations/export`、`POST /api/v1/admin/migrations/preview`、`POST /api/v1/admin/migrations/restore`；导出 `ccteamtask-team-snapshot` v1 快照（用户资料不含任何 Token 凭据、任务含归档、任务类型、审计日志、meta、计数与规范 JSON SHA-256 校验和）。
+- 恢复支持 `overwrite`（完全覆盖）、`merge`（已存在跳过/缺失新增、审计按事件指纹去重追加、不删除本机数据）、`selective`（按 `users`/`tasks`/`audit` 数据域勾选）；用户按用户名匹配并保留本机同名用户 Token，新用户无 Token，覆盖时快照外用户软删除清 Token；任务按 `code` 映射并重建父子关系，覆盖时快照外任务写归档墓碑且所有写入/更新/归档任务使用新的全局 `rev`；`meta.rev` 单调递增以保障客户端增量同步。
+- 恢复复用前置 `pre_restore` 安全备份、进程内独占维护门控与操作互斥锁，单事务提交前执行 `PRAGMA foreign_key_check`；操作记录扩展 `migration_restore` 类型及模式/数据域/提交 ID/统计等详情，`backup_service` 暴露安全备份、操作追加与互斥锁入口。
+- 新增 `tests/test_migration.py`（权限、导出排除凭据、校验拒绝、三种恢复模式、增量同步、管理员 Token 失效、安全备份与操作记录）；后端 `pytest -q` **95 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- 新增 `team/views/BackupAdminView.tsx` 并接入 `WorkbenchRoot`：仅 `system_admin` 在“用户管理”后看到“备份恢复”；数据库备份/恢复、自动备份计划只读展示、备份列表、操作记录展开详情（含迁移恢复字段）；GitLab 迁移配置/测试连接/备份到固定文件/提交历史与快照详情、三种恢复模式、校验预览、确认弹窗、结果与当前管理员 Token 失效提示。
+- 新增 `team/gitlabMigration.ts`：浏览器直连 GitLab v4 API，配置与 Token 按 userId 隔离保存在本地 `dsh-ccteamtask:gitlab-migration`；固定文件默认 `data/ccteamtask-server-backup.json`，支持 `last_commit_id` 并发重试、`queryToken` 兼容模式、提交历史与按提交读取快照；错误 URL 脱敏且不记录 Token。
+- 同步更新前后端功能需求、架构、API 设计、安全、测试计划、设计方案（11.1/12.3/16.9）、README 与 CHANGELOG；`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 验证与未执行：后端 95 passed；前端构建通过；DSH 宿主内界面手工验收、前端自动化测试、真实 GitLab 仓库/CORS/文件大小上限联调与生产部署验证均未执行。
+
 ## 2026-12-24（补充公共与模块技术决策记录）
 
 ### 文档与决策记录

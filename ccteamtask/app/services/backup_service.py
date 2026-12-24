@@ -10,6 +10,7 @@ import sqlite3
 import threading
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -23,6 +24,13 @@ _operation_lock = threading.Lock()
 
 class BackupError(Exception):
     """内部错误：message 为可记录、可返回给管理员的安全摘要。"""
+
+
+@contextmanager
+def operation_lock():
+    """与手工/自动备份及整库恢复串行执行。"""
+    with _operation_lock:
+        yield
 
 
 def _root() -> Path:
@@ -170,6 +178,7 @@ def _append_operation(
     actor_name: str | None = None,
     error: str | None = None,
     removed_backups: list[str] | None = None,
+    extra: dict | None = None,
 ) -> dict:
     record = {
         "id": 0,
@@ -189,6 +198,8 @@ def _append_operation(
         "error": error,
         "removedBackups": removed_backups or [],
     }
+    if extra:
+        record.update(extra)
     try:
         _ensure_dir(root)
         operations_path = root / OPERATIONS_FILE
@@ -368,6 +379,22 @@ def _run_backup(
         removed_backups=removed_backups,
     )
     return backup, operation
+
+
+def create_safety_backup(actor) -> tuple[dict, dict]:
+    """调用方需已持有 maintenance.exclusive() 与 operation_lock()。"""
+    root = _root()
+    return _run_backup(
+        root=root,
+        trigger="pre_restore",
+        actor_id=int(actor["id"]),
+        actor_name=str(actor["name"]),
+        prefix="pre-restore",
+    )
+
+
+def append_operation(**kwargs) -> dict:
+    return _append_operation(_root(), **kwargs)
 
 
 def manual_backup(actor) -> dict:

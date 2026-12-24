@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -219,3 +219,17 @@ class BackupRestoreBody(ApiModel):
         if not value:
             raise ValueError("备份ID不能为空")
         return value
+
+
+MigrationMode = Literal["overwrite", "merge", "selective"]
+MigrationDomain = Literal["users", "tasks", "audit"]
+
+
+class MigrationPreviewBody(ApiModel):
+    snapshot: dict[str, Any]
+    mode: MigrationMode
+    domains: list[MigrationDomain] = Field(default_factory=list)
+
+
+class MigrationRestoreBody(MigrationPreviewBody):
+    commit_id: str | None = Field(default=None, max_length=100)

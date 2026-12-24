@@ -16,10 +16,10 @@
 | M2 | 权限矩阵、任务 CRUD、审计、归档恢复、历史、乐观锁、事务回滚 | 已通过：pytest（含表驱动权限单测、集成测试、真实 HTTP 冒烟） |
 | M3 | 创建时指定负责人、`/assign` 权限与审计、409 冲突处理 | 已通过：pytest |
 | M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理（“我的台账”Tab 已移除） | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
-| M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），生产环境定时自动备份与真实数据恢复尚未实操验证 |
+| M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），以及前端备份恢复页与 GitLab 数据迁移备份/恢复（后端 pytest 覆盖、前端构建通过；生产环境定时自动备份、真实 GitLab 仓库与 DSH 界面尚未验收） |
 | 运维增强 | 数据库在线备份/恢复、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
 
-后端自动化测试：**86 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、统一任务内部 ID 迁移、在线备份/恢复/旧备份清理与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
+后端自动化测试：**95 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、统一任务内部 ID 迁移、在线备份/恢复/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
 
 ## 主要功能（已实现）
 
@@ -28,6 +28,7 @@
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
 - **数据库备份与恢复**：仅系统管理员可通过 `/api/v1/admin/backups*` 手工备份、选择备份整库恢复并查看备份/恢复操作明细；默认每日 04:00 自动备份到数据库同级 `backup/YYYY-MM/`，可通过 `.env` 的 `BACKUP_ENABLED`/`BACKUP_TIME`/`BACKUP_DIR`/`BACKUP_RETENTION_DAYS` 配置；旧备份默认保留 30 天，在成功自动/手工备份后清理超期备份（始终保留最新至少 1 份，设为 0 关闭）；恢复前自动生成安全备份，恢复期间请求短暂等待且无需重启进程；备份/恢复历史独立保存，不会被整库恢复覆盖。
+- **备份恢复页与 GitLab 数据迁移**：前端新增仅系统管理员可见的“备份恢复”标签页，提供数据库手工备份/恢复与操作详情，以及通过浏览器连接 GitLab 固定文件/提交历史的团队业务数据迁移备份/恢复；快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型与审计日志，支持完全覆盖、合并导入、选择覆盖（用户资料/任务与任务类型/审计日志）、校验预览、本机安全备份与缺失用户拒绝；GitLab 配置与 Token 仅保存在当前管理员本地。设计见 [`docs/decisions/0002-gitlab-team-data-migration.md`](docs/decisions/0002-gitlab-team-data-migration.md)。
 - **数据隔离与离线**：个人库与团队缓存库按 `userId` 隔离；团队服务不可用时个人台账仍可用、团队台账只读并提示数据可能过期。
 
 ## 技术栈（实际）
@@ -85,7 +86,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 86 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 95 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps

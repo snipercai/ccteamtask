@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **86 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **95 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -29,6 +29,7 @@
 - 归档（软删除整树）与恢复（9.5、9.6、8.4、16.5）。
 - 乐观锁并发与事务回滚（9.9、6.2、16.6）。
 - 数据库在线备份、恢复校验、操作记录、自动备份调度辅助与访问门控（`test_backup.py`）。
+- GitLab 业务数据迁移快照导出、校验、预览、三种恢复模式与权限/回滚（`test_migration.py`）。
 
 **不在本模块范围**：前端本地两库、离线启动、UI 交互（见前端测试计划）；设计方案 1.4、14.2 明确不实现的内容（多团队/多租户、SSO、自定义角色、实时推送、消息队列、微服务、分发/签收/拒绝流程、团队任务下的个人子任务、旧个人数据迁移等）。无明确性能指标的性能测试暂不设强制场景。
 
@@ -127,6 +128,19 @@
 | TC-BACKUP-09 | 默认保留 30 天，成功自动备份后清理超期旧备份 | 超期旧备份与空月份目录被删，最新保留，操作记录 `removedBackups` 正确 | 已通过 |
 | TC-BACKUP-10 | `BACKUP_RETENTION_DAYS=0` 关闭清理 | 即使备份时间很旧也保留，`removedBackups` 为空 | 已通过 |
 
+### 4.8 GitLab 数据迁移备份与恢复（TC-MIGRATE）
+
+| 编号 | 测试场景 | 预期结果 | 状态 |
+|---|---|---|---|
+| TC-MIGRATE-01 | 未认证、任务管理员、任务负责人访问迁移导出/预览/恢复接口 | 分别 401/403 | 已通过 |
+| TC-MIGRATE-02 | 管理员导出快照 | schema/version/counts/checksum 正确；不含 Token 明文、哈希、前缀等凭据字段；包含归档任务、删除用户、类型与审计 | 已通过 |
+| TC-MIGRATE-03 | 快照校验失败（校验和、版本、Token 字段、无启用管理员、非法选择） | 返回 422/409，数据库不变并记录失败操作 | 已通过 |
+| TC-MIGRATE-04 | 完全覆盖恢复 | 任务/类型/审计按快照恢复；快照外任务归档墓碑、用户软删除清 Token；同名用户保留 Token；`rev` 单调递增且恢复任务统一新 rev；安全备份与成功操作记录写入 | 已通过 |
+| TC-MIGRATE-05 | 恢复后客户端增量同步 | `since=旧 rev` 可获取恢复任务与归档墓碑，缓存可正确移除已不在快照的任务 | 已通过 |
+| TC-MIGRATE-06 | 选择覆盖仅任务与类型 | 用户/审计不变；任务负责人按用户名映射；本机缺失用户返回 422 `missing_snapshot_users` 并列出用户名 | 已通过 |
+| TC-MIGRATE-07 | 合并导入 | 已存在用户/类型/任务跳过并保留本机修改；缺失项新增；审计按事件指纹去重追加；重复合并不产生重复审计 | 已通过 |
+| TC-MIGRATE-08 | 当前管理员不在快照 | 预览警告 `actorActive=false`；恢复后该管理员 Token 失效，原同名管理员 Token 保留 | 已通过 |
+
 ## 5. 测试执行方式（实际）
 
 - 在 `ccteamtask/` 目录执行 `.\.venv\Scripts\python.exe -m pytest -q`（依赖安装见 [`development-guide.md`](development-guide.md) 第 5 节）。
@@ -146,6 +160,7 @@
 | TC-ARCH-01 至 TC-ARCH-06 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤） |
 | TC-CONC-01 至 TC-CONC-06 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验） |
 | TC-BACKUP-01 至 TC-BACKUP-10 | 无 | 已通过 | `test_backup.py`（权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、自动调度辅助与配置、维护门控、按天清理与关闭清理） |
+| TC-MIGRATE-01 至 TC-MIGRATE-08 | 无 | 已通过 | `test_migration.py`（权限、快照导出排除凭据、校验与选择拒绝、完全覆盖/合并/选择覆盖、增量同步墓碑、管理员 Token 失效、安全备份与操作记录） |
 
 ## 7. 通过标准
 
@@ -159,6 +174,7 @@
 - 测试在 Windows、Python 3.13.2、pytest 9.2.0 下执行；其他操作系统/Python 3.12 组合未验证。
 - 生产部署相关项（反向代理/HTTPS、生产环境每日定时自动备份的真实等待触发、部署日志检查）不在 pytest 覆盖范围，尚未实操验证；备份/恢复 API 已在临时 SQLite 数据库验证。
 - 备份恢复未做大数据量耗时/超时与真实并发 HTTP 请求下的恢复压测；门控行为由线程单元测试验证。
+- GitLab 数据迁移测试使用导出的真实快照与本地 SQLite 执行，未连接真实 GitLab 仓库；GitLab Token/CORS/文件大小上限与真实浏览器端备份恢复需在 DSH 宿主内手工验收。
 - 前端 DSH 宿主内界面手工验收尚未执行，见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)。
 - 无性能/压力测试；SQLite 单进程并发能力未做压测评估。
 

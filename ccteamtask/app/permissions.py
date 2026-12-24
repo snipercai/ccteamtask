@@ -63,6 +63,11 @@ def can_manage_task_types(user: Any) -> bool:
     return _get(user, "role") in (SYSTEM_ADMIN, TASK_ADMIN)
 
 
+def can_manage_backups(user: Any) -> bool:
+    """数据库备份/恢复权限：仅系统管理员。"""
+    return is_system_admin(user)
+
+
 def can_create_root(user: Any) -> bool:
     return _get(user, "role") in (SYSTEM_ADMIN, TASK_ADMIN)
 

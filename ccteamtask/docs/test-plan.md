@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-23）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **74 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **85 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-BACKUP` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_backup.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -28,6 +28,7 @@
 - 审计与字段级 diff（9.8、16.4）。
 - 归档（软删除整树）与恢复（9.5、9.6、8.4、16.5）。
 - 乐观锁并发与事务回滚（9.9、6.2、16.6）。
+- 数据库在线备份、恢复校验、操作记录、自动备份调度辅助与访问门控（`test_backup.py`）。
 
 **不在本模块范围**：前端本地两库、离线启动、UI 交互（见前端测试计划）；设计方案 1.4、14.2 明确不实现的内容（多团队/多租户、SSO、自定义角色、实时推送、消息队列、微服务、分发/签收/拒绝流程、团队任务下的个人子任务、旧个人数据迁移等）。无明确性能指标的性能测试暂不设强制场景。
 
@@ -110,6 +111,21 @@
 | TC-CONC-05 | 负责人变更与修改并发 | 不允许旧负责人越权成功 | 已通过 |
 | TC-CONC-06 | 每次写操作成功 | `meta.rev` 与任务 `rev` 按规则自增 | 已通过 |
 
+### 4.7 数据库备份与恢复（TC-BACKUP）
+
+| 编号 | 测试场景 | 预期结果 | 状态 |
+|---|---|---|---|
+| TC-BACKUP-01 | 未认证、任务管理员、任务负责人访问备份/恢复/操作接口 | 分别 401/403 | 已通过 |
+| TC-BACKUP-02 | 管理员手工备份 | 生成 `backup/YYYY-MM/*.db` 有效快照，返回备份与成功操作记录，列表可查 | 已通过 |
+| TC-BACKUP-03 | 修改数据后恢复备份 | 数据回滚到备份状态，自动生成 `pre_restore` 安全备份，操作历史保留且可查 | 已通过 |
+| TC-BACKUP-04 | 恢复不存在/越界/非 `.db`/损坏/缺表/高版本备份 | 分别 404/422/409，活动数据库与当前登录不变 | 已通过 |
+| TC-BACKUP-05 | 恢复旧版本备份 | 自动迁移到当前版本并保持可用 | 已通过 |
+| TC-BACKUP-06 | 备份写入异常 | 返回 500 `backup_failed` 并记录失败操作 | 已通过 |
+| TC-BACKUP-07 | 自动备份触发与配置 | 自动操作 `trigger=auto`、`actorName=system`；日期边界、默认/覆盖/非法配置正确 | 已通过 |
+| TC-BACKUP-08 | 恢复独占门控 | 独占恢复等待在途访问结束，维护期间新共享访问等待 | 已通过 |
+| TC-BACKUP-09 | 默认保留 30 天，成功自动备份后清理超期旧备份 | 超期旧备份与空月份目录被删，最新保留，操作记录 `removedBackups` 正确 | 已通过 |
+| TC-BACKUP-10 | `BACKUP_RETENTION_DAYS=0` 关闭清理 | 即使备份时间很旧也保留，`removedBackups` 为空 | 已通过 |
+
 ## 5. 测试执行方式（实际）
 
 - 在 `ccteamtask/` 目录执行 `.\.venv\Scripts\python.exe -m pytest -q`（依赖安装见 [`development-guide.md`](development-guide.md) 第 5 节）。
@@ -128,6 +144,7 @@
 | TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 已通过 | `test_tasks.py`（审计仅追加、diff、历史倒序、无修改入口） |
 | TC-ARCH-01 至 TC-ARCH-06 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤） |
 | TC-CONC-01 至 TC-CONC-06 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验） |
+| TC-BACKUP-01 至 TC-BACKUP-10 | 无 | 已通过 | `test_backup.py`（权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、自动调度辅助与配置、维护门控、按天清理与关闭清理） |
 
 ## 7. 通过标准
 
@@ -139,7 +156,8 @@
 
 - `TC-CONC-01` 为顺序模拟同 `base_rev` 冲突（验证返回 409 并附最新行），未做真实双线程并发；`TC-CONC-04`（归档期间并发修改）未单独执行。
 - 测试在 Windows、Python 3.13.2、pytest 9.2.0 下执行；其他操作系统/Python 3.12 组合未验证。
-- 生产部署相关项（反向代理/HTTPS、`sqlite3` CLI 在线备份恢复、部署日志检查）不在 pytest 覆盖范围，尚未实操验证。
+- 生产部署相关项（反向代理/HTTPS、生产环境每日定时自动备份的真实等待触发、部署日志检查）不在 pytest 覆盖范围，尚未实操验证；备份/恢复 API 已在临时 SQLite 数据库验证。
+- 备份恢复未做大数据量耗时/超时与真实并发 HTTP 请求下的恢复压测；门控行为由线程单元测试验证。
 - 前端 DSH 宿主内界面手工验收尚未执行，见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)。
 - 无性能/压力测试；SQLite 单进程并发能力未做压测评估。
 
@@ -162,3 +180,5 @@
 | 2026-12-22 | 初始创建：按模块拆分自原通用测试计划，覆盖后端认证、权限、指派、审计、归档、并发场景（代码未实现，全部用例未执行） |
 | 2026-12-22 | M0–M3 实现后同步：更新实际执行方式、结果（67 passed）与未执行/部分执行项 |
 | 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |
+| 2026-12-24 | 新增在线备份/恢复 API 与自动调度：补充 TC-BACKUP 场景、执行结果（83 passed）与未验证项 |
+| 2026-12-24 | 新增旧备份自动清理（`BACKUP_RETENTION_DAYS`）：补充 TC-BACKUP-09/10、执行结果更新（85 passed） |

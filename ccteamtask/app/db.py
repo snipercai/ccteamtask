@@ -35,6 +35,10 @@ def _migrations() -> list[tuple[int, Path]]:
     return sorted(items)
 
 
+def latest_version() -> int:
+    return max((version for version, _file in _migrations()), default=0)
+
+
 def init_db(path: str | None = None) -> None:
     conn = connect(path)
     try:

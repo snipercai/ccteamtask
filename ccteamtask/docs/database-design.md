@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-23）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 74 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问，`sqlite3` CLI 在线备份尚未实操验证。
+**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 85 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖（生产部署环境尚未实操）。
 
 ## 2. 数据库与连接约定
 
@@ -20,7 +20,7 @@
 | 迁移版本 | `PRAGMA user_version`，脚本位于 `app/migrations/NNN_*.sql`，只追加 |
 | 物理删除 | 不提供任务/用户/审计物理删除；任务使用归档软删除，用户使用 `status='deleted'` 软删除 |
 
-WAL 模式下运行时可能同时存在 `ccteamtask.db-wal` 与 `ccteamtask.db-shm`；备份必须使用 SQLite 在线备份机制（如 `sqlite3 ... ".backup"`），不得直接拷贝 WAL 模式下的 `.db` 文件。
+WAL 模式下运行时可能同时存在 `ccteamtask.db-wal` 与 `ccteamtask.db-shm`；备份必须使用 SQLite 在线备份机制（服务内置 `backup_service` 使用 Python `sqlite3` 备份 API），不得直接拷贝 WAL 模式下的 `.db` 文件。恢复时会先对活动库执行 WAL checkpoint，再在进程内独占门控下原子替换数据库文件并清理残留 `-wal`/`-shm`。
 
 ## 3. 表结构总览
 
@@ -253,16 +253,17 @@ erDiagram
 
 ## 7. 备份、恢复与数据保留
 
-- 备份：使用 SQLite 在线备份（如 `sqlite3 /path/to/ccteamtask.db ".backup '/path/to/backup/ccteamtask-YYYY-MM-DD.db'"`）；WAL 模式下不得直接拷贝主 `.db` 文件。当前环境未安装 `sqlite3` CLI，备份命令尚未实操验证。
-- 恢复：停服后用备份替换（或使用 SQLite restore 机制），启动服务并验证 `GET /health` 与 `GET /api/v1/me`；恢复前先备份现有库。
-- 数据保留：任务归档、用户软删除、审计只追加；不提供物理删除 API。数据库文件权限仅授予服务进程与授权运维。
+- 备份：服务内置在线备份 API（仅系统管理员），默认每日本地时间 04:00 自动备份，也可通过 API 手工触发；使用 SQLite 在线备份 API 生成完整单文件快照，写入 `BACKUP_DIR` 下 `YYYY-MM/` 子目录，默认 `BACKUP_DIR` 为数据库同级 `backup/`。备份成功后校验完整性、计算 SHA-256 并通过操作记录可查。
+- 恢复：通过管理员 API 选择备份文件恢复；先校验完整性与版本（旧版本在暂存副本迁移，高版本拒绝），自动生成 `pre_restore` 安全备份，等待在途数据库访问结束后 checkpoint WAL 并原子替换数据库文件，无需重启；恢复失败不替换活动库，替换后校验失败尝试回滚。备份操作历史写入备份根目录 `operations.jsonl`，不新增数据库表，因此不会被整库恢复覆盖。
+- 备份清理：`BACKUP_RETENTION_DAYS` 默认 30，每次成功自动/手工备份后删除超过保留天数的旧备份文件并清理空月份目录，始终保留最新至少 1 份；`0` 关闭清理；`pre_restore` 安全备份不触发清理；被删备份 ID 记录在操作记录 `removedBackups`。
+- 数据保留：任务归档、用户软删除、审计只追加；不提供物理删除 API。数据库与备份文件权限仅授予服务进程与授权运维；备份包含 Token 哈希，需与数据库同等保护。
 
 ## 8. 已知限制与待确认
 
 - `last_used_at` 字段已建表但当前认证流程未更新，是否启用待确认。
 - SQLite 单进程单文件，不支持多节点/多 worker；高可用与容量扩展不在 v1 范围。
 - 无字段级加密与审计防篡改哈希链；依赖数据库文件权限、备份与 HTTPS 传输保护。
-- 生产备份恢复尚未实操验证；`sqlite3` CLI 不可用时可使用其他 SQLite 在线备份方式，但需验证。
+- 生产部署环境下的自动备份定时触发与真实数据恢复尚未实操验证；在线备份/恢复逻辑已在 pytest 临时数据库覆盖。`operations.jsonl` 仅追加，旧备份清理仅作用于备份根目录 `YYYY-MM/` 下的 `.db` 文件；跨进程并发仍受单进程单副本部署约束。
 - 旧版个人台账数据不在服务端数据库范围内，后端不接触、不迁移个人数据。
 
 ## 9. 相关文档

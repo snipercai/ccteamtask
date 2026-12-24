@@ -10,6 +10,7 @@ from app.main import create_app
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DB_PATH", str(tmp_path / "test.db"))
+    monkeypatch.setenv("BACKUP_ENABLED", "false")
     app = create_app()
     with TestClient(app) as test_client:
         yield test_client

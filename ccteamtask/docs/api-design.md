@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-22）**：全部接口已实现；后端 `pytest -q` 67 项通过（含真实 uvicorn HTTP/CORS 冒烟）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-24）**：全部接口（含备份/恢复管理接口）已实现；后端 `pytest -q` 85 项通过（含真实 uvicorn HTTP/CORS 冒烟与备份恢复测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -67,6 +67,11 @@
 | 409 | `task_type_exists` | 新增任务类型时编码已存在 |
 | 409 | `task_type_in_use` | 删除任务类型时仍被未归档任务引用；响应顶层附 `count`（引用任务数） |
 | 404 | `task_type_not_found` | 删除的任务类型编码不存在 |
+| 404 | `backup_not_found` | 备份文件不存在或备份 ID 非法/越界 |
+| 409 | `backup_incompatible` | 备份文件 `user_version` 高于当前服务支持版本，或当前数据库配置不支持在线恢复 |
+| 422 | `invalid_backup` | 备份文件损坏、缺少核心数据表或版本信息无效 |
+| 500 | `backup_failed` | 手工/自动备份执行失败（操作记录仍尽力写入） |
+| 500 | `restore_failed` | 整库恢复失败（已验证文件校验错误使用 422/409） |
 | 422 | `validation_error` | 请求体/查询参数校验失败（字段缺失、未知字段、类型/长度/日期/枚举不合法等） |
 | 422 | `invalid_owner` | 创建/指派时负责人不存在、未启用或为系统管理员 |
 | 其他 | `http_error` | 其他 Starlette HTTP 异常（如 405） |
@@ -192,6 +197,29 @@
 - 任务行不存在返回 404 `task_not_found`；已归档任务仍可查询历史。
 - 返回该任务 `audit_log`（`entity_type='task' AND entity_id=id`）按 `id` 倒序的全部条目，包含 `create/update/assign/archive/restore`；`changes` 为字段级 diff。
 
+### 4.5 数据库备份与恢复（仅 `system_admin`）
+
+| 方法与路径 | 请求 | 成功响应 |
+|---|---|---|
+| `GET /api/v1/admin/backups` | — | 200 `{"backups":[备份 DTO], "schedule":{"enabled":bool,"time":"HH:MM","nextRunAt":string\|null,"retentionDays":int}}` |
+| `POST /api/v1/admin/backups` | — | 201 `{"backup": 备份 DTO, "operation": 操作 DTO}`（同步完成手工备份） |
+| `POST /api/v1/admin/backups/restore` | `{"backup_id":"YYYY-MM/文件名.db"}` | 200 `{"operation": 操作 DTO, "backup": 备份 DTO, "safetyBackup": 备份 DTO}`（同步完成整库恢复） |
+| `GET /api/v1/admin/backups/operations` | 查询 `limit=1..1000`（默认 200） | 200 `{"operations":[操作 DTO]}`（按操作 ID 倒序） |
+
+**备份 DTO**（camelCase）：`id`（备份根目录下相对路径，如 `2026-12/ccteamtask-20261224-040000.db`）、`month`、`fileName`、`createdAt`、`sizeBytes`、`sha256`、`userVersion`、`trigger`（`manual`/`auto`/`pre_restore`，外部放入文件可为 `null`）。
+
+**操作 DTO**：`id`、`type`（`backup`/`restore`）、`trigger`（`manual`/`auto`/`pre_restore`）、`status`（`success`/`failed`）、`startedAt`、`finishedAt`、`durationMs`、`backupId`、`safetyBackupId`、`sizeBytes`、`sha256`、`userVersion`、`actorId`（自动备份为 `null`）、`actorName`（自动备份为 `system`）、`error`（失败安全摘要）、`removedBackups`（本次备份后清理删除的旧备份 ID 列表，无清理时为空数组）。
+
+要点：
+
+- 权限判断为 `permissions.can_manage_backups`，仅 `system_admin`；其余角色 403，未认证 401。
+- 备份文件位于 `BACKUP_DIR`（默认数据库文件同级 `backup/`）下的 `YYYY-MM/` 子目录；仅允许恢复该目录内合法相对路径的 `.db` 文件，拒绝绝对路径、`..`、反斜杠、非 `.db` 与符号链接。
+- 人工/自动/恢复前备份统一串行执行；备份通过 SQLite 在线备份 API 生成临时文件、完整性校验后原子重命名。
+- 恢复接口认证使用短连接并在认证后释放；处理时进入进程内独占维护门控，等待在途数据库访问结束，新普通请求短暂等待，完成后无需重启继续服务。恢复前自动生成 `pre_restore` 安全备份，先校验并在暂存文件上迁移旧版本，再原子替换数据库文件。
+- 操作记录独立保存在备份根目录 `operations.jsonl`，不写业务数据库与 `audit_log`，不递增 `meta.rev`；整库恢复后仍可查询备份/恢复历史。
+- 旧备份清理：`BACKUP_RETENTION_DAYS` 默认 30，设为 0 关闭；每次成功自动/手工备份后删除备份根目录 `YYYY-MM/*.db` 中超过保留天数且非最新保留项的文件，始终保留最新至少 1 份，并移除空的月份目录；清理结果记录在操作 DTO 的 `removedBackups`。`pre_restore` 恢复前安全备份不触发清理。
+- 恢复会回滚整个数据库（含用户与 Token 哈希、任务、任务类型、审计与 `rev`）；恢复旧备份后当前 Token 可能失效。备份文件下载/上传与手工删除接口暂不提供。
+
 ## 5. 权限矩阵（服务端唯一权威）
 
 权限纯函数位于 [`app/permissions.py`](../app/permissions.py)：
@@ -208,6 +236,7 @@
 | 整树归档/恢复 | 任意 | 根目标任务直接允许；否则子树/批次内每个节点均需 `can_modify` | 子树/批次内每个节点均需 `can_modify` |
 | 查看任务、历史、归档列表 | 允许 | 允许 | 允许 |
 | 用户管理、Token 管理、管理审计 | 允许 | 403 | 403 |
+| 数据库备份、恢复与操作记录 | 允许 | 403 | 403 |
 
 补充约束：
 

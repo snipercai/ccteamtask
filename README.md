@@ -16,9 +16,10 @@
 | M2 | 权限矩阵、任务 CRUD、审计、归档恢复、历史、乐观锁、事务回滚 | 已通过：pytest（含表驱动权限单测、集成测试、真实 HTTP 冒烟） |
 | M3 | 创建时指定负责人、`/assign` 权限与审计、409 冲突处理 | 已通过：pytest |
 | M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理（“我的台账”Tab 已移除） | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
-| M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；`sqlite3` CLI 备份示例未在本机实操验证（本机未检测到 `sqlite3` 命令） |
+| M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），生产环境定时自动备份与真实数据恢复尚未实操验证 |
+| 运维增强 | 数据库在线备份/恢复、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
 
-后端自动化测试：**75 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
+后端自动化测试：**85 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、在线备份/恢复/旧备份清理与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
 
 ## 主要功能（已实现）
 
@@ -26,6 +27,7 @@
 - **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比、全局任务类型元数据（`task_types`，预置与个人台账一致的 11 类，接口与页面设置按角色增删改）；前端团队台账页复刻个人台账页功能（18 列树形虚拟表格、行内编辑、高级筛选、页面设置含任务类型增删改、显示排序与分类卡片布局、任务标签、批量归档、导入导出与日志），写操作全部经服务端 API 并处理 409 冲突；待办提醒支持按当前用户本地配置分类（内置分类改名/显隐/排序与自定义筛选分类）。
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
+- **数据库备份与恢复**：仅系统管理员可通过 `/api/v1/admin/backups*` 手工备份、选择备份整库恢复并查看备份/恢复操作明细；默认每日 04:00 自动备份到数据库同级 `backup/YYYY-MM/`，可通过 `.env` 的 `BACKUP_ENABLED`/`BACKUP_TIME`/`BACKUP_DIR`/`BACKUP_RETENTION_DAYS` 配置；旧备份默认保留 30 天，在成功自动/手工备份后清理超期备份（始终保留最新至少 1 份，设为 0 关闭）；恢复前自动生成安全备份，恢复期间请求短暂等待且无需重启进程；备份/恢复历史独立保存，不会被整库恢复覆盖。
 - **数据隔离与离线**：个人库与团队缓存库按 `userId` 隔离；团队服务不可用时个人台账仍可用、团队台账只读并提示数据可能过期。
 
 ## 技术栈（实际）
@@ -49,7 +51,7 @@ ccteamtask/                        # 仓库根
 ├── ccteamtask/                    # 后端（FastAPI + SQLite）
 │   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
 │   ├── deploy/                    # 部署资源（K8s 清单、systemd 模板与说明）
-│   ├── tests/                     # pytest（67 用例）
+│   ├── tests/                     # pytest（85 用例）
 │   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南/模块决策）
 │   ├── Dockerfile / .dockerignore # 后端镜像构建
 │   ├── pyproject.toml
@@ -70,7 +72,7 @@ ccteamtask/                        # 仓库根
 |---|---|---|
 | Python | >= 3.12（本次验证 3.13.2） | 后端运行与测试 |
 | Node.js / npm | Node 24 / npm 11（本次验证 v24.13.0 / 11.11.0） | 前端构建（`esbuild`） |
-| SQLite CLI | 可选 | 仅用于部署环境在线备份；本机未检测到该命令，备份示例尚未实操验证 |
+| SQLite CLI | 可选 | 仅作为应急离线备份手段；日常备份/恢复已由后端内置服务提供，无需安装 `sqlite3` CLI |
 | DSH 宿主 | 需可加载本地插件 | 用于前端界面手工验收；本次未安装到宿主配置 |
 
 ## 安装、构建与运行（已验证或说明）
@@ -83,7 +85,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 67 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 85 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps
@@ -99,6 +101,10 @@ node build.mjs                                                         # 产出 
 | `PORT` | `8000` | `python -m app` 监听端口 |
 | `DB_PATH` | `ccteamtask/data/ccteamtask.db` | SQLite 文件路径（相对代码目录，启动时自动创建 `data/`；可覆盖为绝对路径） |
 | `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源（`allow_credentials=False`，允许 `Authorization`/`Content-Type` 头）；如需收紧，改为逗号分隔的来源白名单（如 `http://127.0.0.1:<DSH端口>,http://localhost:<DSH端口>`） |
+| `BACKUP_ENABLED` | `true` | 每日自动备份开关 |
+| `BACKUP_TIME` | `04:00` | 每日自动备份时间（服务器本地时间，`HH:MM`） |
+| `BACKUP_DIR` | 数据库文件同级 `backup/` | 备份根目录，自动按月创建 `YYYY-MM/` 子目录；备份含 Token 哈希，需限制访问权限 |
+| `BACKUP_RETENTION_DAYS` | `30` | 旧备份保留天数；成功自动/手工备份后清理超期备份并保留最新至少 1 份，`0` 关闭清理 |
 
 进程环境变量优先于 `.env`（例如 `$env:CORS_ORIGINS="..."`、`$env:DB_PATH="..."` 会覆盖 `.env` 中的同名项）；`python -m uvicorn app.main:app --host ... --port ...` 仍可显式指定监听地址与端口。公网部署建议通过 HTTPS 同源反向代理并在 `.env` 中收紧 `CORS_ORIGINS` 白名单。`reset-admin --name <名字>` 与 `delete-admin --name <名字>` 仅允许在服务器执行；`delete-admin` 软删除管理员并清空其 Token（保留任务与审计），之后可重新执行 `init-admin --name <名字>`。
 

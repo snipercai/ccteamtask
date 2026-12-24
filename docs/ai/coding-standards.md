@@ -39,7 +39,7 @@
 
 ### 4.2 后端（`ccteamtask/`）
 
-- 运行时 Python 3.12；FastAPI + Pydantic v2；标准库 `sqlite3` 同步驱动；uvicorn；pytest；原生 SQL，不引入 ORM。
+- 运行时 Python 3.12；FastAPI + Pydantic v2；标准库 `sqlite3` 同步驱动；uvicorn；`python-multipart`（仅用于备份上传 `multipart/form-data` 解析）；pytest；原生 SQL，不引入 ORM。
 - **路由必须使用同步 `def`**，不使用 `async def`；不得使用 `aiosqlite`。
 - 数据库连接：每请求独立连接或线程本地连接；连接初始化执行 `PRAGMA journal_mode=WAL`、`synchronous=NORMAL`、`busy_timeout=5000`、`foreign_keys=ON`。
 - SQL 必须使用参数化查询，禁止字符串拼接构造 SQL。

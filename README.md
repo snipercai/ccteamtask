@@ -17,7 +17,7 @@
 | M3 | 创建时指定负责人、`/assign` 权限与审计、409 冲突处理 | 已通过：pytest |
 | M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理（“我的台账”Tab 已移除） | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），以及前端备份恢复页与 GitLab 数据迁移备份/恢复（后端 pytest 覆盖、前端构建通过；生产环境定时自动备份、真实 GitLab 仓库与 DSH 界面尚未验收） |
-| 运维增强 | 数据库在线备份/恢复、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
+| 运维增强 | 数据库在线备份/恢复、离线上传备份、离线迁移快照、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、离线上传与拒绝、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
 
 后端自动化测试：**101 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、统一任务内部 ID 迁移、在线备份/恢复/离线备份上传/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与离线快照、归档任务彻底删除与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
 
@@ -28,14 +28,14 @@
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
 - **数据库备份与恢复**：仅系统管理员可通过 `/api/v1/admin/backups*` 手工备份、上传离线 `.db` 备份文件、选择备份整库恢复并查看备份/恢复操作明细；备份恢复页同时支持读取本地迁移快照 JSON 进行离线校验预览与恢复；默认每日 04:00 自动备份到数据库同级 `backup/YYYY-MM/`，可通过 `.env` 的 `BACKUP_ENABLED`/`BACKUP_TIME`/`BACKUP_DIR`/`BACKUP_RETENTION_DAYS` 配置；旧备份默认保留 30 天，在成功自动/手工备份后清理超期备份（始终保留最新至少 1 份，设为 0 关闭）；恢复前自动生成安全备份，恢复期间请求短暂等待且无需重启进程；备份/恢复历史独立保存，不会被整库恢复覆盖。
-- **备份恢复页与 GitLab 数据迁移**：前端新增仅系统管理员可见的“备份恢复”标签页，提供数据库手工备份/恢复与操作详情，以及通过浏览器连接 GitLab 固定文件/提交历史的团队业务数据迁移备份/恢复；快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型与审计日志，支持完全覆盖、合并导入、选择覆盖（用户资料/任务与任务类型/审计日志）、校验预览、本机安全备份与缺失用户拒绝；GitLab 配置与 Token 仅保存在当前管理员本地。设计见 [`docs/decisions/0002-gitlab-team-data-migration.md`](docs/decisions/0002-gitlab-team-data-migration.md)。
+- **备份恢复页与 GitLab 数据迁移**：前端新增仅系统管理员可见的“备份恢复”标签页，提供数据库手工备份/恢复、上传离线 `.db` 备份文件与操作详情，以及通过浏览器连接 GitLab 固定文件/提交历史的团队业务数据迁移备份/恢复；同时支持选择本地离线迁移快照 JSON 直接校验预览与恢复（无需连接 GitLab）；快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型与审计日志，支持完全覆盖、合并导入、选择覆盖（用户资料/任务与任务类型/审计日志）、校验预览、本机安全备份与缺失用户拒绝；GitLab 配置与 Token 仅保存在当前管理员本地。设计见 [`docs/decisions/0002-gitlab-team-data-migration.md`](docs/decisions/0002-gitlab-team-data-migration.md) 与 [`docs/decisions/0003-offline-backup-upload.md`](docs/decisions/0003-offline-backup-upload.md)。
 - **数据隔离与离线**：个人库与团队缓存库按 `userId` 隔离；团队服务不可用时个人台账仍可用、团队台账只读并提示数据可能过期。
 
 ## 技术栈（实际）
 
 | 模块 | 技术栈 |
 |---|---|
-| 后端 `ccteamtask/` | Python（`requires-python = ">=3.12"`，本次开发环境 Python 3.13.2）、FastAPI 0.168.4、Pydantic 2.14.4、标准库 `sqlite3`（同步）、uvicorn 0.58.0、pytest 9.2.0 + httpx 0.29.0；原生 SQL，不使用 ORM |
+| 后端 `ccteamtask/` | Python（`requires-python = ">=3.12"`，本次开发环境 Python 3.13.2）、FastAPI 0.168.4、Pydantic 2.14.4、标准库 `sqlite3`（同步）、uvicorn 0.58.0、python-multipart 0.0.26（备份上传表单解析）、pytest 9.2.0 + httpx 0.29.0；原生 SQL，不使用 ORM |
 | 前端 `dsh-ccteamtask/` | DSH 插件，React 18 + Zustand 5 + esbuild 0.24（已移除 Dexie）；开发环境 Node v24.13.0、npm 11.11.0 |
 | 数据存储 | 服务端 SQLite 单文件（WAL，默认 `ccteamtask/data/ccteamtask.db`）；前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（`kv.json` 与按 `userId` 的两库 JSON 文件） |
 
@@ -81,7 +81,7 @@ ccteamtask/                        # 仓库根
 ```powershell
 # 后端（在 ccteamtask/ 目录）
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install fastapi uvicorn pytest httpx   # 或 pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart pytest httpx   # 或 pip install -e ".[dev]"
 Copy-Item .env.example .env                                            # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS（.env 不提交）
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
@@ -142,7 +142,7 @@ node build.mjs                                                         # 产出 
 | [ccteamtask/docs/development-guide.md](ccteamtask/docs/development-guide.md) | 后端开发指南（环境、结构、已验证命令、API 速查与调试约定） |
 | [ccteamtask/docs/test-plan.md](ccteamtask/docs/test-plan.md) | 后端测试计划与执行情况 |
 | [ccteamtask/docs/deployment-guide.md](ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
-| [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（`0001` 部署载体与离线发布、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号） |
+| [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（`0001` 部署载体与离线发布、`0002` 在线备份恢复与离线上传、`0003` 全局任务类型、`0004` 客户端生成展示编号） |
 | [dsh-ccteamtask/docs/README.md](dsh-ccteamtask/docs/README.md) | 前端模块文档说明 |
 | [dsh-ccteamtask/docs/functional-requirements.md](dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、个人台账与验收要点 |
 | [dsh-ccteamtask/docs/design-overview.md](dsh-ccteamtask/docs/design-overview.md) | 前端模块设计概览（定位、目标、文档导航与限制） |
@@ -151,6 +151,6 @@ node build.mjs                                                         # 产出 
 | [dsh-ccteamtask/docs/development-guide.md](dsh-ccteamtask/docs/development-guide.md) | 前端开发指南（结构、构建与打包校验、启动/同步行为、开发约束） |
 | [dsh-ccteamtask/docs/test-plan.md](dsh-ccteamtask/docs/test-plan.md) | 前端测试计划（构建/打包校验已通过，界面手工验收待执行） |
 | [dsh-ccteamtask/docs/deployment-guide.md](dsh-ccteamtask/docs/deployment-guide.md) | 前端插件部署与 npm 发布指南（含安装、升级回滚） |
-| [dsh-ccteamtask/docs/decisions/README.md](dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类、`0005` 顶部统计与提醒） |
-| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定与公共决策（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移） |
+| [dsh-ccteamtask/docs/decisions/README.md](dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类、`0005` 顶部统计与提醒、`0006` 台账助手宿主工具、`0007` 备份恢复页离线上传与缓存同步） |
+| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定与公共决策（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移、`0003` 离线备份上传与离线迁移快照恢复） |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |

@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 86 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移与备份恢复测试）；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖；生产环境定时自动备份实操、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 95 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与 GitLab 数据迁移测试）；在线备份/恢复 API、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -170,7 +170,7 @@
 
 ## 12. 验收要点
 
-- 运行 `pytest -q` 通过（当前 86 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、迁移 003/004、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 运行 `pytest -q` 通过（当前 95 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、迁移 003/004、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、GitLab 迁移快照导出排除凭据/校验拒绝/三种恢复模式/增量同步、配置与真实 uvicorn HTTP/CORS 冒烟。
 - 数据库迁移可在空库自动初始化并创建五表（含 `task_types` 与预置类型）与索引；WAL/PRAGMA 生效；`002_task_types.sql` 可平滑升级已有库并重建审计表。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。

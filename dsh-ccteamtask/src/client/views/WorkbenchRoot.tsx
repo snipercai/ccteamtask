@@ -7,6 +7,7 @@ import { TeamLedgerView } from '../team/views/TeamLedgerView';
 import { LoginView } from '../team/views/LoginView';
 import { ArchiveView } from '../team/views/ArchiveView';
 import { UsersAdminView } from '../team/views/UsersAdminView';
+import { BackupAdminView } from '../team/views/BackupAdminView';
 import { TaskLedgerView } from './TaskLedgerView';
 import { ReminderView } from './ReminderView';
 import { DashboardView } from './DashboardView';
@@ -50,7 +51,7 @@ interface Props {
   onLogout: () => void;
 }
 
-type TabKey = 'team' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users';
+type TabKey = 'team' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users' | 'backup';
 
 const ROLE_LABELS: Record<string, string> = {
   system_admin: '系统管理员',
@@ -74,6 +75,7 @@ export function WorkbenchRoot(props: Props) {
   if (identity) {
     tabs.push(['archive', '归档', false]);
     if (isAdmin) tabs.push(['users', '用户管理', false]);
+    if (isAdmin) tabs.push(['backup', '备份恢复', false]);
   }
 
   const label = (text: string, translate: boolean) => (translate ? t(text) : text);
@@ -95,6 +97,8 @@ export function WorkbenchRoot(props: Props) {
     : tab === 'dashboard' ? React.createElement(DashboardView, { t })
     : identity && tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
     : identity && tab === 'users' ? React.createElement(UsersAdminView, { identity, online })
+    : identity && tab === 'backup'
+      ? React.createElement(BackupAdminView, { identity, online, onLogout })
     : React.createElement(TaskLedgerView, { t });
 
   const authNode = identity

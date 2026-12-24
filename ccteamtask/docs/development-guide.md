@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-22）**：M0–M3 后端代码与测试已实现；`pytest -q` 67 passed（含真实 uvicorn HTTP 冒烟）；本机未检测到 `sqlite3` CLI，在线备份示例未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 85 passed（含真实 uvicorn HTTP 冒烟与备份恢复/清理测试）；在线备份/恢复 API 与旧备份自动清理已实现，生产环境定时自动备份尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -35,6 +35,10 @@
 | `PORT` | `8000` | `python -m app` 的监听端口（`uvicorn --port` 仍可显式覆盖） |
 | `DB_PATH` | `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建目录） | SQLite 文件路径；测试通过临时目录隔离 |
 | `CORS_ORIGINS` | `*` | 默认 `*` 放通所有来源，避免 DSH 等跨域页面因 `OPTIONS` 预检被拒而无法登录；如需收紧，改为逗号分隔来源白名单（如 `http://127.0.0.1:<端口>,http://localhost:<端口>`）。允许方法 GET/POST/PATCH/DELETE/OPTIONS，允许头 `Authorization`、`Content-Type`，`allow_credentials=False` |
+| `BACKUP_ENABLED` | `true` | 自动备份开关（`true/false`） |
+| `BACKUP_TIME` | `04:00` | 每日自动备份时间（服务器本地时间，`HH:MM`） |
+| `BACKUP_DIR` | 数据库文件同级 `backup/` | 备份根目录，按月写入 `YYYY-MM/` 子目录；备份含 Token 哈希，需限制访问权限 |
+| `BACKUP_RETENTION_DAYS` | `30` | 旧备份保留天数，成功自动/手工备份后清理超期备份并保留最新至少 1 份；`0` 关闭清理 |
 
 - 不得在仓库写入真实 Token、密钥或数据库凭据；本地 `.db`、`.env` 等已 gitignore。
 
@@ -48,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：67 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：85 passed |
 
 ## 6. 实际 API 速查
 
@@ -78,6 +82,10 @@
 | `PATCH /api/v1/task-types/{code}` | `can_manage_task_types` | `{code?, name?}`（至少一个） | 200 更新后 DTO；不存在 404 `task_type_not_found`；改名为空/非法编码 422；仅改名称不受引用限制；改编码时目标重复 409 `task_type_exists`、旧类型仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；有实际变化时自增 rev 并写 `task_type.update` 审计 |
 | `DELETE /api/v1/task-types/{code}` | `can_manage_task_types` | — | 200 被删除类型 DTO；不存在 404 `task_type_not_found`；仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；自增 rev 并写 `task_type.delete` 审计 |
 | `GET /api/v1/archive` | 已认证 | — | `{"tasks":[...]}` 已删除任务，按当前用户恢复权限过滤 |
+| `GET /api/v1/admin/backups` | system_admin | — | `{"backups":[...], "schedule":{"enabled","time","nextRunAt","retentionDays"}}` |
+| `POST /api/v1/admin/backups` | system_admin | — | 201 `{"backup":{...}, "operation":{...}}`，同步创建手工备份 |
+| `POST /api/v1/admin/backups/restore` | system_admin | `{"backup_id":"YYYY-MM/文件名.db"}` | `{"operation","backup","safetyBackup"}`；同步整库恢复并自动生成恢复前安全备份 |
+| `GET /api/v1/admin/backups/operations?limit=200` | system_admin | — | `{"operations":[...]}`，备份/恢复操作记录倒序 |
 
 任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。
 

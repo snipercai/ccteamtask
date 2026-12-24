@@ -7,7 +7,7 @@ import sqlite3
 
 from fastapi import Depends, Header
 
-from . import db, permissions
+from . import db, maintenance, permissions
 from .errors import ApiError
 
 TOKEN_PREFIX = "cct_"
@@ -27,17 +27,15 @@ def token_prefix(token: str) -> str:
 
 
 def get_db():
-    conn = db.connect()
-    try:
-        yield conn
-    finally:
-        conn.close()
+    with maintenance.shared():
+        conn = db.connect()
+        try:
+            yield conn
+        finally:
+            conn.close()
 
 
-def get_current_user(
-    conn: sqlite3.Connection = Depends(get_db),
-    authorization: str | None = Header(default=None),
-) -> sqlite3.Row:
+def _authenticate(conn: sqlite3.Connection, authorization: str | None) -> sqlite3.Row:
     if not authorization or not authorization.startswith("Bearer "):
         raise ApiError(401, "unauthorized", "缺少或无效的认证凭据")
     token = authorization[len("Bearer "):].strip()
@@ -52,8 +50,37 @@ def get_current_user(
     return row
 
 
+def get_current_user(
+    conn: sqlite3.Connection = Depends(get_db),
+    authorization: str | None = Header(default=None),
+) -> sqlite3.Row:
+    return _authenticate(conn, authorization)
+
+
+def get_current_user_detached(authorization: str | None = Header(default=None)) -> dict:
+    """短连接认证后立即释放连接；用于恢复整库接口，避免与独占维护门控冲突。"""
+    with maintenance.shared():
+        conn = db.connect()
+        try:
+            return dict(_authenticate(conn, authorization))
+        finally:
+            conn.close()
+
+
 def require_system_admin(user: sqlite3.Row = Depends(get_current_user)) -> sqlite3.Row:
     if not permissions.can_manage_users(user):
+        raise ApiError(403, "forbidden", "需要系统管理员权限")
+    return user
+
+
+def require_backup_admin(user: sqlite3.Row = Depends(get_current_user)) -> sqlite3.Row:
+    if not permissions.can_manage_backups(user):
+        raise ApiError(403, "forbidden", "需要系统管理员权限")
+    return user
+
+
+def require_backup_admin_detached(user: dict = Depends(get_current_user_detached)) -> dict:
+    if not permissions.can_manage_backups(user):
         raise ApiError(403, "forbidden", "需要系统管理员权限")
     return user
 

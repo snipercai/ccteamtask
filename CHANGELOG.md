@@ -2,6 +2,27 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（后端新增旧备份自动清理与保留天数配置）
+
+### 后端（ccteamtask）
+
+- 新增配置 `BACKUP_RETENTION_DAYS`（默认 `30`，`0` 关闭清理；非法值启动报错）并同步 `.env.example`；备份列表调度信息新增 `retentionDays`。
+- `backup_service` 在每次成功自动/手工备份后，按文件修改时间清理 `BACKUP_DIR/YYYY-MM/` 中超过保留天数的 `.db` 旧备份，始终保留最新至少 1 份并移除空月份目录；`pre_restore` 恢复前安全备份不触发清理，避免影响恢复源文件；被删备份 ID 记录到操作记录 `removedBackups`（旧记录读取时补空数组）。
+- 新增 pytest 用例覆盖超期清理、空目录清理、操作记录与被删文件生效、`BACKUP_RETENTION_DAYS=0` 关闭清理及配置非法值；同步更新功能需求、API 设计、架构、安全、数据库设计、开发指南、测试计划、部署指南、设计概览、设计方案 12.3/16.8、README 与变更记录。
+- 验证：后端 `pytest -q` **85 passed**（Windows、Python 3.13.2）；未执行：生产环境定时自动备份/清理到点触发与真实数据恢复。
+
+## 2026-12-24（后端新增在线数据库备份/恢复能力与自动备份调度）
+
+### 后端（ccteamtask）
+
+- 新增 `app/services/backup_service.py`：使用 SQLite 在线备份 API 生成完整单文件快照，默认写入数据库同级 `backup/YYYY-MM/`；校验完整性、计算 SHA-256 并原子重命名；备份/恢复操作记录独立追加到备份根目录 `operations.jsonl`（不写业务库、不递增 `meta.rev`，整库恢复后仍保留）。
+- 新增 `app/backup_scheduler.py`：`lifespan` 在 `BACKUP_ENABLED=true` 时启动每日自动备份任务，按服务器本地 `BACKUP_TIME`（默认 `04:00`）触发；错过时段不补跑，不自动清理旧备份。
+- 新增 `app/maintenance.py` 与认证调整：`get_db` 持有进程内共享访问租约，恢复接口使用短连接认证后进入独占维护门控，等待在途数据库访问结束、阻塞新访问，无需重启进程；恢复前自动生成 `pre_restore` 安全备份，校验备份完整性与版本（旧版本在暂存副本迁移，高版本拒绝），对活动库 checkpoint WAL 后原子替换文件并校验，失败不替换或尝试回滚。
+- 新增仅 `system_admin` 可用的接口：`GET/POST /api/v1/admin/backups`、`POST /api/v1/admin/backups/restore`（`{"backup_id":"YYYY-MM/文件名.db"}`）、`GET /api/v1/admin/backups/operations`；新增权限 `permissions.can_manage_backups` 与备份错误码 `backup_not_found`/`backup_incompatible`/`invalid_backup`/`backup_failed`/`restore_failed`。
+- 配置新增 `BACKUP_ENABLED`（默认 `true`）、`BACKUP_TIME`（默认 `04:00`）、`BACKUP_DIR`（默认数据库同级 `backup/`）；`.env.example` 同步说明；备份目录/文件尽力设置 `0o700`/`0o600`。
+- 新增 `tests/test_backup.py` 覆盖权限、手工备份、列表与操作记录、恢复回滚与安全备份、非法/损坏/高版本拒绝、旧版本迁移、失败记录、调度辅助与配置校验、维护门控；同步更新后端功能需求、API 设计、架构、安全、数据库设计、开发指南、测试计划、部署指南、设计概览、设计方案 12.3/16.8、README 与变更记录。
+- 验证：后端 `pytest -q` **83 passed**（Windows、Python 3.13.2）；未执行：生产环境每日定时自动备份真实等待触发、真实数据恢复与生产部署验证（HTTPS/反向代理、Docker/K8s 等既有未验证项不变）。
+
 ## 2026-12-24（GitLab 同步支持按台账独立配置，团队台账支持单向推送备份）
 
 ### 前端（dsh-ccteamtask）

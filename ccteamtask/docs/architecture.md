@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-23）**：M0–M3 后端代码、迁移脚本（`001`、`002`、`003`）、全局任务类型元数据接口（查/增/改/删）、CLI 与 74 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与 `sqlite3` CLI 在线备份尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`、`002`、`003`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理，以及 85 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与生产环境每日定时自动备份实操尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -65,17 +65,19 @@ flowchart TB
 ## 3. 运行与启动流程
 
 1. 进程启动：`python -m app`（`app/__main__.py`）读取配置 `HOST`/`PORT` 并启动 uvicorn；或 `uvicorn app.main:app`。
-2. 导入 `app.config` 时加载 `ccteamtask/.env`（进程环境变量优先），读取 `HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`。
+2. 导入 `app.config` 时加载 `ccteamtask/.env`（进程环境变量优先），读取 `HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`、`BACKUP_ENABLED`、`BACKUP_TIME`、`BACKUP_DIR`。
 3. FastAPI `lifespan` 启动阶段调用 `db.init_db()`：连接 `DB_PATH`，读取 `PRAGMA user_version`，按数字前缀升序执行未应用的 `app/migrations/NNN_*.sql`，每个脚本在事务内执行并更新 `user_version`。
-4. `create_app()` 注册 CORS 中间件、统一异常处理器（`ApiError`、`RequestValidationError`、Starlette HTTPException）、`/health` 与五个路由模块（`me`、`users`、`audit`、`tasks`、`archive`）。
+4. `create_app()` 注册 CORS 中间件、统一异常处理器（`ApiError`、`RequestValidationError`、Starlette HTTPException）、`/health` 与六个路由模块（`me`、`users`、`audit`、`tasks`、`archive`、`backups`）。
 5. 每个 API 请求通过依赖 `get_db` 创建独立 `sqlite3` 连接（启用 WAL 等 PRAGMA），请求结束关闭连接；路由使用同步 `def`，由 FastAPI 放入线程池执行。
+6. 当 `BACKUP_ENABLED=true` 时，`lifespan` 启动 `backup_scheduler.run()` 后台任务，按服务器本地时间每日触发自动备份；关闭应用时取消该任务。自动备份只记录到备份目录操作文件，不修改业务数据库或递增 `rev`。
 
 ## 4. 模块划分与依赖
 
 | 模块 | 职责 | 主要依赖 |
 |---|---|---|
 | `app/main.py` | 创建 FastAPI 应用、CORS、异常映射、lifespan 启动迁移、注册路由、`/health` | config、db、errors、routes |
-| `app/config.py` | 解析 `.env` 与环境变量：`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`（环境变量优先） | 标准库 |
+| `app/config.py` | 解析 `.env` 与环境变量：`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`、`BACKUP_ENABLED`、`BACKUP_TIME`、`BACKUP_DIR`（环境变量优先） | 标准库 |
+| `app/maintenance.py` | 进程内数据库访问门控：`shared()` 普通访问租约、`exclusive()` 恢复维护独占租约 | 标准库 threading |
 | `app/__main__.py` | `python -m app` 启动入口，按配置运行 uvicorn | config、main |
 | `app/db.py` | `sqlite3` 连接与 PRAGMA、只追加迁移、`write_tx`（`BEGIN IMMEDIATE`）、`bump_rev`、`utc_now` | config、migrations |
 | `app/migrations/001_init.sql` | 初始表结构与索引（`meta`、`users`、`tasks`、`audit_log`） | SQLite |
@@ -83,8 +85,8 @@ flowchart TB
 | `app/migrations/003_recode_tasks.sql` | 存量任务 `code` 按个人台账任务ID规则一次性重排（根 `类型编码-NN`、子 `父任务ID-NN`），变更行写入新 `rev` | SQLite |
 | `app/models.py` | Pydantic v2 请求模型（`extra="forbid"`、字段长度/枚举/日期/数值校验） | Pydantic |
 | `app/errors.py` | `ApiError(status_code, code, message, **extra)` 统一业务错误 | — |
-| `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`get_db` | db、permissions、errors |
-| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/整树归档恢复、用户管理权限、任务类型管理权限（`system_admin`/`task_admin`） | — |
+| `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`require_backup_admin`、短连接恢复认证 `require_backup_admin_detached`、`get_db`（持有 `maintenance.shared()` 租约） | db、maintenance、permissions、errors |
+| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/整树归档恢复、用户管理权限、任务类型管理权限（`system_admin`/`task_admin`）、备份恢复权限（仅 `system_admin`） | — |
 | `app/routes/me.py` | `GET /api/v1/me` | auth |
 | `app/routes/users.py` | `GET /api/v1/users` 与 `/api/v1/admin/users*` 用户/Token 管理 | auth、models、user_service |
 | `app/routes/audit.py` | `GET /api/v1/admin/audit` 管理审计查询 | auth、user_service |
@@ -92,6 +94,9 @@ flowchart TB
 | `app/routes/task_types.py` | 全局任务类型查询、新增、删除 | auth、models、task_type_service |
 | `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
 | `app/routes/archive.py` | `GET /api/v1/archive` 归档列表 | auth、task_service |
+| `app/routes/backups.py` | `/api/v1/admin/backups*` 备份列表、手工备份、整库恢复、操作记录；恢复接口使用短连接认证 | auth、models、backup_service、backup_scheduler |
+| `app/services/backup_service.py` | SQLite 在线备份、备份文件列表与校验、暂存迁移、安全恢复与操作记录 `operations.jsonl` | config、db、maintenance、errors |
+| `app/backup_scheduler.py` | 每日自动备份调度与下一次执行时间计算 | config、backup_service |
 | `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/指派/归档/恢复、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
 | `app/services/user_service.py` | 用户 DTO、列表、创建/修改/删除、Token 重置/禁用/启用/删除、负责人校验、管理审计查询 | auth、db、permissions、errors、audit_service |
 | `app/services/audit_service.py` | 审计写入与 DTO 转换（`changes` JSON 序列化/反序列化） | db |
@@ -181,11 +186,18 @@ HTTP 写请求
 - 保护规则：不得降级/禁用/删除最后一个启用状态的系统管理员；不得删除仍负责未归档任务的用户；不得将仍负责未归档任务的用户设为系统管理员。
 - CLI：`init-admin`（已有非删除系统管理员时拒绝）、`reset-admin`（重置启用管理员 Token）、`delete-admin`（软删除管理员并清空 Token，保留任务与审计，供重建）；均直接操作数据库并写审计。
 
+### 6.6 在线备份与恢复
+
+- **备份**：`backup_service` 通过两个独立 `sqlite3` 连接调用 `source.backup(destination)` 生成临时 `.db` 文件，执行 `integrity_check`、计算 SHA-256，原子重命名到 `<BACKUP_DIR>/YYYY-MM/`；成功后追加操作记录。
+- **操作记录**：备份根目录 `operations.jsonl` 逐行追加 JSON，含备份/恢复详细字段；不写业务库，因此整库恢复不会覆盖历史。读取忽略损坏尾部行。
+- **恢复**：恢复接口使用 `require_backup_admin_detached` 短连接认证，连接关闭后进入 `maintenance.exclusive()` 并获取操作锁；期间普通请求在 `get_db` 的 `maintenance.shared()` 等待。先校验备份并复制到数据库同目录暂存文件、在暂存文件上迁移到当前版本并确保单文件完整，再生成 `pre_restore` 安全备份，随后对活动库执行 WAL checkpoint、原子替换文件并校验；失败不替换活动库，替换后校验失败尝试用安全备份回滚。
+- **自动调度与清理**：单进程 `asyncio` 后台任务每日按本地 `BACKUP_TIME` 触发 `run_auto_backup`；不补跑错过时段。每次成功自动/手工备份后按 `BACKUP_RETENTION_DAYS`（默认 30，0 关闭）清理超期 `YYYY-MM/*.db`，保持最新至少 1 份并移除空月份目录，删除的 ID 写入备份操作 `removedBackups`；`pre_restore` 安全备份不触发清理。跨进程并发仍受既定单进程单副本约束。
+
 ## 7. 存储与部署架构
 
 - SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log`/`task_types` 五表；表结构与索引见 [`database-design.md`](database-design.md)。
 - 迁移：`app/migrations/NNN_*.sql` 只追加，启动自动执行，`PRAGMA user_version` 记录版本。
-- 部署：单进程单副本 uvicorn；支持本地（Linux/Windows）、Docker、Kubernetes 三种部署载体；生产由反向代理或 Ingress 终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷；备份使用 SQLite 在线备份（离线发布与部署详见 [`deployment-guide.md`](deployment-guide.md)，决策见 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)）。
+- 部署：单进程单副本 uvicorn；支持本地（Linux/Windows）、Docker、Kubernetes 三种部署载体；生产由反向代理或 Ingress 终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷；默认备份目录位于数据库同级的 `backup/`（同一持久卷），也可用 `BACKUP_DIR` 指向授权备份目录；在线备份恢复 API 与自动调度见 6.6（部署详见 [`deployment-guide.md`](deployment-guide.md)，决策见 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)）。
 - 不引入依赖编排系统的多副本/水平扩容架构、Redis、消息队列、微服务、多节点高可用；Docker/K8s 仅作单进程单副本部署载体，不得多副本共享同一 SQLite 文件；无独立前端服务或中转服务。
 
 ## 8. 架构约束

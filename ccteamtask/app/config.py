@@ -6,6 +6,9 @@ from pathlib import Path
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 8000
+DEFAULT_BACKUP_ENABLED = True
+DEFAULT_BACKUP_TIME = "04:00"
+DEFAULT_BACKUP_RETENTION_DAYS = 30
 PACKAGE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_DB_PATH = PACKAGE_DIR / "data" / "ccteamtask.db"
 DOTENV_PATH = PACKAGE_DIR / ".env"
@@ -74,3 +77,52 @@ def cors_origins() -> list[str]:
     if not raw:
         return [DEFAULT_CORS_ORIGINS]
     return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def backup_enabled() -> bool:
+    raw = os.environ.get("BACKUP_ENABLED", "").strip().lower()
+    if not raw:
+        return DEFAULT_BACKUP_ENABLED
+    if raw in ("true", "1", "yes", "on"):
+        return True
+    if raw in ("false", "0", "no", "off"):
+        return False
+    raise ValueError("BACKUP_ENABLED 必须为 true 或 false")
+
+
+def backup_time() -> tuple[int, int]:
+    """自动备份时间（服务器本地时间），格式 HH:MM。"""
+    raw = os.environ.get("BACKUP_TIME", "").strip() or DEFAULT_BACKUP_TIME
+    try:
+        hour_text, minute_text = raw.split(":")
+        if len(hour_text) != 2 or len(minute_text) != 2:
+            raise ValueError
+        if not (hour_text.isdigit() and minute_text.isdigit()):
+            raise ValueError
+        hour, minute = int(hour_text), int(minute_text)
+    except ValueError:
+        raise ValueError("BACKUP_TIME 必须为 HH:MM") from None
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError("BACKUP_TIME 必须为 HH:MM")
+    return hour, minute
+
+
+def backup_dir() -> Path:
+    """备份根目录；默认在数据库文件同级的 backup 子目录，按月再分目录。"""
+    raw = os.environ.get("BACKUP_DIR", "").strip()
+    if raw:
+        return Path(raw).expanduser()
+    raw_db = os.environ.get("DB_PATH", "").strip() or str(DEFAULT_DB_PATH)
+    if raw_db == ":memory:" or raw_db.startswith("file:"):
+        return PACKAGE_DIR / "data" / "backup"
+    return Path(raw_db).expanduser().parent / "backup"
+
+
+def backup_retention_days() -> int:
+    """旧备份保留天数；0 表示关闭自动清理。"""
+    raw = os.environ.get("BACKUP_RETENTION_DAYS", "").strip()
+    if not raw:
+        return DEFAULT_BACKUP_RETENTION_DAYS
+    if not raw.isdigit():
+        raise ValueError("BACKUP_RETENTION_DAYS 必须为非负整数")
+    return int(raw)

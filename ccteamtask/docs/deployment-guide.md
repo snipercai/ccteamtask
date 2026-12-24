@@ -6,8 +6,8 @@
 
 **当前状态（2026-12-23）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`）已落地；本地 `pytest -q` 75 项通过；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
-- 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；`sqlite3` CLI 在线备份。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`）已落地；本地 `pytest -q` 85 项通过（含在线备份/恢复、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；生产环境每日定时自动备份的真实等待触发与真实数据恢复；`sqlite3` CLI。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
 ## 2. 部署架构与约束
@@ -56,9 +56,14 @@ SQLite 单文件（WAL），本地磁盘或 ReadWriteOnce 持久卷
 | `PORT` | `.env` / 环境变量 | `8000` | `python -m app` 监听端口；`uvicorn --port` 可显式覆盖 |
 | `DB_PATH` | `.env` / 环境变量 | `ccteamtask/data/ccteamtask.db`（相对代码目录，自动创建目录） | SQLite 文件路径，须在本地磁盘或持久卷；容器/K8s 建议 `/data/ccteamtask.db` |
 | `CORS_ORIGINS` | `.env` / 环境变量 | `*`（默认放通所有来源） | 默认 `*`；生产建议改为逗号分隔的来源白名单收紧。允许 `Authorization, Content-Type` 头、GET/POST/PATCH/DELETE/OPTIONS，`allow_credentials=False` |
+| `BACKUP_ENABLED` | `.env` / 环境变量 | `true` | 自动备份开关（`true/false`、`1/0` 等） |
+| `BACKUP_TIME` | `.env` / 环境变量 | `04:00` | 每日自动备份时间，按服务器本地时区解释，格式 `HH:MM` |
+| `BACKUP_DIR` | `.env` / 环境变量 | 数据库文件同级 `backup/`（如 `/data/backup`） | 备份根目录，自动按月写入 `YYYY-MM/` 子目录；须位于本地磁盘或持久卷，备份含 Token 哈希需限制访问权限 |
+| `BACKUP_RETENTION_DAYS` | `.env` / 环境变量 | `30` | 旧备份保留天数；成功自动/手工备份后清理更早备份，始终保留最新至少 1 份；`0` 关闭清理 |
 
 - 配置与日志中不得出现 Token 明文、Token 哈希或数据库凭据。
 - 当前所有配置项均非敏感信息；管理员 Token 不通过配置下发，仅由 CLI 初始化/重置时输出一次并只在数据库保存哈希，因此部署清单不包含 Secret。
+- 默认备份目录在数据库同级 `backup/`：Docker/K8s 使用 `/data/ccteamtask.db` 时自动落到 `/data/backup`（随 `/data` 持久卷保留）；本地 Linux 示例若希望使用 `/var/backups/ccteamtask`，请显式设置 `BACKUP_DIR=/var/backups/ccteamtask` 并确保运行用户可写。备份目录与文件由服务尽力设置 `0o700`/`0o600` 权限。
 - 若宿主网关阻断跨域，优先使用同源反向代理，不使用 query token。
 
 ## 5. 开发阶段部署与发布
@@ -77,7 +82,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin   # Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                               # 单进程启动
-.\.venv\Scripts\python.exe -m pytest -q                         # 67 passed
+.\.venv\Scripts\python.exe -m pytest -q                         # 85 passed
 ```
 
 - 开发配置：`HOST=127.0.0.1`、`PORT=8000`、`DB_PATH` 使用默认 `ccteamtask/data/ccteamtask.db`（本地磁盘，已 gitignore）、`CORS_ORIGINS=*` 或前端页面来源；开发库不得指向生产数据库。
@@ -426,6 +431,7 @@ curl -fsS http://127.0.0.1:8000/health
 | 离线依赖下载 | `pip download --only-binary=:all:`（Windows 与 Linux x86_64 cp312） | 生成完整 wheel 集合 | 已通过（构建机 Windows Python 3.12.4） |
 | 离线依赖安装 | 临时 venv 执行 `pip install --no-index --find-links ...` | 成功导入 fastapi/pydantic/uvicorn | 已通过（Windows） |
 | 在线备份 API | 临时 WAL 库执行 Python `sqlite3` `backup()` | 备份库可读且数据一致 | 已通过 |
+| 备份/恢复服务 API | pytest 临时库执行手工备份、恢复回滚、校验拒绝、旧版本迁移与旧备份清理 | 备份文件有效、恢复后数据一致、操作记录持久、超期备份被清理 | 已通过（pytest，生产部署待验证） |
 | 日志安全 | 检查启动与请求日志 | 无 Token 明文/哈希与敏感凭据 | 代码审查通过；部署日志检查未执行 |
 | 管理员 CLI | `init-admin`/`reset-admin`/`delete-admin` | Token 仅打印一次、拒绝重复初始化、重置/删除后旧 Token 失效 | 已通过（pytest） |
 | 本地 Linux systemd | 按 7.1 部署并 `systemctl status`、`/health` | 服务运行、开机自启、健康检查 200 | 未执行（无 Linux 环境） |
@@ -437,7 +443,15 @@ curl -fsS http://127.0.0.1:8000/health
 
 - 服务必须保持单进程/单副本运行；启停、重启由部署载体管理（systemd / Docker restart policy / K8s Deployment）。
 - 日志不得输出 Token 明文或哈希。
-- **备份（每日，在线备份，不得直接拷贝 WAL 模式下的 `.db` 文件）**：推荐使用后端自带 Python 标准库 `sqlite3` 在线备份 API（不依赖 `sqlite3` CLI，已在临时 WAL 库验证）。
+- **备份（服务内置，推荐）**：服务使用 Python 标准库 `sqlite3` 在线备份 API 生成完整单文件快照，不直接拷贝 WAL 模式下的 `.db` 文件。
+  - 自动备份：默认每日服务器本地时间 04:00，写入 `BACKUP_DIR/YYYY-MM/`（默认数据库同级 `backup/`）；可通过 `BACKUP_ENABLED`/`BACKUP_TIME`/`BACKUP_DIR` 配置。服务启动时已过当日时间不补跑。
+  - 管理员 API（仅 `system_admin`）：`GET /api/v1/admin/backups` 查看备份与调度、`POST /api/v1/admin/backups` 手工备份、`POST /api/v1/admin/backups/restore` 传 `{"backup_id":"YYYY-MM/文件名.db"}` 整库恢复、`GET /api/v1/admin/backups/operations?limit=200` 查看详细操作记录。
+  - 恢复会自动先生成 `pre_restore` 安全备份；恢复期间已有请求完成、新数据库请求短暂等待，完成后原子替换数据库文件，无需重启服务。恢复会回滚整个库（含用户 Token 哈希），操作前确认备份目标与管理员身份。
+  - 操作记录保存在 `BACKUP_DIR/operations.jsonl`，不写业务库，整库恢复后仍可查询。
+  - 旧备份清理：`BACKUP_RETENTION_DAYS` 默认 30（`0` 关闭），每次成功自动/手工备份后删除 `BACKUP_DIR/YYYY-MM/` 中超过保留天数的 `.db` 文件，始终保留最新至少 1 份并清理空月份目录；被删 ID 记录在操作记录 `removedBackups`。`pre_restore` 安全备份不触发清理。若 `BACKUP_DIR` 混放其他文件，请确认该策略符合预期。
+  - 手工备份/恢复 API 已通过 pytest 临时数据库验证；生产环境的每日定时触发、真实数据恢复与并发行为尚未在部署环境实操验证。
+
+- **应急离线备份/恢复（服务不可用时）**：使用 Python 标准库 `sqlite3` 在线备份 API（不依赖 `sqlite3` CLI，已在临时 WAL 库验证）。
 
   本地 Linux（在 `ccteamtask/` 目录或使用绝对路径）：
 
@@ -475,8 +489,8 @@ curl -fsS http://127.0.0.1:8000/health
   ```
 
   该 CLI 命令为运维示例，**本机未安装 `sqlite3` CLI，尚未实操验证**。
-- 备份文件包含用户 Token 哈希、任务与审计数据，需与数据库同等权限保护并妥善存放；备份调度可由 cron（Linux）、任务计划程序（Windows）或外部调度触发上述命令。
-- **恢复**：先备份当前库，再停服 → 用备份文件替换 `DB_PATH` 指向的数据库文件，并删除同目录残留的 `-wal`、`-shm` 文件 → 启动服务 → 验证 `GET /health` 与 `GET /api/v1/me`。
+- 备份文件包含用户 Token 哈希、任务与审计数据，需与数据库同等权限保护并妥善存放；服务内置调度已覆盖日常自动备份，外部 cron/任务计划可作为额外兜底。
+- **应急恢复**（服务无法启动或需离线维护时）：先备份当前库，再停服 → 用备份文件替换 `DB_PATH` 指向的数据库文件，并删除同目录残留的 `-wal`、`-shm` 文件 → 启动服务 → 验证 `GET /health` 与 `GET /api/v1/me`。服务正常运行时优先使用管理员恢复 API；不要并发执行离线替换与在线恢复。
   - Docker：`docker stop ccteamtask` → `docker cp <备份文件> ccteamtask:/data/ccteamtask.db` → `docker run --rm -v ccteamtask-data:/data --entrypoint sh ccteamtask:0.1.0 -c "rm -f /data/ccteamtask.db-wal /data/ccteamtask.db-shm"` → `docker start ccteamtask`。
   - Kubernetes：`kubectl -n ccteamtask scale deploy/ccteamtask --replicas=0` → 启动临时维护 Pod 挂载同一 PVC，将备份文件覆盖 `/data/ccteamtask.db` 并删除 `/data/ccteamtask.db-wal`、`/data/ccteamtask.db-shm` → 删除维护 Pod → 恢复 `replicas=1` → 验证。恢复步骤未在集群实操验证。
 - 前端插件本地库由用户浏览器/DSH 家目录持有，不涉及服务器运维，不得迁移或删除（D27）。
@@ -511,7 +525,7 @@ curl -fsS http://127.0.0.1:8000/health
 | Token 无效或用户/Token 被禁用 | 返回 401，前端清除本地认证并回到未登录工作台（默认待办提醒） | 后端测试通过；前端已实现，界面验收待执行 |
 | 恢复任务返回 409 `parent_deleted` | 父任务仍处于删除状态，需先恢复父任务批次 | 后端测试通过 |
 | 并发修改返回 409 `rev_conflict` | 响应附最新任务行；前端刷新缓存、提示并保留草稿重提 | 后端测试通过；前端已实现，界面验收待执行 |
-| 数据库备份/恢复 | 使用第 9 节 Python `sqlite3` 在线备份 API（已验证）或 `sqlite3 ... ".backup"`（未实操验证）；不得直接拷贝 WAL 模式下的 `.db` 文件 | Python 备份 API 已验证；`sqlite3` CLI 未验证 |
+| 数据库备份/恢复 | 正常运行时使用管理员备份/恢复 API（第 9 节）；服务不可用时按应急离线步骤恢复。不得直接拷贝 WAL 模式下的 `.db` 文件 | API 已由 pytest 验证；生产自动定时触发与真实数据恢复未验证 |
 
 ## 13. 参考资料
 
@@ -541,3 +555,5 @@ curl -fsS http://127.0.0.1:8000/health
 | 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |
 | 2026-12-23 | 按模块决策 `0001` 补充离线生产发布打包步骤（源码、wheelhouse、Docker 镜像 tar、K8s 清单、校验和）、本地 Linux/Windows 部署、Docker 部署、Kubernetes 部署、Python 标准库在线备份与升级回滚说明；新增 `Dockerfile`、`.dockerignore` 与 `deploy/` 资源模板；标注 Docker/K8s/Linux systemd 未执行验证 |
 | 2026-12-23 | 新增第 5 章“开发阶段部署与发布”：本机开发与联调、开发/测试服务器部署（本地/Docker/K8s）、开发阶段发布流程与开发/生产环境差异；原第 5–13 章顺延为第 6–14 章并同步章节引用 |
+| 2026-12-24 | 新增在线备份/恢复服务 API 与自动备份配置：更新状态、配置表、验证表、备份恢复运维步骤与故障处理；保留应急离线备份示例 |
+| 2026-12-24 | 新增 `BACKUP_RETENTION_DAYS` 旧备份自动清理：更新配置表、备份运维说明、验证项与测试数量 |

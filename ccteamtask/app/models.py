@@ -207,3 +207,15 @@ class TaskPatch(ApiModel):
     @classmethod
     def _date(cls, value: str | None) -> str | None:
         return _check_date(value)
+
+
+class BackupRestoreBody(ApiModel):
+    backup_id: str = Field(min_length=1, max_length=500)
+
+    @field_validator("backup_id")
+    @classmethod
+    def _strip_backup_id(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("备份ID不能为空")
+        return value

@@ -225,6 +225,10 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-msg--system { align-self: center; max-width: 90%; padding: 2px 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); background: transparent; }
 .tl-msg--error { color: var(--dsw-alias-state-error-primary); }
 .tl-msg--pending { color: var(--dsw-alias-label-secondary); font-style: italic; }
+.tl-approval { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-bg-layer-2); font-size: 12px; }
+.tl-approval-title { font-weight: 600; color: var(--dsw-alias-label-primary); }
+.tl-approval-reason { color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+.tl-approval-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .tl-chat-input { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
 .tl-chat-input textarea {
   width: 100%; height: 48px; box-sizing: border-box; resize: none; padding: 6px 8px;

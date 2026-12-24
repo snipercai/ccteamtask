@@ -51,6 +51,20 @@ interface ChatMessage {
   error?: boolean;
 }
 
+interface PendingApprovalLike {
+  kind?: string;
+  toolName?: string;
+  reason?: string;
+  displayReason?: Record<string, string>;
+  answerable?: boolean;
+  answer: (outcome: 'allowed-once' | 'rejected') => Promise<void>;
+}
+
+function isApprovalInteraction(value: any): value is PendingApprovalLike {
+  if (!value || typeof value.answer !== 'function') return false;
+  return value.kind === 'approval' || typeof value.toolName === 'string';
+}
+
 interface SpeechBridge {
   get: () => any;
   getReadiness: () => VoiceReadiness;
@@ -80,6 +94,7 @@ interface Props {
   sessions?: any;
   fileUpload?: any;
   modelDirectories?: any;
+  uiSession?: any;
   speech?: SpeechBridge;
   skills?: SkillsBridge;
   sessionHome?: (
@@ -198,7 +213,7 @@ function describeChanges(row: PlanRow, t: Translate): Array<{ label: string; fro
  * 主面板底部的台账对话助手：复用 DSH 会话，助手输出动作块后由用户确认再落库。
  */
 export function LedgerChatPanel({
-  t, sessions, fileUpload, modelDirectories, speech, skills, sessionHome,
+  t, sessions, fileUpload, modelDirectories, uiSession, speech, skills, sessionHome,
 }: Props) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
@@ -210,6 +225,8 @@ export function LedgerChatPanel({
   const [notice, setNotice] = useState<{ key: string; error?: boolean; detail?: string } | null>(null);
   const [systemMessages, setSystemMessages] = useState<ChatMessage[]>([]);
   const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [pendingApproval, setPendingApproval] = useState<PendingApprovalLike | null>(null);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY));
   const [hintOpen, setHintOpen] = useState(() => !readFlag(HINT_KEY));
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
@@ -331,6 +348,7 @@ export function LedgerChatPanel({
     releaseRef.current?.();
     bindingRef.current = reference.binding;
     const binding = reference.binding;
+    setActiveSessionId(String(binding.session.sessionId));
     bindModelDirectory(binding);
     const publishEntries = () => setEntries([...binding.eventSource.getSnapshot().entries]);
     const publishRunning = () => setRunning(Boolean(binding.session.getSnapshot().running));
@@ -400,10 +418,25 @@ export function LedgerChatPanel({
     releaseRef.current?.();
     releaseRef.current = null;
     bindingRef.current = null;
+    setActiveSessionId(null);
     clearModelDirectory();
     setEntries([]);
     setRunning(false);
   }, [clearModelDirectory]);
+
+  useEffect(() => {
+    const store = uiSession?.pendingInteractions;
+    if (!store || typeof store.getSnapshot !== 'function' || typeof store.subscribe !== 'function' || !activeSessionId) {
+      setPendingApproval(null);
+      return undefined;
+    }
+    const publish = () => {
+      const interaction = store.getSnapshot().get(activeSessionId);
+      setPendingApproval(isApprovalInteraction(interaction) ? interaction : null);
+    };
+    publish();
+    return store.subscribe(publish);
+  }, [uiSession, activeSessionId]);
 
   useEffect(() => {
     aliveRef.current = true;
@@ -906,6 +939,63 @@ export function LedgerChatPanel({
     }
   };
 
+  const answerApproval = async (decision: 'allowed-once' | 'rejected') => {
+    const pending = pendingApproval;
+    if (!pending) return;
+    try {
+      await pending.answer(decision);
+      setPendingApproval(prev => (prev === pending ? null : prev));
+    } catch (error) {
+      setNotice({ key: 'chat.approval.failed', error: true, detail: error instanceof Error ? error.message : undefined });
+    }
+  };
+
+  let activeToolName: string | null = null;
+  let turnStart = 0;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    if (entry?.type === 'event' && entry.event?.type === 'turn/start') {
+      turnStart = i + 1;
+      break;
+    }
+  }
+  const pendingTools = new Map<string, string>();
+  for (let i = turnStart; i < entries.length; i++) {
+    const entry = entries[i];
+    if (entry?.type !== 'event') continue;
+    const event = entry.event;
+    if (event?.type === 'tool/call') {
+      const callId = String(event.data?.callId ?? event.seq);
+      pendingTools.set(callId, String(event.data?.name ?? 'tool'));
+    } else if (event?.type === 'tool/result') {
+      const callId = String(event.data?.message?.toolCallId ?? event.data?.toolCallId ?? event.data?.callId ?? '');
+      if (callId) pendingTools.delete(callId);
+    }
+  }
+  const toolNames = [...pendingTools.values()];
+  activeToolName = toolNames.length > 0 ? toolNames[toolNames.length - 1] : null;
+
+  const approvalReason = pendingApproval
+    ? pendingApproval.displayReason?.['zh'] ?? pendingApproval.displayReason?.en ?? pendingApproval.reason ?? ''
+    : '';
+  const approvalBar = pendingApproval && React.createElement('div', { className: 'tl-approval' },
+    React.createElement('div', { className: 'tl-approval-title' },
+      t('chat.approval.title', { tool: pendingApproval.toolName ?? '' })),
+    Boolean(approvalReason) && React.createElement('div', { className: 'tl-approval-reason' }, String(approvalReason)),
+    React.createElement('div', { className: 'tl-approval-actions' },
+      React.createElement('button', {
+        className: 'tl-btn',
+        disabled: pendingApproval.answerable === false,
+        onClick: () => void answerApproval('rejected'),
+      }, t('chat.approval.reject')),
+      React.createElement('button', {
+        className: 'tl-btn tl-btn--primary',
+        disabled: pendingApproval.answerable === false,
+        onClick: () => void answerApproval('allowed-once'),
+      }, t('chat.approval.allow')),
+    ),
+  );
+
   const issueCount = plan ? plan.rows.reduce((sum, row) => sum + row.issues.length, 0) : 0;
   const options = modelOptions(modelState);
   const modelValue = currentModelValue(modelState);
@@ -952,6 +1042,7 @@ export function LedgerChatPanel({
       className: 'tl-notice' + (notice.error ? ' tl-notice--error' : ''),
       onClick: () => setNotice(null),
     }, t(notice.key) + (notice.detail ? `: ${notice.detail}` : '')),
+    approvalBar,
     !sessions && React.createElement('div', { className: 'tl-notice tl-notice--error' }, t('chat.unavailable')),
     messages.length === 0 && React.createElement('div', { className: 'tl-chat-empty' }, t('chat.empty')),
     messages.map(message => React.createElement('div', {
@@ -967,7 +1058,8 @@ export function LedgerChatPanel({
       ),
       message.text,
     )),
-    running && React.createElement('div', { className: 'tl-msg tl-msg--assistant tl-msg--pending' }, t('chat.thinking')),
+    running && React.createElement('div', { className: 'tl-msg tl-msg--assistant tl-msg--pending' },
+      activeToolName ? t('chat.thinkingTool', { name: activeToolName }) : t('chat.thinking')),
   );
 
   const attachmentBar = attachments.length > 0 && React.createElement('div', { className: 'tl-chat-files' },

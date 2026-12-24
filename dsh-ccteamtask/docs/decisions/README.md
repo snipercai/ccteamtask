@@ -11,6 +11,7 @@
 | `dsh-ccteamtask-0003` | [`0003-gitlab-per-ledger-sync.md`](0003-gitlab-per-ledger-sync.md) | GitLab 同步按台账独立配置与团队单向备份 | 已采纳 |
 | `dsh-ccteamtask-0004` | [`0004-reminder-category-config.md`](0004-reminder-category-config.md) | 待办提醒分类按用户本地可配置 | 已采纳 |
 | `dsh-ccteamtask-0005` | [`0005-topbar-config.md`](0005-topbar-config.md) | 顶部统计与提醒栏按用户本地可配置 | 已采纳 |
+| `dsh-ccteamtask-0006` | [`0006-ledger-chat-host-tools.md`](0006-ledger-chat-host-tools.md) | 台账助手复用宿主工具与审批交互 | 已采纳 |
 
 ## 约定
 

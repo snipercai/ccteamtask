@@ -40,6 +40,7 @@ interface AiServices {
   ) => Promise<{ workspaceId?: string; cwd?: string } | null>;
   fileUpload?: any;
   modelDirectories?: any;
+  uiSession?: any;
 }
 
 interface Props {
@@ -139,6 +140,7 @@ export function WorkbenchRoot(props: Props) {
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
         modelDirectories: aiServices?.modelDirectories,
+        uiSession: aiServices?.uiSession,
         speech: aiServices?.speech,
         skills: aiServices?.skills,
         sessionHome: aiServices?.sessionHome,

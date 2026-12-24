@@ -301,7 +301,8 @@ export function apply(ctx: any): void {
   const sessionHome = createSessionHomeResolver(ctx, uiWorkspace);
   const fileUpload = ctx.get?.('fileUpload');
   const modelDirectories = ctx.get?.('modelDirectories');
-  log('info', 'apply', `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)}`);
+  const uiSession = ctx.get?.('uiSession');
+  log('info', 'apply', `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)} uiSession=${Boolean(uiSession)}`);
 
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();
@@ -328,6 +329,7 @@ export function apply(ctx: any): void {
           skills,
           fileUpload,
           modelDirectories,
+          uiSession: uiSession ?? ctx.get?.('uiSession'),
           sessionHome,
         },
       }),

@@ -14,7 +14,7 @@
 |---|---|---|
 | 操作系统 | Windows（本次开发环境） | 部署系统待确认 |
 | Python | >= 3.12（本次 3.13.2） | 后端运行与测试 |
-| 依赖 | fastapi 0.168.4、pydantic 2.14.4、uvicorn 0.58.0、pytest 9.2.0、httpx 0.29.0 | 开发虚拟环境 `.venv`（已 gitignore） |
+| 依赖 | fastapi 0.168.4、pydantic 2.14.4、uvicorn 0.58.0、python-multipart 0.0.26、pytest 9.2.0、httpx 0.29.0 | 开发虚拟环境 `.venv`（已 gitignore）；`python-multipart` 用于备份上传表单解析 |
 | 数据库 | 标准库 `sqlite3`（同步） | 不使用 ORM，不使用 `aiosqlite` |
 | SQLite CLI | 未检测到 | 仅部署环境备份运维使用 |
 | Git | 已安装 | 仓库：<https://github.com/snipercai/ccteamtask> |
@@ -46,7 +46,7 @@
 
 | 操作 | 命令 | 目录 | 状态 |
 |---|---|---|---|
-| 安装依赖 | `python -m venv .venv` 后 `.\.venv\Scripts\python.exe -m pip install fastapi uvicorn pytest httpx`（或 `pip install -e ".[dev]"`） | `ccteamtask/` | 已验证 |
+| 安装依赖 | `python -m venv .venv` 后 `.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart pytest httpx`（或 `pip install -e ".[dev]"`） | `ccteamtask/` | 已验证 |
 | 初始化首个系统管理员 | `.\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>` | `ccteamtask/` | 已验证（Token 仅打印一次；已有管理员拒绝） |
 | 重置管理员 Token | `.\.venv\Scripts\python.exe -m app.cli reset-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 立即失效） |
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
@@ -144,5 +144,6 @@
 | 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理后端开发环境与规划命令（代码尚未实现） |
 | 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（67 项测试通过） |
 | 2026-12-22 | 补充功能需求、架构、安全、API 设计、数据库设计文档，并同步参考资料与 API 设计链接 |
-| 2026-12-24 | 新增离线备份上传接口 `POST /api/v1/admin/backups/upload`（流式接收、512 MB 上限、校验后落盘）；迁移恢复省略 `commit_id` 时操作 `trigger=upload`；100 passed |
+| 2026-12-24 | 新增离线备份上传接口 `POST /api/v1/admin/backups/upload`（同步 `def` 路由接收 `multipart/form-data` 的 `file` 字段，`python-multipart` 依赖，512 MB 上限，校验后落盘）；迁移恢复省略 `commit_id` 时操作 `trigger=upload`；100 passed |
 | 2026-12-24 | 修复 GitLab 备份快照恢复校验和不匹配：校验和规范化整数值浮点数（兼容 `5.0`↔`5`）并兼容旧版浮点校验和；101 passed |
+| 2026-12-24 | 文档同步：新增公共决策 `0003` 与前置决策 `dsh-ccteamtask-0007`，修订 `ccteamtask-0001/0002` 与公共 `0002`；开发/部署文档补充 `python-multipart` 依赖与离线 wheelhouse 验证记录 |

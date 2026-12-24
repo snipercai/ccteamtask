@@ -4,9 +4,9 @@
 
 本文档说明后端模块 `ccteamtask/` 的离线生产发布打包、本地部署（Linux / Windows）、Docker 部署、Kubernetes 部署、配置、验证、备份与升级回滚要求，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第四、七、十、十二章及模块决策 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) 整理。前端插件部署与发布指南见 [`../../dsh-ccteamtask/docs/deployment-guide.md`](../../dsh-ccteamtask/docs/deployment-guide.md)。
 
-**当前状态（2026-12-23）**：
+**当前状态（2026-12-24）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 101 项通过（含统一任务 ID 迁移、在线备份/恢复、离线备份上传、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式/离线快照、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 101 项通过（含统一任务 ID 迁移、在线备份/恢复、离线备份上传、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式/离线快照/校验和兼容、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载命令（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12，依赖含 `python-multipart>=0.0.9`）已同步更新，Windows 依赖集合下载与临时 venv 离线安装已重新验证（`fastapi`、`pydantic`、`uvicorn`、`multipart` 导入成功），Linux 交叉下载命令未重新执行；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；生产环境每日定时自动备份的真实等待触发与真实数据恢复；`sqlite3` CLI。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
@@ -21,7 +21,7 @@ DSH 宿主（前端插件 dsh-ccteamtask，React 18）
 反向代理 / Ingress（TLS 终结，待部署环境确认）
    │
    ▼
-ccteamtask 后端：Python >=3.12 + FastAPI + uvicorn，单进程、单副本
+ccteamtask 后端：Python >=3.12 + FastAPI + uvicorn + python-multipart（备份上传表单解析），单进程、单副本
    │
    ▼
 SQLite 单文件（WAL），本地磁盘或 ReadWriteOnce 持久卷
@@ -39,7 +39,7 @@ SQLite 单文件（WAL），本地磁盘或 ReadWriteOnce 持久卷
 |---|---|---|
 | 操作系统 | Linux（systemd）或 Windows | 本地部署两者均给出步骤；容器/K8s 以 Linux 容器为准 |
 | Python | >= 3.12（本次验证 3.12.4 / 3.13.2） | 本地部署需预装 Python 与 venv；容器镜像使用 `python:3.12-slim` |
-| 后端依赖 | `fastapi>=0.110`、`pydantic>=2.6`、`uvicorn>=0.27`、`python-multipart>=0.0.9`（本次验证 0.168.4 / 2.14.4 / 0.58.0 / 0.0.26） | 离线部署通过 wheelhouse 安装；开发测试另需 `pytest`、`httpx` |
+| 后端依赖 | `fastapi>=0.110`、`pydantic>=2.6`、`uvicorn>=0.27`、`python-multipart>=0.0.9`（本次开发环境验证 0.168.4 / 2.14.4 / 0.58.0 / 0.0.26；离线 wheelhouse 验证安装 0.0.37） | 离线部署通过 wheelhouse 安装；`python-multipart` 仅用于备份上传 `multipart/form-data` 解析；开发测试另需 `pytest`、`httpx` |
 | 磁盘 | 本地磁盘 | 存放 SQLite 文件、备份与日志；容器使用命名卷或绑定目录，K8s 使用 PVC |
 | 反向代理 / Ingress | 支持 HTTPS 与转发 `Authorization` 头 | 具体软件待部署环境确认 |
 | Docker（可选） | 构建机需 Docker；目标机需 Docker Engine | 离线目标机只需 `docker load` 导入镜像 tar |
@@ -78,7 +78,7 @@ SQLite 单文件（WAL），本地磁盘或 ReadWriteOnce 持久卷
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 # 或直接安装依赖包（不带 -e）：
-# .\.venv\Scripts\python.exe -m pip install fastapi uvicorn pytest httpx
+# .\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart pytest httpx
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin   # Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                               # 单进程启动
@@ -177,7 +177,7 @@ Remove-Item "$Release\ccteamtask-src.tar"
 
 ### 6.3 下载离线依赖 wheelhouse
 
-依赖范围与 `pyproject.toml` 保持一致，使用 `--only-binary=:all:` 确保全部为 wheel（`pydantic-core` 为编译扩展，需匹配目标平台与 Python 版本）。以下命令已在构建机（Windows、Python 3.12.4、pip 26.1.2）验证下载成功：
+依赖范围与 `pyproject.toml` 保持一致，使用 `--only-binary=:all:` 确保全部为 wheel（`pydantic-core` 为编译扩展，需匹配目标平台与 Python 版本）。以下命令已在构建机（Windows、Python 3.12.4、pip 26.1.2）验证下载成功；2026-12-24 新增 `python-multipart>=0.0.9` 后已重新验证 Windows `win_amd64` 依赖集合下载与临时 venv 离线安装（导入 `fastapi`/`pydantic`/`uvicorn`/`multipart` 成功）：
 
 Windows 目标（在 Windows 构建机执行）：
 
@@ -204,7 +204,7 @@ python3.12 -m pip download --dest "dist/ccteamtask-0.1.0-offline/wheelhouse/win-
 ```
 
 - 交叉下载时 `--platform`、`--python-version`、`--implementation`、`--abi` 必须与目标机一致；若目标机为 ARM64，替换为 `manylinux2014_aarch64` / `win_arm64` 等对应平台。
-- 离线安装依赖时无需联网，安装命令见第 7.1、7.2 节（Windows 临时 venv 已验证 `pip install --no-index --find-links` 成功）。
+- 离线安装依赖时无需联网，安装命令见第 7.1、7.2 节（2026-12-24 已用 Windows 临时 venv 重新验证包含 `python-multipart` 的 `pip install --no-index --find-links` 成功）。
 
 ### 6.4 构建并导出 Docker 镜像
 
@@ -428,10 +428,10 @@ curl -fsS http://127.0.0.1:8000/health
 | 认证可用 | 管理员 Token 请求 `GET /api/v1/me` | 返回 `{id,name,role}` | 已通过（pytest/冒烟）；部署后需复验 |
 | 数据库文件 | 检查 `DB_PATH` 文件与 WAL 文件 | 文件创建，WAL 模式 | 已通过（临时目录冒烟/测试） |
 | CORS | 白名单来源与非白名单来源 OPTIONS 预检 | 白名单返回 ACAO，非法来源无 ACAO | 已通过（真实 uvicorn 冒烟） |
-| 离线依赖下载 | `pip download --only-binary=:all:`（Windows 与 Linux x86_64 cp312） | 生成完整 wheel 集合 | 已通过（构建机 Windows Python 3.12.4） |
-| 离线依赖安装 | 临时 venv 执行 `pip install --no-index --find-links ...` | 成功导入 fastapi/pydantic/uvicorn | 已通过（Windows） |
+| 离线依赖下载 | `pip download --only-binary=:all:`（Windows 与 Linux x86_64 cp312，含 `python-multipart>=0.0.9`） | 生成完整 wheel 集合 | 已通过（构建机 Windows Python 3.12.4）；2026-12-24 重新验证 Windows 依赖集合含 `python-multipart`，Linux 交叉下载未重新执行 |
+| 离线依赖安装 | 临时 venv 执行 `pip install --no-index --find-links ...` | 成功导入 fastapi/pydantic/uvicorn/multipart | 已通过（Windows 临时 venv；2026-12-24 重新验证 `python-multipart` 0.0.37 导入成功） |
 | 在线备份 API | 临时 WAL 库执行 Python `sqlite3` `backup()` | 备份库可读且数据一致 | 已通过 |
-| 备份/恢复服务 API | pytest 临时库执行手工备份、恢复回滚、校验拒绝、旧版本迁移与旧备份清理 | 备份文件有效、恢复后数据一致、操作记录持久、超期备份被清理 | 已通过（pytest，生产部署待验证） |
+| 备份/恢复服务 API | pytest 临时库执行手工备份、离线上传（multipart 与拒绝场景）、恢复回滚、校验拒绝、旧版本迁移与旧备份清理 | 备份文件有效、上传校验与失败不落盘、恢复后数据一致、操作记录持久、超期备份被清理 | 已通过（pytest，生产部署待验证） |
 | 日志安全 | 检查启动与请求日志 | 无 Token 明文/哈希与敏感凭据 | 代码审查通过；部署日志检查未执行 |
 | 管理员 CLI | `init-admin`/`reset-admin`/`delete-admin` | Token 仅打印一次、拒绝重复初始化、重置/删除后旧 Token 失效 | 已通过（pytest） |
 | 本地 Linux systemd | 按 7.1 部署并 `systemctl status`、`/health` | 服务运行、开机自启、健康检查 200 | 未执行（无 Linux 环境） |
@@ -559,3 +559,4 @@ curl -fsS http://127.0.0.1:8000/health
 | 2026-12-23 | 新增第 5 章“开发阶段部署与发布”：本机开发与联调、开发/测试服务器部署（本地/Docker/K8s）、开发阶段发布流程与开发/生产环境差异；原第 5–13 章顺延为第 6–14 章并同步章节引用 |
 | 2026-12-24 | 新增在线备份/恢复服务 API 与自动备份配置：更新状态、配置表、验证表、备份恢复运维步骤与故障处理；保留应急离线备份示例 |
 | 2026-12-24 | 新增 `BACKUP_RETENTION_DAYS` 旧备份自动清理：更新配置表、备份运维说明、验证项与测试数量 |
+| 2026-12-24 | 离线备份上传与离线迁移快照：新增依赖 `python-multipart>=0.0.9` 并同步更新依赖表、开发安装命令、wheelhouse 下载/安装命令、`Dockerfile` 与验证表；重新验证 Windows 依赖集合下载与临时 venv 离线安装（导入 `fastapi`/`pydantic`/`uvicorn`/`multipart` 成功） |

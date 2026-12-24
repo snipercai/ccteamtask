@@ -10,7 +10,7 @@
 |---|---|
 | 服务名称 | `ccteamtask`（FastAPI title: `CCTeamTask API`，version `0.1.0`） |
 | 运行时 | Python >= 3.12（本次验证 3.13.2） |
-| 技术栈 | FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn；pytest + httpx |
+| 技术栈 | FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn + `python-multipart`（备份上传表单解析）；pytest + httpx |
 | 数据库 | SQLite 单文件 `data/ccteamtask.db`（WAL），本地磁盘，单进程 |
 | API 前缀 | `/api/v1`；健康检查 `/health` |
 | 认证 | `Authorization: Bearer cct_...` Access Token；数据库只存 SHA-256 哈希与前缀 |
@@ -58,12 +58,12 @@
 
 - 数据模型、API、权限矩阵、同步、归档恢复、审计、安全等详细规则以设计方案第四、六、七、八、九、十、十二、十三章及附录 A（D01–D27）为准；模块实现细节分别见 `database-design.md`、`api-design.md`、`architecture.md`、`security.md`。
 - 关键决策：D02/D13（服务端唯一权威）、D03/D25/D27（前端本地库与旧库保护，后端不接触个人数据）、D16（独立插件安装）等，详见设计方案附录 A。
-- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；公共决策见根目录 `docs/decisions/`（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移），模块专属决策见 [`decisions/README.md`](decisions/README.md)（`0001` 部署、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号）。
+- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；公共决策见根目录 `docs/decisions/`（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移、`0003` 离线备份上传与离线迁移快照恢复），模块专属决策见 [`decisions/README.md`](decisions/README.md)（`0001` 部署、`0002` 在线备份恢复与离线上传、`0003` 全局任务类型、`0004` 客户端生成展示编号）。
 
 ## 6. 当前限制与待确认事项
 
 - **生产运维未验证**：生产反向代理/HTTPS、部署日志检查、每日定时自动备份的真实等待触发与真实数据恢复尚未在部署环境实操；在线备份/恢复 API 已由 pytest 临时数据库覆盖。
-- **备份能力边界**：仅 `system_admin` 可操作；旧备份按 `BACKUP_RETENTION_DAYS`（默认 30，0 关闭）在成功自动/手工备份后自动清理，始终保留最新至少 1 份，删除记录见操作 `removedBackups`；不提供备份下载/上传或手工删除接口；恢复期间请求短暂等待、服务进程不重启，整库回滚可能使当前 Token 失效。
+- **备份能力边界**：仅 `system_admin` 可操作；支持上传离线 `.db` 备份文件（`POST /api/v1/admin/backups/upload`，`multipart/form-data` 的 `file` 字段，≤512 MB，校验后保存为 `upload-*.db` 并记 `trigger=upload`）；旧备份按 `BACKUP_RETENTION_DAYS`（默认 30，0 关闭）在成功自动/手工备份后自动清理，始终保留最新至少 1 份，删除记录见操作 `removedBackups`；不提供备份下载或手工删除接口；恢复期间请求短暂等待、服务进程不重启，整库回滚可能使当前 Token 失效并使 `meta.rev` 回退，需配合客户端全量同步（见公共决策 `0003`）。
 - **并发测试不完整**：`TC-CONC-01` 为顺序模拟冲突（未做真实双线程并发），`TC-CONC-04`（归档期间并发修改）未单独执行。
 - **前端联调验收未执行**：后端 HTTP 冒烟已通过，但 DSH 宿主内前端登录、团队台账、离线与 409 等界面手工验收尚未执行。
 - **安全增强不在 v1**：无 Token 过期/刷新、登录限流/锁定、应用层字段加密、审计防篡改哈希链；`last_used_at` 字段当前未更新；默认 `CORS_ORIGINS=*` 需按部署环境收紧；FastAPI 默认文档端点需在部署层限制访问。
@@ -86,6 +86,7 @@
 - [`decisions/0002-online-backup-restore.md`](decisions/0002-online-backup-restore.md) — 在线备份/恢复与自动备份运维模型
 - [`decisions/0003-global-task-types.md`](decisions/0003-global-task-types.md) — 团队任务类型全局元数据
 - [`decisions/0004-client-generated-task-code.md`](decisions/0004-client-generated-task-code.md) — 展示用任务编号由客户端生成
+- [`../../docs/decisions/0003-offline-backup-upload.md`](../../docs/decisions/0003-offline-backup-upload.md) — 公共决策：离线备份上传与离线迁移快照恢复（跨前后端）
 - [`../../dsh-ccteamtask/docs/design-overview.md`](../../dsh-ccteamtask/docs/design-overview.md) — 前端模块设计概览
 - [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md) — 编码规范
 - [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 安全规范

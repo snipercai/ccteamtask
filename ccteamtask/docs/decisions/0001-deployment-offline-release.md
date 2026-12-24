@@ -9,7 +9,7 @@
 ## 2. 约束条件
 
 - 服务端唯一权威与安全边界不变：权限判断仅在 `app/permissions.py`，写事务与审计规则不变。
-- 技术栈不变：Python >=3.12 + FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn；不引入 ORM、`aiosqlite`、Redis、消息队列、微服务。
+- 技术栈不变：Python >=3.12 + FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn；不引入 ORM、`aiosqlite`、Redis、消息队列、微服务。2026-12-24 修订：为备份上传表单解析新增纯 Python 依赖 `python-multipart>=0.0.9`（见公共决策 `0003`），随 `pyproject.toml`、`Dockerfile` 与离线 wheelhouse 一同打包。
 - SQLite 单文件（WAL）只允许单进程写入：所有部署载体必须保持单进程、单副本；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷，不得放 NFS/SMB。
 - TLS 由反向代理或 Ingress 终结；管理员 Token 不进入配置、镜像或清单，仍只在初始化/重置时输出一次并仅存数据库哈希。
 - 离线目标服务器无外网，发布产物需一次性携带源码、离线依赖、镜像与部署清单，并支持校验完整性。
@@ -28,7 +28,7 @@
 
 1. 后端部署载体支持**本地部署（Linux / Windows）**、**Docker 部署**、**Kubernetes 部署**；Docker/K8s 仅作为**单进程、单副本、本地持久卷**的部署载体，不改变服务端架构与数据流。
 2. 继续不引入依赖编排系统的架构能力：多副本/水平扩容、HPA、多节点共享数据库、服务网格、消息队列、微服务、多节点高可用等仍属排除项。
-3. 离线生产发布包包含：后端源码（`git archive`，不含 `.env`/数据/缓存）、Linux 与 Windows wheelhouse、`docker save` 导出的镜像 tar、K8s 部署清单（`namespace`/`configmap`/`pvc`/`deployment`/`service`，不含 Secret）、`SHA256SUMS`。
+3. 离线生产发布包包含：后端源码（`git archive`，不含 `.env`/数据/缓存）、Linux 与 Windows wheelhouse（覆盖 `pyproject.toml` 全部运行依赖，含 `python-multipart`）、`docker save` 导出的镜像 tar、K8s 部署清单（`namespace`/`configmap`/`pvc`/`deployment`/`service`，不含 Secret）、`SHA256SUMS`。
 4. 新增部署资源：`ccteamtask/Dockerfile`、`ccteamtask/.dockerignore`、`ccteamtask/deploy/`（K8s 清单、systemd 模板与说明）。
 5. 修订设计方案 1.4、4.2、14.2、18.4、附录 A D15，以及 AGENTS.md、README、`docs/ai/coding-standards.md`、`docs/ai/workflow.md`、后端架构/功能需求/设计概览/安全文档中的 Docker/K8s 排除表述，改为上述“仅作单进程单副本部署载体”的边界。
 6. 备份推荐使用 Python 标准库 `sqlite3` 在线备份 API（不依赖 `sqlite3` CLI），同时保留 `sqlite3` CLI 作为可选方式。

@@ -2,6 +2,13 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（决策与部署文档同步）
+
+- 决策文档：新增公共决策 `docs/decisions/0003-offline-backup-upload.md` 与前端决策 `dsh-ccteamtask/docs/decisions/0007-backup-offline-upload.md`；修订公共决策 `0002`（离线快照、`trigger=upload`、校验和数值规范化与旧版兼容）、后端决策 `0001/0002`（离线备份上传接口、`python-multipart` 依赖、`backup_too_large` 错误码）；同步更新公共/后端/前端决策索引与设计概览决策列表。
+- 后端依赖与部署文档：全项目技术栈与安装说明同步 `python-multipart>=0.0.9`，覆盖根 README、后端 README、设计方案 §4.2/§12.3 与 D13、设计概览、架构、编码规范、开发指南与部署指南；部署指南补齐依赖表、开发安装命令、wheelhouse 下载/安装命令、架构图标注与验证表；已重新验证 Windows 依赖集合下载与临时 venv 离线安装（成功导入 `fastapi`/`pydantic`/`uvicorn`/`multipart`，`python-multipart` 0.0.37）；Linux 交叉下载命令已同步加入该依赖，未重新执行。
+- 其他实施文档：修正后端设计概览“不提供备份上传接口”过期表述，补充离线备份上传、离线迁移快照、校验和兼容、整库恢复后 `rev` 回退与客户端全量同步说明；前端 README 补充备份恢复与 GitLab 数据迁移功能说明。
+- 未执行项保持不变：DSH 宿主内界面手工验收、真实 GitLab 仓库联调、Docker/K8s/Linux systemd 部署验证均未执行。
+
 ## 2026-12-24（修复 GitLab 备份快照恢复校验和不匹配）
 
 ### 后端（ccteamtask）

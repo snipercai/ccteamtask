@@ -15,7 +15,8 @@
 | 编号 | 文件 | 主题 | 状态 |
 |---|---|---|---|
 | `0001` | [`0001-unified-task-ids.md`](0001-unified-task-ids.md) | 统一任务内部 ID 格式与存量迁移（跨前后端） | 已采纳 |
-| `0002` | [`0002-gitlab-team-data-migration.md`](0002-gitlab-team-data-migration.md) | GitLab 团队数据迁移备份与恢复（跨前后端） | 已采纳 |
+| `0002` | [`0002-gitlab-team-data-migration.md`](0002-gitlab-team-data-migration.md) | GitLab 团队数据迁移备份与恢复（跨前后端；2026-12-24 修订支持离线快照与校验和数值规范化） | 已采纳 |
+| `0003` | [`0003-offline-backup-upload.md`](0003-offline-backup-upload.md) | 离线数据库备份上传与离线迁移快照恢复（跨前后端，含 `python-multipart` 依赖与恢复后缓存同步） | 已采纳 |
 
 ## 3. 模块归属与文件组织
 
@@ -28,7 +29,7 @@
 | 前端模块 `dsh-ccteamtask` | `dsh-ccteamtask/docs/decisions/NNNN-<主题>.md` | 仅涉及前端插件、视图、本地库、离线同步、构建等 |
 
 - `NNNN` 为四位递增编号；如需模块内独立序号，应在文件内注明完整编号（如 `ccteamtask-0001`），避免与公共编号混淆。
-- 模块 `docs/decisions/` 子目录在该模块产生首个独立决策记录时创建，并补充该子目录 `README.md` 与模块 `docs/README.md` 登记；后端模块见 [`ccteamtask/docs/decisions/`](../../ccteamtask/docs/decisions/README.md)（部署离线发布、在线备份恢复、全局任务类型、展示编号客户端生成），前端模块见 [`dsh-ccteamtask/docs/decisions/`](../../dsh-ccteamtask/docs/decisions/README.md)（团队台账复用、待办提醒双台账编辑、GitLab 分台账同步、提醒分类与顶部栏本地配置）。
+- 模块 `docs/decisions/` 子目录在该模块产生首个独立决策记录时创建，并补充该子目录 `README.md` 与模块 `docs/README.md` 登记；后端模块见 [`ccteamtask/docs/decisions/`](../../ccteamtask/docs/decisions/README.md)（部署离线发布、在线备份恢复、全局任务类型、展示编号客户端生成），前端模块见 [`dsh-ccteamtask/docs/decisions/`](../../dsh-ccteamtask/docs/decisions/README.md)（团队台账复用、待办提醒双台账编辑、GitLab 分台账同步、提醒分类与顶部栏本地配置、台账助手宿主工具、备份恢复页离线上传与缓存同步）。
 - 一篇记录只描述一项决策，并在记录中明确“适用模块”。
 
 ## 4. 决策记录内容

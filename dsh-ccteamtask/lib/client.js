@@ -55,6 +55,7 @@ var zh_default = {
   "delay.\u5F85\u8865": "\u5F85\u8865",
   "delay.days": "{days} \u5929",
   "columns.id": "ID",
+  "columns.source": "\u4EFB\u52A1\u6765\u6E90",
   "columns.parentId": "\u4E0A\u7EA7ID",
   "columns.taskType": "\u4EFB\u52A1\u7C7B\u578B",
   "columns.taskId": "\u4EFB\u52A1ID",
@@ -231,7 +232,9 @@ var zh_default = {
   "log.count": "\u547D\u4E2D {hit} / \u5171 {total} \u6761",
   "log.empty": "\u6682\u65E0\u65E5\u5FD7",
   "log.noMatch": "\u6CA1\u6709\u5339\u914D\u7684\u65E5\u5FD7",
-  "reminder.scope": "\u4EC5\u53F6\u5B50\u4EFB\u52A1\uFF1B\u672C\u5468/\u4E0B\u5468\u6309\u8BA1\u5212\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1\uFF0C\u5DF2\u5EF6\u671F\u4EFB\u52A1\u5355\u72EC\u5217\u51FA\u4E14\u4E0D\u91CD\u590D\uFF1B\u672C\u5468\u5DF2\u5B8C\u6210\u6309\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1",
+  "reminder.scope": "\u805A\u5408\u56E2\u961F\u53F0\u8D26\u4E0E\u4E2A\u4EBA\u53F0\u8D26\u7684\u53F6\u5B50\u4EFB\u52A1\uFF1B\u672C\u5468/\u4E0B\u5468\u6309\u8BA1\u5212\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1\uFF0C\u5DF2\u5EF6\u671F\u4EFB\u52A1\u5355\u72EC\u5217\u51FA\u4E14\u4E0D\u91CD\u590D\uFF1B\u672C\u5468\u5DF2\u5B8C\u6210\u6309\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1",
+  "reminder.source.team": "\u56E2\u961F\u53F0\u8D26",
+  "reminder.source.personal": "\u4E2A\u4EBA\u53F0\u8D26",
   "reminder.parentTask": "\u4E0A\u7EA7\u4EFB\u52A1\u540D\u79F0",
   "reminder.thisWeek": "\u672C\u5468\u5F85\u5B8C\u6210",
   "reminder.nextWeek": "\u4E0B\u5468\u5F85\u5B8C\u6210",
@@ -567,6 +570,7 @@ var en_default = {
   "delay.\u5F85\u8865": "TBD",
   "delay.days": "{days} days",
   "columns.id": "ID",
+  "columns.source": "Task source",
   "columns.parentId": "Parent ID",
   "columns.taskType": "Task type",
   "columns.taskId": "Task ID",
@@ -743,7 +747,9 @@ var en_default = {
   "log.count": "{hit} of {total} entries",
   "log.empty": "No logs",
   "log.noMatch": "No matching logs",
-  "reminder.scope": "Leaf tasks only; this/next week by planned date; delayed tasks are listed separately; completed this week by actual date",
+  "reminder.scope": "Leaf tasks from both team and personal ledgers; this/next week by planned date; delayed tasks are listed separately; completed this week by actual date",
+  "reminder.source.team": "Team ledger",
+  "reminder.source.personal": "Personal ledger",
   "reminder.parentTask": "Parent task name",
   "reminder.thisWeek": "Due this week",
   "reminder.nextWeek": "Due next week",
@@ -30267,7 +30273,7 @@ function PanelIcon({ size = 18, active }) {
 }
 
 // src/client/team/TeamRoot.tsx
-var import_react30 = require("react");
+var import_react31 = require("react");
 
 // src/client/auth/tokenStore.ts
 var AUTH_KEY = "dsh-ccteamtask:auth";
@@ -31115,7 +31121,7 @@ async function fetchArchive() {
 }
 
 // src/client/views/WorkbenchRoot.tsx
-var import_react29 = __toESM(require("react"), 1);
+var import_react30 = __toESM(require("react"), 1);
 
 // src/client/team/teamStyles.ts
 var TEAM_CSS = `
@@ -31197,7 +31203,7 @@ var TEAM_CSS = `
 `;
 
 // src/client/team/views/TeamLedgerView.tsx
-var import_react14 = require("react");
+var import_react15 = require("react");
 
 // node_modules/@tanstack/react-table/build/lib/index.mjs
 var React2 = __toESM(require("react"), 1);
@@ -39216,21 +39222,157 @@ async function importTeamRecords(records, ctx) {
   return created;
 }
 
+// src/client/team/useTeamTaskEdit.ts
+var import_react12 = require("react");
+var FIELD_API = {
+  taskType: "task_type",
+  taskId: "code",
+  name: "name",
+  coOwner: "co_owners",
+  status: "status",
+  plannedDate: "planned_date",
+  actualDate: "actual_date",
+  workload: "workload",
+  progress: "progress",
+  riskNext: "risk_next",
+  deliverable: "deliverable",
+  taskTag: "task_tag"
+};
+function useTeamTaskEdit(opts) {
+  const { t: t2, online, setNotice } = opts;
+  const [completeDialog, setCompleteDialog] = (0, import_react12.useState)(null);
+  const patchCell = (0, import_react12.useCallback)(async (row, field2, raw) => {
+    if (!online) {
+      setNotice({ text: t2("team.offlineWrite"), error: true });
+      return;
+    }
+    const apiField = FIELD_API[field2];
+    if (!apiField) return;
+    let value = raw;
+    if (field2 === "name") {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        setNotice({ text: t2("validation.nameRequired"), error: true });
+        return;
+      }
+      if (Array.from(trimmed).length > 200) {
+        setNotice({ text: t2("team.validation.nameTooLong"), error: true });
+        return;
+      }
+      value = trimmed;
+    } else if (field2 === "taskId") {
+      const trimmed = raw.trim();
+      if (!trimmed) {
+        setNotice({ text: t2("validation.taskIdRequired"), error: true });
+        return;
+      }
+      if (Array.from(trimmed).length > 100) {
+        setNotice({ text: t2("team.drawer.fieldTooLong", { field: t2("columns.taskId"), max: "100" }), error: true });
+        return;
+      }
+      value = trimmed;
+    } else if (field2 === "workload") {
+      if (raw === "") value = null;
+      else {
+        const n = Number(raw);
+        if (!Number.isFinite(n) || n < 0) {
+          setNotice({ text: t2("team.validation.badWorkload"), error: true });
+          return;
+        }
+        value = n;
+      }
+    } else if (field2 === "plannedDate" || field2 === "actualDate") {
+      value = raw === "" ? null : raw;
+    } else if (field2 === "taskType" || field2 === "taskTag" || field2 === "coOwner") {
+      value = raw.trim() === "" ? null : raw;
+    }
+    setNotice(null);
+    const latest = await getTeamDb().teamTasks.get(row.teamTask.id) ?? row.teamTask;
+    try {
+      const payload = { base_rev: latest.rev, [apiField]: value };
+      await patchTeamTask(latest.id, payload);
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
+        await applyTaskResponse(err.payload.task);
+        setNotice({ text: t2("team.conflictRetry"), error: true });
+      } else if (err instanceof ApiRequestError && err.status !== 401) {
+        setNotice({ text: err.message, error: true });
+      } else if (!(err instanceof ApiRequestError)) {
+        setNotice({ text: "\u4FDD\u5B58\u5931\u8D25", error: true });
+      }
+    }
+  }, [online, t2]);
+  const openCompleteDialog = (row) => {
+    setCompleteDialog({
+      id: row.id,
+      actualDate: row.actualDate ?? "",
+      workload: row.workload === null || row.workload === void 0 ? "" : String(row.workload),
+      isLeaf: row.isLeaf
+    });
+  };
+  const confirmComplete = async () => {
+    if (!completeDialog) return;
+    if (!online) {
+      setCompleteDialog({ ...completeDialog, error: t2("team.offlineWrite") });
+      return;
+    }
+    const latest = await getTeamDb().teamTasks.get(Number(completeDialog.id));
+    if (!latest) {
+      setCompleteDialog(null);
+      setNotice({ text: "\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5F52\u6863", error: true });
+      return;
+    }
+    const actualDate = completeDialog.actualDate || null;
+    if (!actualDate) {
+      setCompleteDialog({ ...completeDialog, error: t2("validation.completedNeedsActual") });
+      return;
+    }
+    let workload = null;
+    if (completeDialog.isLeaf) {
+      if (completeDialog.workload === "") {
+        setCompleteDialog({ ...completeDialog, error: t2("validation.completedNeedsWorkload") });
+        return;
+      }
+      workload = Number(completeDialog.workload);
+      if (!Number.isFinite(workload) || workload < 0) {
+        setCompleteDialog({ ...completeDialog, error: t2("team.validation.badWorkload") });
+        return;
+      }
+    }
+    try {
+      const payload = { base_rev: latest.rev, status: "\u5DF2\u5B8C\u6210", actual_date: actualDate };
+      if (completeDialog.isLeaf && workload !== null) payload.workload = workload;
+      await patchTeamTask(latest.id, payload);
+      setCompleteDialog(null);
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
+        await applyTaskResponse(err.payload.task);
+        setCompleteDialog({ ...completeDialog, error: t2("team.conflictRetry") });
+      } else if (err instanceof ApiRequestError && err.status !== 401) {
+        setCompleteDialog({ ...completeDialog, error: err.message });
+      } else if (!(err instanceof ApiRequestError)) {
+        setCompleteDialog({ ...completeDialog, error: "\u4FDD\u5B58\u5931\u8D25" });
+      }
+    }
+  };
+  return { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete };
+}
+
 // src/client/team/views/TaskDrawer.tsx
-var import_react13 = require("react");
+var import_react14 = require("react");
 
 // src/client/team/views/AssignModal.tsx
-var import_react12 = require("react");
+var import_react13 = require("react");
 var import_jsx_runtime5 = require("react/jsx-runtime");
 function AssignModal({ task, identity: identity3, online, onClose, onAssigned }) {
-  const [users, setUsers] = (0, import_react12.useState)([]);
-  const [selected, setSelected] = (0, import_react12.useState)(String(task.ownerId));
-  const [latest, setLatest] = (0, import_react12.useState)(task);
-  const [loading, setLoading] = (0, import_react12.useState)(true);
-  const [busy, setBusy] = (0, import_react12.useState)(false);
-  const [error2, setError] = (0, import_react12.useState)("");
-  const [notice, setNotice] = (0, import_react12.useState)("");
-  (0, import_react12.useEffect)(() => {
+  const [users, setUsers] = (0, import_react13.useState)([]);
+  const [selected, setSelected] = (0, import_react13.useState)(String(task.ownerId));
+  const [latest, setLatest] = (0, import_react13.useState)(task);
+  const [loading, setLoading] = (0, import_react13.useState)(true);
+  const [busy, setBusy] = (0, import_react13.useState)(false);
+  const [error2, setError] = (0, import_react13.useState)("");
+  const [notice, setNotice] = (0, import_react13.useState)("");
+  (0, import_react13.useEffect)(() => {
     let alive = true;
     setLoading(true);
     fetchAssignableUsers().then((list) => {
@@ -39365,9 +39507,9 @@ function formatValue(field2, value, users) {
   return String(value);
 }
 function HistoryPanel({ taskId, users }) {
-  const [entries, setEntries] = (0, import_react13.useState)(null);
-  const [error2, setError] = (0, import_react13.useState)("");
-  (0, import_react13.useEffect)(() => {
+  const [entries, setEntries] = (0, import_react14.useState)(null);
+  const [error2, setError] = (0, import_react14.useState)("");
+  (0, import_react14.useEffect)(() => {
     let alive = true;
     setEntries(null);
     setError("");
@@ -39460,7 +39602,7 @@ function formField(key, content) {
 function TaskDrawer(props) {
   const { mode, task, parentId, presetTaskType, taskTypes = [], tasks, users, identity: identity3, online, onClose, onChanged } = props;
   const optionsVersion = useOptionsVersion();
-  const [form, setForm] = (0, import_react13.useState)(() => {
+  const [form, setForm] = (0, import_react14.useState)(() => {
     if (mode === "edit" && task) return formFromTask(task);
     const preset = presetTaskType ? taskTypeCode(presetTaskType) || presetTaskType.trim() : "";
     const fallback = taskTypes.find((t2) => t2.code === "SP")?.code ?? taskTypes[0]?.code ?? "SP";
@@ -39471,41 +39613,41 @@ function TaskDrawer(props) {
       taskId: suggestTeamTaskId(taskType, parentId ?? null, tasks)
     };
   });
-  const [baseRev, setBaseRev] = (0, import_react13.useState)(task?.rev ?? 0);
-  const [tab, setTab] = (0, import_react13.useState)("detail");
-  const [ownerId, setOwnerId] = (0, import_react13.useState)(() => {
+  const [baseRev, setBaseRev] = (0, import_react14.useState)(task?.rev ?? 0);
+  const [tab, setTab] = (0, import_react14.useState)("detail");
+  const [ownerId, setOwnerId] = (0, import_react14.useState)(() => {
     if (identity3.role === "system_admin") return "";
     return String(identity3.userId);
   });
-  const [createParentId, setCreateParentId] = (0, import_react13.useState)(parentId ?? null);
-  const [busy, setBusy] = (0, import_react13.useState)(false);
-  const [error2, setError] = (0, import_react13.useState)("");
-  const [notice, setNotice] = (0, import_react13.useState)("");
-  const [conflict, setConflict] = (0, import_react13.useState)("");
-  const [assignOpen, setAssignOpen] = (0, import_react13.useState)(false);
-  const [confirmArchive, setConfirmArchive] = (0, import_react13.useState)(false);
-  const [addingTag, setAddingTag] = (0, import_react13.useState)(false);
-  const [newTag, setNewTag] = (0, import_react13.useState)("");
-  const [coOwnerOpen, setCoOwnerOpen] = (0, import_react13.useState)(false);
-  const assignable = (0, import_react13.useMemo)(
+  const [createParentId, setCreateParentId] = (0, import_react14.useState)(parentId ?? null);
+  const [busy, setBusy] = (0, import_react14.useState)(false);
+  const [error2, setError] = (0, import_react14.useState)("");
+  const [notice, setNotice] = (0, import_react14.useState)("");
+  const [conflict, setConflict] = (0, import_react14.useState)("");
+  const [assignOpen, setAssignOpen] = (0, import_react14.useState)(false);
+  const [confirmArchive, setConfirmArchive] = (0, import_react14.useState)(false);
+  const [addingTag, setAddingTag] = (0, import_react14.useState)(false);
+  const [newTag, setNewTag] = (0, import_react14.useState)("");
+  const [coOwnerOpen, setCoOwnerOpen] = (0, import_react14.useState)(false);
+  const assignable = (0, import_react14.useMemo)(
     () => users.filter((u) => u.status === "active" && u.role !== "system_admin"),
     [users]
   );
   const editableHint = mode === "edit" && task ? canModifyHint(identity3, task, tasks) : true;
   const currentTypeValue = taskTypeCode(form.taskType) || form.taskType.trim();
-  const typeOptions = (0, import_react13.useMemo)(() => {
+  const typeOptions = (0, import_react14.useMemo)(() => {
     const base2 = [...taskTypes];
     if (currentTypeValue && !base2.some((o) => o.code === currentTypeValue)) {
       base2.push({ code: currentTypeValue, name: currentTypeValue });
     }
     return base2;
   }, [taskTypes, currentTypeValue]);
-  const tagOptions = (0, import_react13.useMemo)(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
-  const parentOptions = (0, import_react13.useMemo)(
+  const tagOptions = (0, import_react14.useMemo)(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
+  const parentOptions = (0, import_react14.useMemo)(
     () => [...tasks].sort((a, b) => a.code.localeCompare(b.code, void 0, { numeric: true })),
     [tasks]
   );
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     setError("");
     setNotice("");
     setConflict("");
@@ -39515,7 +39657,7 @@ function TaskDrawer(props) {
   const tagList = [.../* @__PURE__ */ new Set([...tagOptions, ...selectedTags])];
   const selectedCoOwners = splitCoOwners(form.coOwners);
   const coOwnerOptions = Array.from(/* @__PURE__ */ new Set([...assignable.map((u) => u.name), ...selectedCoOwners]));
-  const parentLabel = (0, import_react13.useMemo)(() => {
+  const parentLabel = (0, import_react14.useMemo)(() => {
     if (!task || task.parentId == null) return tr("team.drawer.parentRoot");
     const parent = tasks.find((item) => item.id === task.parentId);
     return parent ? `${parent.code} \xB7 ${parent.name}` : `#${task.parentId}`;
@@ -39581,12 +39723,12 @@ function TaskDrawer(props) {
     setBusy(false);
     setNotice(failed > 0 ? tr("team.drawer.tagDeletePartial", { updated: String(updated), failed: String(failed) }) : tr("team.drawer.tagDeleted"));
   };
-  (0, import_react13.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     if (!task) return;
     setBaseRev(task.rev);
   }, [task?.rev]);
   const refreshHistoryKey = `${task?.id ?? ""}:${baseRev}`;
-  const save = (0, import_react13.useCallback)(async () => {
+  const save = (0, import_react14.useCallback)(async () => {
     const messages = [];
     const taskId = form.taskId.trim();
     const name = form.name.trim();
@@ -40093,20 +40235,6 @@ var EDITABLE_FIELDS = [
   "deliverable",
   "taskTag"
 ];
-var FIELD_API = {
-  taskType: "task_type",
-  taskId: "code",
-  name: "name",
-  coOwner: "co_owners",
-  status: "status",
-  plannedDate: "planned_date",
-  actualDate: "actual_date",
-  workload: "workload",
-  progress: "progress",
-  riskNext: "risk_next",
-  deliverable: "deliverable",
-  taskTag: "task_tag"
-};
 var columnHelper = createColumnHelper();
 var HEADER_CHROME_WIDTH = 23;
 var SORT_ICON_WIDTH = 16;
@@ -40181,59 +40309,59 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     const row = await getTeamDb().kv.get("taskTypes");
     return row?.value ?? [];
   }, []) ?? [];
-  const rows = (0, import_react14.useMemo)(() => buildTeamRows(records, users, today), [records, users, today]);
-  const idSet = (0, import_react14.useMemo)(() => new Set(rows.map((r) => r.id)), [rows]);
-  const byId = (0, import_react14.useMemo)(() => new Map(rows.map((r) => [r.id, r])), [rows]);
+  const rows = (0, import_react15.useMemo)(() => buildTeamRows(records, users, today), [records, users, today]);
+  const idSet = (0, import_react15.useMemo)(() => new Set(rows.map((r) => r.id)), [rows]);
+  const byId = (0, import_react15.useMemo)(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const optionsVersion = useOptionsVersion();
-  const taskTypeOptions = (0, import_react14.useMemo)(
+  const taskTypeOptions = (0, import_react15.useMemo)(
     () => taskTypes.map((item) => ({ code: item.code, name: item.name })),
     [taskTypes]
   );
-  const tagOptions = (0, import_react14.useMemo)(() => allTaskTags(rows), [rows, optionsVersion]);
-  const headerMinSize = (0, import_react14.useMemo)(() => {
+  const tagOptions = (0, import_react15.useMemo)(() => allTaskTags(rows), [rows, optionsVersion]);
+  const headerMinSize = (0, import_react15.useMemo)(() => {
     const map3 = { __select: 32 };
     for (const colId of COLUMN_IDS) {
       map3[colId] = measureHeaderWidth(t2(`columns.${colId}`)) + (colId === "plannedDate" ? SORT_ICON_WIDTH : 0);
     }
     return map3;
   }, [t2]);
-  const [expanded, setExpanded] = (0, import_react14.useState)({});
-  const [search, setSearch] = (0, import_react14.useState)("");
-  const [selected, setSelected] = (0, import_react14.useState)(/* @__PURE__ */ new Set());
-  const [drawer, setDrawer] = (0, import_react14.useState)(null);
-  const [notice, setNotice] = (0, import_react14.useState)(null);
-  const [showPageSettings, setShowPageSettings] = (0, import_react14.useState)(false);
-  const [plannedSort, setPlannedSort] = (0, import_react14.useState)("none");
-  const [typeOrder, setTypeOrder] = (0, import_react14.useState)(() => getTaskTypeOrder());
-  const [importOpen, setImportOpen] = (0, import_react14.useState)(false);
-  const [exportOpen, setExportOpen] = (0, import_react14.useState)(false);
-  const [logOpen, setLogOpen] = (0, import_react14.useState)(false);
-  const [refreshing, setRefreshing] = (0, import_react14.useState)(false);
-  const [completeDialog, setCompleteDialog] = (0, import_react14.useState)(null);
+  const [expanded, setExpanded] = (0, import_react15.useState)({});
+  const [search, setSearch] = (0, import_react15.useState)("");
+  const [selected, setSelected] = (0, import_react15.useState)(/* @__PURE__ */ new Set());
+  const [drawer, setDrawer] = (0, import_react15.useState)(null);
+  const [notice, setNotice] = (0, import_react15.useState)(null);
+  const [showPageSettings, setShowPageSettings] = (0, import_react15.useState)(false);
+  const [plannedSort, setPlannedSort] = (0, import_react15.useState)("none");
+  const [typeOrder, setTypeOrder] = (0, import_react15.useState)(() => getTaskTypeOrder());
+  const [importOpen, setImportOpen] = (0, import_react15.useState)(false);
+  const [exportOpen, setExportOpen] = (0, import_react15.useState)(false);
+  const [logOpen, setLogOpen] = (0, import_react15.useState)(false);
+  const [refreshing, setRefreshing] = (0, import_react15.useState)(false);
+  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTeamTaskEdit({ t: t2, online, setNotice });
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
-  const [showFilter, setShowFilter] = (0, import_react14.useState)(false);
-  const [filter2, setFilter] = (0, import_react14.useState)(() => loadFilter(TEAM_FILTER_KEY));
+  const [showFilter, setShowFilter] = (0, import_react15.useState)(false);
+  const [filter2, setFilter] = (0, import_react15.useState)(() => loadFilter(TEAM_FILTER_KEY));
   const updateFilter = (next) => {
     setFilter(next);
     saveFilter(next, TEAM_FILTER_KEY);
   };
-  const validFilterCount = (0, import_react14.useMemo)(() => countValidConditions(filter2), [filter2]);
-  const orderedTypes = (0, import_react14.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
-  const typeRank = (0, import_react14.useMemo)(() => {
+  const validFilterCount = (0, import_react15.useMemo)(() => countValidConditions(filter2), [filter2]);
+  const orderedTypes = (0, import_react15.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
+  const typeRank = (0, import_react15.useMemo)(() => {
     const rank = /* @__PURE__ */ new Map();
     orderedTypes.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [orderedTypes]);
-  const rankOf = (0, import_react14.useCallback)((value) => {
+  const rankOf = (0, import_react15.useCallback)((value) => {
     return typeRank.get(value) ?? typeRank.get(taskTypeCode(value)) ?? Number.MAX_SAFE_INTEGER;
   }, [typeRank]);
-  const compareTasks = (0, import_react14.useCallback)((a, b) => {
+  const compareTasks = (0, import_react15.useCallback)((a, b) => {
     const ra = rankOf(a.taskType);
     const rb2 = rankOf(b.taskType);
     if (ra !== rb2) return ra - rb2;
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   }, [rankOf]);
-  const sortComparator = (0, import_react14.useCallback)((a, b) => {
+  const sortComparator = (0, import_react15.useCallback)((a, b) => {
     if (plannedSort !== "none") {
       const pa = a.plannedDate || "";
       const pb = b.plannedDate || "";
@@ -40321,7 +40449,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
   const fontSize = useTablePrefs((s) => s.fontSize);
   const rowHeight = useTablePrefs((s) => s.rowHeight);
   const pageZoom = useTablePrefs((s) => s.pageZoom);
-  const childrenMap = (0, import_react14.useMemo)(() => {
+  const childrenMap = (0, import_react15.useMemo)(() => {
     const m2 = /* @__PURE__ */ new Map();
     for (const r of rows) {
       if (!r.parentId) continue;
@@ -40332,7 +40460,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     for (const list of m2.values()) list.sort(sortComparator);
     return m2;
   }, [rows, sortComparator]);
-  const quickHitSet = (0, import_react14.useMemo)(() => {
+  const quickHitSet = (0, import_react15.useMemo)(() => {
     const q = search.trim().toLowerCase();
     if (q.length === 0) return null;
     const hits = /* @__PURE__ */ new Set();
@@ -40342,8 +40470,8 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     }
     return hits;
   }, [rows, search]);
-  const filterHits = (0, import_react14.useMemo)(() => evaluateFilter(rows, filter2, today), [rows, filter2, today]);
-  const hitSet = (0, import_react14.useMemo)(() => {
+  const filterHits = (0, import_react15.useMemo)(() => evaluateFilter(rows, filter2, today), [rows, filter2, today]);
+  const hitSet = (0, import_react15.useMemo)(() => {
     if (!quickHitSet && !filterHits) return null;
     if (!quickHitSet) return filterHits;
     if (!filterHits) return quickHitSet;
@@ -40351,13 +40479,13 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     for (const id of quickHitSet) if (filterHits.has(id)) merged.add(id);
     return merged;
   }, [quickHitSet, filterHits]);
-  const activeSelected = (0, import_react14.useMemo)(() => {
+  const activeSelected = (0, import_react15.useMemo)(() => {
     if (!hitSet) return selected;
     const next = /* @__PURE__ */ new Set();
     for (const id of selected) if (hitSet.has(id)) next.add(id);
     return next;
   }, [selected, hitSet]);
-  const visibleIds = (0, import_react14.useMemo)(() => {
+  const visibleIds = (0, import_react15.useMemo)(() => {
     if (!hitSet) return null;
     const ids = new Set(hitSet);
     for (const r of rows) {
@@ -40370,7 +40498,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     }
     return ids;
   }, [hitSet, rows, byId]);
-  const roots2 = (0, import_react14.useMemo)(() => {
+  const roots2 = (0, import_react15.useMemo)(() => {
     return rows.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (!r.parentId) return true;
@@ -40378,7 +40506,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
       return visibleIds ? !visibleIds.has(r.parentId) : false;
     }).sort(sortComparator);
   }, [rows, visibleIds, idSet, sortComparator]);
-  const filteredChildren = (0, import_react14.useMemo)(() => {
+  const filteredChildren = (0, import_react15.useMemo)(() => {
     if (!visibleIds) return childrenMap;
     const m2 = /* @__PURE__ */ new Map();
     for (const [pid, list] of childrenMap) {
@@ -40387,21 +40515,21 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     }
     return m2;
   }, [childrenMap, visibleIds]);
-  const selectableSet = (0, import_react14.useMemo)(() => {
+  const selectableSet = (0, import_react15.useMemo)(() => {
     const set3 = /* @__PURE__ */ new Set();
     for (const r of rows) {
       if (canModifyHint(identity3, r.teamTask, records)) set3.add(r.id);
     }
     return set3;
   }, [rows, identity3, records]);
-  const selectableIds = (0, import_react14.useMemo)(() => {
+  const selectableIds = (0, import_react15.useMemo)(() => {
     return rows.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (hitSet && !hitSet.has(r.id)) return false;
       return selectableSet.has(r.id);
     }).map((r) => r.id);
   }, [rows, visibleIds, hitSet, selectableSet]);
-  const depthMap = (0, import_react14.useMemo)(() => {
+  const depthMap = (0, import_react15.useMemo)(() => {
     const depths = /* @__PURE__ */ new Map();
     for (const r of rows) {
       let depth = 0;
@@ -40418,120 +40546,6 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     }
     return depths;
   }, [rows, byId]);
-  const patchCell = (0, import_react14.useCallback)(async (row, field2, raw) => {
-    if (!online) {
-      setNotice({ text: t2("team.offlineWrite"), error: true });
-      return;
-    }
-    const apiField = FIELD_API[field2];
-    if (!apiField) return;
-    let value = raw;
-    if (field2 === "name") {
-      const trimmed = raw.trim();
-      if (!trimmed) {
-        setNotice({ text: t2("validation.nameRequired"), error: true });
-        return;
-      }
-      if (Array.from(trimmed).length > 200) {
-        setNotice({ text: t2("team.validation.nameTooLong"), error: true });
-        return;
-      }
-      value = trimmed;
-    } else if (field2 === "taskId") {
-      const trimmed = raw.trim();
-      if (!trimmed) {
-        setNotice({ text: t2("validation.taskIdRequired"), error: true });
-        return;
-      }
-      if (Array.from(trimmed).length > 100) {
-        setNotice({ text: t2("team.drawer.fieldTooLong", { field: t2("columns.taskId"), max: "100" }), error: true });
-        return;
-      }
-      value = trimmed;
-    } else if (field2 === "workload") {
-      if (raw === "") value = null;
-      else {
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0) {
-          setNotice({ text: t2("team.validation.badWorkload"), error: true });
-          return;
-        }
-        value = n;
-      }
-    } else if (field2 === "plannedDate" || field2 === "actualDate") {
-      value = raw === "" ? null : raw;
-    } else if (field2 === "taskType" || field2 === "taskTag" || field2 === "coOwner") {
-      value = raw.trim() === "" ? null : raw;
-    }
-    setNotice(null);
-    const latest = await getTeamDb().teamTasks.get(row.teamTask.id) ?? row.teamTask;
-    try {
-      const payload = { base_rev: latest.rev, [apiField]: value };
-      await patchTeamTask(latest.id, payload);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
-        await applyTaskResponse(err.payload.task);
-        setNotice({ text: t2("team.conflictRetry"), error: true });
-      } else if (err instanceof ApiRequestError && err.status !== 401) {
-        setNotice({ text: err.message, error: true });
-      } else if (!(err instanceof ApiRequestError)) {
-        setNotice({ text: "\u4FDD\u5B58\u5931\u8D25", error: true });
-      }
-    }
-  }, [online, t2]);
-  const openCompleteDialog = (row) => {
-    setCompleteDialog({
-      id: row.id,
-      actualDate: row.actualDate ?? "",
-      workload: row.workload === null || row.workload === void 0 ? "" : String(row.workload),
-      isLeaf: row.isLeaf
-    });
-  };
-  const confirmComplete = async () => {
-    if (!completeDialog) return;
-    if (!online) {
-      setCompleteDialog({ ...completeDialog, error: t2("team.offlineWrite") });
-      return;
-    }
-    const latest = await getTeamDb().teamTasks.get(Number(completeDialog.id));
-    if (!latest) {
-      setCompleteDialog(null);
-      setNotice({ text: "\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5F52\u6863", error: true });
-      return;
-    }
-    const actualDate = completeDialog.actualDate || null;
-    if (!actualDate) {
-      setCompleteDialog({ ...completeDialog, error: t2("validation.completedNeedsActual") });
-      return;
-    }
-    let workload = null;
-    if (completeDialog.isLeaf) {
-      if (completeDialog.workload === "") {
-        setCompleteDialog({ ...completeDialog, error: t2("validation.completedNeedsWorkload") });
-        return;
-      }
-      workload = Number(completeDialog.workload);
-      if (!Number.isFinite(workload) || workload < 0) {
-        setCompleteDialog({ ...completeDialog, error: t2("team.validation.badWorkload") });
-        return;
-      }
-    }
-    try {
-      const payload = { base_rev: latest.rev, status: "\u5DF2\u5B8C\u6210", actual_date: actualDate };
-      if (completeDialog.isLeaf && workload !== null) payload.workload = workload;
-      await patchTeamTask(latest.id, payload);
-      setCompleteDialog(null);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
-        await applyTaskResponse(err.payload.task);
-        setCompleteDialog({ ...completeDialog, error: t2("team.conflictRetry") });
-      } else if (err instanceof ApiRequestError && err.status !== 401) {
-        setCompleteDialog({ ...completeDialog, error: err.message });
-      } else if (!(err instanceof ApiRequestError)) {
-        setCompleteDialog({ ...completeDialog, error: "\u4FDD\u5B58\u5931\u8D25" });
-      }
-    }
-  };
   const doBatchArchive = async () => {
     if (!online) {
       setNotice({ text: t2("team.offlineWrite"), error: true });
@@ -40591,7 +40605,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
       setRefreshing(false);
     }
   };
-  const columns = (0, import_react14.useMemo)(() => {
+  const columns = (0, import_react15.useMemo)(() => {
     const defs = [];
     defs.push(columnHelper.display({
       id: "__select",
@@ -40871,24 +40885,24 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     stickyOffset += col.getSize();
   }
   const tableRows = table.getRowModel().rows;
-  const parentRef = (0, import_react14.useRef)(null);
+  const parentRef = (0, import_react15.useRef)(null);
   const rowVirtualizer = useVirtualizer({
     count: tableRows.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 16
   });
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     rowVirtualizer.measure();
   }, [rowHeight]);
-  const exportScope = (0, import_react14.useMemo)(() => hitSet ? rows.filter((r) => hitSet.has(r.id)) : rows, [rows, hitSet]);
+  const exportScope = (0, import_react15.useMemo)(() => hitSet ? rows.filter((r) => hitSet.has(r.id)) : rows, [rows, hitSet]);
   const doExport = (format2) => {
     if (format2 === "csv") exportCsv(exportScope);
     else exportJson(exportScope);
     setNotice({ text: t2("export.success", { count: String(exportScope.length) }) });
     setExportOpen(false);
   };
-  const analyzer = (0, import_react14.useCallback)((sourceRows, mapping, existing, now) => analyzeTeamImport(sourceRows, mapping, existing, now, { identity: identity3, users, tasks: records, online }), [identity3, users, records, online]);
+  const analyzer = (0, import_react15.useCallback)((sourceRows, mapping, existing, now) => analyzeTeamImport(sourceRows, mapping, existing, now, { identity: identity3, users, tasks: records, online }), [identity3, users, records, online]);
   const doImport = async (imported) => {
     const count3 = await importTeamRecords(imported, { identity: identity3, users, tasks: records, online });
     log("info", "team", `imported ${count3} team task(s)`);
@@ -41119,15 +41133,15 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
 }
 
 // src/client/team/views/LoginView.tsx
-var import_react15 = require("react");
+var import_react16 = require("react");
 var import_jsx_runtime8 = require("react/jsx-runtime");
 function LoginView({ onLogin, onCancel }) {
   const stored = getAuth();
-  const [baseUrl, setBaseUrl] = (0, import_react15.useState)(stored?.baseUrl ?? "http://localhost:8000");
-  const [token, setToken] = (0, import_react15.useState)("");
-  const [showToken, setShowToken] = (0, import_react15.useState)(false);
-  const [busy, setBusy] = (0, import_react15.useState)(false);
-  const [error2, setError] = (0, import_react15.useState)("");
+  const [baseUrl, setBaseUrl] = (0, import_react16.useState)(stored?.baseUrl ?? "http://localhost:8000");
+  const [token, setToken] = (0, import_react16.useState)("");
+  const [showToken, setShowToken] = (0, import_react16.useState)(false);
+  const [busy, setBusy] = (0, import_react16.useState)(false);
+  const [error2, setError] = (0, import_react16.useState)("");
   const submit = async (e2) => {
     e2.preventDefault();
     const url = baseUrl.trim().replace(/\/+$/, "");
@@ -41215,7 +41229,7 @@ function LoginView({ onLogin, onCancel }) {
 }
 
 // src/client/team/views/ArchiveView.tsx
-var import_react16 = require("react");
+var import_react17 = require("react");
 var import_jsx_runtime9 = require("react/jsx-runtime");
 function ownerName(users, id) {
   const hit = users.find((u) => u.id === id);
@@ -41228,13 +41242,13 @@ function formatTime2(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 function ArchiveView({ identity: identity3, online }) {
-  const [tasks, setTasks] = (0, import_react16.useState)(null);
-  const [users, setUsers] = (0, import_react16.useState)([]);
-  const [error2, setError] = (0, import_react16.useState)("");
-  const [notice, setNotice] = (0, import_react16.useState)(null);
-  const [busyId, setBusyId] = (0, import_react16.useState)(null);
-  const [historyTask, setHistoryTask] = (0, import_react16.useState)(null);
-  const load = (0, import_react16.useCallback)(async () => {
+  const [tasks, setTasks] = (0, import_react17.useState)(null);
+  const [users, setUsers] = (0, import_react17.useState)([]);
+  const [error2, setError] = (0, import_react17.useState)("");
+  const [notice, setNotice] = (0, import_react17.useState)(null);
+  const [busyId, setBusyId] = (0, import_react17.useState)(null);
+  const [historyTask, setHistoryTask] = (0, import_react17.useState)(null);
+  const load = (0, import_react17.useCallback)(async () => {
     if (!online) {
       setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u52A0\u8F7D\u5F52\u6863\u5217\u8868");
       return;
@@ -41247,7 +41261,7 @@ function ArchiveView({ identity: identity3, online }) {
       if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
     }
   }, [online]);
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     void load();
     getCachedUsers().then(setUsers).catch(() => void 0);
   }, [load]);
@@ -41326,7 +41340,7 @@ function ArchiveView({ identity: identity3, online }) {
 }
 
 // src/client/team/views/UsersAdminView.tsx
-var import_react17 = require("react");
+var import_react18 = require("react");
 var import_jsx_runtime10 = require("react/jsx-runtime");
 var ROLE_LABELS = {
   system_admin: "\u7CFB\u7EDF\u7BA1\u7406\u5458",
@@ -41349,20 +41363,20 @@ function formatTime3(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 function UsersAdminView({ identity: identity3, online }) {
-  const [users, setUsers] = (0, import_react17.useState)([]);
-  const [audit, setAudit] = (0, import_react17.useState)([]);
-  const [loading, setLoading] = (0, import_react17.useState)(true);
-  const [error2, setError] = (0, import_react17.useState)("");
-  const [notice, setNotice] = (0, import_react17.useState)(null);
-  const [busyKey, setBusyKey] = (0, import_react17.useState)(null);
-  const [oneTime, setOneTime] = (0, import_react17.useState)(null);
-  const [copied, setCopied] = (0, import_react17.useState)(false);
-  const [newName, setNewName] = (0, import_react17.useState)("");
-  const [newRole, setNewRole] = (0, import_react17.useState)("task_owner");
-  const [editId, setEditId] = (0, import_react17.useState)(null);
-  const [editName, setEditName] = (0, import_react17.useState)("");
-  const [editRole, setEditRole] = (0, import_react17.useState)("task_owner");
-  const load = (0, import_react17.useCallback)(async () => {
+  const [users, setUsers] = (0, import_react18.useState)([]);
+  const [audit, setAudit] = (0, import_react18.useState)([]);
+  const [loading, setLoading] = (0, import_react18.useState)(true);
+  const [error2, setError] = (0, import_react18.useState)("");
+  const [notice, setNotice] = (0, import_react18.useState)(null);
+  const [busyKey, setBusyKey] = (0, import_react18.useState)(null);
+  const [oneTime, setOneTime] = (0, import_react18.useState)(null);
+  const [copied, setCopied] = (0, import_react18.useState)(false);
+  const [newName, setNewName] = (0, import_react18.useState)("");
+  const [newRole, setNewRole] = (0, import_react18.useState)("task_owner");
+  const [editId, setEditId] = (0, import_react18.useState)(null);
+  const [editName, setEditName] = (0, import_react18.useState)("");
+  const [editRole, setEditRole] = (0, import_react18.useState)("task_owner");
+  const load = (0, import_react18.useCallback)(async () => {
     if (!online) {
       setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u7528\u6237\u7BA1\u7406\u9700\u8981\u5728\u7EBF\u64CD\u4F5C");
       setLoading(false);
@@ -41383,7 +41397,7 @@ function UsersAdminView({ identity: identity3, online }) {
       setLoading(false);
     }
   }, [online]);
-  (0, import_react17.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     void load();
   }, [load]);
   const run = async (key, action, okText) => {
@@ -41607,10 +41621,10 @@ function UsersAdminView({ identity: identity3, online }) {
 }
 
 // src/client/views/TaskLedgerView.tsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 
 // src/client/views/TaskDetailDrawer.tsx
-var import_react18 = __toESM(require("react"), 1);
+var import_react19 = __toESM(require("react"), 1);
 function emptyForm(parentId, existing, now, presetTaskType) {
   const id = nextTaskId(existing.map((r) => r.id));
   const taskType = presetTaskType && taskTypeCode(presetTaskType) || "SP";
@@ -41637,25 +41651,25 @@ var inlineRowStyle = { display: "flex", gap: 8, alignItems: "center", marginTop:
 var chipStyle = { padding: "2px 10px", fontSize: 12 };
 function TaskDetailDrawer(props) {
   const { t: t2, mode, parentId, presetTaskType, initial, existing, onClose, onSave } = props;
-  const now = (0, import_react18.useMemo)(() => localNow(), []);
-  const [form, setForm] = (0, import_react18.useState)(() => {
+  const now = (0, import_react19.useMemo)(() => localNow(), []);
+  const [form, setForm] = (0, import_react19.useState)(() => {
     if (mode === "edit" && initial) return { ...initial };
     return emptyForm(parentId ?? null, existing, now, presetTaskType);
   });
-  const [issues, setIssues] = (0, import_react18.useState)([]);
-  const [typeOptions, setTypeOptions] = (0, import_react18.useState)(() => allTaskTypes(existing));
-  const [tagOptions, setTagOptions] = (0, import_react18.useState)(() => allTaskTags(existing));
-  const [addingType, setAddingType] = (0, import_react18.useState)(false);
-  const [newTypeCode, setNewTypeCode] = (0, import_react18.useState)("");
-  const [newTypeName, setNewTypeName] = (0, import_react18.useState)("");
-  const [editingType, setEditingType] = (0, import_react18.useState)(false);
-  const [editTypeName, setEditTypeName] = (0, import_react18.useState)("");
-  const [addingTag, setAddingTag] = (0, import_react18.useState)(false);
-  const [newTag, setNewTag] = (0, import_react18.useState)("");
-  const [commonOwners, setCommonOwners] = (0, import_react18.useState)(() => getCommonOwners());
-  const [personField, setPersonField] = (0, import_react18.useState)(() => getCommonOwners().length ? "owner" : null);
-  const [addingOwner, setAddingOwner] = (0, import_react18.useState)(false);
-  const [newOwner, setNewOwner] = (0, import_react18.useState)("");
+  const [issues, setIssues] = (0, import_react19.useState)([]);
+  const [typeOptions, setTypeOptions] = (0, import_react19.useState)(() => allTaskTypes(existing));
+  const [tagOptions, setTagOptions] = (0, import_react19.useState)(() => allTaskTags(existing));
+  const [addingType, setAddingType] = (0, import_react19.useState)(false);
+  const [newTypeCode, setNewTypeCode] = (0, import_react19.useState)("");
+  const [newTypeName, setNewTypeName] = (0, import_react19.useState)("");
+  const [editingType, setEditingType] = (0, import_react19.useState)(false);
+  const [editTypeName, setEditTypeName] = (0, import_react19.useState)("");
+  const [addingTag, setAddingTag] = (0, import_react19.useState)(false);
+  const [newTag, setNewTag] = (0, import_react19.useState)("");
+  const [commonOwners, setCommonOwners] = (0, import_react19.useState)(() => getCommonOwners());
+  const [personField, setPersonField] = (0, import_react19.useState)(() => getCommonOwners().length ? "owner" : null);
+  const [addingOwner, setAddingOwner] = (0, import_react19.useState)(false);
+  const [newOwner, setNewOwner] = (0, import_react19.useState)("");
   const currentParentId = mode === "edit" && initial ? initial.parentId : parentId ?? null;
   const set3 = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   const setTaskType = (value) => setForm((f) => ({
@@ -41721,28 +41735,28 @@ function TaskDetailDrawer(props) {
   };
   const personPicker = (target) => {
     if (personField !== target) return null;
-    return import_react18.default.createElement(
-      import_react18.default.Fragment,
+    return import_react19.default.createElement(
+      import_react19.default.Fragment,
       null,
-      import_react18.default.createElement(
+      import_react19.default.createElement(
         "div",
         { style: { ...inlineRowStyle, marginTop: 8 } },
-        commonOwners.map((name) => import_react18.default.createElement(
+        commonOwners.map((name) => import_react19.default.createElement(
           "span",
           { key: name, className: "tl-tag-chip" },
-          import_react18.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => applyCommonOwner(target, name) }, name),
-          import_react18.default.createElement("button", { type: "button", className: "tl-tag-del", title: t2("detail.deleteCommonOwner"), onClick: () => removeOwner(name) }, "\xD7")
+          import_react19.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => applyCommonOwner(target, name) }, name),
+          import_react19.default.createElement("button", { type: "button", className: "tl-tag-del", title: t2("detail.deleteCommonOwner"), onClick: () => removeOwner(name) }, "\xD7")
         )),
-        import_react18.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingOwner((v) => !v) }, "\uFF0B " + t2("detail.addCommonOwner"))
+        import_react19.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingOwner((v) => !v) }, "\uFF0B " + t2("detail.addCommonOwner"))
       ),
-      addingOwner && import_react18.default.createElement(
+      addingOwner && import_react19.default.createElement(
         "div",
         { style: inlineRowStyle },
-        import_react18.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.commonOwnerName"), value: newOwner, autoFocus: true, onChange: (e2) => setNewOwner(e2.target.value), onKeyDown: (e2) => {
+        import_react19.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.commonOwnerName"), value: newOwner, autoFocus: true, onChange: (e2) => setNewOwner(e2.target.value), onKeyDown: (e2) => {
           if (e2.key === "Enter") commitNewOwner();
         } }),
-        import_react18.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewOwner }, t2("common.confirm")),
-        import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+        import_react19.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewOwner }, t2("common.confirm")),
+        import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
           setAddingOwner(false);
           setNewOwner("");
         } }, t2("common.cancel"))
@@ -41799,39 +41813,39 @@ function TaskDetailDrawer(props) {
   const selectedTags = splitTaskTags(form.taskTag);
   const tagList = [.../* @__PURE__ */ new Set([...tagOptions, ...selectedTags])];
   const parentWorkload = initial && existing.some((r) => r.parentId === initial.id) ? sumDescendantWorkload(initial.id, existing) : null;
-  return import_react18.default.createElement(
+  return import_react19.default.createElement(
     "div",
     { className: "tl-drawer-overlay" },
-    import_react18.default.createElement(
+    import_react19.default.createElement(
       "div",
       { className: "tl-drawer" },
-      import_react18.default.createElement(
+      import_react19.default.createElement(
         "div",
         { className: "tl-drawer-head" },
-        import_react18.default.createElement(
+        import_react19.default.createElement(
           "div",
           { className: "tl-grow", style: { fontWeight: 600 } },
           mode === "create" ? t2("actions.add") : t2("detail.title")
         ),
-        import_react18.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.close"))
+        import_react19.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.close"))
       ),
-      import_react18.default.createElement(
+      import_react19.default.createElement(
         "div",
         { className: "tl-drawer-body" },
-        issues.length > 0 && import_react18.default.createElement(
+        issues.length > 0 && import_react19.default.createElement(
           "div",
           { className: "tl-notice tl-notice--error", style: { marginBottom: 12 } },
-          issues.map((m2, i) => import_react18.default.createElement("div", { key: i }, m2))
+          issues.map((m2, i) => import_react19.default.createElement("div", { key: i }, m2))
         ),
-        field(t2, "id", () => import_react18.default.createElement("input", { className: "tl-input", value: form.id, disabled: true, title: t2("detail.idLocked") })),
-        field(t2, "parentId", () => import_react18.default.createElement("input", { className: "tl-input", value: form.parentId ?? "", placeholder: t2("common.optional"), onChange: (e2) => set3("parentId", e2.target.value || null) })),
-        field(t2, "taskType", () => import_react18.default.createElement(
-          import_react18.default.Fragment,
+        field(t2, "id", () => import_react19.default.createElement("input", { className: "tl-input", value: form.id, disabled: true, title: t2("detail.idLocked") })),
+        field(t2, "parentId", () => import_react19.default.createElement("input", { className: "tl-input", value: form.parentId ?? "", placeholder: t2("common.optional"), onChange: (e2) => set3("parentId", e2.target.value || null) })),
+        field(t2, "taskType", () => import_react19.default.createElement(
+          import_react19.default.Fragment,
           null,
-          import_react18.default.createElement(
+          import_react19.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react18.default.createElement(
+            import_react19.default.createElement(
               "select",
               {
                 className: "tl-select",
@@ -41847,119 +41861,119 @@ function TaskDetailDrawer(props) {
                   }
                 }
               },
-              typeList.map((o) => import_react18.default.createElement("option", { key: o.code, value: o.code }, o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`)),
-              import_react18.default.createElement("option", { key: "__add__", value: "__add__" }, "\uFF0B " + t2("detail.addType"))
+              typeList.map((o) => import_react19.default.createElement("option", { key: o.code, value: o.code }, o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`)),
+              import_react19.default.createElement("option", { key: "__add__", value: "__add__" }, "\uFF0B " + t2("detail.addType"))
             ),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setEditingType(false);
               setAddingType((v) => !v);
             } }, "\uFF0B " + t2("detail.addType")),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: startEditType, disabled: !currentCode }, t2("detail.editType"))
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: startEditType, disabled: !currentCode }, t2("detail.editType"))
           ),
-          addingType && import_react18.default.createElement(
+          addingType && import_react19.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react18.default.createElement("input", { className: "tl-input", style: { width: 90 }, maxLength: 4, placeholder: t2("detail.typeCode"), value: newTypeCode, onChange: (e2) => setNewTypeCode(e2.target.value.toUpperCase()) }),
-            import_react18.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: newTypeName, onChange: (e2) => setNewTypeName(e2.target.value) }),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewType }, t2("common.confirm")),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react19.default.createElement("input", { className: "tl-input", style: { width: 90 }, maxLength: 4, placeholder: t2("detail.typeCode"), value: newTypeCode, onChange: (e2) => setNewTypeCode(e2.target.value.toUpperCase()) }),
+            import_react19.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: newTypeName, onChange: (e2) => setNewTypeName(e2.target.value) }),
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewType }, t2("common.confirm")),
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setAddingType(false);
               setNewTypeCode("");
               setNewTypeName("");
             } }, t2("common.cancel"))
           ),
-          editingType && import_react18.default.createElement(
+          editingType && import_react19.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react18.default.createElement("input", { className: "tl-input", style: { width: 90 }, value: currentCode, disabled: true }),
-            import_react18.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: editTypeName, autoFocus: true, onChange: (e2) => setEditTypeName(e2.target.value), onKeyDown: (e2) => {
+            import_react19.default.createElement("input", { className: "tl-input", style: { width: 90 }, value: currentCode, disabled: true }),
+            import_react19.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.typeName"), value: editTypeName, autoFocus: true, onChange: (e2) => setEditTypeName(e2.target.value), onKeyDown: (e2) => {
               if (e2.key === "Enter") commitEditType();
             } }),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitEditType }, t2("common.confirm")),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitEditType }, t2("common.confirm")),
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setEditingType(false);
               setEditTypeName("");
             } }, t2("common.cancel"))
           )
         )),
-        field(t2, "taskId", () => import_react18.default.createElement("input", { className: "tl-input", value: form.taskId, onChange: (e2) => set3("taskId", e2.target.value) })),
-        field(t2, "name", () => import_react18.default.createElement("input", { className: "tl-input", value: form.name, maxLength: TASK_NAME_MAX_LENGTH, onChange: (e2) => set3("name", e2.target.value) })),
-        field(t2, "owner", () => import_react18.default.createElement(
-          import_react18.default.Fragment,
+        field(t2, "taskId", () => import_react19.default.createElement("input", { className: "tl-input", value: form.taskId, onChange: (e2) => set3("taskId", e2.target.value) })),
+        field(t2, "name", () => import_react19.default.createElement("input", { className: "tl-input", value: form.name, maxLength: TASK_NAME_MAX_LENGTH, onChange: (e2) => set3("name", e2.target.value) })),
+        field(t2, "owner", () => import_react19.default.createElement(
+          import_react19.default.Fragment,
           null,
-          import_react18.default.createElement("input", { className: "tl-input", value: form.owner, onChange: (e2) => set3("owner", e2.target.value), onFocus: () => setPersonField("owner") }),
+          import_react19.default.createElement("input", { className: "tl-input", value: form.owner, onChange: (e2) => set3("owner", e2.target.value), onFocus: () => setPersonField("owner") }),
           personPicker("owner")
         )),
-        field(t2, "coOwner", () => import_react18.default.createElement(
-          import_react18.default.Fragment,
+        field(t2, "coOwner", () => import_react19.default.createElement(
+          import_react19.default.Fragment,
           null,
-          import_react18.default.createElement("input", { className: "tl-input", value: form.coOwner, onChange: (e2) => set3("coOwner", e2.target.value), onFocus: () => setPersonField("coOwner") }),
+          import_react19.default.createElement("input", { className: "tl-input", value: form.coOwner, onChange: (e2) => set3("coOwner", e2.target.value), onFocus: () => setPersonField("coOwner") }),
           personPicker("coOwner")
         )),
-        field(t2, "status", () => import_react18.default.createElement(
+        field(t2, "status", () => import_react19.default.createElement(
           "select",
           { className: "tl-select", value: form.status, onChange: (e2) => set3("status", e2.target.value) },
-          TASK_STATUSES.map((s) => import_react18.default.createElement("option", { key: s, value: s }, t2(`status.${s}`)))
+          TASK_STATUSES.map((s) => import_react19.default.createElement("option", { key: s, value: s }, t2(`status.${s}`)))
         )),
-        field(t2, "plannedDate", () => import_react18.default.createElement("input", { className: "tl-input", type: "date", value: form.plannedDate ?? "", onChange: (e2) => set3("plannedDate", e2.target.value || null) })),
-        field(t2, "actualDate", () => import_react18.default.createElement("input", { className: "tl-input", type: "date", value: form.actualDate ?? "", onChange: (e2) => set3("actualDate", e2.target.value || null) })),
-        field(t2, "workload", () => parentWorkload !== null ? import_react18.default.createElement("input", { className: "tl-input", value: parentWorkload, disabled: true, title: t2("detail.parentWorkloadAuto") }) : import_react18.default.createElement("input", { className: "tl-input", type: "number", step: "1", min: "0", value: form.workload ?? "", onChange: (e2) => set3("workload", e2.target.value === "" ? null : Number(e2.target.value)) })),
-        field(t2, "progress", () => import_react18.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.progress, onChange: (e2) => set3("progress", e2.target.value) })),
-        field(t2, "riskNext", () => import_react18.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.riskNext, onChange: (e2) => set3("riskNext", e2.target.value) })),
-        field(t2, "deliverable", () => import_react18.default.createElement("textarea", { className: "tl-input", rows: 2, value: form.deliverable, onChange: (e2) => set3("deliverable", e2.target.value) })),
-        field(t2, "taskTag", () => import_react18.default.createElement(
-          import_react18.default.Fragment,
+        field(t2, "plannedDate", () => import_react19.default.createElement("input", { className: "tl-input", type: "date", value: form.plannedDate ?? "", onChange: (e2) => set3("plannedDate", e2.target.value || null) })),
+        field(t2, "actualDate", () => import_react19.default.createElement("input", { className: "tl-input", type: "date", value: form.actualDate ?? "", onChange: (e2) => set3("actualDate", e2.target.value || null) })),
+        field(t2, "workload", () => parentWorkload !== null ? import_react19.default.createElement("input", { className: "tl-input", value: parentWorkload, disabled: true, title: t2("detail.parentWorkloadAuto") }) : import_react19.default.createElement("input", { className: "tl-input", type: "number", step: "1", min: "0", value: form.workload ?? "", onChange: (e2) => set3("workload", e2.target.value === "" ? null : Number(e2.target.value)) })),
+        field(t2, "progress", () => import_react19.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.progress, onChange: (e2) => set3("progress", e2.target.value) })),
+        field(t2, "riskNext", () => import_react19.default.createElement("textarea", { className: "tl-input", rows: 3, value: form.riskNext, onChange: (e2) => set3("riskNext", e2.target.value) })),
+        field(t2, "deliverable", () => import_react19.default.createElement("textarea", { className: "tl-input", rows: 2, value: form.deliverable, onChange: (e2) => set3("deliverable", e2.target.value) })),
+        field(t2, "taskTag", () => import_react19.default.createElement(
+          import_react19.default.Fragment,
           null,
-          import_react18.default.createElement(
+          import_react19.default.createElement(
             "div",
             { style: { ...inlineRowStyle, marginTop: 0 } },
-            tagList.map((tag) => import_react18.default.createElement(
+            tagList.map((tag) => import_react19.default.createElement(
               "span",
               { key: tag, className: "tl-tag-chip" },
-              import_react18.default.createElement("button", {
+              import_react19.default.createElement("button", {
                 type: "button",
                 className: "tl-btn" + (selectedTags.includes(tag) ? " tl-btn--primary" : ""),
                 style: chipStyle,
                 onClick: () => toggleTag(tag)
               }, tag),
-              import_react18.default.createElement("button", {
+              import_react19.default.createElement("button", {
                 type: "button",
                 className: "tl-tag-del",
                 title: t2("detail.deleteTag"),
                 onClick: () => void removeTag(tag)
               }, "\xD7")
             )),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingTag((v) => !v) }, "\uFF0B " + t2("detail.addTag"))
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", style: chipStyle, onClick: () => setAddingTag((v) => !v) }, "\uFF0B " + t2("detail.addTag"))
           ),
-          addingTag && import_react18.default.createElement(
+          addingTag && import_react19.default.createElement(
             "div",
             { style: inlineRowStyle },
-            import_react18.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.tagName"), value: newTag, onChange: (e2) => setNewTag(e2.target.value), onKeyDown: (e2) => {
+            import_react19.default.createElement("input", { className: "tl-input", style: { flex: 1 }, placeholder: t2("detail.tagName"), value: newTag, onChange: (e2) => setNewTag(e2.target.value), onKeyDown: (e2) => {
               if (e2.key === "Enter") commitNewTag();
             } }),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewTag }, t2("common.confirm")),
-            import_react18.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: commitNewTag }, t2("common.confirm")),
+            import_react19.default.createElement("button", { type: "button", className: "tl-btn", onClick: () => {
               setAddingTag(false);
               setNewTag("");
             } }, t2("common.cancel"))
           )
         )),
-        field(t2, "lastUpdated", () => import_react18.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) }))
+        field(t2, "lastUpdated", () => import_react19.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) }))
       ),
-      import_react18.default.createElement(
+      import_react19.default.createElement(
         "div",
         { className: "tl-drawer-head", style: { justifyContent: "flex-end", borderTop: "1px solid var(--dsw-alias-border-l1)", borderBottom: "none" } },
-        import_react18.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel")),
-        import_react18.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: save }, t2("common.save"))
+        import_react19.default.createElement("button", { className: "tl-btn", onClick: onClose }, t2("common.cancel")),
+        import_react19.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: save }, t2("common.save"))
       )
     )
   );
 }
 function field(t2, key, render2) {
-  return import_react18.default.createElement(
+  return import_react19.default.createElement(
     "div",
     { className: "tl-field" },
-    import_react18.default.createElement("label", null, t2(`columns.${key}`)),
+    import_react19.default.createElement("label", null, t2(`columns.${key}`)),
     render2()
   );
 }
@@ -41974,10 +41988,10 @@ function localNow() {
 }
 
 // src/client/views/useTaskInlineEdit.ts
-var import_react19 = require("react");
+var import_react20 = require("react");
 function useTaskInlineEdit(opts) {
   const { records, derived, setNotice } = opts;
-  const [completeDialog, setCompleteDialog] = (0, import_react19.useState)(null);
+  const [completeDialog, setCompleteDialog] = (0, import_react20.useState)(null);
   const patchCell = (id, field2, raw) => {
     const record = records.find((r) => r.id === id);
     if (!record) return;
@@ -42051,7 +42065,7 @@ function TaskLedgerView(props) {
   const { t: t2 } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react20.useMemo)(() => {
+  const derived = (0, import_react21.useMemo)(() => {
     try {
       return deriveAll(records, today);
     } catch (err) {
@@ -42059,49 +42073,49 @@ function TaskLedgerView(props) {
       throw err;
     }
   }, [records, today]);
-  const idSet = (0, import_react20.useMemo)(() => new Set(records.map((r) => r.id)), [records]);
+  const idSet = (0, import_react21.useMemo)(() => new Set(records.map((r) => r.id)), [records]);
   const optionsVersion = useOptionsVersion();
-  const taskTypeOptions = (0, import_react20.useMemo)(() => allTaskTypes(records), [records, optionsVersion]);
-  const headerMinSize = (0, import_react20.useMemo)(() => {
+  const taskTypeOptions = (0, import_react21.useMemo)(() => allTaskTypes(records), [records, optionsVersion]);
+  const headerMinSize = (0, import_react21.useMemo)(() => {
     const map3 = { __select: 32 };
     for (const colId of COLUMN_IDS) {
       map3[colId] = measureHeaderWidth2(t2(`columns.${colId}`)) + (colId === "plannedDate" ? SORT_ICON_WIDTH2 : 0);
     }
     return map3;
   }, [t2]);
-  const [expanded, setExpanded] = (0, import_react20.useState)({});
-  const [search, setSearch] = (0, import_react20.useState)("");
-  const [selected, setSelected] = (0, import_react20.useState)(/* @__PURE__ */ new Set());
-  const [drawer, setDrawer] = (0, import_react20.useState)(null);
-  const [notice, setNotice] = (0, import_react20.useState)(null);
-  const [showPageSettings, setShowPageSettings] = (0, import_react20.useState)(false);
-  const [plannedSort, setPlannedSort] = (0, import_react20.useState)("none");
-  const [typeOrder, setTypeOrder] = (0, import_react20.useState)(() => getTaskTypeOrder());
-  const [importOpen, setImportOpen] = (0, import_react20.useState)(false);
-  const [exportOpen, setExportOpen] = (0, import_react20.useState)(false);
-  const [logOpen, setLogOpen] = (0, import_react20.useState)(false);
+  const [expanded, setExpanded] = (0, import_react21.useState)({});
+  const [search, setSearch] = (0, import_react21.useState)("");
+  const [selected, setSelected] = (0, import_react21.useState)(/* @__PURE__ */ new Set());
+  const [drawer, setDrawer] = (0, import_react21.useState)(null);
+  const [notice, setNotice] = (0, import_react21.useState)(null);
+  const [showPageSettings, setShowPageSettings] = (0, import_react21.useState)(false);
+  const [plannedSort, setPlannedSort] = (0, import_react21.useState)("none");
+  const [typeOrder, setTypeOrder] = (0, import_react21.useState)(() => getTaskTypeOrder());
+  const [importOpen, setImportOpen] = (0, import_react21.useState)(false);
+  const [exportOpen, setExportOpen] = (0, import_react21.useState)(false);
+  const [logOpen, setLogOpen] = (0, import_react21.useState)(false);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
-  const [showFilter, setShowFilter] = (0, import_react20.useState)(false);
-  const [filter2, setFilter] = (0, import_react20.useState)(() => loadFilter());
+  const [showFilter, setShowFilter] = (0, import_react21.useState)(false);
+  const [filter2, setFilter] = (0, import_react21.useState)(() => loadFilter());
   const updateFilter = (next) => {
     setFilter(next);
     saveFilter(next);
   };
-  const validFilterCount = (0, import_react20.useMemo)(() => countValidConditions(filter2), [filter2]);
-  const tagOptions = (0, import_react20.useMemo)(() => allTaskTags(records), [records]);
-  const orderedTypes = (0, import_react20.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
-  const typeRank = (0, import_react20.useMemo)(() => {
+  const validFilterCount = (0, import_react21.useMemo)(() => countValidConditions(filter2), [filter2]);
+  const tagOptions = (0, import_react21.useMemo)(() => allTaskTags(records), [records]);
+  const orderedTypes = (0, import_react21.useMemo)(() => orderTaskTypes(taskTypeOptions, typeOrder), [taskTypeOptions, typeOrder]);
+  const typeRank = (0, import_react21.useMemo)(() => {
     const rank = /* @__PURE__ */ new Map();
     orderedTypes.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [orderedTypes]);
-  const compareTasks = (0, import_react20.useCallback)((a, b) => {
+  const compareTasks = (0, import_react21.useCallback)((a, b) => {
     const ra = typeRank.get(taskTypeCode(a.taskType)) ?? Number.MAX_SAFE_INTEGER;
     const rb2 = typeRank.get(taskTypeCode(b.taskType)) ?? Number.MAX_SAFE_INTEGER;
     if (ra !== rb2) return ra - rb2;
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   }, [typeRank]);
-  const sortComparator = (0, import_react20.useCallback)((a, b) => {
+  const sortComparator = (0, import_react21.useCallback)((a, b) => {
     if (plannedSort !== "none") {
       const pa = a.plannedDate || "";
       const pb = b.plannedDate || "";
@@ -42136,7 +42150,7 @@ function TaskLedgerView(props) {
   const fontSize = useTablePrefs((s) => s.fontSize);
   const rowHeight = useTablePrefs((s) => s.rowHeight);
   const pageZoom = useTablePrefs((s) => s.pageZoom);
-  const childrenMap = (0, import_react20.useMemo)(() => {
+  const childrenMap = (0, import_react21.useMemo)(() => {
     const m2 = /* @__PURE__ */ new Map();
     for (const r of derived) {
       if (!r.parentId) continue;
@@ -42147,7 +42161,7 @@ function TaskLedgerView(props) {
     for (const list of m2.values()) list.sort(sortComparator);
     return m2;
   }, [derived, sortComparator]);
-  const quickHitSet = (0, import_react20.useMemo)(() => {
+  const quickHitSet = (0, import_react21.useMemo)(() => {
     const q = search.trim().toLowerCase();
     if (q.length === 0) return null;
     const hits = /* @__PURE__ */ new Set();
@@ -42157,11 +42171,11 @@ function TaskLedgerView(props) {
     }
     return hits;
   }, [derived, search]);
-  const filterHits = (0, import_react20.useMemo)(
+  const filterHits = (0, import_react21.useMemo)(
     () => evaluateFilter(derived, filter2, today),
     [derived, filter2, today]
   );
-  const hitSet = (0, import_react20.useMemo)(() => {
+  const hitSet = (0, import_react21.useMemo)(() => {
     if (!quickHitSet && !filterHits) return null;
     if (!quickHitSet) return filterHits;
     if (!filterHits) return quickHitSet;
@@ -42169,13 +42183,13 @@ function TaskLedgerView(props) {
     for (const id of quickHitSet) if (filterHits.has(id)) merged.add(id);
     return merged;
   }, [quickHitSet, filterHits]);
-  const activeSelected = (0, import_react20.useMemo)(() => {
+  const activeSelected = (0, import_react21.useMemo)(() => {
     if (!hitSet) return selected;
     const next = /* @__PURE__ */ new Set();
     for (const id of selected) if (hitSet.has(id)) next.add(id);
     return next;
   }, [selected, hitSet]);
-  const visibleIds = (0, import_react20.useMemo)(() => {
+  const visibleIds = (0, import_react21.useMemo)(() => {
     if (!hitSet) return null;
     const ids = new Set(hitSet);
     for (const r of derived) {
@@ -42188,7 +42202,7 @@ function TaskLedgerView(props) {
     }
     return ids;
   }, [hitSet, derived]);
-  const roots2 = (0, import_react20.useMemo)(() => {
+  const roots2 = (0, import_react21.useMemo)(() => {
     return derived.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (!r.parentId) return true;
@@ -42196,7 +42210,7 @@ function TaskLedgerView(props) {
       return visibleIds ? !visibleIds.has(r.parentId) : false;
     }).sort(sortComparator);
   }, [derived, visibleIds, idSet, sortComparator]);
-  const filteredChildren = (0, import_react20.useMemo)(() => {
+  const filteredChildren = (0, import_react21.useMemo)(() => {
     if (!visibleIds) return childrenMap;
     const m2 = /* @__PURE__ */ new Map();
     for (const [pid, list] of childrenMap) {
@@ -42205,14 +42219,14 @@ function TaskLedgerView(props) {
     }
     return m2;
   }, [childrenMap, visibleIds]);
-  const selectableIds = (0, import_react20.useMemo)(() => {
+  const selectableIds = (0, import_react21.useMemo)(() => {
     return derived.filter((r) => {
       if (visibleIds && !visibleIds.has(r.id)) return false;
       if (hitSet && !hitSet.has(r.id)) return false;
       return true;
     }).map((r) => r.id);
   }, [derived, visibleIds, hitSet]);
-  const depthMap = (0, import_react20.useMemo)(() => {
+  const depthMap = (0, import_react21.useMemo)(() => {
     const byId = new Map(derived.map((r) => [r.id, r]));
     const depths = /* @__PURE__ */ new Map();
     for (const r of derived) {
@@ -42231,7 +42245,7 @@ function TaskLedgerView(props) {
     return depths;
   }, [derived]);
   const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records, derived, setNotice });
-  const columns = (0, import_react20.useMemo)(() => {
+  const columns = (0, import_react21.useMemo)(() => {
     const editableStatus = ["taskType", "taskId", "name", "owner", "coOwner", "status", "plannedDate", "actualDate", "workload", "progress", "riskNext", "deliverable", "lastUpdated"];
     const defs = [];
     defs.push(columnHelper2.display({
@@ -42239,7 +42253,7 @@ function TaskLedgerView(props) {
       size: 32,
       header: () => {
         const all = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
-        return import_react20.default.createElement("input", {
+        return import_react21.default.createElement("input", {
           type: "checkbox",
           className: "tl-checkbox",
           checked: all,
@@ -42255,7 +42269,7 @@ function TaskLedgerView(props) {
           }
         });
       },
-      cell: (info) => import_react20.default.createElement("input", {
+      cell: (info) => import_react21.default.createElement("input", {
         type: "checkbox",
         className: "tl-checkbox",
         disabled: !!(hitSet && !hitSet.has(info.row.original.id)),
@@ -42278,11 +42292,11 @@ function TaskLedgerView(props) {
       const kind = colId === "status" || colId === "taskType" ? "select" : colId === "workload" ? "number" : colId === "plannedDate" || colId === "actualDate" || colId === "lastUpdated" ? "date" : colId === "progress" || colId === "riskNext" || colId === "deliverable" ? "longtext" : "text";
       defs.push(columnHelper2.accessor(colId, {
         id: colId,
-        header: (info) => import_react20.default.createElement(
+        header: (info) => import_react21.default.createElement(
           "div",
           { style: { display: "flex", alignItems: "center", width: "100%" } },
-          import_react20.default.createElement("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 } }, t2(`columns.${colId}`)),
-          colId === "plannedDate" && import_react20.default.createElement("button", {
+          import_react21.default.createElement("span", { style: { flex: 1, textAlign: colId === "delayDays" || colId === "workload" ? "center" : void 0 } }, t2(`columns.${colId}`)),
+          colId === "plannedDate" && import_react21.default.createElement("button", {
             className: "tl-sort-btn" + (plannedSort !== "none" ? " tl-sort-btn--active" : ""),
             title: t2("sort.cycle"),
             onClick: (e2) => {
@@ -42291,7 +42305,7 @@ function TaskLedgerView(props) {
             }
           }, plannedSort === "asc" ? "\u25B2" : plannedSort === "desc" ? "\u25BC" : "\u21C5"),
           // 手柄覆盖右侧内边距并压住分隔线，贴近边框悬停即可触发调整样式。
-          import_react20.default.createElement("div", {
+          import_react21.default.createElement("div", {
             onMouseDown: (e2) => {
               beginResizeGuide(e2);
               info.header.getResizeHandler()(e2);
@@ -42323,13 +42337,13 @@ function TaskLedgerView(props) {
             const boldClass = isRootRow ? "tl-cell--bold" : "";
             const depth = depthMap.get(row.id) ?? 0;
             const nameCellClass = [cellClass, boldClass].filter(Boolean).join(" ");
-            return import_react20.default.createElement(
+            return import_react21.default.createElement(
               "div",
               {
                 style: { display: "flex", alignItems: "center", width: "100%", boxSizing: "border-box", paddingLeft: depth * 12 }
               },
-              hasKids ? import_react20.default.createElement("span", { className: "tl-expand", onClick: () => info.row.toggleExpanded() }, isExpanded ? "\u25BE" : "\u25B8") : import_react20.default.createElement("span", { className: "tl-expand", style: { visibility: "hidden" } }, "\u25B8"),
-              editable ? import_react20.default.createElement(EditableCell, {
+              hasKids ? import_react21.default.createElement("span", { className: "tl-expand", onClick: () => info.row.toggleExpanded() }, isExpanded ? "\u25BE" : "\u25B8") : import_react21.default.createElement("span", { className: "tl-expand", style: { visibility: "hidden" } }, "\u25B8"),
+              editable ? import_react21.default.createElement(EditableCell, {
                 value,
                 kind: "text",
                 title: String(value ?? ""),
@@ -42337,8 +42351,8 @@ function TaskLedgerView(props) {
                 flex: true,
                 plain: true,
                 onCommit: (raw) => patchCell(row.id, "name", raw)
-              }) : import_react20.default.createElement("span", { className: nameCellClass }, String(value ?? "")),
-              import_react20.default.createElement("button", {
+              }) : import_react21.default.createElement("span", { className: nameCellClass }, String(value ?? "")),
+              import_react21.default.createElement("button", {
                 className: "tl-btn",
                 title: t2("actions.addChild"),
                 style: { padding: "0 6px", fontSize: 11 },
@@ -42347,7 +42361,7 @@ function TaskLedgerView(props) {
                   setDrawer({ mode: "create", parentId: row.id, presetTaskType: row.taskType });
                 }
               }, "\uFF0B"),
-              import_react20.default.createElement("button", {
+              import_react21.default.createElement("button", {
                 className: "tl-btn",
                 title: t2("actions.edit"),
                 style: { padding: "0 6px", fontSize: 11, marginLeft: 4 },
@@ -42359,7 +42373,7 @@ function TaskLedgerView(props) {
             );
           }
           if (colId === "taskTag") {
-            return import_react20.default.createElement(TagSelect, {
+            return import_react21.default.createElement(TagSelect, {
               value: row.taskTag ?? "",
               options: tagOptions,
               onChange: (next) => {
@@ -42369,19 +42383,19 @@ function TaskLedgerView(props) {
           }
           if (colId === "workload" && !row.isLeaf) {
             const display = value === null || value === void 0 ? "" : String(value);
-            return import_react20.default.createElement("span", { className: "tl-cell--bold", title: t2("detail.parentWorkloadAuto") }, display || "\xA0");
+            return import_react21.default.createElement("span", { className: "tl-cell--bold", title: t2("detail.parentWorkloadAuto") }, display || "\xA0");
           }
           if (!editable) {
             if (colId === "isLeaf") {
               const label = row.isLeaf ? t2("common.yes") : t2("common.no");
-              return import_react20.default.createElement("span", { className: cellClass, title: label }, label);
+              return import_react21.default.createElement("span", { className: cellClass, title: label }, label);
             }
             if (colId === "delayDays") {
               const v = row.delayDays > 0 ? String(row.delayDays) : "";
-              return import_react20.default.createElement("span", { className: cellClass, title: v }, v || "\xA0");
+              return import_react21.default.createElement("span", { className: cellClass, title: v }, v || "\xA0");
             }
             const display = value === null || value === void 0 ? "" : String(value);
-            return import_react20.default.createElement("span", { className: cellClass, title: display }, display || "\xA0");
+            return import_react21.default.createElement("span", { className: cellClass, title: display }, display || "\xA0");
           }
           let options;
           let displayValue2 = value;
@@ -42398,7 +42412,7 @@ function TaskLedgerView(props) {
             displayValue2 = value;
             selectTitle = taskTypeLabel(value, taskTypeOptions);
           }
-          return import_react20.default.createElement(EditableCell, {
+          return import_react21.default.createElement(EditableCell, {
             value: displayValue2,
             kind,
             options,
@@ -42447,14 +42461,14 @@ function TaskLedgerView(props) {
     stickyOffset += col.getSize();
   }
   const rows = table.getRowModel().rows;
-  const parentRef = (0, import_react20.useRef)(null);
+  const parentRef = (0, import_react21.useRef)(null);
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => rowHeight,
     overscan: 16
   });
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     rowVirtualizer.measure();
   }, [rowHeight]);
   const doDelete = () => {
@@ -42485,7 +42499,7 @@ function TaskLedgerView(props) {
     log("info", "import", `imported ${rows2.length} rows ok`);
     setNotice({ text: tr("import.success", { count: String(rows2.length) }) });
   };
-  const exportScope = (0, import_react20.useMemo)(() => hitSet ? derived.filter((r) => hitSet.has(r.id)) : derived, [derived, hitSet]);
+  const exportScope = (0, import_react21.useMemo)(() => hitSet ? derived.filter((r) => hitSet.has(r.id)) : derived, [derived, hitSet]);
   const doExport = (format2) => {
     if (format2 === "csv") exportCsv(exportScope);
     else exportJson(exportScope);
@@ -42509,42 +42523,42 @@ function TaskLedgerView(props) {
     "--tl-font-size": `${fontSize}px`,
     "--tl-row-height": `${rowHeight}px`
   };
-  return import_react20.default.createElement(
+  return import_react21.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react20.default.createElement(
+    import_react21.default.createElement(
       "div",
       { className: "tl-page", style: pageStyle },
-      import_react20.default.createElement(
+      import_react21.default.createElement(
         "div",
         { className: "tl-toolbar" },
-        import_react20.default.createElement("input", { className: "tl-input", placeholder: t2("filter.placeholder"), value: search, onChange: (e2) => setSearch(e2.target.value), style: { width: 220 } }),
-        import_react20.default.createElement("button", {
+        import_react21.default.createElement("input", { className: "tl-input", placeholder: t2("filter.placeholder"), value: search, onChange: (e2) => setSearch(e2.target.value), style: { width: 220 } }),
+        import_react21.default.createElement("button", {
           className: "tl-btn" + (showFilter ? " tl-btn--active" : ""),
           onClick: () => setShowFilter((v) => !v)
-        }, t2("actions.filter"), validFilterCount > 0 && import_react20.default.createElement("span", { className: "tl-filter-badge" }, String(validFilterCount))),
-        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => {
+        }, t2("actions.filter"), validFilterCount > 0 && import_react21.default.createElement("span", { className: "tl-filter-badge" }, String(validFilterCount))),
+        import_react21.default.createElement("button", { className: "tl-btn", onClick: () => {
           setExpanded({});
         } }, t2("actions.collapseAll")),
-        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => {
+        import_react21.default.createElement("button", { className: "tl-btn", onClick: () => {
           const all = {};
           records.forEach((r) => {
             if (childrenMap.has(r.id)) all[r.id] = true;
           });
           setExpanded(all);
         } }, t2("actions.expandAll")),
-        import_react20.default.createElement("div", { className: "tl-grow" }),
-        import_react20.default.createElement("button", {
+        import_react21.default.createElement("div", { className: "tl-grow" }),
+        import_react21.default.createElement("button", {
           className: "tl-btn" + (showPageSettings ? " tl-btn--active" : ""),
           onClick: () => setShowPageSettings((v) => !v)
         }, t2("actions.pageSettings")),
-        import_react20.default.createElement("button", { className: "tl-btn", disabled: activeSelected.size === 0, onClick: doDelete }, t2("actions.delete")),
-        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(true) }, t2("actions.export")),
-        import_react20.default.createElement("button", { className: "tl-btn", onClick: openImport }, t2("actions.import")),
-        import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setLogOpen(true) }, t2("log.title")),
-        import_react20.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => setDrawer({ mode: "create", parentId: null }) }, t2("actions.add"))
+        import_react21.default.createElement("button", { className: "tl-btn", disabled: activeSelected.size === 0, onClick: doDelete }, t2("actions.delete")),
+        import_react21.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(true) }, t2("actions.export")),
+        import_react21.default.createElement("button", { className: "tl-btn", onClick: openImport }, t2("actions.import")),
+        import_react21.default.createElement("button", { className: "tl-btn", onClick: () => setLogOpen(true) }, t2("log.title")),
+        import_react21.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => setDrawer({ mode: "create", parentId: null }) }, t2("actions.add"))
       ),
-      showFilter && import_react20.default.createElement(FilterPanel, {
+      showFilter && import_react21.default.createElement(FilterPanel, {
         t: t2,
         filter: filter2,
         onChange: updateFilter,
@@ -42554,23 +42568,23 @@ function TaskLedgerView(props) {
         taskTypes: taskTypeOptions,
         tags: tagOptions
       }),
-      notice && import_react20.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
-      import_react20.default.createElement(
+      notice && import_react21.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
+      import_react21.default.createElement(
         "div",
         { className: "tl-table-wrap tl-table-wrap--scroll-x", ref: parentRef },
-        import_react20.default.createElement(
+        import_react21.default.createElement(
           "div",
           { style: { height: totalSize, position: "relative", width: tableWidth + 240, minWidth: "100%" } },
-          import_react20.default.createElement(
+          import_react21.default.createElement(
             "table",
             { className: "tl-table", style: { width: tableWidth } },
-            import_react20.default.createElement(
+            import_react21.default.createElement(
               "thead",
               null,
-              table.getHeaderGroups().map((hg) => import_react20.default.createElement(
+              table.getHeaderGroups().map((hg) => import_react21.default.createElement(
                 "tr",
                 { key: hg.id },
-                hg.headers.map((header) => import_react20.default.createElement("th", {
+                hg.headers.map((header) => import_react21.default.createElement("th", {
                   key: header.id,
                   className: "tl-th" + (stickyLeft[header.column.id] !== void 0 ? " tl-th--sticky" : ""),
                   style: {
@@ -42580,16 +42594,16 @@ function TaskLedgerView(props) {
                 }, flexRender(header.column.columnDef.header, header.getContext())))
               ))
             ),
-            import_react20.default.createElement(
+            import_react21.default.createElement(
               "tbody",
               null,
-              virtualItems.length > 0 && import_react20.default.createElement("tr", { style: { height: virtualItems[0].start } }),
+              virtualItems.length > 0 && import_react21.default.createElement("tr", { style: { height: virtualItems[0].start } }),
               virtualItems.map((vi) => {
                 const row = rows[vi.index];
-                return import_react20.default.createElement(
+                return import_react21.default.createElement(
                   "tr",
                   { key: row.id, className: rowClass(row.original), style: { height: rowHeight } },
-                  row.getVisibleCells().map((cell) => import_react20.default.createElement("td", {
+                  row.getVisibleCells().map((cell) => import_react21.default.createElement("td", {
                     key: cell.id,
                     className: "tl-td" + (stickyLeft[cell.column.id] !== void 0 ? " tl-td--sticky" : "") + (cell.column.id === "delayDays" || cell.column.id === "workload" ? " tl-td--center" : ""),
                     style: {
@@ -42599,14 +42613,14 @@ function TaskLedgerView(props) {
                   }, flexRender(cell.column.columnDef.cell, cell.getContext())))
                 );
               }),
-              virtualItems.length > 0 && import_react20.default.createElement("tr", { style: { height: Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end) } })
+              virtualItems.length > 0 && import_react21.default.createElement("tr", { style: { height: Math.max(0, totalSize - virtualItems[virtualItems.length - 1].end) } })
             )
           )
         ),
-        rows.length === 0 && import_react20.default.createElement("div", { className: "tl-empty" }, t2("common.empty"))
+        rows.length === 0 && import_react21.default.createElement("div", { className: "tl-empty" }, t2("common.empty"))
       )
     ),
-    showPageSettings && import_react20.default.createElement(PageSettingsModal, {
+    showPageSettings && import_react21.default.createElement(PageSettingsModal, {
       t: t2,
       columns: table.getAllLeafColumns().filter((c) => c.id !== "__select").map((col) => ({
         id: col.id,
@@ -42621,7 +42635,7 @@ function TaskLedgerView(props) {
       onResetTypeOrder: resetTypeOrder,
       onClose: () => setShowPageSettings(false)
     }),
-    drawer && import_react20.default.createElement(TaskDetailDrawer, {
+    drawer && import_react21.default.createElement(TaskDetailDrawer, {
       t: t2,
       mode: drawer.mode,
       parentId: drawer.parentId,
@@ -42634,54 +42648,55 @@ function TaskLedgerView(props) {
         else await db.tasks.update(record.id, record);
       }
     }),
-    completeDialog && import_react20.default.createElement(CompleteTaskDialog, {
+    completeDialog && import_react21.default.createElement(CompleteTaskDialog, {
       t: t2,
       dialog: completeDialog,
       onChange: (next) => setCompleteDialog(next),
       onCancel: () => setCompleteDialog(null),
       onConfirm: confirmComplete
     }),
-    importOpen && import_react20.default.createElement(ImportDialog, {
+    importOpen && import_react21.default.createElement(ImportDialog, {
       t: t2,
       existing: records,
       onClose: () => setImportOpen(false),
       onImport: doImport
     }),
-    exportOpen && import_react20.default.createElement(
+    exportOpen && import_react21.default.createElement(
       "div",
       { className: "tl-modal-overlay" },
-      import_react20.default.createElement(
+      import_react21.default.createElement(
         "div",
         { className: "tl-modal", style: { width: "min(420px, 100%)" } },
-        import_react20.default.createElement(
+        import_react21.default.createElement(
           "div",
           { className: "tl-modal-head" },
-          import_react20.default.createElement("strong", null, t2("export.title"))
+          import_react21.default.createElement("strong", null, t2("export.title"))
         ),
-        import_react20.default.createElement(
+        import_react21.default.createElement(
           "div",
           { className: "tl-modal-body" },
-          import_react20.default.createElement("div", { style: { fontSize: 12 } }, t2("export.count", { count: String(exportScope.length) })),
-          hitSet ? import_react20.default.createElement("div", { className: "tl-hint", style: { padding: "6px 0 0" } }, t2("export.scopeHit")) : null
+          import_react21.default.createElement("div", { style: { fontSize: 12 } }, t2("export.count", { count: String(exportScope.length) })),
+          hitSet ? import_react21.default.createElement("div", { className: "tl-hint", style: { padding: "6px 0 0" } }, t2("export.scopeHit")) : null
         ),
-        import_react20.default.createElement(
+        import_react21.default.createElement(
           "div",
           { className: "tl-modal-foot" },
-          import_react20.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(false) }, t2("common.cancel")),
-          import_react20.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => doExport("csv") }, t2("export.csv")),
-          import_react20.default.createElement("button", { className: "tl-btn", onClick: () => doExport("json") }, t2("export.json"))
+          import_react21.default.createElement("button", { className: "tl-btn", onClick: () => setExportOpen(false) }, t2("common.cancel")),
+          import_react21.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: () => doExport("csv") }, t2("export.csv")),
+          import_react21.default.createElement("button", { className: "tl-btn", onClick: () => doExport("json") }, t2("export.json"))
         )
       )
     ),
-    logOpen && import_react20.default.createElement(LogViewer, { t: t2, onClose: () => setLogOpen(false) }),
-    import_react20.default.createElement(ResizeGuide, { guide: resizeGuide })
+    logOpen && import_react21.default.createElement(LogViewer, { t: t2, onClose: () => setLogOpen(false) }),
+    import_react21.default.createElement(ResizeGuide, { guide: resizeGuide })
   );
 }
 
 // src/client/views/ReminderView.tsx
-var import_react21 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 var UNFINISHED = ["\u8FDB\u884C\u4E2D", "\u5F85\u542F\u52A8", "\u6682\u505C"];
 var COLUMNS = [
+  "source",
   "parentId",
   "taskType",
   "taskId",
@@ -42699,6 +42714,7 @@ var COLUMNS = [
   "lastUpdated"
 ];
 var DEFAULT_WIDTHS = {
+  source: 96,
   parentId: 160,
   taskType: 100,
   taskId: 100,
@@ -42730,13 +42746,36 @@ function shiftDay(base2, days2) {
   return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() + days2);
 }
 function ReminderView(props) {
-  const { t: t2 } = props;
+  const { t: t2, identity: identity3, online } = props;
   const today = useToday();
-  const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react21.useMemo)(() => deriveAll(records, today), [records, today]);
-  const [typeOrder, setTypeOrder] = (0, import_react21.useState)(() => getTaskTypeOrder());
+  const personalRecords = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers = useLiveQuery(async () => {
+    const row = await getTeamDb().kv.get("users");
+    return row?.value ?? [];
+  }, []) ?? [];
+  const teamTaskTypes = useLiveQuery(async () => {
+    const row = await getTeamDb().kv.get("taskTypes");
+    return row?.value ?? [];
+  }, []) ?? [];
+  const teamTypeOptions = (0, import_react22.useMemo)(
+    () => teamTaskTypes.map((item) => ({ code: item.code, name: item.name })),
+    [teamTaskTypes]
+  );
+  const personalDerived = (0, import_react22.useMemo)(() => deriveAll(personalRecords, today), [personalRecords, today]);
+  const teamRows = (0, import_react22.useMemo)(() => buildTeamRows(teamTasks, teamUsers, today), [teamTasks, teamUsers, today]);
+  const rows = (0, import_react22.useMemo)(() => [
+    ...personalDerived.map((r) => ({ ...r, source: "personal" })),
+    ...teamRows.map((r) => ({ ...r, source: "team" }))
+  ], [personalDerived, teamRows]);
+  const teamEditableSet = (0, import_react22.useMemo)(() => {
+    const set3 = /* @__PURE__ */ new Set();
+    for (const r of teamRows) if (canModifyHint(identity3, r.teamTask, teamTasks)) set3.add(r.id);
+    return set3;
+  }, [teamRows, identity3, teamTasks]);
+  const [typeOrder, setTypeOrder] = (0, import_react22.useState)(() => getTaskTypeOrder());
   const optionsVersion = useOptionsVersion();
-  const typeOptions = (0, import_react21.useMemo)(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder, optionsVersion]);
+  const typeOptions = (0, import_react22.useMemo)(() => orderTaskTypes(allTaskTypes(rows), typeOrder), [rows, typeOrder, optionsVersion]);
   const moveType = (code, delta) => {
     const list = typeOptions.map((option) => option.code);
     const at = list.indexOf(code);
@@ -42750,13 +42789,14 @@ function ReminderView(props) {
     saveTaskTypeOrder([]);
     setTypeOrder([]);
   };
-  const tagOptions = (0, import_react21.useMemo)(() => allTaskTags(records), [records]);
-  const typeRank = (0, import_react21.useMemo)(() => {
+  const tagOptions = (0, import_react22.useMemo)(() => allTaskTags(rows), [rows]);
+  const teamTagOptions = (0, import_react22.useMemo)(() => allTaskTags(teamRows), [teamRows]);
+  const typeRank = (0, import_react22.useMemo)(() => {
     const rank = /* @__PURE__ */ new Map();
     typeOptions.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [typeOptions]);
-  const [sectionSort, setSectionSort] = (0, import_react21.useState)({
+  const [sectionSort, setSectionSort] = (0, import_react22.useState)({
     thisWeek: "asc",
     nextWeek: "asc",
     delayed: "asc",
@@ -42778,7 +42818,7 @@ function ReminderView(props) {
     if (ra !== rb2) return ra - rb2;
     return (a.taskId || "").localeCompare(b.taskId || "", void 0, { numeric: true });
   };
-  const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = (0, import_react21.useMemo)(() => {
+  const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = (0, import_react22.useMemo)(() => {
     const empty = {
       thisWeekRows: [],
       nextWeekRows: [],
@@ -42794,7 +42834,7 @@ function ReminderView(props) {
     const nextStart = formatDate2(nextMonday);
     const nextEnd = formatDate2(shiftDay(nextMonday, 6));
     const inRange = (value, start2, end2) => !!value && value >= start2 && value <= end2;
-    const leaves = derived.filter((r) => r.isLeaf);
+    const leaves = rows.filter((r) => r.isLeaf);
     const unfinished = leaves.filter((r) => UNFINISHED.includes(r.status));
     return {
       thisWeekRows: unfinished.filter((r) => r.isDelayed !== "\u662F" && inRange(r.plannedDate, thisStart, thisEnd)).sort(compareTasks(sectionSort.thisWeek)),
@@ -42802,8 +42842,8 @@ function ReminderView(props) {
       delayedRows: unfinished.filter((r) => r.isDelayed === "\u662F").sort(compareTasks(sectionSort.delayed)),
       doneRows: leaves.filter((r) => r.status === "\u5DF2\u5B8C\u6210" && inRange(r.actualDate, thisStart, thisEnd)).sort(compareTasks(sectionSort.doneThisWeek))
     };
-  }, [derived, today, typeRank, sectionSort]);
-  const byId = (0, import_react21.useMemo)(() => new Map(records.map((r) => [r.id, r])), [records]);
+  }, [rows, today, typeRank, sectionSort]);
+  const byId = (0, import_react22.useMemo)(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const parentPath = (record) => {
     const names = [];
     let cur = record.parentId;
@@ -42826,11 +42866,19 @@ function ReminderView(props) {
   const fontSize = useTablePrefs((s) => s.fontSize);
   const rowHeight = useTablePrefs((s) => s.rowHeight);
   const pageZoom = useTablePrefs((s) => s.pageZoom);
-  const [showPageSettings, setShowPageSettings] = (0, import_react21.useState)(false);
-  const [drawer, setDrawer] = (0, import_react21.useState)(null);
-  const [notice, setNotice] = (0, import_react21.useState)(null);
+  const [showPageSettings, setShowPageSettings] = (0, import_react22.useState)(false);
+  const [drawer, setDrawer] = (0, import_react22.useState)(null);
+  const [teamDrawer, setTeamDrawer] = (0, import_react22.useState)(null);
+  const [notice, setNotice] = (0, import_react22.useState)(null);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
-  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records, derived, setNotice });
+  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records: personalRecords, derived: personalDerived, setNotice });
+  const {
+    patchCell: patchTeamCell,
+    completeDialog: teamCompleteDialog,
+    setCompleteDialog: setTeamCompleteDialog,
+    openCompleteDialog: openTeamCompleteDialog,
+    confirmComplete: confirmTeamComplete
+  } = useTeamTaskEdit({ t: t2, online, setNotice });
   const widthOf = (id) => columnSizing[PREF_PREFIX + id] ?? DEFAULT_WIDTHS[id];
   const isVisible = (id) => columnVisibility[PREF_PREFIX + id] ?? id !== "lastUpdated";
   const visibleColumns = COLUMNS.filter((id) => isVisible(id));
@@ -42862,25 +42910,280 @@ function ReminderView(props) {
     document.addEventListener("mouseup", onUp);
   };
   const columnLabel = (id) => id === "parentId" ? t2("reminder.parentTask") : t2(`columns.${id}`);
-  const statusOptions = (0, import_react21.useMemo)(
+  const statusOptions = (0, import_react22.useMemo)(
     () => TASK_STATUSES.map((s) => ({ label: t2(`status.${s}`), value: s })),
     [t2]
   );
-  const typeSelectOptions = (0, import_react21.useMemo)(
+  const typeSelectOptions = (0, import_react22.useMemo)(
     () => typeOptions.map((o) => ({ label: o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`, value: o.code })),
     [typeOptions]
   );
+  const teamTypeLabel = (value) => {
+    const code = taskTypeCode(value) || value;
+    const hit = teamTypeOptions.find((o) => o.code === code);
+    if (!hit) return value;
+    return hit.name === hit.code ? hit.code : `${hit.name}\uFF08${hit.code}\uFF09`;
+  };
+  const teamTypeSelectOptions = (current) => {
+    const code = taskTypeCode(current) || current;
+    const options = code && !teamTypeOptions.some((o) => o.code === code) ? [...teamTypeOptions, { code, name: code }] : teamTypeOptions;
+    return options.map((o) => ({ label: o.name === o.code ? o.code : `${o.name}\uFF08${o.code}\uFF09`, value: o.code }));
+  };
+  const renderTeamCell = (r, id, canEdit) => {
+    const textTd = (value, className = "tl-td") => {
+      const text3 = value === null || value === void 0 ? "" : String(value);
+      return import_react22.default.createElement("td", { className, title: text3 }, text3 || "\xA0");
+    };
+    const task = r.teamTask;
+    if (id === "name") {
+      return import_react22.default.createElement(
+        "td",
+        { className: "tl-td" },
+        import_react22.default.createElement(
+          "div",
+          { style: { display: "flex", alignItems: "center", width: "100%", boxSizing: "border-box" } },
+          canEdit ? import_react22.default.createElement(EditableCell, {
+            value: r.name,
+            kind: "text",
+            plain: true,
+            flex: true,
+            title: r.name,
+            onCommit: (raw) => {
+              void patchTeamCell(r, "name", raw);
+            }
+          }) : import_react22.default.createElement("span", { title: r.name, style: { flex: 1, overflow: "hidden", textOverflow: "ellipsis" } }, r.name || "\xA0"),
+          canCreateChildHint(identity3, task, teamTasks) && import_react22.default.createElement("button", {
+            className: "tl-btn",
+            title: t2("actions.addChild"),
+            style: { padding: "0 6px", fontSize: 11 },
+            disabled: !online,
+            onClick: (e2) => {
+              e2.stopPropagation();
+              setTeamDrawer({ mode: "create", parentId: task.id, presetTaskType: r.taskType });
+            }
+          }, "\uFF0B"),
+          import_react22.default.createElement("button", {
+            className: "tl-btn",
+            title: t2("actions.edit"),
+            style: { padding: "0 6px", fontSize: 11, marginLeft: 4 },
+            onClick: (e2) => {
+              e2.stopPropagation();
+              setTeamDrawer({ mode: "edit", taskId: task.id });
+            }
+          }, "\u270E")
+        )
+      );
+    }
+    if (canEdit) {
+      switch (id) {
+        case "taskType":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.taskType,
+              kind: "select",
+              options: teamTypeSelectOptions(r.taskType),
+              title: teamTypeLabel(r.taskType),
+              onCommit: (raw) => {
+                void patchTeamCell(r, "taskType", raw);
+              }
+            })
+          );
+        case "taskId":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.taskId,
+              kind: "text",
+              plain: true,
+              title: r.taskId,
+              onCommit: (raw) => {
+                void patchTeamCell(r, "taskId", raw);
+              }
+            })
+          );
+        case "status":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.status,
+              kind: "select",
+              options: statusOptions,
+              title: t2(`status.${r.status}`),
+              selectClass: (draft) => `tl-select--pill tl-tone--${statusTone(draft)}`,
+              onCommit: (raw) => {
+                if (raw === "\u5DF2\u5B8C\u6210") {
+                  openTeamCompleteDialog(r);
+                  return;
+                }
+                void patchTeamCell(r, "status", raw);
+              }
+            })
+          );
+        case "plannedDate":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.plannedDate,
+              kind: "date",
+              title: r.plannedDate ?? "",
+              onCommit: (raw) => {
+                void patchTeamCell(r, "plannedDate", raw);
+              }
+            })
+          );
+        case "actualDate":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.actualDate,
+              kind: "date",
+              title: r.actualDate ?? "",
+              onCommit: (raw) => {
+                void patchTeamCell(r, "actualDate", raw);
+              }
+            })
+          );
+        case "workload":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td tl-td--center" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.workload,
+              kind: "number",
+              title: String(r.workload ?? ""),
+              onCommit: (raw) => {
+                void patchTeamCell(r, "workload", raw);
+              }
+            })
+          );
+        case "progress":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.progress,
+              kind: "longtext",
+              title: r.progress ?? "",
+              onCommit: (raw) => {
+                void patchTeamCell(r, "progress", raw);
+              }
+            })
+          );
+        case "riskNext":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.riskNext,
+              kind: "longtext",
+              title: r.riskNext ?? "",
+              onCommit: (raw) => {
+                void patchTeamCell(r, "riskNext", raw);
+              }
+            })
+          );
+        case "deliverable":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(EditableCell, {
+              value: r.deliverable,
+              kind: "longtext",
+              title: r.deliverable ?? "",
+              onCommit: (raw) => {
+                void patchTeamCell(r, "deliverable", raw);
+              }
+            })
+          );
+        case "taskTag":
+          return import_react22.default.createElement(
+            "td",
+            { className: "tl-td" },
+            import_react22.default.createElement(TagSelect, {
+              value: r.taskTag ?? "",
+              options: teamTagOptions,
+              onChange: (next) => {
+                if (next !== r.taskTag) void patchTeamCell(r, "taskTag", next);
+              }
+            })
+          );
+        default:
+          break;
+      }
+    }
+    switch (id) {
+      case "taskType":
+        return import_react22.default.createElement("td", { className: "tl-td", title: teamTypeLabel(r.taskType) }, teamTypeLabel(r.taskType) || "\xA0");
+      case "status":
+        return import_react22.default.createElement(
+          "td",
+          { className: "tl-td" },
+          import_react22.default.createElement("span", {
+            className: `tl-select--pill tl-tone--${statusTone(r.status)}`,
+            title: t2(`status.${r.status}`)
+          }, t2(`status.${r.status}`))
+        );
+      case "workload":
+        return textTd(r.workload, "tl-td tl-td--center");
+      case "taskTag": {
+        const tags = splitTaskTags(r.taskTag);
+        return import_react22.default.createElement(
+          "td",
+          { className: "tl-td" },
+          tags.length ? import_react22.default.createElement("span", {
+            style: { display: "inline-flex", alignItems: "center", gap: 4, maxWidth: "100%", overflow: "hidden" }
+          }, tags.map((tag) => import_react22.default.createElement("span", { key: tag, className: "tl-chip" }, tag))) : "\xA0"
+        );
+      }
+      case "taskId":
+        return textTd(r.taskId);
+      case "owner":
+        return textTd(r.owner);
+      case "plannedDate":
+        return textTd(r.plannedDate);
+      case "actualDate":
+        return textTd(r.actualDate);
+      case "progress":
+        return textTd(r.progress);
+      case "riskNext":
+        return textTd(r.riskNext);
+      case "deliverable":
+        return textTd(r.deliverable);
+      case "lastUpdated":
+        return textTd(r.lastUpdated);
+      default:
+        return import_react22.default.createElement("td", { className: "tl-td" });
+    }
+  };
   const renderCell = (r, id) => {
+    if (id === "source") {
+      return import_react22.default.createElement(
+        "td",
+        { className: "tl-td" },
+        import_react22.default.createElement("span", {
+          className: `tl-chip tl-tone--${r.source === "team" ? "brand" : "neutral"}`
+        }, t2(`reminder.source.${r.source}`))
+      );
+    }
+    if (r.source === "team" && id !== "parentId" && id !== "delayDays") {
+      return renderTeamCell(r, id, online && teamEditableSet.has(r.id));
+    }
     switch (id) {
       case "parentId": {
         const path = parentPath(r);
-        return import_react21.default.createElement("td", { className: "tl-td", title: path }, path || "\xA0");
+        return import_react22.default.createElement("td", { className: "tl-td", title: path }, path || "\xA0");
       }
       case "taskType":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.taskType,
             kind: "select",
             options: typeSelectOptions,
@@ -42889,10 +43192,10 @@ function ReminderView(props) {
           })
         );
       case "taskId":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.taskId,
             kind: "text",
             plain: true,
@@ -42901,13 +43204,13 @@ function ReminderView(props) {
           })
         );
       case "name":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(
+          import_react22.default.createElement(
             "div",
             { style: { display: "flex", alignItems: "center", width: "100%", boxSizing: "border-box" } },
-            import_react21.default.createElement(EditableCell, {
+            import_react22.default.createElement(EditableCell, {
               value: r.name,
               kind: "text",
               plain: true,
@@ -42915,7 +43218,7 @@ function ReminderView(props) {
               title: r.name,
               onCommit: (raw) => patchCell(r.id, "name", raw)
             }),
-            import_react21.default.createElement("button", {
+            import_react22.default.createElement("button", {
               className: "tl-btn",
               title: t2("actions.addChild"),
               style: { padding: "0 6px", fontSize: 11 },
@@ -42924,7 +43227,7 @@ function ReminderView(props) {
                 setDrawer({ mode: "create", parentId: r.id, presetTaskType: r.taskType });
               }
             }, "\uFF0B"),
-            import_react21.default.createElement("button", {
+            import_react22.default.createElement("button", {
               className: "tl-btn",
               title: t2("actions.edit"),
               style: { padding: "0 6px", fontSize: 11, marginLeft: 4 },
@@ -42936,10 +43239,10 @@ function ReminderView(props) {
           )
         );
       case "owner":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.owner,
             kind: "text",
             plain: true,
@@ -42948,10 +43251,10 @@ function ReminderView(props) {
           })
         );
       case "status":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.status,
             kind: "select",
             options: statusOptions,
@@ -42967,10 +43270,10 @@ function ReminderView(props) {
           })
         );
       case "plannedDate":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.plannedDate,
             kind: "date",
             title: r.plannedDate ?? "",
@@ -42978,10 +43281,10 @@ function ReminderView(props) {
           })
         );
       case "actualDate":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.actualDate,
             kind: "date",
             title: r.actualDate ?? "",
@@ -42989,12 +43292,12 @@ function ReminderView(props) {
           })
         );
       case "delayDays":
-        return import_react21.default.createElement("td", { className: "tl-td tl-td--center" }, r.delayDays > 0 ? tr("delay.days", { days: r.delayDays }) : "");
+        return import_react22.default.createElement("td", { className: "tl-td tl-td--center" }, r.delayDays > 0 ? tr("delay.days", { days: r.delayDays }) : "");
       case "workload":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td tl-td--center" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.workload,
             kind: "number",
             title: String(r.workload ?? ""),
@@ -43002,10 +43305,10 @@ function ReminderView(props) {
           })
         );
       case "progress":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.progress,
             kind: "longtext",
             title: r.progress ?? "",
@@ -43013,10 +43316,10 @@ function ReminderView(props) {
           })
         );
       case "riskNext":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.riskNext,
             kind: "longtext",
             title: r.riskNext ?? "",
@@ -43024,10 +43327,10 @@ function ReminderView(props) {
           })
         );
       case "deliverable":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.deliverable,
             kind: "longtext",
             title: r.deliverable ?? "",
@@ -43035,10 +43338,10 @@ function ReminderView(props) {
           })
         );
       case "taskTag":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(TagSelect, {
+          import_react22.default.createElement(TagSelect, {
             value: r.taskTag ?? "",
             options: tagOptions,
             onChange: (next) => {
@@ -43047,10 +43350,10 @@ function ReminderView(props) {
           })
         );
       case "lastUpdated":
-        return import_react21.default.createElement(
+        return import_react22.default.createElement(
           "td",
           { className: "tl-td" },
-          import_react21.default.createElement(EditableCell, {
+          import_react22.default.createElement(EditableCell, {
             value: r.lastUpdated,
             kind: "date",
             title: r.lastUpdated ?? "",
@@ -43058,59 +43361,59 @@ function ReminderView(props) {
           })
         );
       default:
-        return import_react21.default.createElement("td", { className: "tl-td" });
+        return import_react22.default.createElement("td", { className: "tl-td" });
     }
   };
   const totalWidth = visibleColumns.reduce((sum3, id) => sum3 + widthOf(id), 0);
-  const renderSection = (titleKey, sectionKey, rows, variant) => {
+  const renderSection = (titleKey, sectionKey, rows2, variant) => {
     const sort4 = sectionSort[sectionKey];
-    const totalWorkload = rows.reduce((sum3, r) => sum3 + (r.workload ?? 0), 0);
-    return import_react21.default.createElement(
+    const totalWorkload = rows2.reduce((sum3, r) => sum3 + (r.workload ?? 0), 0);
+    return import_react22.default.createElement(
       "div",
       { className: "tl-reminder-section", key: titleKey },
-      import_react21.default.createElement(
+      import_react22.default.createElement(
         "h4",
         { className: "tl-reminder-title" + (variant === "delayed" ? " tl-reminder-title--delayed" : "") },
         t2(titleKey),
-        import_react21.default.createElement("span", { className: "tl-reminder-count" }, tr("reminder.count", { count: String(rows.length) })),
-        sectionKey === "doneThisWeek" && import_react21.default.createElement(
+        import_react22.default.createElement("span", { className: "tl-reminder-count" }, tr("reminder.count", { count: String(rows2.length) })),
+        sectionKey === "doneThisWeek" && import_react22.default.createElement(
           "span",
           { className: "tl-reminder-count" },
           tr("reminder.workloadTotal", { hours: Math.round(totalWorkload * 100) / 100 })
         )
       ),
-      import_react21.default.createElement(
+      import_react22.default.createElement(
         "div",
         { className: "tl-table-wrap tl-table-wrap--scroll-x" },
-        import_react21.default.createElement(
+        import_react22.default.createElement(
           "div",
           { style: { width: totalWidth + 240, minWidth: "100%" } },
-          import_react21.default.createElement(
+          import_react22.default.createElement(
             "table",
             { className: "tl-table", style: { width: totalWidth } },
-            import_react21.default.createElement(
+            import_react22.default.createElement(
               "colgroup",
               null,
-              visibleColumns.map((id) => import_react21.default.createElement("col", { key: id, style: { width: widthOf(id) } }))
+              visibleColumns.map((id) => import_react22.default.createElement("col", { key: id, style: { width: widthOf(id) } }))
             ),
-            import_react21.default.createElement(
+            import_react22.default.createElement(
               "thead",
               null,
-              import_react21.default.createElement(
+              import_react22.default.createElement(
                 "tr",
                 null,
-                visibleColumns.map((id) => import_react21.default.createElement(
+                visibleColumns.map((id) => import_react22.default.createElement(
                   "th",
                   {
                     key: id,
                     className: "tl-th" + (stickyLeft[id] !== void 0 ? " tl-th--sticky" : ""),
                     style: stickyLeft[id] !== void 0 ? { left: stickyLeft[id] } : void 0
                   },
-                  import_react21.default.createElement(
+                  import_react22.default.createElement(
                     "div",
                     { style: { display: "flex", alignItems: "center", width: "100%" } },
-                    import_react21.default.createElement("span", { style: { flex: 1, textAlign: id === "delayDays" || id === "workload" ? "center" : void 0 } }, columnLabel(id)),
-                    id === "plannedDate" && import_react21.default.createElement("button", {
+                    import_react22.default.createElement("span", { style: { flex: 1, textAlign: id === "delayDays" || id === "workload" ? "center" : void 0 } }, columnLabel(id)),
+                    id === "plannedDate" && import_react22.default.createElement("button", {
                       className: "tl-sort-btn" + (sort4 !== "none" ? " tl-sort-btn--active" : ""),
                       title: t2("sort.cycle"),
                       onClick: (e2) => {
@@ -43121,7 +43424,7 @@ function ReminderView(props) {
                         }));
                       }
                     }, sort4 === "asc" ? "\u25B2" : sort4 === "desc" ? "\u25BC" : "\u21C5"),
-                    import_react21.default.createElement("span", {
+                    import_react22.default.createElement("span", {
                       style: {
                         position: "absolute",
                         top: 0,
@@ -43137,17 +43440,17 @@ function ReminderView(props) {
                 ))
               )
             ),
-            import_react21.default.createElement(
+            import_react22.default.createElement(
               "tbody",
               null,
-              rows.map((r) => {
-                return import_react21.default.createElement(
+              rows2.map((r) => {
+                return import_react22.default.createElement(
                   "tr",
                   { key: r.id, className: "tl-row" + (variant === "delayed" ? " tl-row--delayed" : ""), style: { height: rowHeight } },
                   visibleColumns.map((id) => {
                     const cell = renderCell(r, id);
                     const left = stickyLeft[id];
-                    return left === void 0 ? import_react21.default.cloneElement(cell, { key: id }) : import_react21.default.cloneElement(cell, {
+                    return left === void 0 ? import_react22.default.cloneElement(cell, { key: id }) : import_react22.default.cloneElement(cell, {
                       key: id,
                       className: cell.props.className + " tl-td--sticky",
                       style: { ...cell.props.style, left }
@@ -43155,7 +43458,7 @@ function ReminderView(props) {
                   })
                 );
               }),
-              rows.length === 0 && import_react21.default.createElement("tr", null, import_react21.default.createElement("td", { className: "tl-empty", colSpan: Math.max(1, visibleColumns.length) }, t2("common.empty")))
+              rows2.length === 0 && import_react22.default.createElement("tr", null, import_react22.default.createElement("td", { className: "tl-empty", colSpan: Math.max(1, visibleColumns.length) }, t2("common.empty")))
             )
           )
         )
@@ -43169,24 +43472,29 @@ function ReminderView(props) {
     "--tl-font-size": `${fontSize}px`,
     "--tl-row-height": `${rowHeight}px`
   };
-  return import_react21.default.createElement(
+  return import_react22.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react21.default.createElement(
+    !online && import_react22.default.createElement(
+      "div",
+      { className: "tm-banner tm-banner--warn" },
+      "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5F53\u524D\u4E3A\u56E2\u961F\u7F13\u5B58\u53EA\u8BFB\u89C6\u56FE\uFF0C\u6570\u636E\u53EF\u80FD\u8FC7\u671F\uFF1B\u5199\u64CD\u4F5C\u9700\u5728\u7EBF\u3002"
+    ),
+    import_react22.default.createElement(
       "div",
       { className: "tl-page", style: pageStyle },
-      import_react21.default.createElement(
+      import_react22.default.createElement(
         "div",
         { className: "tl-toolbar" },
-        import_react21.default.createElement("div", { className: "tl-grow" }),
-        import_react21.default.createElement("span", { className: "tl-hint" }, t2("reminder.scope")),
-        import_react21.default.createElement("button", {
+        import_react22.default.createElement("div", { className: "tl-grow" }),
+        import_react22.default.createElement("span", { className: "tl-hint" }, t2("reminder.scope")),
+        import_react22.default.createElement("button", {
           className: "tl-btn" + (showPageSettings ? " tl-btn--active" : ""),
           onClick: () => setShowPageSettings((v) => !v)
         }, t2("actions.pageSettings"))
       ),
-      notice && import_react21.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
-      import_react21.default.createElement(
+      notice && import_react22.default.createElement("div", { className: "tl-notice" + (notice.error ? " tl-notice--error" : ""), style: { margin: "8px 12px 0" }, onClick: () => setNotice(null) }, notice.text),
+      import_react22.default.createElement(
         "div",
         { className: "tl-reminder-scroll" },
         renderSection("reminder.thisWeek", "thisWeek", thisWeekRows),
@@ -43195,7 +43503,7 @@ function ReminderView(props) {
         renderSection("reminder.doneThisWeek", "doneThisWeek", doneRows)
       )
     ),
-    showPageSettings && import_react21.default.createElement(PageSettingsModal, {
+    showPageSettings && import_react22.default.createElement(PageSettingsModal, {
       t: t2,
       columns: COLUMNS.map((id) => ({
         id,
@@ -43210,32 +43518,51 @@ function ReminderView(props) {
       onResetTypeOrder: resetTypeOrder,
       onClose: () => setShowPageSettings(false)
     }),
-    drawer && import_react21.default.createElement(TaskDetailDrawer, {
+    drawer && import_react22.default.createElement(TaskDetailDrawer, {
       t: t2,
       mode: drawer.mode,
       parentId: drawer.parentId,
       presetTaskType: drawer.presetTaskType,
       initial: drawer.initial ?? null,
-      existing: records,
+      existing: personalRecords,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
         if (isNew) await db.tasks.add(record);
         else await db.tasks.update(record.id, record);
       }
     }),
-    completeDialog && import_react21.default.createElement(CompleteTaskDialog, {
+    teamDrawer && identity3 && import_react22.default.createElement(TaskDrawer, {
+      mode: teamDrawer.mode,
+      task: teamDrawer.mode === "edit" && teamDrawer.taskId != null ? teamTasks.find((task) => task.id === teamDrawer.taskId) ?? null : null,
+      parentId: teamDrawer.parentId ?? null,
+      presetTaskType: teamDrawer.presetTaskType ?? null,
+      taskTypes: teamTypeOptions,
+      tasks: teamTasks,
+      users: teamUsers,
+      identity: identity3,
+      online,
+      onClose: () => setTeamDrawer(null)
+    }),
+    completeDialog && import_react22.default.createElement(CompleteTaskDialog, {
       t: t2,
       dialog: completeDialog,
       onChange: (next) => setCompleteDialog(next),
       onCancel: () => setCompleteDialog(null),
       onConfirm: confirmComplete
     }),
-    import_react21.default.createElement(ResizeGuide, { guide: resizeGuide })
+    teamCompleteDialog && import_react22.default.createElement(CompleteTaskDialog, {
+      t: t2,
+      dialog: teamCompleteDialog,
+      onChange: (next) => setTeamCompleteDialog(next),
+      onCancel: () => setTeamCompleteDialog(null),
+      onConfirm: () => void confirmTeamComplete()
+    }),
+    import_react22.default.createElement(ResizeGuide, { guide: resizeGuide })
   );
 }
 
 // src/client/views/DashboardView.tsx
-var import_react22 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 
 // node_modules/tslib/tslib.es6.js
 var extendStatics = function(d, b) {
@@ -118034,11 +118361,11 @@ function DashboardView(props) {
   const { t: t2 } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = (0, import_react22.useMemo)(() => deriveAll(records, today), [records, today]);
-  const leafs = (0, import_react22.useMemo)(() => derived.filter((r) => r.isLeaf), [derived]);
-  const stats = (0, import_react22.useMemo)(() => buildStats(leafs), [leafs]);
-  const refs = [(0, import_react22.useRef)(null), (0, import_react22.useRef)(null), (0, import_react22.useRef)(null), (0, import_react22.useRef)(null)];
-  (0, import_react22.useEffect)(() => {
+  const derived = (0, import_react23.useMemo)(() => deriveAll(records, today), [records, today]);
+  const leafs = (0, import_react23.useMemo)(() => derived.filter((r) => r.isLeaf), [derived]);
+  const stats = (0, import_react23.useMemo)(() => buildStats(leafs), [leafs]);
+  const refs = [(0, import_react23.useRef)(null), (0, import_react23.useRef)(null), (0, import_react23.useRef)(null), (0, import_react23.useRef)(null)];
+  (0, import_react23.useEffect)(() => {
     const charts2 = refs.map((ref) => ref.current ? init2(ref.current) : null);
     const statusLabels = Object.fromEntries(TASK_STATUSES.map((s) => [s, t2(`status.${s}`)]));
     const delayLabels = { \u662F: t2("delay.\u662F"), \u5426: t2("delay.\u5426"), \u5F85\u8865: t2("delay.\u5F85\u8865") };
@@ -118067,38 +118394,38 @@ function DashboardView(props) {
     ["dashboard.chart.owner", 2],
     ["dashboard.chart.delay", 3]
   ];
-  return import_react22.default.createElement(
+  return import_react23.default.createElement(
     "div",
     { className: "tl-root", style: { overflow: "auto" } },
-    import_react22.default.createElement("div", { className: "tl-hint", style: { paddingTop: 12 } }, t2("dashboard.leafOnly")),
-    import_react22.default.createElement(
+    import_react23.default.createElement("div", { className: "tl-hint", style: { paddingTop: 12 } }, t2("dashboard.leafOnly")),
+    import_react23.default.createElement(
       "div",
       { className: "tl-grid-cards" },
-      cards.map(([key, value]) => import_react22.default.createElement(
+      cards.map(([key, value]) => import_react23.default.createElement(
         "div",
         { key, className: "tl-card" },
-        import_react22.default.createElement("b", null, String(value)),
-        import_react22.default.createElement("span", null, t2(key))
+        import_react23.default.createElement("b", null, String(value)),
+        import_react23.default.createElement("span", null, t2(key))
       ))
     ),
-    import_react22.default.createElement(
+    import_react23.default.createElement(
       "div",
       { className: "tl-charts" },
-      charts.map(([key, idx]) => import_react22.default.createElement(
+      charts.map(([key, idx]) => import_react23.default.createElement(
         "div",
         { key, className: "tl-chart" },
-        import_react22.default.createElement("h4", null, t2(key)),
-        import_react22.default.createElement("div", { className: "tl-chart-box", ref: refs[idx] })
+        import_react23.default.createElement("h4", null, t2(key)),
+        import_react23.default.createElement("div", { className: "tl-chart-box", ref: refs[idx] })
       ))
     )
   );
 }
 
 // src/client/views/SyncView.tsx
-var import_react25 = require("react");
+var import_react26 = require("react");
 
 // src/client/views/SyncHistory.tsx
-var import_react23 = require("react");
+var import_react24 = require("react");
 var import_jsx_runtime11 = require("react/jsx-runtime");
 function pad3(value) {
   return String(value).padStart(2, "0");
@@ -118115,13 +118442,13 @@ function errorMessage(t2, error2) {
 }
 function SyncHistory(props) {
   const { t: t2, config, onChanged } = props;
-  const [entries, setEntries] = (0, import_react23.useState)([]);
-  const [busy, setBusy] = (0, import_react23.useState)(false);
-  const [error2, setError] = (0, import_react23.useState)("");
-  const [preview, setPreview] = (0, import_react23.useState)(null);
-  const [previewBusy, setPreviewBusy] = (0, import_react23.useState)(false);
-  const [confirm, setConfirm] = (0, import_react23.useState)(null);
-  const [restoring, setRestoring] = (0, import_react23.useState)(false);
+  const [entries, setEntries] = (0, import_react24.useState)([]);
+  const [busy, setBusy] = (0, import_react24.useState)(false);
+  const [error2, setError] = (0, import_react24.useState)("");
+  const [preview, setPreview] = (0, import_react24.useState)(null);
+  const [previewBusy, setPreviewBusy] = (0, import_react24.useState)(false);
+  const [confirm, setConfirm] = (0, import_react24.useState)(null);
+  const [restoring, setRestoring] = (0, import_react24.useState)(false);
   const load = async () => {
     if (validateConnection(config).length) {
       setEntries([]);
@@ -118138,7 +118465,7 @@ function SyncHistory(props) {
       setBusy(false);
     }
   };
-  (0, import_react23.useEffect)(() => {
+  (0, import_react24.useEffect)(() => {
     void load();
   }, []);
   const openPreview = async (entry) => {
@@ -118291,7 +118618,7 @@ function SyncHistory(props) {
 }
 
 // src/client/views/SyncCleanup.tsx
-var import_react24 = require("react");
+var import_react25 = require("react");
 var import_jsx_runtime12 = require("react/jsx-runtime");
 function errorMessage2(t2, error2) {
   if (error2 instanceof SyncError) return t2(error2.key, { message: error2.detail || "" });
@@ -118299,12 +118626,12 @@ function errorMessage2(t2, error2) {
 }
 function SyncCleanup(props) {
   const { t: t2, config, onCleaned } = props;
-  const [types, setTypes] = (0, import_react24.useState)([]);
-  const [selected, setSelected] = (0, import_react24.useState)(/* @__PURE__ */ new Set());
-  const [busy, setBusy] = (0, import_react24.useState)(false);
-  const [error2, setError] = (0, import_react24.useState)("");
-  const [notice, setNotice] = (0, import_react24.useState)("");
-  const [step, setStep] = (0, import_react24.useState)(0);
+  const [types, setTypes] = (0, import_react25.useState)([]);
+  const [selected, setSelected] = (0, import_react25.useState)(/* @__PURE__ */ new Set());
+  const [busy, setBusy] = (0, import_react25.useState)(false);
+  const [error2, setError] = (0, import_react25.useState)("");
+  const [notice, setNotice] = (0, import_react25.useState)("");
+  const [step, setStep] = (0, import_react25.useState)(0);
   const load = async () => {
     if (validateConnection(config).length) {
       setTypes([]);
@@ -118324,10 +118651,10 @@ function SyncCleanup(props) {
       setBusy(false);
     }
   };
-  (0, import_react24.useEffect)(() => {
+  (0, import_react25.useEffect)(() => {
     void load();
   }, []);
-  const chosen = (0, import_react24.useMemo)(() => types.filter((item) => selected.has(item.code)), [types, selected]);
+  const chosen = (0, import_react25.useMemo)(() => types.filter((item) => selected.has(item.code)), [types, selected]);
   const totalRoots = chosen.reduce((sum3, item) => sum3 + item.rootCount, 0);
   const totalTasks = chosen.reduce((sum3, item) => sum3 + item.taskCount, 0);
   const toggle = (code, checked) => {
@@ -118459,17 +118786,17 @@ function errorMessage3(t2, error2) {
 }
 function SyncView(props) {
   const { t: t2 } = props;
-  const [config, setConfig] = (0, import_react25.useState)(() => getSyncConfig());
-  const [state, setState] = (0, import_react25.useState)(() => getSyncState());
-  const [base2, setBase] = (0, import_react25.useState)(void 0);
-  const [busy, setBusy] = (0, import_react25.useState)(null);
-  const [notice, setNotice] = (0, import_react25.useState)(null);
+  const [config, setConfig] = (0, import_react26.useState)(() => getSyncConfig());
+  const [state, setState] = (0, import_react26.useState)(() => getSyncState());
+  const [base2, setBase] = (0, import_react26.useState)(void 0);
+  const [busy, setBusy] = (0, import_react26.useState)(null);
+  const [notice, setNotice] = (0, import_react26.useState)(null);
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const refresh = (0, import_react25.useCallback)(async () => {
+  const refresh = (0, import_react26.useCallback)(async () => {
     setState(getSyncState());
     setBase(await getSyncBase());
   }, []);
-  (0, import_react25.useEffect)(() => {
+  (0, import_react26.useEffect)(() => {
     void refresh();
     const timer = setInterval(() => {
       void refresh();
@@ -118477,7 +118804,7 @@ function SyncView(props) {
     return () => clearInterval(timer);
   }, [refresh]);
   const optionsVersion = useOptionsVersion();
-  const typeOptions = (0, import_react25.useMemo)(() => {
+  const typeOptions = (0, import_react26.useMemo)(() => {
     const list = allTaskTypes(records);
     const known = new Set(list.map((o) => o.code));
     for (const code of config.scopeTypes) {
@@ -118488,12 +118815,12 @@ function SyncView(props) {
     }
     return list;
   }, [records, config.scopeTypes, optionsVersion]);
-  const preview = (0, import_react25.useMemo)(() => computeScopePreview(records, config), [records, config]);
-  const localScope = (0, import_react25.useMemo)(
+  const preview = (0, import_react26.useMemo)(() => computeScopePreview(records, config), [records, config]);
+  const localScope = (0, import_react26.useMemo)(
     () => computeScope(records, [], base2?.tasks ?? [], config).ids,
     [records, base2, config]
   );
-  const dirty = (0, import_react25.useMemo)(() => {
+  const dirty = (0, import_react26.useMemo)(() => {
     if (!base2) return false;
     const local = records.filter((r) => localScope.has(r.id));
     const before = (base2.tasks ?? []).filter((r) => localScope.has(r.id));
@@ -118806,8 +119133,8 @@ function SyncView(props) {
 }
 
 // src/client/views/ErrorBoundary.tsx
-var import_react26 = __toESM(require("react"), 1);
-var ErrorBoundary = class extends import_react26.default.Component {
+var import_react27 = __toESM(require("react"), 1);
+var ErrorBoundary = class extends import_react27.default.Component {
   constructor(props) {
     super(props);
     __publicField(this, "reset", () => {
@@ -118840,21 +119167,21 @@ var ErrorBoundary = class extends import_react26.default.Component {
   render() {
     if (this.state.error) {
       const err = this.state.error;
-      return import_react26.default.createElement(
+      return import_react27.default.createElement(
         "div",
         { className: "tl-error" },
-        import_react26.default.createElement("div", { className: "tl-error-title" }, tr("log.crashTitle")),
-        import_react26.default.createElement("p", null, String(err.message)),
-        import_react26.default.createElement("pre", { className: "tl-pre" }, `${err.stack ?? ""}
+        import_react27.default.createElement("div", { className: "tl-error-title" }, tr("log.crashTitle")),
+        import_react27.default.createElement("p", null, String(err.message)),
+        import_react27.default.createElement("pre", { className: "tl-pre" }, `${err.stack ?? ""}
 ${this.state.info}`),
-        import_react26.default.createElement(
+        import_react27.default.createElement(
           "div",
           { className: "tl-error-actions" },
-          import_react26.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: downloadLog }, tr("log.export")),
-          import_react26.default.createElement("button", { className: "tl-btn", onClick: this.copyLog }, tr("log.copy")),
-          import_react26.default.createElement("button", { className: "tl-btn", onClick: this.reset }, tr("log.reset"))
+          import_react27.default.createElement("button", { className: "tl-btn tl-btn--primary", onClick: downloadLog }, tr("log.export")),
+          import_react27.default.createElement("button", { className: "tl-btn", onClick: this.copyLog }, tr("log.copy")),
+          import_react27.default.createElement("button", { className: "tl-btn", onClick: this.reset }, tr("log.reset"))
         ),
-        import_react26.default.createElement("div", { className: "tl-hint", style: { padding: "8px 0 0" } }, tr("log.hint"))
+        import_react27.default.createElement("div", { className: "tl-hint", style: { padding: "8px 0 0" } }, tr("log.hint"))
       );
     }
     return this.props.children ?? null;
@@ -118862,7 +119189,7 @@ ${this.state.info}`),
 };
 
 // src/client/views/LedgerChatPanel.tsx
-var import_react27 = __toESM(require("react"), 1);
+var import_react28 = __toESM(require("react"), 1);
 
 // src/client/chat/actions.ts
 function toPlanIssue(issue) {
@@ -119880,74 +120207,74 @@ function LedgerChatPanel({
 }) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const [entries, setEntries] = (0, import_react27.useState)([]);
-  const [running2, setRunning] = (0, import_react27.useState)(false);
-  const [busy, setBusy] = (0, import_react27.useState)(false);
-  const [input, setInput] = (0, import_react27.useState)("");
-  const [notice, setNotice] = (0, import_react27.useState)(null);
-  const [systemMessages, setSystemMessages] = (0, import_react27.useState)([]);
-  const [plan, setPlan] = (0, import_react27.useState)(null);
-  const [collapsed, setCollapsed] = (0, import_react27.useState)(() => readFlag(COLLAPSED_KEY));
-  const [hintOpen, setHintOpen] = (0, import_react27.useState)(() => !readFlag(HINT_KEY));
-  const [attachments, setAttachments] = (0, import_react27.useState)([]);
-  const [modelState, setModelState] = (0, import_react27.useState)(null);
-  const [modelError, setModelError] = (0, import_react27.useState)(null);
-  const [voice, setVoice] = (0, import_react27.useState)(() => speech?.getReadiness() ?? {
+  const [entries, setEntries] = (0, import_react28.useState)([]);
+  const [running2, setRunning] = (0, import_react28.useState)(false);
+  const [busy, setBusy] = (0, import_react28.useState)(false);
+  const [input, setInput] = (0, import_react28.useState)("");
+  const [notice, setNotice] = (0, import_react28.useState)(null);
+  const [systemMessages, setSystemMessages] = (0, import_react28.useState)([]);
+  const [plan, setPlan] = (0, import_react28.useState)(null);
+  const [collapsed, setCollapsed] = (0, import_react28.useState)(() => readFlag(COLLAPSED_KEY));
+  const [hintOpen, setHintOpen] = (0, import_react28.useState)(() => !readFlag(HINT_KEY));
+  const [attachments, setAttachments] = (0, import_react28.useState)([]);
+  const [modelState, setModelState] = (0, import_react28.useState)(null);
+  const [modelError, setModelError] = (0, import_react28.useState)(null);
+  const [voice, setVoice] = (0, import_react28.useState)(() => speech?.getReadiness() ?? {
     catalog: null,
     connected: false,
     error: null
   });
-  const [voicePhase, setVoicePhase] = (0, import_react27.useState)("idle");
-  const [speechApi, setSpeechApi] = (0, import_react27.useState)(() => speech?.get() ?? null);
-  const [dragging, setDragging] = (0, import_react27.useState)(false);
-  const [skillOpen, setSkillOpen] = (0, import_react27.useState)(false);
-  const [skillLoading, setSkillLoading] = (0, import_react27.useState)(false);
-  const [skillLoaded, setSkillLoaded] = (0, import_react27.useState)(false);
-  const [skillAll, setSkillAll] = (0, import_react27.useState)([]);
-  const [skillOptions, setSkillOptions] = (0, import_react27.useState)([]);
-  const [skillIndex, setSkillIndex] = (0, import_react27.useState)(0);
-  const bindingRef = (0, import_react27.useRef)(null);
-  const releaseRef = (0, import_react27.useRef)(null);
-  const mountedAttachRef = (0, import_react27.useRef)(false);
-  const handledTurnRef = (0, import_react27.useRef)(0);
-  const sentRef = (0, import_react27.useRef)(false);
-  const aliveRef = (0, import_react27.useRef)(true);
-  const bodyRef = (0, import_react27.useRef)(null);
-  const textareaRef = (0, import_react27.useRef)(null);
-  const fileInputRef = (0, import_react27.useRef)(null);
-  const modelDirRef = (0, import_react27.useRef)(null);
-  const modelUnsubRef = (0, import_react27.useRef)(null);
-  const recordingRef = (0, import_react27.useRef)(null);
-  const recordTimerRef = (0, import_react27.useRef)(null);
-  const recordAnchorRef = (0, import_react27.useRef)(null);
-  const voiceAbortRef = (0, import_react27.useRef)(null);
-  const recordsRef = (0, import_react27.useRef)([]);
+  const [voicePhase, setVoicePhase] = (0, import_react28.useState)("idle");
+  const [speechApi, setSpeechApi] = (0, import_react28.useState)(() => speech?.get() ?? null);
+  const [dragging, setDragging] = (0, import_react28.useState)(false);
+  const [skillOpen, setSkillOpen] = (0, import_react28.useState)(false);
+  const [skillLoading, setSkillLoading] = (0, import_react28.useState)(false);
+  const [skillLoaded, setSkillLoaded] = (0, import_react28.useState)(false);
+  const [skillAll, setSkillAll] = (0, import_react28.useState)([]);
+  const [skillOptions, setSkillOptions] = (0, import_react28.useState)([]);
+  const [skillIndex, setSkillIndex] = (0, import_react28.useState)(0);
+  const bindingRef = (0, import_react28.useRef)(null);
+  const releaseRef = (0, import_react28.useRef)(null);
+  const mountedAttachRef = (0, import_react28.useRef)(false);
+  const handledTurnRef = (0, import_react28.useRef)(0);
+  const sentRef = (0, import_react28.useRef)(false);
+  const aliveRef = (0, import_react28.useRef)(true);
+  const bodyRef = (0, import_react28.useRef)(null);
+  const textareaRef = (0, import_react28.useRef)(null);
+  const fileInputRef = (0, import_react28.useRef)(null);
+  const modelDirRef = (0, import_react28.useRef)(null);
+  const modelUnsubRef = (0, import_react28.useRef)(null);
+  const recordingRef = (0, import_react28.useRef)(null);
+  const recordTimerRef = (0, import_react28.useRef)(null);
+  const recordAnchorRef = (0, import_react28.useRef)(null);
+  const voiceAbortRef = (0, import_react28.useRef)(null);
+  const recordsRef = (0, import_react28.useRef)([]);
   recordsRef.current = records;
-  const todayRef = (0, import_react27.useRef)(today);
+  const todayRef = (0, import_react28.useRef)(today);
   todayRef.current = today;
-  const inputRef = (0, import_react27.useRef)(input);
+  const inputRef = (0, import_react28.useRef)(input);
   inputRef.current = input;
-  const attachmentsRef = (0, import_react27.useRef)(attachments);
+  const attachmentsRef = (0, import_react28.useRef)(attachments);
   attachmentsRef.current = attachments;
-  const voicePhaseRef = (0, import_react27.useRef)(voicePhase);
+  const voicePhaseRef = (0, import_react28.useRef)(voicePhase);
   voicePhaseRef.current = voicePhase;
-  const voiceRef = (0, import_react27.useRef)(voice);
+  const voiceRef = (0, import_react28.useRef)(voice);
   voiceRef.current = voice;
-  const speechRef = (0, import_react27.useRef)(speech);
+  const speechRef = (0, import_react28.useRef)(speech);
   speechRef.current = speech;
-  const dragDepthRef = (0, import_react27.useRef)(0);
-  const skillSessionRef = (0, import_react27.useRef)(null);
-  const appendSystem = (0, import_react27.useCallback)((text3, error2) => {
+  const dragDepthRef = (0, import_react28.useRef)(0);
+  const skillSessionRef = (0, import_react28.useRef)(null);
+  const appendSystem = (0, import_react28.useCallback)((text3, error2) => {
     setSystemMessages((prev) => [...prev, { id: `s-${Date.now()}-${prev.length}`, role: "system", text: text3, error: error2 }]);
   }, []);
-  const clearModelDirectory = (0, import_react27.useCallback)(() => {
+  const clearModelDirectory = (0, import_react28.useCallback)(() => {
     modelUnsubRef.current?.();
     modelUnsubRef.current = null;
     modelDirRef.current = null;
     setModelState(null);
     setModelError(null);
   }, []);
-  const bindModelDirectory = (0, import_react27.useCallback)((binding) => {
+  const bindModelDirectory = (0, import_react28.useCallback)((binding) => {
     clearModelDirectory();
     const sessionId = binding?.session?.sessionId;
     if (!sessionId || !modelDirectories?.directoryFor) {
@@ -119978,7 +120305,7 @@ function LedgerChatPanel({
       log("warn", "model", `directory bind failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
     }
   }, [clearModelDirectory, modelDirectories]);
-  const attach = (0, import_react27.useCallback)(async (sessionId) => {
+  const attach = (0, import_react28.useCallback)(async (sessionId) => {
     if (!sessions?.retain) return null;
     const reference = sessions.retain(sessionId, { source: "taskLedgerChat" });
     try {
@@ -120017,7 +120344,7 @@ function LedgerChatPanel({
     };
     return binding;
   }, [bindModelDirectory, sessions]);
-  const ensureBinding = (0, import_react27.useCallback)(async () => {
+  const ensureBinding = (0, import_react28.useCallback)(async () => {
     if (bindingRef.current) return bindingRef.current;
     let sessionId = null;
     try {
@@ -120043,7 +120370,7 @@ function LedgerChatPanel({
     scopedSetItem(SESSION_KEY, created);
     return attach(created);
   }, [attach, sessionHome, sessions, t2]);
-  const ensureModelBinding = (0, import_react27.useCallback)(async () => {
+  const ensureModelBinding = (0, import_react28.useCallback)(async () => {
     if (!modelDirectories) return;
     if (modelDirRef.current) {
       if (modelState?.status === "error" || modelError) {
@@ -120054,7 +120381,7 @@ function LedgerChatPanel({
     const binding = bindingRef.current ?? await ensureBinding();
     if (binding && !modelDirRef.current) bindModelDirectory(binding);
   }, [bindModelDirectory, ensureBinding, modelDirectories, modelError, modelState]);
-  const detach = (0, import_react27.useCallback)(() => {
+  const detach = (0, import_react28.useCallback)(() => {
     releaseRef.current?.();
     releaseRef.current = null;
     bindingRef.current = null;
@@ -120062,7 +120389,7 @@ function LedgerChatPanel({
     setEntries([]);
     setRunning(false);
   }, [clearModelDirectory]);
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -120082,7 +120409,7 @@ function LedgerChatPanel({
       recordingRef.current = null;
     };
   }, []);
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (mountedAttachRef.current) return;
     mountedAttachRef.current = true;
     if (!sessions?.retain) return;
@@ -120096,7 +120423,7 @@ function LedgerChatPanel({
       scopedRemoveItem(SESSION_KEY);
     });
   }, [attach, sessions]);
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (!speech) return void 0;
     const update = () => {
       setSpeechApi(speech.get() ?? null);
@@ -120105,7 +120432,7 @@ function LedgerChatPanel({
     update();
     return speech.subscribe(update);
   }, [speech]);
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     if (!sentRef.current) return;
     let lastEnd = null;
     for (const entry of entries) {
@@ -120125,12 +120452,12 @@ function LedgerChatPanel({
     if (parsed.actions.length === 0) return;
     setPlan(planActions(parsed.actions, recordsRef.current, todayRef.current));
   }, [entries, running2, t2, appendSystem]);
-  const messages = (0, import_react27.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
-  (0, import_react27.useEffect)(() => {
+  const messages = (0, import_react28.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
+  (0, import_react28.useEffect)(() => {
     const body2 = bodyRef.current;
     if (body2) body2.scrollTop = body2.scrollHeight;
   }, [messages.length, running2]);
-  const cancelRecording = (0, import_react27.useCallback)(() => {
+  const cancelRecording = (0, import_react28.useCallback)(() => {
     if (recordTimerRef.current !== null) {
       window.clearTimeout(recordTimerRef.current);
       recordTimerRef.current = null;
@@ -120270,7 +120597,7 @@ function LedgerChatPanel({
       }
     }
   };
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     const onBlur = () => cancelRecording();
     const onVisibility = () => {
       if (document.visibilityState === "hidden") cancelRecording();
@@ -120366,7 +120693,7 @@ function LedgerChatPanel({
       setSkillLoaded(true);
     }
   };
-  (0, import_react27.useEffect)(() => {
+  (0, import_react28.useEffect)(() => {
     const match = /^\/([^\s]*)$/.exec(input);
     if (!match) {
       if (skillOpen) {
@@ -120539,47 +120866,47 @@ function LedgerChatPanel({
   }
   const showVoice = voicePhase !== "idle" || Boolean(speechApi);
   const voiceLabel = voicePhase === "recording" ? t2("chat.voice.stop") : voicePhase === "transcribing" ? t2("chat.voice.transcribing") : t2("chat.voice.start");
-  const head = import_react27.default.createElement(
+  const head = import_react28.default.createElement(
     "div",
     { className: "tl-chat-head" },
-    import_react27.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
-    running2 && import_react27.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
-    import_react27.default.createElement("span", { className: "tl-grow" }),
-    !collapsed && import_react27.default.createElement("button", {
+    import_react28.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
+    running2 && import_react28.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
+    import_react28.default.createElement("span", { className: "tl-grow" }),
+    !collapsed && import_react28.default.createElement("button", {
       className: "tl-btn",
       onClick: () => void newSession(),
       disabled: busy || running2 || voicePhase !== "idle"
     }, t2("chat.newSession")),
-    import_react27.default.createElement("button", {
+    import_react28.default.createElement("button", {
       className: "tl-btn",
       onClick: toggleCollapsed
     }, collapsed ? t2("chat.expand") : t2("chat.collapse"))
   );
-  const body = collapsed ? null : import_react27.default.createElement(
+  const body = collapsed ? null : import_react28.default.createElement(
     "div",
     { className: "tl-chat-body", ref: bodyRef },
-    hintOpen && import_react27.default.createElement(
+    hintOpen && import_react28.default.createElement(
       "div",
       { className: "tl-chat-hint" },
-      import_react27.default.createElement("span", null, t2("chat.privacyHint")),
-      import_react27.default.createElement("button", { className: "tl-btn", onClick: dismissHint }, t2("common.close"))
+      import_react28.default.createElement("span", null, t2("chat.privacyHint")),
+      import_react28.default.createElement("button", { className: "tl-btn", onClick: dismissHint }, t2("common.close"))
     ),
-    notice && import_react27.default.createElement("div", {
+    notice && import_react28.default.createElement("div", {
       className: "tl-notice" + (notice.error ? " tl-notice--error" : ""),
       onClick: () => setNotice(null)
     }, t2(notice.key) + (notice.detail ? `: ${notice.detail}` : "")),
-    !sessions && import_react27.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
-    messages.length === 0 && import_react27.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
-    messages.map((message) => import_react27.default.createElement(
+    !sessions && import_react28.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
+    messages.length === 0 && import_react28.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
+    messages.map((message) => import_react28.default.createElement(
       "div",
       {
         key: message.id,
         className: `tl-msg tl-msg--${message.role}` + (message.error ? " tl-msg--error" : "")
       },
-      (message.attachments?.length ?? 0) > 0 && import_react27.default.createElement(
+      (message.attachments?.length ?? 0) > 0 && import_react28.default.createElement(
         "div",
         { className: "tl-msg-files" },
-        message.attachments.map((file, index) => import_react27.default.createElement("span", {
+        message.attachments.map((file, index) => import_react28.default.createElement("span", {
           key: index,
           className: "tl-msg-file",
           title: file.name
@@ -120587,30 +120914,30 @@ function LedgerChatPanel({
       ),
       message.text
     )),
-    running2 && import_react27.default.createElement("div", { className: "tl-msg tl-msg--assistant tl-msg--pending" }, t2("chat.thinking"))
+    running2 && import_react28.default.createElement("div", { className: "tl-msg tl-msg--assistant tl-msg--pending" }, t2("chat.thinking"))
   );
-  const attachmentBar = attachments.length > 0 && import_react27.default.createElement(
+  const attachmentBar = attachments.length > 0 && import_react28.default.createElement(
     "div",
     { className: "tl-chat-files" },
-    attachments.map((item) => import_react27.default.createElement(
+    attachments.map((item) => import_react28.default.createElement(
       "div",
       {
         key: item.id,
         className: "tl-file-chip" + (item.status === "error" ? " tl-file-chip--error" : ""),
         title: item.file.name
       },
-      import_react27.default.createElement("span", { className: "tl-file-name" }, item.file.name),
-      import_react27.default.createElement(
+      import_react28.default.createElement("span", { className: "tl-file-name" }, item.file.name),
+      import_react28.default.createElement(
         "span",
         { className: "tl-file-meta" },
         item.status === "uploading" ? `${t2("chat.uploading")}${item.total ? ` ${Math.round((item.loaded ?? 0) / item.total * 100)}%` : ""}` : item.status === "error" ? t2("chat.uploadFailed") : formatBytes(item.file.size)
       ),
-      item.status === "error" && import_react27.default.createElement("button", {
+      item.status === "error" && import_react28.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => retryAttachment(item.id),
         disabled: busy
       }, t2("chat.retryUpload")),
-      import_react27.default.createElement("button", {
+      import_react28.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => removeAttachment(item.id),
         disabled: busy || item.status === "uploading",
@@ -120620,7 +120947,7 @@ function LedgerChatPanel({
   );
   const modelStatus = modelError ? "error" : modelState?.status;
   const modelLabel = t2(modelStatus === "error" ? "chat.model.failed" : modelStatus === "loading" ? "chat.model.loading" : "chat.model.default");
-  const modelSelect = !modelDirectories ? null : modelDirRef.current ? import_react27.default.createElement(
+  const modelSelect = !modelDirectories ? null : modelDirRef.current ? import_react28.default.createElement(
     "select",
     {
       className: "tl-model-select",
@@ -120630,28 +120957,28 @@ function LedgerChatPanel({
       "aria-label": t2("chat.model.label"),
       onChange: (event) => void changeModel(event.target.value)
     },
-    !modelValue && import_react27.default.createElement("option", { value: "" }, modelLabel),
-    modelFallback && import_react27.default.createElement("option", { value: modelValue, disabled: true }, modelFallback),
-    modelGroups.map((group) => import_react27.default.createElement(
+    !modelValue && import_react28.default.createElement("option", { value: "" }, modelLabel),
+    modelFallback && import_react28.default.createElement("option", { value: modelValue, disabled: true }, modelFallback),
+    modelGroups.map((group) => import_react28.default.createElement(
       "optgroup",
       { key: group.id, label: group.name },
-      group.options.map((option) => import_react27.default.createElement("option", {
+      group.options.map((option) => import_react28.default.createElement("option", {
         key: option.value,
         value: option.value
       }, option.modelName))
     ))
-  ) : import_react27.default.createElement("button", {
+  ) : import_react28.default.createElement("button", {
     className: "tl-model-select tl-model-select--button",
     onClick: () => void ensureModelBinding(),
     disabled: !sessions || modelStatus === "loading",
     title: modelError ?? t2("chat.model.label")
   }, modelLabel);
-  const skillMenu = skillOpen && import_react27.default.createElement(
+  const skillMenu = skillOpen && import_react28.default.createElement(
     "div",
     { className: "tl-skill-menu" },
-    skillLoading && import_react27.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
-    !skillLoading && skillOptions.length === 0 && import_react27.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
-    skillOptions.map((skill, index) => import_react27.default.createElement(
+    skillLoading && import_react28.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
+    !skillLoading && skillOptions.length === 0 && import_react28.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
+    skillOptions.map((skill, index) => import_react28.default.createElement(
       "button",
       {
         key: skill.name,
@@ -120662,17 +120989,17 @@ function LedgerChatPanel({
           selectSkill(skill);
         }
       },
-      import_react27.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
-      skill.description && import_react27.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
-      skill.userOnly && import_react27.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
+      import_react28.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
+      skill.description && import_react28.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
+      skill.userOnly && import_react28.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
     ))
   );
-  const inputBar = collapsed ? null : import_react27.default.createElement(
+  const inputBar = collapsed ? null : import_react28.default.createElement(
     "div",
     { className: "tl-chat-input" },
     attachmentBar,
     skillMenu,
-    import_react27.default.createElement("textarea", {
+    import_react28.default.createElement("textarea", {
       ref: textareaRef,
       value: input,
       placeholder: t2("chat.placeholder"),
@@ -120707,10 +121034,10 @@ function LedgerChatPanel({
         }
       }
     }),
-    import_react27.default.createElement(
+    import_react28.default.createElement(
       "div",
       { className: "tl-chat-toolbar" },
-      import_react27.default.createElement("input", {
+      import_react28.default.createElement("input", {
         ref: fileInputRef,
         type: "file",
         multiple: true,
@@ -120720,15 +121047,15 @@ function LedgerChatPanel({
           event.target.value = "";
         }
       }),
-      import_react27.default.createElement("button", {
+      import_react28.default.createElement("button", {
         className: "tl-btn",
         onClick: () => fileInputRef.current?.click(),
         disabled: !sessions || busy || !fileUpload,
         title: t2("chat.attach")
       }, t2("chat.attach")),
-      import_react27.default.createElement("span", { className: "tl-grow" }),
+      import_react28.default.createElement("span", { className: "tl-grow" }),
       modelSelect,
-      showVoice && import_react27.default.createElement("button", {
+      showVoice && import_react28.default.createElement("button", {
         className: "tl-btn" + (voicePhase === "recording" ? " tl-btn--recording" : ""),
         onClick: () => {
           if (voicePhase === "recording") void stopRecording();
@@ -120737,67 +121064,67 @@ function LedgerChatPanel({
         disabled: voicePhase === "transcribing" || voicePhase === "requesting" || !sessions,
         title: voiceLabel
       }, voiceLabel),
-      running2 ? import_react27.default.createElement("button", { className: "tl-btn", onClick: stop2 }, t2("chat.stop")) : import_react27.default.createElement("button", {
+      running2 ? import_react28.default.createElement("button", { className: "tl-btn", onClick: stop2 }, t2("chat.stop")) : import_react28.default.createElement("button", {
         className: "tl-btn tl-btn--primary",
         onClick: () => void send(),
         disabled: busy || voicePhase !== "idle" || !sessions || !input.trim() && attachments.length === 0
       }, t2("chat.send"))
     )
   );
-  const planDialog = plan ? import_react27.default.createElement(
+  const planDialog = plan ? import_react28.default.createElement(
     "div",
     { className: "tl-modal-overlay" },
-    import_react27.default.createElement(
+    import_react28.default.createElement(
       "div",
       { className: "tl-modal", style: { width: "min(720px, 100%)" } },
-      import_react27.default.createElement(
+      import_react28.default.createElement(
         "div",
         { className: "tl-modal-head" },
-        import_react27.default.createElement("b", null, t2("chat.confirmTitle")),
-        import_react27.default.createElement("span", { className: "tl-grow" }),
-        import_react27.default.createElement(
+        import_react28.default.createElement("b", null, t2("chat.confirmTitle")),
+        import_react28.default.createElement("span", { className: "tl-grow" }),
+        import_react28.default.createElement(
           "span",
           { className: "tl-hint", style: { padding: 0 } },
           t2("chat.actionCount", { count: plan.rows.length })
         )
       ),
-      import_react27.default.createElement(
+      import_react28.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        plan.rows.map((row) => import_react27.default.createElement(
+        plan.rows.map((row) => import_react28.default.createElement(
           "div",
           { key: row.index, className: "tl-plan-row" },
-          import_react27.default.createElement(
+          import_react28.default.createElement(
             "div",
             { className: "tl-plan-head" },
-            import_react27.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
-            import_react27.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
-            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react27.default.createElement(
+            import_react28.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
+            import_react28.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
+            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react28.default.createElement(
               "span",
               { className: "tl-cell--warn" },
               t2("chat.descendants", { count: row.deleteIds.length - row.ids.length })
             )
           ),
-          describeChanges(row, t2).map((change, index) => import_react27.default.createElement("div", {
+          describeChanges(row, t2).map((change, index) => import_react28.default.createElement("div", {
             key: index,
             className: "tl-plan-change"
           }, `${change.label}: ${change.from} \u2192 ${change.to}`)),
-          row.issues.map((issue, index) => import_react27.default.createElement("div", {
+          row.issues.map((issue, index) => import_react28.default.createElement("div", {
             key: `i-${index}`,
             className: "tl-plan-issue"
           }, `${issue.field ? `[${t2(`columns.${issue.field}`)}] ` : ""}${t2(issue.messageKey, issue.params)}`))
         ))
       ),
-      import_react27.default.createElement(
+      import_react28.default.createElement(
         "div",
         { className: "tl-modal-foot" },
-        issueCount > 0 && import_react27.default.createElement(
+        issueCount > 0 && import_react28.default.createElement(
           "span",
           { className: "tl-cell--error" },
           t2("chat.issueCount", { count: issueCount })
         ),
-        import_react27.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
-        import_react27.default.createElement("button", {
+        import_react28.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
+        import_react28.default.createElement("button", {
           className: "tl-btn tl-btn--primary",
           disabled: issueCount > 0,
           onClick: () => void confirmPlan()
@@ -120833,10 +121160,10 @@ function LedgerChatPanel({
     }
     addFiles(event.dataTransfer.files);
   };
-  return import_react27.default.createElement(
-    import_react27.default.Fragment,
+  return import_react28.default.createElement(
+    import_react28.default.Fragment,
     null,
-    import_react27.default.createElement(
+    import_react28.default.createElement(
       "div",
       {
         className: "tl-chat" + (collapsed ? " tl-chat--collapsed" : "") + (dragging ? " tl-chat--dragging" : ""),
@@ -120854,7 +121181,7 @@ function LedgerChatPanel({
 }
 
 // src/client/views/ReminderBar.tsx
-var import_react28 = __toESM(require("react"), 1);
+var import_react29 = __toESM(require("react"), 1);
 var STORAGE_KEY2 = "dsh-ccteamtask:reminder-checks";
 var UNFINISHED2 = ["\u8FDB\u884C\u4E2D", "\u5F85\u542F\u52A8", "\u6682\u505C"];
 var CHECK_GROUPS = [
@@ -120951,11 +121278,11 @@ function ReminderBar(props) {
   const { t: t2, auth } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const weekStart = (0, import_react28.useMemo)(() => {
+  const weekStart = (0, import_react29.useMemo)(() => {
     const base2 = parseDate(today);
     return base2 ? formatDate3(mondayOf2(base2)) : "";
   }, [today]);
-  const stats = (0, import_react28.useMemo)(() => {
+  const stats = (0, import_react29.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return { todayCount: 0, weekCount: 0, delayedCount: 0 };
     const monday = mondayOf2(base2);
@@ -120968,9 +121295,9 @@ function ReminderBar(props) {
       delayedCount: pending.filter((r) => r.isDelayed === "\u662F").length
     };
   }, [records, today]);
-  const [stored, setStored] = (0, import_react28.useState)(() => readChecks());
-  const checks = (0, import_react28.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
-  const dateLabel = (0, import_react28.useMemo)(() => {
+  const [stored, setStored] = (0, import_react29.useState)(() => readChecks());
+  const checks = (0, import_react29.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
+  const dateLabel = (0, import_react29.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return "";
     const weekday = base2.getDay() === 0 ? 7 : base2.getDay();
@@ -120981,7 +121308,7 @@ function ReminderBar(props) {
       weekday: t2(`reminderBar.weekday.${weekday}`)
     });
   }, [today, t2]);
-  const weekDays = (0, import_react28.useMemo)(() => {
+  const weekDays = (0, import_react29.useMemo)(() => {
     const base2 = parseDate(today);
     if (!base2) return [];
     const monday = mondayOf2(base2);
@@ -121009,51 +121336,51 @@ function ReminderBar(props) {
     ["reminderBar.stats.thisWeek", stats.weekCount],
     ["reminderBar.stats.delayed", stats.delayedCount]
   ];
-  return import_react28.default.createElement(
+  return import_react29.default.createElement(
     "div",
     { className: "tl-reminder-bar" },
-    import_react28.default.createElement(
+    import_react29.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--stats" },
-      statItems.map(([labelKey, count3]) => import_react28.default.createElement(
+      statItems.map(([labelKey, count3]) => import_react29.default.createElement(
         "div",
         { className: "tl-reminder-stat", key: labelKey },
-        import_react28.default.createElement("span", null, t2(labelKey)),
-        import_react28.default.createElement("b", {
+        import_react29.default.createElement("span", null, t2(labelKey)),
+        import_react29.default.createElement("b", {
           className: "tl-reminder-stat-value" + (labelKey === "reminderBar.stats.delayed" && count3 > 0 ? " tl-reminder-stat-value--danger" : "")
         }, String(count3))
       )),
-      (dateLabel || weekDays.length > 0) && import_react28.default.createElement(
+      (dateLabel || weekDays.length > 0) && import_react29.default.createElement(
         "div",
         { className: "tl-reminder-date-block" },
-        dateLabel && import_react28.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
-        weekDays.length > 0 && import_react28.default.createElement(
+        dateLabel && import_react29.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
+        weekDays.length > 0 && import_react29.default.createElement(
           "div",
           { className: "tl-reminder-week" },
-          weekDays.map((day) => import_react28.default.createElement(
+          weekDays.map((day) => import_react29.default.createElement(
             "div",
             {
               key: day.key,
               className: "tl-reminder-day" + (day.isToday ? " tl-reminder-day--today" : ""),
               title: day.key
             },
-            import_react28.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
-            import_react28.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
+            import_react29.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
+            import_react29.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
           ))
         )
       ),
-      auth && import_react28.default.createElement("div", { className: "tl-reminder-auth" }, auth)
+      auth && import_react29.default.createElement("div", { className: "tl-reminder-auth" }, auth)
     ),
-    import_react28.default.createElement(
+    import_react29.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--checks" },
-      CHECK_GROUPS.map((group) => import_react28.default.createElement(
+      CHECK_GROUPS.map((group) => import_react29.default.createElement(
         "div",
         { className: "tl-reminder-group", key: group.titleKey },
-        import_react28.default.createElement("span", { className: "tl-reminder-group-title" }, t2(group.titleKey)),
+        import_react29.default.createElement("span", { className: "tl-reminder-group-title" }, t2(group.titleKey)),
         group.buttons.map((button) => {
           const done = button.scope === "daily" ? checks.daily[button.key] : checks.weekly[button.key];
-          return import_react28.default.createElement("button", {
+          return import_react29.default.createElement("button", {
             key: button.key,
             type: "button",
             className: "tl-reminder-check " + (done ? "tl-reminder-check--done" : "tl-reminder-check--pending"),
@@ -121074,8 +121401,8 @@ var ROLE_LABELS2 = {
 };
 function WorkbenchRoot(props) {
   const { t: t2, aiServices, identity: identity3, online, onLogin, onLogout } = props;
-  const [tab, setTab] = (0, import_react29.useState)("reminder");
-  const [loginOpen, setLoginOpen] = (0, import_react29.useState)(false);
+  const [tab, setTab] = (0, import_react30.useState)("reminder");
+  const [loginOpen, setLoginOpen] = (0, import_react30.useState)(false);
   const isAdmin = identity3?.role === "system_admin";
   const tabs = [
     ["reminder", "tabs.reminder", true],
@@ -121089,62 +121416,62 @@ function WorkbenchRoot(props) {
     if (isAdmin) tabs.push(["users", "\u7528\u6237\u7BA1\u7406", false]);
   }
   const label = (text3, translate2) => translate2 ? t2(text3) : text3;
-  const view = tab === "team" ? identity3 ? import_react29.default.createElement(TeamLedgerView, { t: t2, identity: identity3, online }) : import_react29.default.createElement(
+  const view = tab === "team" ? identity3 ? import_react30.default.createElement(TeamLedgerView, { t: t2, identity: identity3, online }) : import_react30.default.createElement(
     "div",
     { className: "tl-empty" },
-    import_react29.default.createElement("div", null, "\u767B\u5F55\u540E\u53EF\u67E5\u770B\u4E0E\u7F16\u8F91\u56E2\u961F\u4EFB\u52A1"),
-    import_react29.default.createElement("button", {
+    import_react30.default.createElement("div", null, "\u767B\u5F55\u540E\u53EF\u67E5\u770B\u4E0E\u7F16\u8F91\u56E2\u961F\u4EFB\u52A1"),
+    import_react30.default.createElement("button", {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
-  ) : tab === "ledger" ? import_react29.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react29.default.createElement(ReminderView, { t: t2 }) : tab === "sync" ? import_react29.default.createElement(SyncView, { t: t2 }) : tab === "dashboard" ? import_react29.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react29.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react29.default.createElement(UsersAdminView, { identity: identity3, online }) : import_react29.default.createElement(TaskLedgerView, { t: t2 });
-  const authNode = identity3 ? import_react29.default.createElement(
-    import_react29.default.Fragment,
+  ) : tab === "ledger" ? import_react30.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react30.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react30.default.createElement(SyncView, { t: t2 }) : tab === "dashboard" ? import_react30.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react30.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react30.default.createElement(UsersAdminView, { identity: identity3, online }) : import_react30.default.createElement(TaskLedgerView, { t: t2 });
+  const authNode = identity3 ? import_react30.default.createElement(
+    import_react30.default.Fragment,
     null,
-    import_react29.default.createElement(
+    import_react30.default.createElement(
       "span",
       { className: "tl-reminder-auth-user" },
-      import_react29.default.createElement("span", { className: "tl-reminder-auth-name" }, identity3.name),
-      import_react29.default.createElement("span", { className: "tl-reminder-auth-role" }, ROLE_LABELS2[identity3.role] ?? identity3.role)
+      import_react30.default.createElement("span", { className: "tl-reminder-auth-name" }, identity3.name),
+      import_react30.default.createElement("span", { className: "tl-reminder-auth-role" }, ROLE_LABELS2[identity3.role] ?? identity3.role)
     ),
-    import_react29.default.createElement("span", {
+    import_react30.default.createElement("span", {
       className: online ? "tm-muted" : "tm-banner--warn",
       title: online ? "\u670D\u52A1\u5728\u7EBF" : "\u670D\u52A1\u4E0D\u53EF\u7528 \xB7 \u56E2\u961F\u6570\u636E\u53EA\u8BFB\uFF08\u53EF\u80FD\u8FC7\u671F\uFF09"
     }, online ? "\u5728\u7EBF" : "\u79BB\u7EBF\u53EA\u8BFB"),
-    import_react29.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
-  ) : import_react29.default.createElement(
-    import_react29.default.Fragment,
+    import_react30.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
+  ) : import_react30.default.createElement(
+    import_react30.default.Fragment,
     null,
-    import_react29.default.createElement("span", { className: "tm-muted" }, "\u672A\u767B\u5F55"),
-    import_react29.default.createElement("button", {
+    import_react30.default.createElement("span", { className: "tm-muted" }, "\u672A\u767B\u5F55"),
+    import_react30.default.createElement("button", {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
   );
-  return import_react29.default.createElement(
+  return import_react30.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react29.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
-    import_react29.default.createElement(ReminderBar, { t: t2, auth: authNode }),
-    import_react29.default.createElement(
+    import_react30.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
+    import_react30.default.createElement(ReminderBar, { t: t2, auth: authNode }),
+    import_react30.default.createElement(
       "div",
       { className: "tl-tabs" },
-      tabs.map(([key, text3, translate2]) => import_react29.default.createElement("button", {
+      tabs.map(([key, text3, translate2]) => import_react30.default.createElement("button", {
         key,
         className: "tl-tab" + (tab === key ? " tl-tab--active" : ""),
         onClick: () => setTab(key)
       }, label(text3, Boolean(translate2))))
     ),
-    import_react29.default.createElement(
+    import_react30.default.createElement(
       "div",
       { className: "tl-viewport" },
       // 渲染崩溃时用边界兜底，避免整块白屏；标签栏保持可用。
-      import_react29.default.createElement(ErrorBoundary, null, view)
+      import_react30.default.createElement(ErrorBoundary, null, view)
     ),
-    import_react29.default.createElement(
+    import_react30.default.createElement(
       ErrorBoundary,
       null,
-      import_react29.default.createElement(LedgerChatPanel, {
+      import_react30.default.createElement(LedgerChatPanel, {
         t: t2,
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
@@ -121154,10 +121481,10 @@ function WorkbenchRoot(props) {
         sessionHome: aiServices?.sessionHome
       })
     ),
-    !identity3 && loginOpen ? import_react29.default.createElement(
+    !identity3 && loginOpen ? import_react30.default.createElement(
       "div",
       { className: "tm-modal-mask" },
-      import_react29.default.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) })
+      import_react30.default.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) })
     ) : null
   );
 }
@@ -121165,15 +121492,15 @@ function WorkbenchRoot(props) {
 // src/client/team/TeamRoot.tsx
 var import_jsx_runtime14 = require("react/jsx-runtime");
 function TeamRoot(props) {
-  const [phase, setPhase] = (0, import_react30.useState)("boot");
-  const [identity3, setIdentity] = (0, import_react30.useState)(null);
-  const [online, setOnline] = (0, import_react30.useState)(true);
-  const stopLoopRef = (0, import_react30.useRef)(null);
-  const stopSync = (0, import_react30.useCallback)(() => {
+  const [phase, setPhase] = (0, import_react31.useState)("boot");
+  const [identity3, setIdentity] = (0, import_react31.useState)(null);
+  const [online, setOnline] = (0, import_react31.useState)(true);
+  const stopLoopRef = (0, import_react31.useRef)(null);
+  const stopSync = (0, import_react31.useCallback)(() => {
     stopLoopRef.current?.();
     stopLoopRef.current = null;
   }, []);
-  const toLogin = (0, import_react30.useCallback)(() => {
+  const toLogin = (0, import_react31.useCallback)(() => {
     stopSync();
     clearSession();
     closeUserDbs();
@@ -121184,11 +121511,11 @@ function TeamRoot(props) {
       log("error", "team", `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
     }).finally(() => setPhase("app"));
   }, [stopSync]);
-  (0, import_react30.useEffect)(() => {
+  (0, import_react31.useEffect)(() => {
     setUnauthorizedHandler(() => toLogin());
     return () => setUnauthorizedHandler(null);
   }, [toLogin]);
-  const beginApp = (0, import_react30.useCallback)(
+  const beginApp = (0, import_react31.useCallback)(
     async (ident, opts = {}) => {
       try {
         await openUserDbs(ident.userId);
@@ -121223,7 +121550,7 @@ function TeamRoot(props) {
     },
     [stopSync, toLogin]
   );
-  (0, import_react30.useEffect)(() => {
+  (0, import_react31.useEffect)(() => {
     let alive = true;
     void (async () => {
       try {
@@ -121251,7 +121578,7 @@ function TeamRoot(props) {
       stopSync();
     };
   }, []);
-  const handleLogin = (0, import_react30.useCallback)(
+  const handleLogin = (0, import_react31.useCallback)(
     async (baseUrl, token, me) => {
       saveAuth(baseUrl, token);
       const ident = {

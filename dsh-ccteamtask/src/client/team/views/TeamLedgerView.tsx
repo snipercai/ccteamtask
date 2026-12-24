@@ -18,9 +18,7 @@ import {
   createTeamTaskType,
   deleteTeamTaskType,
   updateTeamTaskType,
-  patchTeamTask,
   syncNow,
-  type TaskPatchPayload,
   type TaskTypeSummary,
   type UserSummary,
 } from '../../teamStore';
@@ -31,12 +29,11 @@ import {
   taskTypeCode,
   TASK_STATUSES,
   type ColumnId,
-  type TaskDerived,
   type TaskRecord,
   type TaskStatus,
   type TaskTypeOption,
 } from '../../types';
-import { CompleteTaskDialog, type CompleteDialogState } from '../../views/CompleteTaskDialog';
+import { CompleteTaskDialog } from '../../views/CompleteTaskDialog';
 import { EditableCell, type EditableKind, type SelectOption } from '../../views/EditableCell';
 import { FilterPanel } from '../../views/FilterPanel';
 import { ImportDialog, type ImportAnalyzer } from '../../views/ImportDialog';
@@ -46,6 +43,7 @@ import { ResizeGuide, useResizeGuide } from '../../views/ResizeGuide';
 import { TagSelect } from '../../views/TagSelect';
 import { canCreateChildHint, canCreateRootHint, canManageTaskTypesHint, canModifyHint } from '../perm';
 import { analyzeTeamImport, importTeamRecords } from '../teamImport';
+import { useTeamTaskEdit, type TeamEditableRow } from '../useTeamTaskEdit';
 import { TaskDrawer } from './TaskDrawer';
 
 interface Props {
@@ -55,9 +53,7 @@ interface Props {
 }
 
 /** 团队台账行：复用个人台账 TaskDerived 字段模型，附带原始服务端 DTO 用于写操作。 */
-interface TeamLedgerRow extends TaskDerived {
-  teamTask: TeamTaskDto;
-}
+export type TeamLedgerRow = TeamEditableRow;
 
 const TEAM_FILTER_KEY = 'dsh-ccteamtask:team-filter';
 const PLAIN_COLUMNS: ColumnId[] = ['taskId', 'name', 'owner', 'coOwner'];
@@ -65,21 +61,6 @@ const EDITABLE_FIELDS: ColumnId[] = [
   'taskType', 'taskId', 'name', 'coOwner', 'status', 'plannedDate', 'actualDate',
   'workload', 'progress', 'riskNext', 'deliverable', 'taskTag',
 ];
-/** 表格字段 → PATCH /tasks/:id 白名单字段。 */
-const FIELD_API: Partial<Record<ColumnId, keyof Omit<TaskPatchPayload, 'base_rev'>>> = {
-  taskType: 'task_type',
-  taskId: 'code',
-  name: 'name',
-  coOwner: 'co_owners',
-  status: 'status',
-  plannedDate: 'planned_date',
-  actualDate: 'actual_date',
-  workload: 'workload',
-  progress: 'progress',
-  riskNext: 'risk_next',
-  deliverable: 'deliverable',
-  taskTag: 'task_tag',
-};
 
 const columnHelper = createColumnHelper<TeamLedgerRow>();
 const HEADER_CHROME_WIDTH = 23;
@@ -108,7 +89,7 @@ function ownerLabel(users: readonly UserSummary[], id: number): string {
 }
 
 /** 将团队任务 DTO 映射为个人台账字段模型并计算派生字段（延期/叶子）。 */
-function buildTeamRows(tasks: readonly TeamTaskDto[], users: readonly UserSummary[], today: string): TeamLedgerRow[] {
+export function buildTeamRows(tasks: readonly TeamTaskDto[], users: readonly UserSummary[], today: string): TeamLedgerRow[] {
   const parentIds = new Set<string>();
   for (const task of tasks) {
     if (task.parentId != null) parentIds.add(String(task.parentId));
@@ -202,7 +183,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [completeDialog, setCompleteDialog] = useState<CompleteDialogState | null>(null);
+  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTeamTaskEdit({ t, online, setNotice });
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
   const [showFilter, setShowFilter] = useState(false);
   const [filter, setFilter] = useState<FilterGroup>(() => loadFilter(TEAM_FILTER_KEY));
@@ -429,123 +410,6 @@ export function TeamLedgerView({ t, identity, online }: Props) {
     }
     return depths;
   }, [rows, byId]);
-
-  const patchCell = useCallback(async (row: TeamLedgerRow, field: ColumnId, raw: string) => {
-    if (!online) {
-      setNotice({ text: t('team.offlineWrite'), error: true });
-      return;
-    }
-    const apiField = FIELD_API[field];
-    if (!apiField) return;
-    let value: string | number | null = raw;
-    if (field === 'name') {
-      const trimmed = raw.trim();
-      if (!trimmed) {
-        setNotice({ text: t('validation.nameRequired'), error: true });
-        return;
-      }
-      if (Array.from(trimmed).length > 200) {
-        setNotice({ text: t('team.validation.nameTooLong'), error: true });
-        return;
-      }
-      value = trimmed;
-    } else if (field === 'taskId') {
-      const trimmed = raw.trim();
-      if (!trimmed) {
-        setNotice({ text: t('validation.taskIdRequired'), error: true });
-        return;
-      }
-      if (Array.from(trimmed).length > 100) {
-        setNotice({ text: t('team.drawer.fieldTooLong', { field: t('columns.taskId'), max: '100' }), error: true });
-        return;
-      }
-      value = trimmed;
-    } else if (field === 'workload') {
-      if (raw === '') value = null;
-      else {
-        const n = Number(raw);
-        if (!Number.isFinite(n) || n < 0) {
-          setNotice({ text: t('team.validation.badWorkload'), error: true });
-          return;
-        }
-        value = n;
-      }
-    } else if (field === 'plannedDate' || field === 'actualDate') {
-      value = raw === '' ? null : raw;
-    } else if (field === 'taskType' || field === 'taskTag' || field === 'coOwner') {
-      value = raw.trim() === '' ? null : raw;
-    }
-    setNotice(null);
-    const latest = (await getTeamDb().teamTasks.get(row.teamTask.id)) ?? row.teamTask;
-    try {
-      const payload = { base_rev: latest.rev, [apiField]: value } as TaskPatchPayload;
-      await patchTeamTask(latest.id, payload);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
-        await applyTaskResponse(err.payload.task as TeamTaskDto);
-        setNotice({ text: t('team.conflictRetry'), error: true });
-      } else if (err instanceof ApiRequestError && err.status !== 401) {
-        setNotice({ text: err.message, error: true });
-      } else if (!(err instanceof ApiRequestError)) {
-        setNotice({ text: '保存失败', error: true });
-      }
-    }
-  }, [online, t]);
-
-  const openCompleteDialog = (row: TeamLedgerRow) => {
-    setCompleteDialog({
-      id: row.id,
-      actualDate: row.actualDate ?? '',
-      workload: row.workload === null || row.workload === undefined ? '' : String(row.workload),
-      isLeaf: row.isLeaf,
-    });
-  };
-
-  const confirmComplete = async () => {
-    if (!completeDialog) return;
-    if (!online) {
-      setCompleteDialog({ ...completeDialog, error: t('team.offlineWrite') });
-      return;
-    }
-    const latest = await getTeamDb().teamTasks.get(Number(completeDialog.id));
-    if (!latest) {
-      setCompleteDialog(null);
-      setNotice({ text: '任务不存在或已归档', error: true });
-      return;
-    }
-    const actualDate = completeDialog.actualDate || null;
-    if (!actualDate) {
-      setCompleteDialog({ ...completeDialog, error: t('validation.completedNeedsActual') });
-      return;
-    }
-    let workload: number | null = null;
-    if (completeDialog.isLeaf) {
-      if (completeDialog.workload === '') {
-        setCompleteDialog({ ...completeDialog, error: t('validation.completedNeedsWorkload') });
-        return;
-      }
-      workload = Number(completeDialog.workload);
-      if (!Number.isFinite(workload) || workload < 0) {
-        setCompleteDialog({ ...completeDialog, error: t('team.validation.badWorkload') });
-        return;
-      }
-    }
-    try {
-      const payload: TaskPatchPayload = { base_rev: latest.rev, status: '已完成', actual_date: actualDate };
-      if (completeDialog.isLeaf && workload !== null) payload.workload = workload;
-      await patchTeamTask(latest.id, payload);
-      setCompleteDialog(null);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
-        await applyTaskResponse(err.payload.task as TeamTaskDto);
-        setCompleteDialog({ ...completeDialog, error: t('team.conflictRetry') });
-      } else if (err instanceof ApiRequestError && err.status !== 401) {
-        setCompleteDialog({ ...completeDialog, error: err.message });
-      } else if (!(err instanceof ApiRequestError)) {
-        setCompleteDialog({ ...completeDialog, error: '保存失败' });
-      }
-    }
-  };
 
   const doBatchArchive = async () => {
     if (!online) {

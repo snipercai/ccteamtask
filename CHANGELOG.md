@@ -2,6 +2,22 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（顶部统计与提醒支持按用户本地配置）
+
+### 前端（dsh-ccteamtask）
+
+- 新增 `src/client/reminderBarConfig.ts`：顶部栏配置模型（16 项可选统计、5 个默认提醒头/8 个默认提示按钮）、`createDefaultTopBarConfig`、`resolveTopBarConfig` 清洗（统计项去重保序、提醒头标题 1–10 字、按钮文字必填、非法周期回落周、id 唯一）、唯一 id 生成与 `periodKeyFor`（日/周/月/季度/年度周期键）。
+- `useTablePrefs` 新增 `topBarConfig` 与 `setTopBarConfig`，随现有按用户隔离的 `dsh-ccteamtask:table-prefs` 持久化；默认 `null` 表示按当前语言使用默认配置；不新增存储键、不改后端与同步。
+- 统计项、提醒头与提示按钮均支持通过 ↑ ↓ 配置显示顺序：`resolveTopBarConfig` 保留已配置顺序（仅去重与过滤非法项），顶部栏按 `stats` 顺序渲染统计项、按 `groups` 与 `buttons` 顺序渲染提醒；配置区为已选统计项、提醒头与按钮分别提供上移/下移按钮，保存后立即生效。
+- 改造 `src/client/views/ReminderBar.tsx`：统计范围扩展为个人台账与团队台账缓存合并的叶子任务，支持 16 项统计多选展示（待办按计划完成日期落入自然周期且排除已延期、完成按实际完成日期、今日/本周/本月/本季度/本年度工时合计按实际完成日期累加已完成叶子任务工时并保留两位小数、延期单列；自然周、月、季度、年边界）；提醒头与提示按钮改为按配置渲染，标题与待办/完成文字可配置，每按钮按所选周期自动重置；勾选状态升级为 `dsh-ccteamtask:reminder-checks` v2 结构并兼容旧版日/周状态迁移；允许统计全不选与提醒头为空。
+- 新增 `src/client/views/TopBarSettingsSection.tsx` 并接入 `PageSettingsModal` 可选 `topBarSettings` 属性（仅待办提醒页传入）：配置区支持统计项复选、提醒头与多按钮增删、标题字数限制（10 字）、待办/完成文字与重置周期编辑、恢复默认、校验与显式保存；补充样式与中英文 `reminderBar.stats.*`、`reminderBar.cycle.*`、`topBarSettings.*` 文案。
+- 同步更新功能需求、架构、开发指南、测试计划（新增 TC-UI-REMIND-04）、设计方案第 11.1 节与变更记录；重新执行 `node build.mjs` 生成 `lib/client.js`。
+
+### 验证与未执行项
+
+- 前端 `node build.mjs` 构建通过，`lib/client.js` 已更新。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
 ## 2026-12-24（待办提醒分类支持按用户本地配置）
 
 ### 前端（dsh-ccteamtask）

@@ -697,6 +697,7 @@ export function ReminderView(props: Props) {
       typeOptions,
       onMoveType: moveType,
       onResetTypeOrder: resetTypeOrder,
+      topBarSettings: true,
       onClose: () => setShowPageSettings(false),
     }),
     showCategorySettings && React.createElement(ReminderCategoryModal, {

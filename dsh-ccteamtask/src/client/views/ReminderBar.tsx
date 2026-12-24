@@ -1,9 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { db } from '../db';
+import { db, getTeamDb } from '../db';
 import { deriveAll, parseDate } from '../compute';
 import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
 import { scopedGetItem, scopedSetItem } from '../userStorage';
+import { useTablePrefs } from '../store';
+import { buildTeamRows } from '../team/views/TeamLedgerView';
+import {
+  computeTopBarStats,
+  periodKeyFor,
+  resolveTopBarConfig,
+  TOP_BAR_STATS,
+  type TopBarButtonConfig,
+  type TopBarStatTask,
+} from '../reminderBarConfig';
 
 interface Props {
   t: Translate;
@@ -12,73 +22,18 @@ interface Props {
 }
 
 const STORAGE_KEY = 'dsh-ccteamtask:reminder-checks';
-const UNFINISHED = ['进行中', '待启动', '暂停'];
 
-type DailyKey = 'morning' | 'evening';
-type WeeklyKey = 'taskEntry' | 'rdClose' | 'weeklyReport' | 'standup' | 'nextFocus' | 'nextTopics';
-type CheckScope = 'daily' | 'weekly';
-
-interface ReminderChecks {
-  date: string;
-  daily: Record<DailyKey, boolean>;
-  weekStart: string;
-  weekly: Record<WeeklyKey, boolean>;
+interface CheckState {
+  periodKey: string;
+  done: boolean;
 }
 
-interface StoredChecks {
-  date?: unknown;
-  daily?: Partial<Record<DailyKey, unknown>>;
-  weekStart?: unknown;
-  weekly?: Partial<Record<WeeklyKey, unknown>>;
+interface StoredChecksV2 {
+  version: 2;
+  checks: Record<string, CheckState>;
 }
 
-interface CheckButtonConfig {
-  scope: CheckScope;
-  key: DailyKey | WeeklyKey;
-  pendingKey: string;
-  doneKey: string;
-}
-
-interface CheckGroupConfig {
-  titleKey: string;
-  buttons: CheckButtonConfig[];
-}
-
-const CHECK_GROUPS: readonly CheckGroupConfig[] = [
-  {
-    titleKey: 'reminderBar.group.attendance',
-    buttons: [
-      { scope: 'daily', key: 'morning', pendingKey: 'reminderBar.check.morningPending', doneKey: 'reminderBar.check.morningDone' },
-      { scope: 'daily', key: 'evening', pendingKey: 'reminderBar.check.eveningPending', doneKey: 'reminderBar.check.eveningDone' },
-    ],
-  },
-  {
-    titleKey: 'reminderBar.group.taskEntry',
-    buttons: [
-      { scope: 'weekly', key: 'taskEntry', pendingKey: 'reminderBar.check.entryPending', doneKey: 'reminderBar.check.entryDone' },
-      { scope: 'weekly', key: 'rdClose', pendingKey: 'reminderBar.check.rdClosePending', doneKey: 'reminderBar.check.rdCloseDone' },
-    ],
-  },
-  {
-    titleKey: 'reminderBar.group.standupReport',
-    buttons: [
-      { scope: 'weekly', key: 'weeklyReport', pendingKey: 'reminderBar.check.reportPending', doneKey: 'reminderBar.check.reportDone' },
-      { scope: 'weekly', key: 'standup', pendingKey: 'reminderBar.check.standupPending', doneKey: 'reminderBar.check.standupDone' },
-    ],
-  },
-  {
-    titleKey: 'reminderBar.group.nextFocus',
-    buttons: [
-      { scope: 'weekly', key: 'nextFocus', pendingKey: 'reminderBar.check.nextFocusPending', doneKey: 'reminderBar.check.nextFocusDone' },
-    ],
-  },
-  {
-    titleKey: 'reminderBar.group.nextTopics',
-    buttons: [
-      { scope: 'weekly', key: 'nextTopics', pendingKey: 'reminderBar.check.nextTopicsPending', doneKey: 'reminderBar.check.nextTopicsDone' },
-    ],
-  },
-];
+const LEGACY_WEEKLY_KEYS = ['taskEntry', 'rdClose', 'weeklyReport', 'standup', 'nextFocus', 'nextTopics'] as const;
 
 /** 格式化为 YYYY-MM-DD。 */
 function formatDate(d: Date): string {
@@ -99,79 +54,92 @@ function shiftDay(base: Date, days: number): Date {
   return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
 }
 
-function emptyChecks(today: string, weekStart: string): ReminderChecks {
-  return {
-    date: today,
-    daily: { morning: false, evening: false },
-    weekStart,
-    weekly: { taskEntry: false, rdClose: false, weeklyReport: false, standup: false, nextFocus: false, nextTopics: false },
-  };
-}
-
-function readChecks(): StoredChecks | null {
+function readChecks(): unknown {
   try {
     const raw = scopedGetItem(STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as unknown;
-    return parsed && typeof parsed === 'object' ? (parsed as StoredChecks) : null;
+    return JSON.parse(raw) as unknown;
   } catch {
     return null;
   }
 }
 
-/** 日期或周变化时丢弃过期状态，保证跨天 / 跨周自动重置。 */
-function normalizeChecks(raw: StoredChecks | null, today: string, weekStart: string): ReminderChecks {
-  const base = emptyChecks(today, weekStart);
-  if (!raw) return base;
-  if (raw.date === today && raw.daily && typeof raw.daily === 'object') {
-    base.daily = {
-      morning: raw.daily.morning === true,
-      evening: raw.daily.evening === true,
-    };
+/** 归一化勾选状态：兼容旧版 daily/weekly 结构，跨周期项由渲染时比对 periodKey 自动失效。 */
+function normalizeChecks(raw: unknown, today: string, weekStart: string): Record<string, CheckState> {
+  const result: Record<string, CheckState> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
+  const o = raw as Record<string, unknown>;
+  if (o.version === 2 && o.checks && typeof o.checks === 'object' && !Array.isArray(o.checks)) {
+    for (const [id, value] of Object.entries(o.checks as Record<string, unknown>)) {
+      if (!value || typeof value !== 'object') continue;
+      const v = value as Record<string, unknown>;
+      if (typeof v.periodKey === 'string' && typeof v.done === 'boolean') {
+        result[id] = { periodKey: v.periodKey, done: v.done };
+      }
+    }
+    return result;
   }
-  if (raw.weekStart === weekStart && raw.weekly && typeof raw.weekly === 'object') {
-    base.weekly = {
-      taskEntry: raw.weekly.taskEntry === true,
-      rdClose: raw.weekly.rdClose === true,
-      weeklyReport: raw.weekly.weeklyReport === true,
-      standup: raw.weekly.standup === true,
-      nextFocus: raw.weekly.nextFocus === true,
-      nextTopics: raw.weekly.nextTopics === true,
-    };
+  const daily = o.daily && typeof o.daily === 'object' ? (o.daily as Record<string, unknown>) : null;
+  if (o.date === today && daily) {
+    for (const key of ['morning', 'evening']) {
+      if (daily[key] === true) result[key] = { periodKey: today, done: true };
+    }
   }
-  return base;
+  const weekly = o.weekly && typeof o.weekly === 'object' ? (o.weekly as Record<string, unknown>) : null;
+  if (o.weekStart === weekStart && weekly) {
+    for (const key of LEGACY_WEEKLY_KEYS) {
+      if (weekly[key] === true) result[key] = { periodKey: weekStart, done: true };
+    }
+  }
+  return result;
 }
 
-function writeChecks(checks: ReminderChecks): void {
-  scopedSetItem(STORAGE_KEY, JSON.stringify(checks));
+function writeChecks(checks: Record<string, CheckState>): void {
+  const stored: StoredChecksV2 = { version: 2, checks };
+  scopedSetItem(STORAGE_KEY, JSON.stringify(stored));
 }
 
 export function ReminderBar(props: Props) {
   const { t, auth } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
   const weekStart = useMemo(() => {
     const base = parseDate(today);
     return base ? formatDate(mondayOf(base)) : '';
   }, [today]);
 
-  // 统计口径与待办提醒页一致：仅叶子任务、未完成状态；本周排除已延期任务。
-  const stats = useMemo(() => {
-    const base = parseDate(today);
-    if (!base) return { todayCount: 0, weekCount: 0, delayedCount: 0 };
-    const monday = mondayOf(base);
-    const start = formatDate(monday);
-    const end = formatDate(shiftDay(monday, 6));
-    const pending = deriveAll(records, today).filter(r => r.isLeaf && UNFINISHED.includes(r.status));
-    return {
-      todayCount: pending.filter(r => r.plannedDate === today).length,
-      weekCount: pending.filter(r => !!r.plannedDate && r.plannedDate >= start && r.plannedDate <= end && r.isDelayed !== '是').length,
-      delayedCount: pending.filter(r => r.isDelayed === '是').length,
-    };
-  }, [records, today]);
+  const rawTopBarConfig = useTablePrefs(s => s.topBarConfig);
+  const topBarConfig = useMemo(() => resolveTopBarConfig(rawTopBarConfig, t), [rawTopBarConfig, t]);
 
-  const [stored, setStored] = useState<StoredChecks | null>(() => readChecks());
+  // 统计口径：聚合个人台账与团队台账的叶子任务；周期待办不含已延期任务，避免与延期数重复。
+  const stats = useMemo(() => {
+    const rows: TopBarStatTask[] = [...deriveAll(records, today), ...buildTeamRows(teamTasks, [], today)];
+    return computeTopBarStats(rows, today);
+  }, [records, teamTasks, today]);
+
+  const [stored, setStored] = useState<unknown>(() => readChecks());
   const checks = useMemo(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
+
+  const isButtonDone = (button: TopBarButtonConfig): boolean => {
+    const key = periodKeyFor(button.cycle, today);
+    if (!key) return false;
+    const entry = checks[button.id];
+    return !!entry && entry.periodKey === key && entry.done;
+  };
+
+  const toggle = (button: TopBarButtonConfig) => {
+    const key = periodKeyFor(button.cycle, today);
+    if (!key) return;
+    setStored(prev => {
+      const current = normalizeChecks(prev, today, weekStart);
+      const entry = current[button.id];
+      const done = !!entry && entry.periodKey === key && entry.done;
+      const next = { ...current, [button.id]: { periodKey: key, done: !done } };
+      writeChecks(next);
+      return { version: 2, checks: next };
+    });
+  };
 
   const dateLabel = useMemo(() => {
     const base = parseDate(today);
@@ -201,30 +169,18 @@ export function ReminderBar(props: Props) {
     });
   }, [today]);
 
-  const toggle = (scope: CheckScope, key: DailyKey | WeeklyKey) => {
-    setStored(prev => {
-      const current = normalizeChecks(prev, today, weekStart);
-      const next: ReminderChecks = scope === 'daily'
-        ? { ...current, daily: { ...current.daily, [key as DailyKey]: !current.daily[key as DailyKey] } }
-        : { ...current, weekly: { ...current.weekly, [key as WeeklyKey]: !current.weekly[key as WeeklyKey] } };
-      writeChecks(next);
-      return next;
-    });
-  };
-
-  const statItems: Array<[string, number]> = [
-    ['reminderBar.stats.today', stats.todayCount],
-    ['reminderBar.stats.thisWeek', stats.weekCount],
-    ['reminderBar.stats.delayed', stats.delayedCount],
-  ];
+  const statItems = topBarConfig.stats.flatMap(key => {
+    const item = TOP_BAR_STATS.find(entry => entry.key === key);
+    return item ? [{ key, labelKey: item.labelKey, count: stats[key] }] : [];
+  });
 
   return React.createElement('div', { className: 'tl-reminder-bar' },
     React.createElement('div', { className: 'tl-reminder-bar-row tl-reminder-bar-row--stats' },
-      statItems.map(([labelKey, count]) => React.createElement('div', { className: 'tl-reminder-stat', key: labelKey },
-        React.createElement('span', null, t(labelKey)),
+      statItems.map(item => React.createElement('div', { className: 'tl-reminder-stat', key: item.key },
+        React.createElement('span', null, t(item.labelKey)),
         React.createElement('b', {
-          className: 'tl-reminder-stat-value' + (labelKey === 'reminderBar.stats.delayed' && count > 0 ? ' tl-reminder-stat-value--danger' : ''),
-        }, String(count)))),
+          className: 'tl-reminder-stat-value' + (item.key === 'delayed' && item.count > 0 ? ' tl-reminder-stat-value--danger' : ''),
+        }, String(item.count)))),
       (dateLabel || weekDays.length > 0) && React.createElement('div', { className: 'tl-reminder-date-block' },
         dateLabel && React.createElement('span', { className: 'tl-reminder-date' }, dateLabel),
         weekDays.length > 0 && React.createElement('div', { className: 'tl-reminder-week' },
@@ -238,20 +194,18 @@ export function ReminderBar(props: Props) {
       ),
       auth && React.createElement('div', { className: 'tl-reminder-auth' }, auth),
     ),
-    React.createElement('div', { className: 'tl-reminder-bar-row tl-reminder-bar-row--checks' },
-      CHECK_GROUPS.map(group => React.createElement('div', { className: 'tl-reminder-group', key: group.titleKey },
-        React.createElement('span', { className: 'tl-reminder-group-title' }, t(group.titleKey)),
+    topBarConfig.groups.length > 0 && React.createElement('div', { className: 'tl-reminder-bar-row tl-reminder-bar-row--checks' },
+      topBarConfig.groups.map(group => React.createElement('div', { className: 'tl-reminder-group', key: group.id },
+        React.createElement('span', { className: 'tl-reminder-group-title' }, group.title),
         group.buttons.map(button => {
-          const done = button.scope === 'daily'
-            ? checks.daily[button.key as DailyKey]
-            : checks.weekly[button.key as WeeklyKey];
+          const done = isButtonDone(button);
           return React.createElement('button', {
-            key: button.key,
+            key: button.id,
             type: 'button',
             className: 'tl-reminder-check ' + (done ? 'tl-reminder-check--done' : 'tl-reminder-check--pending'),
             'aria-pressed': done,
-            onClick: () => toggle(button.scope, button.key),
-          }, t(done ? button.doneKey : button.pendingKey));
+            onClick: () => toggle(button),
+          }, done ? button.doneText : button.pendingText);
         }),
       )),
     ),

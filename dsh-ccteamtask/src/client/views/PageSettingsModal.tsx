@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { Translate } from '../i18n';
 import { useTablePrefs } from '../store';
 import type { TaskTypeOption } from '../types';
+import { TopBarSettingsSection } from './TopBarSettingsSection';
 
 export interface PageSettingsColumn {
   id: string;
@@ -28,11 +29,13 @@ interface Props {
   onClose: () => void;
   /** 团队全局任务类型管理（可选）：提供后支持增删改类型与显示排序。 */
   typeManager?: PageSettingsTypeManager;
+  /** 待办提醒页专属：显示顶部统计与提醒配置区。 */
+  topBarSettings?: boolean;
 }
 
 /** 页面设置弹窗：台账与待办提醒共用，含显示设置、列设置与类型管理/排序。 */
 export function PageSettingsModal(props: Props) {
-  const { t, columns, frozenCount, onFrozenCountChange, typeOptions, onMoveType, onResetTypeOrder, onClose, typeManager } = props;
+  const { t, columns, frozenCount, onFrozenCountChange, typeOptions, onMoveType, onResetTypeOrder, onClose, typeManager, topBarSettings } = props;
   const fontSize = useTablePrefs(s => s.fontSize);
   const rowHeight = useTablePrefs(s => s.rowHeight);
   const pageZoom = useTablePrefs(s => s.pageZoom);
@@ -182,6 +185,7 @@ export function PageSettingsModal(props: Props) {
               {settingSlider('pageSettings.pageZoom', Math.round(pageZoom * 100), 20, 200, 5, v => `${v}%`, v => setPageZoom(v / 100))}
             </div>
           </section>
+          {topBarSettings && <TopBarSettingsSection t={t} />}
           <div className="tl-settings-layout">
             <section className="tl-settings-card">
               <div className="tl-settings-card-head">

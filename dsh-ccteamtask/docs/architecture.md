@@ -78,7 +78,8 @@ flowchart TB
   HOSTHALF --> TEAMCACHE
   TEAMROOT --> DB
   PERSONAL --> DB
-  PERSONAL -.->|GitLab 同步（个人功能）| HOSTSTORAGE
+  PERSONAL -.->|GitLab 同步（个人双向 / 团队单向备份）| HOSTSTORAGE
+  TEAMCACHE -.->|GitLab 推送备份（只读）| HOSTSTORAGE
   PERSONAL -.->|宿主会话 / 附件 / 语音等| SESS
 ```
 
@@ -104,7 +105,7 @@ flowchart TB
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：复用个人台账页的树形虚拟表格、列偏好/页面设置（含全局任务类型增删改与显示排序）、筛选、排序、行内编辑、完成弹窗、标签、批量归档、导入导出与日志；18 列映射团队 DTO，写操作经 `teamStore` API 并处理 409 | teamStore、perm、teamImport、useTeamTaskEdit、个人台账共享组件（FilterPanel/EditableCell/TagSelect/PageSettingsModal/CompleteTaskDialog/ResizeGuide/import/export）与 TaskDrawer |
 | `src/client/team/useTeamTaskEdit.ts` | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”补填实际完成与工时 | api、db、teamStore、CompleteTaskDialog |
 | `src/client/views/PageSettingsModal.tsx` | 页面设置弹窗（台账与待办提醒复用）：分类卡片布局（标题/副标题、显示设置滑块卡片、列设置卡片含冻结列与显示列计数、任务类型卡片）；类型列表支持上移/下移与恢复默认；可选 `typeManager` 为团队台账提供全局任务类型新增、行内编辑（编码+名称、保存/取消、Enter/Esc）与删除（权限提示、错误提示、确认）；可选 `topBarSettings` 在待办提醒页显示“顶部统计与提醒”配置区 | useTablePrefs、types、TopBarSettingsSection |
-| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `TeamLedgerView` 导出的 `buildTeamRows` 映射团队 DTO 与用户目录），按用户本地分类配置顺序渲染可见分区（内置四分类 + 自定义筛选分类，隐藏不渲染、全部隐藏空状态），工具栏提供独立“分类设置”入口；各分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），个人任务保持行内编辑、排序、列偏好与页面设置；打开页面设置时传入 `topBarSettings` 显示顶部栏配置区 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、TeamLedgerView、PageSettingsModal、ReminderCategoryModal、reminderCategories、filter 等 |
+| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `TeamLedgerView` 导出的 `buildTeamRows` 映射团队 DTO 与用户目录），按用户本地分类配置顺序渲染可见分区（内置四分类 + 自定义筛选分类，隐藏不渲染、全部隐藏空状态），工具栏提供独立“分类设置”入口；各分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），各分类表头支持按任务ID/负责人/计划完成/实际完成/延期/工时排序（默认计划完成升序、各分类独立），个人任务保持行内编辑、列偏好与页面设置；打开页面设置时传入 `topBarSettings` 显示顶部栏配置区 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、TeamLedgerView、PageSettingsModal、ReminderCategoryModal、reminderCategories、filter 等 |
 | `src/client/reminderCategories.ts` | 待办提醒分类配置模型与清洗：内置四分类默认配置、自定义分类（名称/显隐/筛选条件）、`sanitizeReminderCategories`（补齐缺失内置、丢弃非法或空规则自定义、保证 id 唯一） | filter |
 | `src/client/views/ReminderCategoryModal.tsx` | 待办提醒分类配置弹窗：草稿式管理内置分类改名/显隐/上移下移/恢复默认（不可删除），新增/编辑/删除自定义分类；自定义规则嵌入 `FilterPanel` 并实时统计叶子任务命中数，保存后一次性写入 `useTablePrefs` | filter、reminderCategories、FilterPanel、types |
 | `src/client/views/ReminderBar.tsx` | 顶部提醒栏：聚合个人库与团队缓存的叶子任务计算 16 项可选统计（按 `topBarConfig` 多选展示）；按 `topBarConfig.groups` 渲染可配置提醒头与提示按钮；勾选状态使用 `dsh-ccteamtask:reminder-checks` v2 结构（兼容旧版按日/周迁移）并按按钮所选周期键自动重置 | db、teamStore、TeamLedgerView、store、reminderBarConfig、userStorage |
@@ -124,7 +125,7 @@ flowchart TB
 | `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`、变更订阅 | hostStorage、types、compute、userStorage |
 | `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev` | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
-| `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步、对话助手、日志等（保留） | 个人库、宿主能力 |
+| `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步（按台账独立配置：个人双向同步；团队台账只读缓存映射后单向推送备份）、对话助手、日志等（保留） | 个人库、团队缓存库、宿主能力 |
 
 依赖原则：
 
@@ -170,7 +171,7 @@ flowchart TB
 
 | 文件 | 内容 | 说明 |
 |---|---|---|
-| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
+| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 

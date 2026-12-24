@@ -3,7 +3,7 @@ import { createColumnHelper, flexRender, getCoreRowModel, getExpandedRowModel, u
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { ApiRequestError } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
-import { computeDelay, daysBetween } from '../../compute';
+import { compareByTaskSort, computeDelay, daysBetween, type TaskSort, type TaskSortField } from '../../compute';
 import { getTeamDb, type TeamTaskDto } from '../../db';
 import { exportCsv, exportJson } from '../../export';
 import { countValidConditions, evaluateFilter, loadFilter, saveFilter, type FilterGroup } from '../../filter';
@@ -64,7 +64,10 @@ const EDITABLE_FIELDS: ColumnId[] = [
 
 const columnHelper = createColumnHelper<TeamLedgerRow>();
 const HEADER_CHROME_WIDTH = 23;
+/** 可排序列头：与计划完成列头一致展示排序按钮。 */
+const SORTABLE_COLUMNS: readonly ColumnId[] = ['taskId', 'owner', 'plannedDate', 'actualDate', 'delayDays', 'workload'];
 const SORT_ICON_WIDTH = 16;
+const isSortable = (colId: ColumnId): colId is TaskSortField => (SORTABLE_COLUMNS as readonly string[]).includes(colId);
 
 function measureHeaderWidth(label: string): number {
   let textWidth = 0;
@@ -161,7 +164,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const headerMinSize = useMemo(() => {
     const map: Record<string, number> = { __select: 32 };
     for (const colId of COLUMN_IDS) {
-      map[colId] = measureHeaderWidth(t(`columns.${colId}`)) + (colId === 'plannedDate' ? SORT_ICON_WIDTH : 0);
+      map[colId] = measureHeaderWidth(t(`columns.${colId}`)) + (isSortable(colId) ? SORT_ICON_WIDTH : 0);
     }
     return map;
   }, [t]);
@@ -177,7 +180,13 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [showPageSettings, setShowPageSettings] = useState(false);
-  const [plannedSort, setPlannedSort] = useState<'none' | 'asc' | 'desc'>('none');
+  const [sort, setSort] = useState<TaskSort | null>(null);
+  const cycleSort = (field: TaskSortField) => {
+    setSort(prev => {
+      if (!prev || prev.field !== field) return { field, dir: 'asc' };
+      return prev.dir === 'asc' ? { field, dir: 'desc' } : null;
+    });
+  };
   const [typeOrder, setTypeOrder] = useState<string[]>(() => getTaskTypeOrder());
   const [importOpen, setImportOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -202,25 +211,20 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const rankOf = useCallback((value: string) => {
     return typeRank.get(value) ?? typeRank.get(taskTypeCode(value)) ?? Number.MAX_SAFE_INTEGER;
   }, [typeRank]);
-  const compareTasks = useCallback((a: TeamDerived, b: TeamDerived) => {
+  const compareTasks = useCallback((a: TeamLedgerRow, b: TeamLedgerRow) => {
     const ra = rankOf(a.taskType);
     const rb = rankOf(b.taskType);
     if (ra !== rb) return ra - rb;
     return (a.taskId || '').localeCompare(b.taskId || '', undefined, { numeric: true });
   }, [rankOf]);
-  const sortComparator = useCallback((a: TeamDerived, b: TeamDerived) => {
-    if (plannedSort !== 'none') {
-      const pa = a.plannedDate || '';
-      const pb = b.plannedDate || '';
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return plannedSort === 'asc' ? cmp : -cmp;
-      }
+  // 表头排序生效时优先按所选字段比较（空值始终排在最后），相同再按任务类型顺序 → 任务ID。
+  const sortComparator = useCallback((a: TeamLedgerRow, b: TeamLedgerRow) => {
+    if (sort) {
+      const cmp = compareByTaskSort(a, b, sort);
+      if (cmp !== 0) return cmp;
     }
     return compareTasks(a, b);
-  }, [plannedSort, compareTasks]);
+  }, [sort, compareTasks]);
   const moveType = (code: string, delta: number) => {
     const list = orderedTypes.map(option => option.code);
     const at = list.indexOf(code);
@@ -536,16 +540,16 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             <span style={{ flex: 1, textAlign: colId === 'delayDays' || colId === 'workload' ? 'center' : undefined }}>
               {t(`columns.${colId}`)}
             </span>
-            {colId === 'plannedDate' && (
+            {isSortable(colId) && (
               <button
-                className={'tl-sort-btn' + (plannedSort !== 'none' ? ' tl-sort-btn--active' : '')}
-                title={t('sort.cycle')}
+                className={'tl-sort-btn' + (sort?.field === colId ? ' tl-sort-btn--active' : '')}
+                title={t('sort.cycleField', { field: t(`columns.${colId}`) })}
                 onClick={e => {
                   e.stopPropagation();
-                  setPlannedSort(prev => (prev === 'none' ? 'asc' : prev === 'asc' ? 'desc' : 'none'));
+                  cycleSort(colId);
                 }}
               >
-                {plannedSort === 'asc' ? '▲' : plannedSort === 'desc' ? '▼' : '⇅'}
+                {sort?.field === colId ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'}
               </button>
             )}
             <div
@@ -728,7 +732,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     t, selected, idSet, filteredChildren, today, records, selectableIds, selectableSet, hitSet,
-    taskTypeOptions, tagOptions, headerMinSize, depthMap, plannedSort, beginResizeGuide,
+    taskTypeOptions, tagOptions, headerMinSize, depthMap, sort, beginResizeGuide,
     online, identity, patchCell,
   ]);
 

@@ -47,9 +47,9 @@
 
 - 前端全部持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件；浏览器 IndexedDB 与 localStorage 不再作为持久化介质。
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
-- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。
+- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。
 - 两库 JSON 文件（均按 `userId` 隔离）：
-  - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）与 `sync`（GitLab 同步基准）。
+  - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）与 `sync`（个人台账 GitLab 同步基准）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存）、`kv`（`lastRev`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，仅保留兼容既有文件、界面不再展示，永不上传）。
 - 启动时 `hostStorage.ts` 先加载 `kv.json`；`openUserDbs` 加载当前用户两份文件到内存表，写操作按队列整库原子写入（临时文件 + rename）。切换用户时关闭旧内存库并加载新用户文件，不删除旧文件。
 - **旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除**；旧版个人台账遗留库同样不访问。
@@ -140,3 +140,5 @@
 | 2026-12-24 | 待办提醒聚合团队台账与个人台账的叶子任务，四个分类表新增首列“任务来源”徽标区分来源；团队任务在提醒页复刻团队台账编辑（行内编辑、完成弹窗、团队任务抽屉、权限与离线只读提示），个人任务保持原有行内编辑、排序、列设置与页面设置 |
 | 2026-12-24 | 待办提醒分类支持按用户本地配置：新增 `reminderCategories.ts` 与 `ReminderCategoryModal.tsx`，内置分类可改名/显隐/排序/恢复默认，自定义分类复用高级筛选条件命中双台账叶子任务并可重复命中；配置随 `useTablePrefs` 的 `reminderCategories` 持久化，提醒页工具栏新增独立“分类设置”入口 |
 | 2026-12-24 | 顶部统计与提醒可配置：新增 `reminderBarConfig.ts` 与 `TopBarSettingsSection.tsx`，统计项 16 项多选并合并个人/团队叶子任务（含周期工时合计）；提醒头 ≤10 字、每组多按钮可配待办/完成文字与日/周/月/季度/年度重置周期，支持增删与恢复默认；配置随 `useTablePrefs.topBarConfig` 持久化，入口并入待办提醒页“页面设置” |
+| 2026-12-24 | 个人台账、团队台账与待办提醒表头排序扩展：`compute.ts` 新增 `compareByTaskSort`（空值最后、相同值由视图按类型顺序→任务ID 兜底）；三视图“任务ID、负责人、计划完成、实际完成、延期、工时”列头统一显示排序按钮，点击在升序/降序/取消间切换（同时只生效一个字段），待办提醒各分类默认计划完成升序且状态独立；中英文 `sort.cycleField` 按列名提示 |
+| 2026-12-24 | GitLab 同步支持按台账独立配置：同步页新增同步台账多选（个人台账/团队台账，默认仅个人台账），每个台账独立的连接/文件路径/范围/自动同步周期/状态与结果；个人台账保留拉取、三向合并、历史与清理；团队台账仅单向推送备份（`sync.ts` 新增 `getTeamLedgerSyncSnapshot` / `mapTeamTasksToRecords` / `pushTeamBackup`，映射任务记录格式写入默认 `data/ccteamtask-team.json`，未登录或缓存为空跳过），自动调度按已启用台账逐个执行 |

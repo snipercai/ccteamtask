@@ -138,6 +138,47 @@ export function subtreeIds(id: string, records: readonly TaskRecord[]): Set<stri
   return out;
 }
 
+/** 台账与待办提醒表头可排序字段。 */
+export type TaskSortField = 'taskId' | 'owner' | 'plannedDate' | 'actualDate' | 'delayDays' | 'workload';
+
+export interface TaskSort {
+  field: TaskSortField;
+  dir: 'asc' | 'desc';
+}
+
+/** 表头排序比较：空值（含无延期）始终排在最后，相等返回 0 由调用方按默认顺序兜底。 */
+export function compareByTaskSort(a: TaskDerived, b: TaskDerived, sort: TaskSort): number {
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  const compareText = (left: string | null | undefined, right: string | null | undefined): number => {
+    const l = left || '';
+    const r = right || '';
+    if (l === r) return 0;
+    if (!l) return 1;
+    if (!r) return -1;
+    return l.localeCompare(r, undefined, { numeric: true }) * sign;
+  };
+  const compareNumber = (left: number | null, right: number | null): number => {
+    if (left === right) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return (left - right) * sign;
+  };
+  switch (sort.field) {
+    case 'taskId':
+      return compareText(a.taskId, b.taskId);
+    case 'owner':
+      return compareText(a.owner, b.owner);
+    case 'plannedDate':
+      return compareText(a.plannedDate, b.plannedDate);
+    case 'actualDate':
+      return compareText(a.actualDate, b.actualDate);
+    case 'delayDays':
+      return compareNumber(a.delayDays > 0 ? a.delayDays : null, b.delayDays > 0 ? b.delayDays : null);
+    case 'workload':
+      return compareNumber(a.workload ?? null, b.workload ?? null);
+  }
+}
+
 export interface ValidationIssue {
   id: string | null;
   field: string;

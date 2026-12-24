@@ -91,7 +91,7 @@ export function WorkbenchRoot(props: Props) {
             ))
     : tab === 'ledger' ? React.createElement(TaskLedgerView, { t })
     : tab === 'reminder' ? React.createElement(ReminderView, { t, identity, online })
-    : tab === 'sync' ? React.createElement(SyncView, { t })
+    : tab === 'sync' ? React.createElement(SyncView, { t, identity })
     : tab === 'dashboard' ? React.createElement(DashboardView, { t })
     : identity && tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
     : identity && tab === 'users' ? React.createElement(UsersAdminView, { identity, online })

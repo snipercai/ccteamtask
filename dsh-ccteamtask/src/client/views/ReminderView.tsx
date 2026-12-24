@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Identity } from '../auth/tokenStore';
 import { db, getTeamDb } from '../db';
-import { deriveAll, parseDate } from '../compute';
+import { compareByTaskSort, deriveAll, parseDate, type TaskSort, type TaskSortField } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
 import { evaluateFilter } from '../filter';
@@ -42,6 +42,12 @@ const COLUMNS = [
 ] as const;
 
 type ReminderColumnId = (typeof COLUMNS)[number];
+
+/** 可排序列：与计划完成列头一致展示排序按钮。 */
+const SORTABLE_COLUMNS: readonly ReminderColumnId[] = ['taskId', 'owner', 'plannedDate', 'actualDate', 'delayDays', 'workload'];
+const isSortable = (id: ReminderColumnId): id is TaskSortField => (SORTABLE_COLUMNS as readonly string[]).includes(id);
+/** 分类未手动切换时的默认排序（保持原行为：计划完成升序）。 */
+const DEFAULT_SORT: TaskSort = { field: 'plannedDate', dir: 'asc' };
 
 const DEFAULT_WIDTHS: Record<ReminderColumnId, number> = {
   source: 96,
@@ -147,20 +153,22 @@ export function ReminderView(props: Props) {
   );
   const leafRows = useMemo(() => rows.filter(r => r.isLeaf), [rows]);
 
-  // 计划完成排序：每个分类独立，初始升序（保持原有默认），点击切换升序 → 降序 → 取消；取消时按任务类型顺序 → 任务ID。
-  type SortState = 'none' | 'asc' | 'desc';
-  const [sectionSort, setSectionSort] = useState<Record<string, SortState>>({});
-  const sortOf = (key: string): SortState => sectionSort[key] ?? 'asc';
-  const compareTasks = (sort: SortState) => (a: TaskDerived, b: TaskDerived) => {
-    if (sort !== 'none') {
-      const pa = a.plannedDate || '';
-      const pb = b.plannedDate || '';
-      if (pa !== pb) {
-        if (!pa) return 1;
-        if (!pb) return -1;
-        const cmp = pa < pb ? -1 : 1;
-        return sort === 'asc' ? cmp : -cmp;
-      }
+  // 表头排序：每个分类独立，默认计划完成升序；同一字段点击切换升序 → 降序 → 取消，换字段从升序开始；取消时按任务类型顺序 → 任务ID。
+  const [sectionSort, setSectionSort] = useState<Record<string, TaskSort | null>>({});
+  const sortOf = (key: string): TaskSort | null => (key in sectionSort ? sectionSort[key] : DEFAULT_SORT);
+  const cycleSort = (categoryId: string, field: TaskSortField) => {
+    setSectionSort(prev => {
+      const current = categoryId in prev ? prev[categoryId] : DEFAULT_SORT;
+      const next: TaskSort | null = !current || current.field !== field
+        ? { field, dir: 'asc' }
+        : current.dir === 'asc' ? { field, dir: 'desc' } : null;
+      return { ...prev, [categoryId]: next };
+    });
+  };
+  const compareTasks = (sort: TaskSort | null) => (a: TaskDerived, b: TaskDerived) => {
+    if (sort) {
+      const cmp = compareByTaskSort(a, b, sort);
+      if (cmp !== 0) return cmp;
     }
     const ra = typeRank.get(taskTypeCode(a.taskType)) ?? Number.MAX_SAFE_INTEGER;
     const rb = typeRank.get(taskTypeCode(b.taskType)) ?? Number.MAX_SAFE_INTEGER;
@@ -609,20 +617,14 @@ export function ReminderView(props: Props) {
               },
                 React.createElement('div', { style: { display: 'flex', alignItems: 'center', width: '100%' } },
                   React.createElement('span', { style: { flex: 1, textAlign: id === 'delayDays' || id === 'workload' ? 'center' : undefined } }, columnLabel(id)),
-                  id === 'plannedDate' && React.createElement('button', {
-                    className: 'tl-sort-btn' + (sort !== 'none' ? ' tl-sort-btn--active' : ''),
-                    title: t('sort.cycle'),
+                  isSortable(id) && React.createElement('button', {
+                    className: 'tl-sort-btn' + (sort?.field === id ? ' tl-sort-btn--active' : ''),
+                    title: t('sort.cycleField', { field: t(`columns.${id}`) }),
                     onClick: (e: React.MouseEvent) => {
                       e.stopPropagation();
-                      setSectionSort(prev => {
-                        const current = prev[category.id] ?? 'asc';
-                        return {
-                          ...prev,
-                          [category.id]: current === 'none' ? 'asc' : current === 'asc' ? 'desc' : 'none',
-                        };
-                      });
+                      cycleSort(category.id, id);
                     },
-                  }, sort === 'asc' ? '▲' : sort === 'desc' ? '▼' : '⇅'),
+                  }, sort?.field === id ? (sort.dir === 'asc' ? '▲' : '▼') : '⇅'),
                   React.createElement('span', {
                     style: {
                       position: 'absolute', top: 0, right: 0, width: 6, height: '100%',

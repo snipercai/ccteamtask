@@ -150,3 +150,5 @@
 | 2026-12-24 | 统一任务内部 ID：`nextTaskId` 改为 `T-YYYYMMDD-XXXXXXXX`（`crypto.getRandomValues`，避让已有 ID），导入自动生成复用；`validateTask` 接受新格式与个人历史 `T-YYYYMMDD-NNN`；团队任务 DTO/缓存/API 全链路改字符串 ID，新增 `kv.taskCacheVersion=2` 触发旧缓存全量刷新，`api-types.ts` 同步字符串 `task_id`/`parent_id` |
 | 2026-12-24 | 备份恢复页交互修复：补全危险按钮悬停样式避免恢复按钮悬停“消失”；快照详情“恢复模式”移除 `.tl-field` 错位样式并约束单选按钮宽度；页面挂载时始终发起真实请求并以结果维护可达状态，不再被过期 `online` 标记阻断，刷新按钮仅在加载中禁用 |
 | 2026-12-24 | 归档页支持双台账与彻底删除：`db.ts` 新增 `archive` 表与归档/恢复/彻底删除操作，个人台账与对话助手删除改为移入归档；`teamStore.purgeTeamTask` 调用 `DELETE /api/v1/archive/:id`；`ArchiveView` 合并团队/个人归档、新增“任务来源”列与恢复/历史/彻底删除，离线仅个人归档可用；`api-types.ts` 重新生成；中英文删除提示文案同步更新 |
+| 2026-12-24 | 整库恢复后团队台账刷新修复：`teamStore.fullSync` 将 `lastRev` 设为服务端 `rev`，`incrementalSync` 检测到服务端 `rev` 回退时改为全量同步；`BackupAdminView` 整库恢复成功后立即执行 `syncNow(true)` |
+| 2026-12-24 | 备份恢复页支持离线上传：`api.ts` 新增 `api.upload`（`FormData` 的 `file` 字段上传）；`BackupAdminView` 数据库区新增“上传备份文件”调用 `POST /api/v1/admin/backups/upload` 并刷新列表；`gitlabMigration.readOfflineMigrationSnapshot` 解析本地快照 JSON，`BackupAdminView` 新增“选择离线快照文件”复用快照详情/校验预览/恢复，操作记录触发方式新增“离线上传” |

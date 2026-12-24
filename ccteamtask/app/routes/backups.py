@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 
 from .. import backup_scheduler
 from ..auth import get_db, require_backup_admin, require_backup_admin_detached
@@ -26,6 +26,14 @@ def create_backup(
     actor: sqlite3.Row = Depends(require_backup_admin),
 ) -> dict:
     return backup_service.manual_backup(actor)
+
+
+@router.post("/admin/backups/upload", status_code=201)
+def upload_backup(
+    file: UploadFile = File(...),
+    actor: dict = Depends(require_backup_admin_detached),
+) -> dict:
+    return backup_service.upload_backup(actor, file.file)
 
 
 @router.post("/admin/backups/restore")

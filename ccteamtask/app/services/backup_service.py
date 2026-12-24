@@ -19,6 +19,7 @@ from ..errors import ApiError
 
 OPERATIONS_FILE = "operations.jsonl"
 MONTH_PATTERN = re.compile(r"^\d{4}-\d{2}$")
+MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 _operation_lock = threading.Lock()
 
 
@@ -421,6 +422,79 @@ def run_auto_backup() -> dict:
                 actor_name="system",
             )
     return {"backup": backup, "operation": operation}
+
+
+def upload_backup(actor: dict, stream) -> dict:
+    """接收离线数据库备份文件：流式写临时文件、校验后原子落盘。"""
+    root = _root()
+    started_at = db.utc_now()
+    started = time.monotonic()
+    actor_id = int(actor["id"])
+    actor_name = str(actor["name"])
+    temp_path: Path | None = None
+    failure: ApiError | None = None
+    try:
+        _ensure_dir(root)
+        now_local = datetime.now().astimezone()
+        month_dir = root / now_local.strftime("%Y-%m")
+        _ensure_dir(month_dir)
+        final_path = _unique_backup_path(month_dir, "upload", now_local)
+        temp_path = month_dir / f".{final_path.name}.{uuid.uuid4().hex}.tmp"
+        size = 0
+        with temp_path.open("wb") as file:
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                size += len(chunk)
+                if size > MAX_UPLOAD_BYTES:
+                    raise ApiError(413, "backup_too_large", "备份文件超过上传大小上限")
+                file.write(chunk)
+        if size == 0:
+            raise ApiError(422, "invalid_backup", "备份文件无效或已损坏")
+        version = _validate_source(temp_path)
+        digest = _sha256(temp_path)
+        _chmod(temp_path, 0o600)
+        with _operation_lock:
+            os.replace(temp_path, final_path)
+            temp_path = None
+            backup = _backup_dto(final_path, root, trigger="upload", sha256=digest, user_version=version)
+            operation = _append_operation(
+                root,
+                op_type="backup",
+                trigger="upload",
+                status="success",
+                started_at=started_at,
+                started_monotonic=started,
+                backup_id=backup["id"],
+                size_bytes=backup["sizeBytes"],
+                sha256=digest,
+                user_version=version,
+                actor_id=actor_id,
+                actor_name=actor_name,
+            )
+        return {"backup": backup, "operation": operation}
+    except ApiError as exc:
+        failure = exc
+    except Exception:
+        failure = ApiError(500, "backup_failed", "数据库备份失败")
+    finally:
+        if temp_path is not None:
+            _safe_unlink(temp_path)
+            _safe_unlink(Path(str(temp_path) + "-wal"))
+            _safe_unlink(Path(str(temp_path) + "-shm"))
+    _append_operation(
+        root,
+        op_type="backup",
+        trigger="upload",
+        status="failed",
+        started_at=started_at,
+        started_monotonic=started,
+        actor_id=actor_id,
+        actor_name=actor_name,
+        error=failure.message,
+    )
+    raise failure
 
 
 def list_backups() -> list[dict]:

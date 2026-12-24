@@ -108,7 +108,7 @@
 | 个人数据与历史本地 `taskExt` 不上传 | 抓包与检查 API 请求 | 未执行（源码已实现） |
 | 用户管理仅系统管理员可见 | 非系统管理员登录检查入口；对应 TC-UI-ADMIN-01 | 未执行（源码已实现） |
 | 一次性 Token 仅展示一次且不写日志 | 创建/重置 Token 后关闭弹窗并检查日志；对应 TC-UI-ADMIN-02 | 未执行（源码已实现） |
-| 备份恢复页仅系统管理员可见；迁移快照不含 Token 凭据；GitLab Token 仅存当前用户本地且错误提示脱敏 | 界面与网络/本地存储检查；对应 TC-UI-BACKUP-01 至 TC-UI-BACKUP-05 | 未执行（源码已实现） |
+| 备份恢复页仅系统管理员可见；迁移快照不含 Token 凭据；GitLab Token 仅存当前用户本地且错误提示脱敏；离线备份/快照文件仅在管理员主动选择时读取并经服务端校验，不上传个人数据 | 界面与网络/本地存储检查；对应 TC-UI-BACKUP-01 至 TC-UI-BACKUP-08 | 未执行（源码已实现） |
 | 旧浏览器数据不被读取 | 预置旧 IndexedDB/localStorage 后启动插件；对应 TC-LOCAL-06 | 未执行（源码已实现） |
 
 完整用例与执行记录见 [`test-plan.md`](test-plan.md)；后端认证、权限与事务测试见 [`../../ccteamtask/docs/test-plan.md`](../../ccteamtask/docs/test-plan.md)。

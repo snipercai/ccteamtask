@@ -44,12 +44,56 @@ def _is_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _normalize_numbers(value: Any) -> Any:
+    """JS JSON 往返不区分 5 与 5.0；规范化整数值浮点数以保证跨端校验和稳定。"""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_normalize_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _normalize_numbers(item) for key, item in value.items()}
+    return value
+
+
 def _canonical(value: Any) -> str:
+    return json.dumps(_normalize_numbers(value), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _legacy_canonical(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _checksum(data: Any) -> str:
     return hashlib.sha256(_canonical(data).encode("utf-8")).hexdigest()
+
+
+def _legacy_checksum(data: dict) -> str:
+    """兼容旧版快照校验和：旧算法按 REAL 列原始浮点值（5.0）计算，JS 往返后会变成 5。"""
+
+    def as_float(value: Any) -> Any:
+        return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+
+    legacy = {**data}
+    tasks = data.get("tasks")
+    if isinstance(tasks, list):
+        legacy["tasks"] = [
+            {**task, "workload": as_float(task["workload"])}
+            if isinstance(task, dict) and task.get("workload") is not None
+            else task
+            for task in tasks
+        ]
+    audit_logs = data.get("auditLogs")
+    if isinstance(audit_logs, list):
+        coerced_logs = []
+        for item in audit_logs:
+            changes = item.get("changes") if isinstance(item, dict) else None
+            if isinstance(changes, dict) and "workload" in changes:
+                workload = changes["workload"]
+                value = [as_float(v) for v in workload] if isinstance(workload, list) else as_float(workload)
+                item = {**item, "changes": {**changes, "workload": value}}
+            coerced_logs.append(item)
+        legacy["auditLogs"] = coerced_logs
+    return hashlib.sha256(_legacy_canonical(legacy).encode("utf-8")).hexdigest()
 
 
 def _user_snapshot(row: sqlite3.Row | dict) -> dict:
@@ -200,7 +244,9 @@ def validate_snapshot(raw: Any) -> dict:
     if not isinstance(data, dict):
         raise _invalid("快照缺少数据区")
     checksum = raw.get("checksum")
-    if not isinstance(checksum, str) or checksum != _checksum(data):
+    if not isinstance(checksum, str) or (
+        checksum != _checksum(data) and checksum != _legacy_checksum(data)
+    ):
         raise _invalid("快照校验和不匹配，文件可能已损坏或被修改")
     meta = data.get("meta")
     if not isinstance(meta, dict):
@@ -931,6 +977,7 @@ def restore_snapshot(actor, body) -> dict:
     snapshot_for_error: dict | None = None
     mode = body.mode
     domains = list(body.domains)
+    trigger = "gitlab" if body.commit_id else "upload"
     effective_for_error = sorted(set(domains)) if mode == "selective" else sorted(DOMAINS)
     with maintenance.exclusive():
         with backup_service.operation_lock():
@@ -952,7 +999,7 @@ def restore_snapshot(actor, body) -> dict:
                     actor_active = _actor_active_after(conn, actor)
                     operation = backup_service.append_operation(
                         op_type="migration_restore",
-                        trigger="gitlab",
+                        trigger=trigger,
                         status="success",
                         started_at=started_at,
                         started_monotonic=started,
@@ -989,7 +1036,7 @@ def restore_snapshot(actor, body) -> dict:
             except ApiError as exc:
                 backup_service.append_operation(
                     op_type="migration_restore",
-                    trigger="gitlab",
+                    trigger=trigger,
                     status="failed",
                     started_at=started_at,
                     started_monotonic=started,
@@ -1022,7 +1069,7 @@ def restore_snapshot(actor, body) -> dict:
             except Exception:
                 backup_service.append_operation(
                     op_type="migration_restore",
-                    trigger="gitlab",
+                    trigger=trigger,
                     status="failed",
                     started_at=started_at,
                     started_monotonic=started,

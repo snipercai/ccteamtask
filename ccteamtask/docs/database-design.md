@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 98 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理与 GitLab 业务数据迁移恢复已实现并由 pytest 覆盖（恢复将快照外未归档任务归档为墓碑、快照外用户软删除并清 Token，不物理删除；生产部署环境与真实 GitLab 联调尚未实操）。
+**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 101 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理与 GitLab 业务数据迁移恢复已实现并由 pytest 覆盖（恢复将快照外未归档任务归档为墓碑、快照外用户软删除并清 Token，不物理删除；生产部署环境与真实 GitLab 联调尚未实操）。
 
 ## 2. 数据库与连接约定
 

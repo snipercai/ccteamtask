@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiRequestError, api } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
 import { syncNow } from '../../teamStore';
@@ -7,6 +7,7 @@ import {
   getMigrationConfig,
   GitLabError,
   listMigrationSnapshots,
+  readOfflineMigrationSnapshot,
   saveMigrationConfig,
   testMigrationConnection,
   uploadMigrationSnapshot,
@@ -88,6 +89,7 @@ const TRIGGER_LABELS: Record<string, string> = {
   auto: '自动',
   pre_restore: '恢复前安全备份',
   gitlab: 'GitLab',
+  upload: '离线上传',
 };
 const TYPE_LABELS: Record<string, string> = {
   backup: '数据库备份',
@@ -188,10 +190,13 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [restoreTarget, setRestoreTarget] = useState<BackupItem | null>(null);
   const [expandedOp, setExpandedOp] = useState<number | null>(null);
+  const backupFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [config, setConfig] = useState<GitLabMigrationConfig>(() => getMigrationConfig());
   const [commits, setCommits] = useState<GitLabSnapshotCommit[]>([]);
   const [selectedCommit, setSelectedCommit] = useState<GitLabSnapshotCommit | null>(null);
+  const [offlineFile, setOfflineFile] = useState<string | null>(null);
+  const offlineInputRef = useRef<HTMLInputElement | null>(null);
   const [snapshotData, setSnapshotData] = useState<unknown>(null);
   const [meta, setMeta] = useState<ReturnType<typeof snapshotMeta>>(null);
   const [mode, setMode] = useState<RestoreMode>('overwrite');
@@ -247,6 +252,26 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
     }
   };
 
+  const uploadDbBackup = async (file: File) => {
+    setBusy('upload');
+    setError('');
+    setNotice(null);
+    try {
+      const data = await api.upload<{ backup: BackupItem; operation: OperationItem }>(
+        '/api/v1/admin/backups/upload',
+        file,
+      );
+      setNotice({ text: `已上传备份 ${data.backup.id}` });
+      await load();
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status !== 401) {
+        setNotice({ text: errorMessage(err), error: true });
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const confirmDbRestore = async () => {
     if (!restoreTarget) return;
     setBusy('restore');
@@ -260,6 +285,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
       }>('/api/v1/admin/backups/restore', { backup_id: restoreTarget.id });
       setNotice({ text: `已恢复备份 ${data.backup.id}，安全备份：${data.safetyBackup.id}` });
       setRestoreTarget(null);
+      await syncNow(true).catch(() => undefined);
       await load();
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) {
@@ -361,7 +387,31 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
       const parsedMeta = snapshotMeta(data.snapshot);
       if (!parsedMeta) throw new GitLabError('快照文件格式无效');
       setSelectedCommit(commit);
+      setOfflineFile(null);
       setSnapshotData(data.snapshot);
+      setMeta(parsedMeta);
+      setMode('overwrite');
+      setDomains([...ALL_DOMAINS]);
+    } catch (err) {
+      setGitlabNotice({ text: errorMessage(err), error: true });
+    } finally {
+      setGitlabBusy(null);
+    }
+  };
+
+  const selectOfflineFile = async (file: File) => {
+    setGitlabBusy('load');
+    setGitlabNotice(null);
+    setPreview(null);
+    setGitlabResult(null);
+    setConfirmRestore(false);
+    try {
+      const snapshot = await readOfflineMigrationSnapshot(file);
+      const parsedMeta = snapshotMeta(snapshot);
+      if (!parsedMeta) throw new GitLabError('快照文件格式无效');
+      setSelectedCommit(null);
+      setOfflineFile(file.name);
+      setSnapshotData(snapshot);
       setMeta(parsedMeta);
       setMode('overwrite');
       setDomains([...ALL_DOMAINS]);
@@ -398,7 +448,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   };
 
   const runGitlabRestore = async () => {
-    if (!snapshotData || !selectedCommit) return;
+    if (!snapshotData || (!selectedCommit && !offlineFile)) return;
     setGitlabBusy('restore');
     setGitlabNotice(null);
     setGitlabResult(null);
@@ -407,14 +457,14 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
         snapshot: snapshotData,
         mode,
         domains: selectedDomains(),
-        commit_id: selectedCommit.id,
+        commit_id: selectedCommit?.id ?? null,
       });
       setConfirmRestore(false);
       setGitlabResult(data);
       setPreview(null);
       if (data.actorActive) {
         setGitlabNotice({
-          text: `已从 GitLab 快照恢复，安全备份：${data.safetyBackup?.id ?? '—'}`,
+          text: `已从${selectedCommit ? ' GitLab 快照' : '离线快照'}恢复，安全备份：${data.safetyBackup?.id ?? '—'}`,
         });
         void syncNow(true).catch(() => undefined);
         await load();
@@ -448,6 +498,24 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
           <strong>数据库备份与恢复</strong>
           <button className="tl-btn tl-btn--primary" disabled={!canOperate || busy === 'backup'} onClick={() => void runBackup()}>
             {busy === 'backup' ? '备份中…' : '立即备份'}
+          </button>
+          <input
+            ref={backupFileInputRef}
+            type="file"
+            accept=".db"
+            style={{ display: 'none' }}
+            onChange={e => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void uploadDbBackup(file);
+            }}
+          />
+          <button
+            className="tl-btn"
+            disabled={!canOperate || Boolean(busy)}
+            onClick={() => backupFileInputRef.current?.click()}
+          >
+            {busy === 'upload' ? '上传中…' : '上传备份文件'}
           </button>
           <button className="tl-btn" disabled={loading} onClick={() => void load()}>
             刷新
@@ -638,6 +706,26 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
             </div>
           </div>
 
+          <div className="tm-inline" style={{ marginTop: 10 }}>
+            <input
+              ref={offlineInputRef}
+              type="file"
+              accept=".json,application/json"
+              style={{ display: 'none' }}
+              onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void selectOfflineFile(file);
+              }}
+            />
+            <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => offlineInputRef.current?.click()}>
+              {gitlabBusy === 'load' ? '读取中…' : '选择离线快照文件'}
+            </button>
+            <span className="tl-hint" style={{ padding: 0 }}>
+              读取本地导出的迁移快照 JSON（GitLab 备份文件或导出接口响应），无需连接 GitLab 即可校验预览与恢复
+            </span>
+          </div>
+
           <div className="tm-section-title">GitLab 历史备份（{commits.length}）</div>
           {commits.length === 0 ? (
             <div className="tl-hint" style={{ padding: '0 0 6px' }}>
@@ -674,9 +762,9 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
             </table>
           )}
 
-          {selectedCommit && snapshotData && meta && (
+          {(selectedCommit || offlineFile) && snapshotData && meta && (
             <div className="tl-section" style={{ borderTop: '1px solid var(--dsw-alias-border-l1)', marginTop: 12 }}>
-              <h3>快照详情 · {selectedCommit.shortId}</h3>
+              <h3>{selectedCommit ? `快照详情 · ${selectedCommit.shortId}` : `离线快照详情 · ${offlineFile}`}</h3>
               <div className="tl-hint" style={{ padding: 0 }}>
                 类型：{meta.schema} · 版本：{meta.version} · 数据库版本：{meta.databaseVersion} · 创建时间：{formatTime(meta.createdAt)} · 创建人：{meta.createdBy}
               </div>
@@ -787,17 +875,19 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
         </div>
       )}
 
-      {confirmRestore && selectedCommit && (
+      {confirmRestore && (selectedCommit || offlineFile) && (
         <div className="tl-modal-overlay">
           <div className="tl-modal" style={{ maxWidth: 560 }}>
             <div className="tl-modal-head">
-              <div className="tl-grow">确认从 GitLab 快照恢复</div>
+              <div className="tl-grow">{selectedCommit ? '确认从 GitLab 快照恢复' : '确认从离线快照恢复'}</div>
             </div>
             <div className="tl-modal-body">
               <div className="tl-notice tl-notice--error" style={{ marginBottom: 10 }}>
                 恢复会修改服务端团队业务数据；恢复前会自动生成 {`pre_restore`} 安全备份。请确认模式与数据域无误。
               </div>
-              <div className="tl-hint" style={{ padding: 0 }}>GitLab 提交：{selectedCommit.shortId} · {formatTime(selectedCommit.date)}</div>
+              <div className="tl-hint" style={{ padding: 0 }}>
+                {selectedCommit ? `GitLab 提交：${selectedCommit.shortId} · ${formatTime(selectedCommit.date)}` : `离线文件：${offlineFile}`}
+              </div>
               <div className="tl-hint" style={{ padding: '2px 0 0' }}>快照创建时间：{formatTime(meta?.createdAt)}</div>
               <div className="tl-hint" style={{ padding: '2px 0 0' }}>恢复模式：{MODE_LABELS[mode]}</div>
               {mode === 'selective' && (

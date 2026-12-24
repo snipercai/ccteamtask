@@ -265,6 +265,20 @@ export async function listMigrationSnapshots(
   }));
 }
 
+export async function readOfflineMigrationSnapshot(file: File): Promise<unknown> {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    throw new GitLabError('离线快照文件不是有效的 JSON');
+  }
+  if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+    const snapshot = (parsed as { snapshot?: unknown }).snapshot;
+    if (snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)) return snapshot;
+  }
+  return parsed;
+}
+
 export async function fetchMigrationSnapshot(
   config: GitLabMigrationConfig,
   ref?: string,

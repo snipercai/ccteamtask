@@ -387,6 +387,107 @@ def test_cleanup_disabled_when_retention_days_zero(client, admin, monkeypatch, t
     assert (_backup_root(tmp_path) / second["backup"]["id"]).is_file()
 
 
+def test_upload_offline_backup_and_restore(client, admin, task_admin, owner1, tmp_path):
+    assert client.post(
+        "/api/v1/admin/backups/upload",
+        files={"file": ("x.db", b"x", "application/octet-stream")},
+    ).status_code == 401
+    for user in (task_admin, owner1):
+        resp = client.post(
+            "/api/v1/admin/backups/upload",
+            files={"file": ("x.db", b"x", "application/octet-stream")},
+            headers=user["headers"],
+        )
+        assert resp.status_code == 403, resp.text
+        assert resp.json()["error"]["code"] == "forbidden"
+
+    _create_task(client, task_admin, "SP-01", "上传前任务")
+    source = _manual_backup(client, admin)["backup"]
+    raw = (_backup_root(tmp_path) / source["id"]).read_bytes()
+    _create_task(client, task_admin, "SP-02", "上传后任务")
+
+    resp = client.post(
+        "/api/v1/admin/backups/upload",
+        files={"file": ("offline.db", raw, "application/octet-stream")},
+        headers=admin["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    data = resp.json()
+    backup = data["backup"]
+    operation = data["operation"]
+    assert backup["id"].startswith(f"{MONTH}/upload-")
+    assert backup["trigger"] == "upload"
+    assert backup["userVersion"] == 4
+    assert backup["sha256"] == source["sha256"]
+    assert (_backup_root(tmp_path) / backup["id"]).is_file()
+    assert operation["type"] == "backup"
+    assert operation["trigger"] == "upload"
+    assert operation["status"] == "success"
+    assert operation["backupId"] == backup["id"]
+    assert operation["actorId"] == admin["id"]
+
+    listing = client.get("/api/v1/admin/backups", headers=admin["headers"]).json()["backups"]
+    uploaded = next(item for item in listing if item["id"] == backup["id"])
+    assert uploaded["trigger"] == "upload"
+    assert uploaded["sha256"] == source["sha256"]
+
+    restored = client.post(
+        "/api/v1/admin/backups/restore",
+        json={"backup_id": backup["id"]},
+        headers=admin["headers"],
+    )
+    assert restored.status_code == 200, restored.text
+    assert _task_names(client, admin) == {"上传前任务"}
+
+
+def test_upload_offline_backup_rejects_invalid_and_oversized(client, admin, monkeypatch, tmp_path):
+    source = _manual_backup(client, admin)["backup"]
+    source_path = _backup_root(tmp_path) / source["id"]
+    raw = source_path.read_bytes()
+
+    def upload(content: bytes):
+        return client.post(
+            "/api/v1/admin/backups/upload",
+            files={"file": ("offline.db", content, "application/octet-stream")},
+            headers=admin["headers"],
+        )
+
+    empty = upload(b"")
+    assert empty.status_code == 422
+    assert empty.json()["error"]["code"] == "invalid_backup"
+
+    corrupt = upload(b"not a sqlite database")
+    assert corrupt.status_code == 422
+    assert corrupt.json()["error"]["code"] == "invalid_backup"
+
+    future_path = tmp_path / "future.db"
+    shutil.copyfile(source_path, future_path)
+    conn = sqlite3.connect(str(future_path))
+    try:
+        conn.execute("PRAGMA user_version = 999")
+        conn.commit()
+    finally:
+        conn.close()
+    future = upload(future_path.read_bytes())
+    assert future.status_code == 409
+    assert future.json()["error"]["code"] == "backup_incompatible"
+
+    monkeypatch.setattr(backup_service, "MAX_UPLOAD_BYTES", 10)
+    oversized = upload(raw)
+    assert oversized.status_code == 413
+    assert oversized.json()["error"]["code"] == "backup_too_large"
+
+    month_dir = _backup_root(tmp_path) / MONTH
+    assert not list(month_dir.glob("upload-*.db"))
+    assert not list(_backup_root(tmp_path).rglob("*.tmp"))
+    operations = client.get(
+        "/api/v1/admin/backups/operations", headers=admin["headers"]
+    ).json()["operations"]
+    failed_uploads = [item for item in operations if item["trigger"] == "upload" and item["status"] == "failed"]
+    assert len(failed_uploads) == 4
+    assert all(item["error"] for item in failed_uploads)
+
+
 def test_maintenance_gate_waits_for_exclusive():
     order: list[str] = []
     active_entered = threading.Event()

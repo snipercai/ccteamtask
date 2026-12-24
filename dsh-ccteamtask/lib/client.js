@@ -31669,6 +31669,50 @@ var TEAM_CSS = `
 }
 .tm-multiselect-empty { padding: 4px 8px; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .tm-multiselect-backdrop { position: fixed; inset: 0; z-index: 1; }
+.tm-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: 10px; background: var(--dsw-alias-bg-layer-1); overflow: hidden; }
+.tm-card + .tm-card { margin-top: 12px; }
+.tm-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.tm-card-title { font-size: 13px; font-weight: 600; }
+.tm-card-head--sub { border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-2); }
+.tm-card-body { padding: 10px 12px; }
+.tm-card-body--row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-bottom: 8px; }
+.tm-card-subtitle { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.tm-feedback { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 0; max-height: 160px; overflow: auto; }
+.tm-alert {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-success-primary) 38%, var(--dsw-alias-border-l2));
+  border-left: 4px solid var(--dsw-alias-state-success-primary);
+  border-radius: 8px; font-size: 12px; font-weight: 500; line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, var(--dsw-alias-bg-layer-1));
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--dsw-alias-bg-overlay) 16%, transparent);
+}
+.tm-alert::before {
+  content: ''; flex: none; width: 8px; height: 8px; margin-top: 5px; border-radius: 50%;
+  background: var(--dsw-alias-state-success-primary);
+}
+.tm-alert-text { flex: 1; min-width: 0; }
+.tm-alert > .tl-btn { flex: none; }
+.tm-alert--error {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, var(--dsw-alias-border-l2));
+  border-left-color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, var(--dsw-alias-bg-layer-1));
+}
+.tm-alert--error::before { background: var(--dsw-alias-state-error-primary); }
+.tm-alert--info {
+  border-color: color-mix(in srgb, var(--dsw-alias-border-l2) 82%, var(--dsw-alias-label-secondary));
+  border-left-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-layer-2);
+  box-shadow: none;
+}
+.tm-alert--info::before { background: var(--dsw-alias-brand-primary); }
+.tm-list-scroll { max-height: 280px; overflow: auto; }
+.tm-table--fixed { table-layout: fixed; }
+.tm-table--fixed .tm-cell-wrap { max-width: none; overflow-wrap: anywhere; }
+.tm-table--fixed .tm-cell-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tm-cell-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
+.tm-op-detail { line-height: 1.7; }
 `;
 
 // src/client/team/views/TeamLedgerView.tsx
@@ -43410,6 +43454,9 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
     },
     [config]
   );
+  (0, import_react20.useEffect)(() => {
+    void refreshHistory(true);
+  }, []);
   const backupToGitlab = async () => {
     const errors = validateMigrationConfig(config);
     if (errors.length) {
@@ -43543,258 +43590,212 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
   const canOperate = reachable;
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-page", children: [
     !canOperate && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5907\u4EFD\u6062\u590D\u9700\u8981\u5728\u7EBF\u64CD\u4F5C\u3002" }),
-    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-toolbar", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "\u6570\u636E\u5E93\u5907\u4EFD\u4E0E\u6062\u590D" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: !canOperate || busy === "backup", onClick: () => void runBackup(), children: busy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u7ACB\u5373\u5907\u4EFD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
-          "input",
-          {
-            ref: backupFileInputRef,
-            type: "file",
-            accept: ".db",
-            style: { display: "none" },
-            onChange: (e2) => {
-              const file = e2.target.files?.[0];
-              e2.target.value = "";
-              if (file) void uploadDbBackup(file);
-            }
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
-          "button",
-          {
-            className: "tl-btn",
-            disabled: !canOperate || Boolean(busy),
-            onClick: () => backupFileInputRef.current?.click(),
-            children: busy === "upload" ? "\u4E0A\u4F20\u4E2D\u2026" : "\u4E0A\u4F20\u5907\u4EFD\u6587\u4EF6"
-          }
-        ),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: loading, onClick: () => void load(), children: "\u5237\u65B0" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-grow" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
-          "\u5F53\u524D\u7BA1\u7406\u5458 ",
-          identity3.name,
-          "\uFF08",
-          ROLE_LABELS2[identity3.role] ?? identity3.role,
-          "\uFF09"
-        ] })
-      ] }),
-      error2 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
-      notice && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: [
-        notice.text,
-        notice.inactive && onLogout && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", style: { marginLeft: 10 }, onClick: onLogout, children: "\u9000\u51FA\u767B\u5F55" })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-section-title", children: "\u81EA\u52A8\u5907\u4EFD\u8BA1\u5212" }),
-      schedule ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: "0 12px 6px" }, children: [
-        schedule.enabled ? `\u5DF2\u542F\u7528 \xB7 \u6BCF\u65E5 ${schedule.time} \u81EA\u52A8\u5907\u4EFD` : "\u5DF2\u5173\u95ED\u81EA\u52A8\u5907\u4EFD",
-        " \xB7 ",
-        "\u4E0B\u6B21\u6267\u884C\uFF1A",
-        schedule.nextRunAt ? formatTime4(schedule.nextRunAt) : "\u2014",
-        " \xB7 ",
-        "\u65E7\u5907\u4EFD\u4FDD\u7559 ",
-        schedule.retentionDays,
-        " \u5929",
-        schedule.retentionDays === 0 ? "\uFF08\u5173\u95ED\u81EA\u52A8\u6E05\u7406\uFF09" : ""
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "0 12px 6px" }, children: "\u6B63\u5728\u8BFB\u53D6\u2026" }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-section-title", children: [
-        "\u5907\u4EFD\u5217\u8868\uFF08",
-        backups.length,
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-toolbar", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "\u5907\u4EFD\u6062\u590D" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-muted", children: "\u6570\u636E\u5E93\u5907\u4EFD\u4E0E GitLab \u6570\u636E\u8FC1\u79FB\u6062\u590D" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-grow" }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
+        "\u5F53\u524D\u7BA1\u7406\u5458 ",
+        identity3.name,
+        "\uFF08",
+        ROLE_LABELS2[identity3.role] ?? identity3.role,
         "\uFF09"
       ] }),
-      loading ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : backups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u53EF\u7528\u5907\u4EFD\uFF0C\u53EF\u70B9\u51FB\u201C\u7ACB\u5373\u5907\u4EFD\u201D\u751F\u6210" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u5907\u4EFD ID" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 160 }, children: "\u521B\u5EFA\u65F6\u95F4" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 80 }, children: "\u5927\u5C0F" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 70 }, children: "\u7248\u672C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 110 }, children: "\u89E6\u53D1\u65B9\u5F0F" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "SHA-256" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 90 }, children: "\u64CD\u4F5C" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: backups.map((backup) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-wrap", children: backup.id }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: formatTime4(backup.createdAt) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: formatBytes(backup.sizeBytes) }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: backup.userVersion ?? "\u2014" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: backup.trigger ? TRIGGER_LABELS[backup.trigger] ?? backup.trigger : "\u5916\u90E8\u6587\u4EF6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-wrap", title: backup.sha256 ?? "", children: backup.sha256 ?? "\u2014" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
-            "button",
-            {
-              className: "tl-btn tl-btn--danger",
-              disabled: !canOperate || busy === "restore",
-              onClick: () => setRestoreTarget(backup),
-              children: "\u6062\u590D"
-            }
-          ) })
-        ] }, backup.id)) })
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: loading, onClick: () => void load(), children: "\u5237\u65B0" })
+    ] }),
+    (error2 || notice || gitlabNotice) && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-feedback", children: [
+      error2 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-alert tm-alert--error", children: error2 }),
+      notice && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-alert" + (notice.error ? " tm-alert--error" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-alert-text", children: notice.text }),
+        notice.inactive && onLogout && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", onClick: onLogout, children: "\u9000\u51FA\u767B\u5F55" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-section-title", children: [
-        "\u5907\u4EFD\u4E0E\u6062\u590D\u64CD\u4F5C\u8BB0\u5F55\uFF08\u6700\u8FD1 ",
-        operations.length,
-        " \u6761\uFF09"
-      ] }),
-      loading ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : operations.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u64CD\u4F5C\u8BB0\u5F55" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 40 }, children: "ID" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 110 }, children: "\u7C7B\u578B" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 80 }, children: "\u89E6\u53D1" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 60 }, children: "\u72B6\u6001" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 80 }, children: "\u64CD\u4F5C\u4EBA" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 150 }, children: "\u5F00\u59CB\u65F6\u95F4" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 70 }, children: "\u8017\u65F6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u8BE6\u60C5" })
-        ] }) }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: operations.map((op) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_react20.default.Fragment, { children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: op.id }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: TYPE_LABELS[op.type] ?? op.type }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: TRIGGER_LABELS[op.trigger] ?? op.trigger }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { style: { color: op.status === "failed" ? "var(--dsw-alias-state-error-primary)" : void 0 }, children: STATUS_LABELS2[op.status] ?? op.status }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: op.actorName ?? "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: formatTime4(op.startedAt) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { children: [
-              op.durationMs,
-              " ms"
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", onClick: () => setExpandedOp(expandedOp === op.id ? null : op.id), children: expandedOp === op.id ? "\u6536\u8D77" : "\u67E5\u770B\u8BE6\u60C5" }) })
-          ] }),
-          expandedOp === op.id && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { colSpan: 8, className: "tm-cell-wrap", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "\u7ED3\u675F\u65F6\u95F4\uFF1A",
-              formatTime4(op.finishedAt),
-              " \xB7 \u5907\u4EFD ID\uFF1A",
-              op.backupId ?? "\u2014",
-              " \xB7 \u5B89\u5168\u5907\u4EFD ID\uFF1A",
-              op.safetyBackupId ?? "\u2014"
-            ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "\u5927\u5C0F\uFF1A",
-              formatBytes(op.sizeBytes),
-              " \xB7 \u6570\u636E\u7248\u672C\uFF1A",
-              op.userVersion ?? "\u2014",
-              " \xB7 SHA-256\uFF1A",
-              op.sha256 ?? "\u2014"
-            ] }),
-            op.mode && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "\u6062\u590D\u6A21\u5F0F\uFF1A",
-              MODE_LABELS[op.mode] ?? op.mode,
-              " \xB7 \u6570\u636E\u57DF\uFF1A",
-              (op.domains ?? []).map((d) => DOMAIN_LABELS[d] ?? d).join("\u3001") || "\u2014"
-            ] }),
-            op.gitlabCommitId && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "GitLab \u63D0\u4EA4\uFF1A",
-              op.gitlabCommitId
-            ] }),
-            op.snapshotCreatedAt && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "\u5FEB\u7167\u521B\u5EFA\u65F6\u95F4\uFF1A",
-              formatTime4(op.snapshotCreatedAt)
-            ] }),
-            op.error && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { color: "var(--dsw-alias-state-error-primary)" }, children: [
-              "\u9519\u8BEF\uFF1A",
-              op.error
-            ] }),
-            op.removedBackups && op.removedBackups.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
-              "\u6E05\u7406\u65E7\u5907\u4EFD\uFF1A",
-              op.removedBackups.join("\u3001")
-            ] }),
-            op.summary && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SummaryView, { summary: op.summary })
-          ] }) })
-        ] }, op.id)) })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)", marginTop: 16 }, children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: "GitLab \u6570\u636E\u8FC1\u79FB\u5907\u4EFD/\u6062\u590D" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: "\u5FEB\u7167\u5305\u542B\u7528\u6237\u8D44\u6599\uFF08\u4E0D\u542B Token \u51ED\u636E\uFF09\u3001\u4EFB\u52A1\uFF08\u542B\u5F52\u6863\uFF09\u3001\u4EFB\u52A1\u7C7B\u578B\u3001\u5BA1\u8BA1\u65E5\u5FD7\u4E0E\u7248\u672C\u53F7\uFF1BGitLab \u914D\u7F6E\u4E0E Token \u4EC5\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u672C\u5730\u3002" }),
-        gitlabNotice && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: gitlabNotice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { marginTop: 10 }, children: [
-          gitlabNotice.text,
-          gitlabResult?.actorActive === false && onLogout && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", style: { marginLeft: 10 }, onClick: onLogout, children: "\u9000\u51FA\u767B\u5F55" })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form", style: { marginTop: 10 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "GitLab \u5730\u5740" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.baseUrl, placeholder: "https://gitlab.example.com", onChange: (e2) => updateConfig("baseUrl", e2.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u9879\u76EE" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.project, placeholder: "group/project \u6216\u9879\u76EE\u6570\u5B57 ID", onChange: (e2) => updateConfig("project", e2.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u5206\u652F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.branch, onChange: (e2) => updateConfig("branch", e2.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u5FEB\u7167\u6587\u4EF6\u8DEF\u5F84" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => updateConfig("filePath", e2.target.value) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0", gridColumn: "2" }, children: "\u56FA\u5B9A\u6587\u4EF6\uFF0C\u5386\u6B21\u5907\u4EFD\u901A\u8FC7 GitLab \u63D0\u4EA4\u5386\u53F2\u4FDD\u5B58\uFF1B\u9ED8\u8BA4\u4E0E\u73B0\u6709\u4E2A\u4EBA/\u56E2\u961F\u540C\u6B65\u6587\u4EF6\u5206\u5F00\u3002" })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "GitLab Token" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", type: "password", autoComplete: "off", value: config.token, onChange: (e2) => updateConfig("token", e2.target.value) })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", {}),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
-              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
-                "input",
-                {
-                  type: "checkbox",
-                  className: "tl-checkbox",
-                  checked: config.queryToken,
-                  onChange: (e2) => updateConfig("queryToken", e2.target.checked)
-                }
-              ),
-              "\u67E5\u8BE2\u53C2\u6570 Token \u517C\u5BB9\u6A21\u5F0F\uFF08\u6D4F\u89C8\u5668\u8DE8\u57DF\u53D7\u9650\u65F6\u4F7F\u7528\uFF09"
-            ] })
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: saveConfig, children: "\u4FDD\u5B58\u914D\u7F6E" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void testConfig(), children: gitlabBusy === "test" ? "\u6D4B\u8BD5\u4E2D\u2026" : "\u6D4B\u8BD5\u8FDE\u63A5" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(gitlabBusy) || !canOperate, onClick: () => void backupToGitlab(), children: gitlabBusy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u5907\u4EFD\u5230 GitLab" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy) || !configReady, onClick: () => void refreshHistory(), children: gitlabBusy === "history" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u5386\u53F2" })
-          ] })
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", style: { marginTop: 10 }, children: [
+      gitlabNotice && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-alert" + (gitlabNotice.error ? " tm-alert--error" : ""), children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-alert-text", children: gitlabNotice.text }),
+        gitlabResult?.actorActive === false && onLogout && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", onClick: onLogout, children: "\u9000\u51FA\u767B\u5F55" })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-title", children: "1. \u6570\u636E\u5E93\u5907\u4EFD\u4E0E\u6062\u590D" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-grow" }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
             "input",
             {
-              ref: offlineInputRef,
+              ref: backupFileInputRef,
               type: "file",
-              accept: ".json,application/json",
+              accept: ".db",
               style: { display: "none" },
               onChange: (e2) => {
                 const file = e2.target.files?.[0];
                 e2.target.value = "";
-                if (file) void selectOfflineFile(file);
+                if (file) void uploadDbBackup(file);
               }
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => offlineInputRef.current?.click(), children: gitlabBusy === "load" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u9009\u62E9\u79BB\u7EBF\u5FEB\u7167\u6587\u4EF6" }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-hint", style: { padding: 0 }, children: "\u8BFB\u53D6\u672C\u5730\u5BFC\u51FA\u7684\u8FC1\u79FB\u5FEB\u7167 JSON\uFF08GitLab \u5907\u4EFD\u6587\u4EF6\u6216\u5BFC\u51FA\u63A5\u53E3\u54CD\u5E94\uFF09\uFF0C\u65E0\u9700\u8FDE\u63A5 GitLab \u5373\u53EF\u6821\u9A8C\u9884\u89C8\u4E0E\u6062\u590D" })
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: !canOperate || busy === "backup", onClick: () => void runBackup(), children: busy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u7ACB\u5373\u5907\u4EFD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            "button",
+            {
+              className: "tl-btn",
+              disabled: !canOperate || Boolean(busy),
+              onClick: () => backupFileInputRef.current?.click(),
+              children: busy === "upload" ? "\u4E0A\u4F20\u4E2D\u2026" : "\u4E0A\u4F20\u5907\u4EFD\u6587\u4EF6"
+            }
+          )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-section-title", children: [
-          "GitLab \u5386\u53F2\u5907\u4EFD\uFF08",
-          commits.length,
-          "\uFF09"
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-body tm-card-body--row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-subtitle", children: "\u81EA\u52A8\u5907\u4EFD\u8BA1\u5212" }),
+          schedule ? /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
+            schedule.enabled ? `\u5DF2\u542F\u7528 \xB7 \u6BCF\u65E5 ${schedule.time} \u81EA\u52A8\u5907\u4EFD` : "\u5DF2\u5173\u95ED\u81EA\u52A8\u5907\u4EFD",
+            " \xB7 ",
+            "\u4E0B\u6B21\u6267\u884C\uFF1A",
+            schedule.nextRunAt ? formatTime4(schedule.nextRunAt) : "\u2014",
+            " \xB7 ",
+            "\u65E7\u5907\u4EFD\u4FDD\u7559 ",
+            schedule.retentionDays,
+            " \u5929",
+            schedule.retentionDays === 0 ? "\uFF08\u5173\u95ED\u81EA\u52A8\u6E05\u7406\uFF09" : ""
+          ] }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-muted", children: "\u6B63\u5728\u8BFB\u53D6\u2026" })
         ] }),
-        commits.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "0 0 6px" }, children: "\u6682\u65E0\u5386\u53F2\u5907\u4EFD\u3002\u586B\u5199\u914D\u7F6E\u540E\u70B9\u51FB\u201C\u5907\u4EFD\u5230 GitLab\u201D\uFF0C\u6216\u70B9\u51FB\u201C\u5237\u65B0\u5386\u53F2\u201D\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-head tm-card-head--sub", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-title", children: "\u5907\u4EFD\u5217\u8868" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-pill", children: backups.length })
+        ] }),
+        loading ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : backups.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u53EF\u7528\u5907\u4EFD\uFF0C\u53EF\u70B9\u51FB\u201C\u7ACB\u5373\u5907\u4EFD\u201D\u751F\u6210" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-list-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table tm-table--fixed", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("colgroup", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "25%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "16%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "9%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "7%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "11%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "22%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "10%" } })
+          ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 90 }, children: "\u63D0\u4EA4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 160 }, children: "\u65F6\u95F4" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 100 }, children: "\u4F5C\u8005" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u5907\u4EFD ID" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u521B\u5EFA\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u5927\u5C0F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u7248\u672C" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u89E6\u53D1\u65B9\u5F0F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "SHA-256" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u64CD\u4F5C" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: backups.map((backup) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-wrap", title: backup.id, children: backup.id }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: formatTime4(backup.createdAt), children: formatTime4(backup.createdAt) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: formatBytes(backup.sizeBytes) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: backup.userVersion ?? "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", children: backup.trigger ? TRIGGER_LABELS[backup.trigger] ?? backup.trigger : "\u5916\u90E8\u6587\u4EF6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-wrap tm-cell-mono", title: backup.sha256 ?? "", children: backup.sha256 ?? "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              "button",
+              {
+                className: "tl-btn tl-btn--danger",
+                disabled: !canOperate || busy === "restore",
+                onClick: () => setRestoreTarget(backup),
+                children: "\u6062\u590D"
+              }
+            ) })
+          ] }, backup.id)) })
+        ] }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-title", children: "2. GitLab \u6570\u636E\u8FC1\u79FB\u5907\u4EFD/\u6062\u590D" }) }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-body", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: "\u5FEB\u7167\u5305\u542B\u7528\u6237\u8D44\u6599\uFF08\u4E0D\u542B Token \u51ED\u636E\uFF09\u3001\u4EFB\u52A1\uFF08\u542B\u5F52\u6863\uFF09\u3001\u4EFB\u52A1\u7C7B\u578B\u3001\u5BA1\u8BA1\u65E5\u5FD7\u4E0E\u7248\u672C\u53F7\uFF1BGitLab \u914D\u7F6E\u4E0E Token \u4EC5\u4FDD\u5B58\u5728\u5F53\u524D\u7528\u6237\u672C\u5730\u3002" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form", style: { marginTop: 10 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "GitLab \u5730\u5740" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.baseUrl, placeholder: "https://gitlab.example.com", onChange: (e2) => updateConfig("baseUrl", e2.target.value) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u9879\u76EE" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.project, placeholder: "group/project \u6216\u9879\u76EE\u6570\u5B57 ID", onChange: (e2) => updateConfig("project", e2.target.value) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u5206\u652F" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.branch, onChange: (e2) => updateConfig("branch", e2.target.value) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u5FEB\u7167\u6587\u4EF6\u8DEF\u5F84" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", value: config.filePath, onChange: (e2) => updateConfig("filePath", e2.target.value) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "4px 0 0", gridColumn: "2" }, children: "\u56FA\u5B9A\u6587\u4EF6\uFF0C\u5386\u6B21\u5907\u4EFD\u901A\u8FC7 GitLab \u63D0\u4EA4\u5386\u53F2\u4FDD\u5B58\uFF1B\u9ED8\u8BA4\u4E0E\u73B0\u6709\u4E2A\u4EBA/\u56E2\u961F\u540C\u6B65\u6587\u4EF6\u5206\u5F00\u3002" })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "GitLab Token" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("input", { className: "tl-input", type: "password", autoComplete: "off", value: config.token, onChange: (e2) => updateConfig("token", e2.target.value) })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-form-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", {}),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
+                /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+                  "input",
+                  {
+                    type: "checkbox",
+                    className: "tl-checkbox",
+                    checked: config.queryToken,
+                    onChange: (e2) => updateConfig("queryToken", e2.target.checked)
+                  }
+                ),
+                "\u67E5\u8BE2\u53C2\u6570 Token \u517C\u5BB9\u6A21\u5F0F\uFF08\u6D4F\u89C8\u5668\u8DE8\u57DF\u53D7\u9650\u65F6\u4F7F\u7528\uFF09"
+              ] })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: saveConfig, children: "\u4FDD\u5B58\u914D\u7F6E" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void testConfig(), children: gitlabBusy === "test" ? "\u6D4B\u8BD5\u4E2D\u2026" : "\u6D4B\u8BD5\u8FDE\u63A5" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(gitlabBusy) || !canOperate, onClick: () => void backupToGitlab(), children: gitlabBusy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u5907\u4EFD\u5230 GitLab" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy) || !configReady, onClick: () => void refreshHistory(), children: gitlabBusy === "history" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u5386\u53F2" })
+            ] })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", style: { marginTop: 10 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+              "input",
+              {
+                ref: offlineInputRef,
+                type: "file",
+                accept: ".json,application/json",
+                style: { display: "none" },
+                onChange: (e2) => {
+                  const file = e2.target.files?.[0];
+                  e2.target.value = "";
+                  if (file) void selectOfflineFile(file);
+                }
+              }
+            ),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => offlineInputRef.current?.click(), children: gitlabBusy === "load" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u9009\u62E9\u79BB\u7EBF\u5FEB\u7167\u6587\u4EF6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-hint", style: { padding: 0 }, children: "\u8BFB\u53D6\u672C\u5730\u5BFC\u51FA\u7684\u8FC1\u79FB\u5FEB\u7167 JSON\uFF08GitLab \u5907\u4EFD\u6587\u4EF6\u6216\u5BFC\u51FA\u63A5\u53E3\u54CD\u5E94\uFF09\uFF0C\u65E0\u9700\u8FDE\u63A5 GitLab \u5373\u53EF\u6821\u9A8C\u9884\u89C8\u4E0E\u6062\u590D" })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-head tm-card-head--sub", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-title", children: "GitLab \u5386\u53F2\u5907\u4EFD" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-pill", children: commits.length })
+        ] }),
+        commits.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: "8px 12px" }, children: "\u6682\u65E0\u5386\u53F2\u5907\u4EFD\u3002\u586B\u5199\u914D\u7F6E\u540E\u70B9\u51FB\u201C\u5907\u4EFD\u5230 GitLab\u201D\uFF0C\u6216\u70B9\u51FB\u201C\u5237\u65B0\u5386\u53F2\u201D\u3002" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-list-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table tm-table--fixed", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("colgroup", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "10%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "16%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "11%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "43%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "20%" } })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u63D0\u4EA4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u4F5C\u8005" }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u8BF4\u660E" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { style: { width: 150 }, children: "\u64CD\u4F5C" })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u64CD\u4F5C" })
           ] }) }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: commits.map((commit) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { style: selectedCommit?.id === commit.id ? { background: "var(--dsw-alias-bg-layer-2)" } : void 0, children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { title: commit.id, children: commit.shortId }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: formatTime4(commit.date) }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: commit.author }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: formatTime4(commit.date), children: formatTime4(commit.date) }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: commit.author, children: commit.author }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-wrap", children: commit.title }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-row-actions", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void selectCommit(commit), children: "\u67E5\u770B\u8BE6\u60C5/\u6062\u590D" }) }) })
           ] }, commit.id)) })
-        ] }),
-        (selectedCommit || offlineFile) && snapshotData && meta && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)", marginTop: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: selectedCommit ? `\u5FEB\u7167\u8BE6\u60C5 \xB7 ${selectedCommit.shortId}` : `\u79BB\u7EBF\u5FEB\u7167\u8BE6\u60C5 \xB7 ${offlineFile}` }),
+        ] }) }),
+        (selectedCommit || offlineFile) && snapshotData && meta && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-body", style: { borderTop: "1px solid var(--dsw-alias-border-l1)", background: "var(--dsw-alias-bg-base)" }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { style: { margin: "0 0 4px", fontSize: 13 }, children: selectedCommit ? `\u5FEB\u7167\u8BE6\u60C5 \xB7 ${selectedCommit.shortId}` : `\u79BB\u7EBF\u5FEB\u7167\u8BE6\u60C5 \xB7 ${offlineFile}` }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
             "\u7C7B\u578B\uFF1A",
             meta.schema,
@@ -43861,29 +43862,118 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void runPreview(), children: gitlabBusy === "preview" ? "\u6821\u9A8C\u4E2D\u2026" : "\u6821\u9A8C\u9884\u89C8" }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: Boolean(gitlabBusy) || !canOperate, onClick: () => setConfirmRestore(true), children: "\u4ECE\u8BE5\u5FEB\u7167\u6062\u590D" })
           ] }),
-          preview && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-notice", style: { marginTop: 10 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginBottom: 4 }, children: [
+          preview && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-alert tm-alert--info", style: { marginTop: 10 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginBottom: 4, fontWeight: 600 }, children: [
               "\u9884\u89C8\u7ED3\u679C\uFF08",
               MODE_LABELS[preview.mode] ?? preview.mode,
               "\uFF09"
             ] }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SummaryView, { summary: preview.summary }),
             preview.warnings?.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { marginTop: 6, color: "var(--dsw-alias-state-error-primary)" }, children: preview.warnings.map((warning, index) => /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { children: warning }, index)) })
-          ] }),
-          gitlabResult && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-notice", style: { marginTop: 10 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginBottom: 4 }, children: [
+          ] }) }),
+          gitlabResult && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-alert tm-alert--info", style: { marginTop: 10 }, children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginBottom: 4, fontWeight: 600 }, children: [
               "\u6062\u590D\u7ED3\u679C\uFF1A\u5B89\u5168\u5907\u4EFD ",
               gitlabResult.safetyBackup?.id ?? "\u2014"
             ] }),
             gitlabResult.result?.summary && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SummaryView, { summary: gitlabResult.result.summary })
-          ] })
+          ] }) })
         ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-card-head", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-card-title", children: "\u5907\u4EFD\u4E0E\u6062\u590D\u64CD\u4F5C\u8BB0\u5F55" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-pill", children: operations.length }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
+            "\u6570\u636E\u5E93\u4E0E GitLab \u6570\u636E\u8FC1\u79FB\u5171\u7528 \xB7 \u6700\u8FD1 ",
+            operations.length,
+            " \u6761"
+          ] })
+        ] }),
+        loading ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : operations.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u64CD\u4F5C\u8BB0\u5F55" }) : /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-list-scroll", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("table", { className: "tm-table tm-table--fixed", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("colgroup", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "5%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "12%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "9%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "7%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "10%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "18%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "8%" } }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("col", { style: { width: "31%" } })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "ID" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u7C7B\u578B" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u89E6\u53D1" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u64CD\u4F5C\u4EBA" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u5F00\u59CB\u65F6\u95F4" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u8017\u65F6" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("th", { children: "\u8BE6\u60C5" })
+          ] }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tbody", { children: operations.map((op) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)(import_react20.default.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("tr", { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: op.id }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: TYPE_LABELS[op.type] ?? op.type, children: TYPE_LABELS[op.type] ?? op.type }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: TRIGGER_LABELS[op.trigger] ?? op.trigger, children: TRIGGER_LABELS[op.trigger] ?? op.trigger }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { style: { color: op.status === "failed" ? "var(--dsw-alias-state-error-primary)" : void 0 }, children: STATUS_LABELS2[op.status] ?? op.status }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: op.actorName ?? "", children: op.actorName ?? "\u2014" }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { className: "tm-cell-ellipsis", title: formatTime4(op.startedAt), children: formatTime4(op.startedAt) }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { children: [
+                op.durationMs,
+                " ms"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", onClick: () => setExpandedOp(expandedOp === op.id ? null : op.id), children: expandedOp === op.id ? "\u6536\u8D77" : "\u67E5\u770B\u8BE6\u60C5" }) })
+            ] }),
+            expandedOp === op.id && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("td", { colSpan: 8, className: "tm-cell-wrap tm-op-detail", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "\u7ED3\u675F\u65F6\u95F4\uFF1A",
+                formatTime4(op.finishedAt),
+                " \xB7 \u5907\u4EFD ID\uFF1A",
+                op.backupId ?? "\u2014",
+                " \xB7 \u5B89\u5168\u5907\u4EFD ID\uFF1A",
+                op.safetyBackupId ?? "\u2014"
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "\u5927\u5C0F\uFF1A",
+                formatBytes(op.sizeBytes),
+                " \xB7 \u6570\u636E\u7248\u672C\uFF1A",
+                op.userVersion ?? "\u2014",
+                " \xB7 SHA-256\uFF1A",
+                op.sha256 ?? "\u2014"
+              ] }),
+              op.mode && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "\u6062\u590D\u6A21\u5F0F\uFF1A",
+                MODE_LABELS[op.mode] ?? op.mode,
+                " \xB7 \u6570\u636E\u57DF\uFF1A",
+                (op.domains ?? []).map((d) => DOMAIN_LABELS[d] ?? d).join("\u3001") || "\u2014"
+              ] }),
+              op.gitlabCommitId && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "GitLab \u63D0\u4EA4\uFF1A",
+                op.gitlabCommitId
+              ] }),
+              op.snapshotCreatedAt && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "\u5FEB\u7167\u521B\u5EFA\u65F6\u95F4\uFF1A",
+                formatTime4(op.snapshotCreatedAt)
+              ] }),
+              op.error && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { color: "var(--dsw-alias-state-error-primary)" }, children: [
+                "\u9519\u8BEF\uFF1A",
+                op.error
+              ] }),
+              op.removedBackups && op.removedBackups.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { children: [
+                "\u6E05\u7406\u65E7\u5907\u4EFD\uFF1A",
+                op.removedBackups.join("\u3001")
+              ] }),
+              op.summary && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(SummaryView, { summary: op.summary })
+            ] }) })
+          ] }, op.id)) })
+        ] }) })
       ] })
     ] }),
     restoreTarget && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { maxWidth: 520 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-grow", children: "\u786E\u8BA4\u6062\u590D\u6570\u636E\u5E93\u5907\u4EFD" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 10 }, children: "\u5C06\u6574\u5E93\u8986\u76D6\u5F53\u524D\u6570\u636E\u5E93\uFF08\u542B\u7528\u6237\u4E0E Token\u3001\u4EFB\u52A1\u3001\u4EFB\u52A1\u7C7B\u578B\u3001\u5BA1\u8BA1\u4E0E\u7248\u672C\u53F7\uFF09\uFF0C\u6062\u590D\u524D\u4F1A\u81EA\u52A8\u751F\u6210\u5B89\u5168\u5907\u4EFD\uFF1B\u5F53\u524D\u767B\u5F55 Token \u53EF\u80FD\u5931\u6548\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-alert tm-alert--error", style: { marginBottom: 10 }, children: "\u5C06\u6574\u5E93\u8986\u76D6\u5F53\u524D\u6570\u636E\u5E93\uFF08\u542B\u7528\u6237\u4E0E Token\u3001\u4EFB\u52A1\u3001\u4EFB\u52A1\u7C7B\u578B\u3001\u5BA1\u8BA1\u4E0E\u7248\u672C\u53F7\uFF09\uFF0C\u6062\u590D\u524D\u4F1A\u81EA\u52A8\u751F\u6210\u5B89\u5168\u5907\u4EFD\uFF1B\u5F53\u524D\u767B\u5F55 Token \u53EF\u80FD\u5931\u6548\u3002" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
           "\u5907\u4EFD ID\uFF1A",
           restoreTarget.id
@@ -43901,7 +43991,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
     confirmRestore && (selectedCommit || offlineFile) && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { maxWidth: 560 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-grow", children: selectedCommit ? "\u786E\u8BA4\u4ECE GitLab \u5FEB\u7167\u6062\u590D" : "\u786E\u8BA4\u4ECE\u79BB\u7EBF\u5FEB\u7167\u6062\u590D" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-body", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 10 }, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-alert tm-alert--error", style: { marginBottom: 10 }, children: [
           "\u6062\u590D\u4F1A\u4FEE\u6539\u670D\u52A1\u7AEF\u56E2\u961F\u4E1A\u52A1\u6570\u636E\uFF1B\u6062\u590D\u524D\u4F1A\u81EA\u52A8\u751F\u6210 ",
           `pre_restore`,
           " \u5B89\u5168\u5907\u4EFD\u3002\u8BF7\u786E\u8BA4\u6A21\u5F0F\u4E0E\u6570\u636E\u57DF\u65E0\u8BEF\u3002"

@@ -351,6 +351,12 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
     [config],
   );
 
+  // 每次打开本页按本地已保存配置自动刷新一次 GitLab 历史
+  useEffect(() => {
+    void refreshHistory(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const backupToGitlab = async () => {
     const errors = validateMigrationConfig(config);
     if (errors.length) {
@@ -493,170 +499,141 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   return (
     <div className="tm-page">
       {!canOperate && <div className="tm-banner tm-banner--warn">服务不可用，备份恢复需要在线操作。</div>}
-      <div className="tm-scroll" style={{ paddingTop: 8 }}>
-        <div className="tl-toolbar">
-          <strong>数据库备份与恢复</strong>
-          <button className="tl-btn tl-btn--primary" disabled={!canOperate || busy === 'backup'} onClick={() => void runBackup()}>
-            {busy === 'backup' ? '备份中…' : '立即备份'}
-          </button>
-          <input
-            ref={backupFileInputRef}
-            type="file"
-            accept=".db"
-            style={{ display: 'none' }}
-            onChange={e => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void uploadDbBackup(file);
-            }}
-          />
-          <button
-            className="tl-btn"
-            disabled={!canOperate || Boolean(busy)}
-            onClick={() => backupFileInputRef.current?.click()}
-          >
-            {busy === 'upload' ? '上传中…' : '上传备份文件'}
-          </button>
-          <button className="tl-btn" disabled={loading} onClick={() => void load()}>
-            刷新
-          </button>
-          <span className="tl-grow" />
-          <span className="tm-muted">当前管理员 {identity.name}（{ROLE_LABELS[identity.role] ?? identity.role}）</span>
-        </div>
-        {error && <div className="tl-notice tl-notice--error" style={{ margin: '8px 12px' }}>{error}</div>}
-        {notice && (
-          <div className={notice.error ? 'tl-notice tl-notice--error' : 'tl-notice'} style={{ margin: '8px 12px' }}>
-            {notice.text}
-            {notice.inactive && onLogout && (
-              <button className="tl-btn" style={{ marginLeft: 10 }} onClick={onLogout}>退出登录</button>
-            )}
-          </div>
-        )}
-        <div className="tm-section-title">自动备份计划</div>
-        {schedule ? (
-          <div className="tl-hint" style={{ padding: '0 12px 6px' }}>
-            {schedule.enabled ? `已启用 · 每日 ${schedule.time} 自动备份` : '已关闭自动备份'}
-            {' · '}下次执行：{schedule.nextRunAt ? formatTime(schedule.nextRunAt) : '—'}
-            {' · '}旧备份保留 {schedule.retentionDays} 天{schedule.retentionDays === 0 ? '（关闭自动清理）' : ''}
-          </div>
-        ) : (
-          <div className="tl-hint" style={{ padding: '0 12px 6px' }}>正在读取…</div>
-        )}
-
-        <div className="tm-section-title">备份列表（{backups.length}）</div>
-        {loading ? (
-          <div className="tl-empty">正在加载…</div>
-        ) : backups.length === 0 ? (
-          <div className="tl-empty">暂无可用备份，可点击“立即备份”生成</div>
-        ) : (
-          <table className="tm-table">
-            <thead>
-              <tr>
-                <th>备份 ID</th>
-                <th style={{ width: 160 }}>创建时间</th>
-                <th style={{ width: 80 }}>大小</th>
-                <th style={{ width: 70 }}>版本</th>
-                <th style={{ width: 110 }}>触发方式</th>
-                <th>SHA-256</th>
-                <th style={{ width: 90 }}>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              {backups.map(backup => (
-                <tr key={backup.id}>
-                  <td className="tm-cell-wrap">{backup.id}</td>
-                  <td>{formatTime(backup.createdAt)}</td>
-                  <td>{formatBytes(backup.sizeBytes)}</td>
-                  <td>{backup.userVersion ?? '—'}</td>
-                  <td>{backup.trigger ? TRIGGER_LABELS[backup.trigger] ?? backup.trigger : '外部文件'}</td>
-                  <td className="tm-cell-wrap" title={backup.sha256 ?? ''}>{backup.sha256 ?? '—'}</td>
-                  <td>
-                    <button
-                      className="tl-btn tl-btn--danger"
-                      disabled={!canOperate || busy === 'restore'}
-                      onClick={() => setRestoreTarget(backup)}
-                    >
-                      恢复
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        <div className="tm-section-title">备份与恢复操作记录（最近 {operations.length} 条）</div>
-        {loading ? (
-          <div className="tl-empty">正在加载…</div>
-        ) : operations.length === 0 ? (
-          <div className="tl-empty">暂无操作记录</div>
-        ) : (
-          <table className="tm-table">
-            <thead>
-              <tr>
-                <th style={{ width: 40 }}>ID</th>
-                <th style={{ width: 110 }}>类型</th>
-                <th style={{ width: 80 }}>触发</th>
-                <th style={{ width: 60 }}>状态</th>
-                <th style={{ width: 80 }}>操作人</th>
-                <th style={{ width: 150 }}>开始时间</th>
-                <th style={{ width: 70 }}>耗时</th>
-                <th>详情</th>
-              </tr>
-            </thead>
-            <tbody>
-              {operations.map(op => (
-                <React.Fragment key={op.id}>
-                  <tr>
-                    <td>{op.id}</td>
-                    <td>{TYPE_LABELS[op.type] ?? op.type}</td>
-                    <td>{TRIGGER_LABELS[op.trigger] ?? op.trigger}</td>
-                    <td style={{ color: op.status === 'failed' ? 'var(--dsw-alias-state-error-primary)' : undefined }}>
-                      {STATUS_LABELS[op.status] ?? op.status}
-                    </td>
-                    <td>{op.actorName ?? '—'}</td>
-                    <td>{formatTime(op.startedAt)}</td>
-                    <td>{op.durationMs} ms</td>
-                    <td>
-                      <button className="tl-btn" onClick={() => setExpandedOp(expandedOp === op.id ? null : op.id)}>
-                        {expandedOp === op.id ? '收起' : '查看详情'}
-                      </button>
-                    </td>
-                  </tr>
-                  {expandedOp === op.id && (
-                    <tr>
-                      <td colSpan={8} className="tm-cell-wrap">
-                        <div>结束时间：{formatTime(op.finishedAt)} · 备份 ID：{op.backupId ?? '—'} · 安全备份 ID：{op.safetyBackupId ?? '—'}</div>
-                        <div>大小：{formatBytes(op.sizeBytes)} · 数据版本：{op.userVersion ?? '—'} · SHA-256：{op.sha256 ?? '—'}</div>
-                        {op.mode && <div>恢复模式：{MODE_LABELS[op.mode as RestoreMode] ?? op.mode} · 数据域：{(op.domains ?? []).map(d => DOMAIN_LABELS[d as RestoreDomain] ?? d).join('、') || '—'}</div>}
-                        {op.gitlabCommitId && <div>GitLab 提交：{op.gitlabCommitId}</div>}
-                        {op.snapshotCreatedAt && <div>快照创建时间：{formatTime(op.snapshotCreatedAt)}</div>}
-                        {op.error && <div style={{ color: 'var(--dsw-alias-state-error-primary)' }}>错误：{op.error}</div>}
-                        {op.removedBackups && op.removedBackups.length > 0 && <div>清理旧备份：{op.removedBackups.join('、')}</div>}
-                        {op.summary && <SummaryView summary={op.summary} />}
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        <div className="tl-section" style={{ borderTop: '1px solid var(--dsw-alias-border-l1)', marginTop: 16 }}>
-          <h3>GitLab 数据迁移备份/恢复</h3>
-          <div className="tl-hint" style={{ padding: 0 }}>
-            快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型、审计日志与版本号；GitLab 配置与 Token 仅保存在当前用户本地。
-          </div>
-          {gitlabNotice && (
-            <div className={gitlabNotice.error ? 'tl-notice tl-notice--error' : 'tl-notice'} style={{ marginTop: 10 }}>
-              {gitlabNotice.text}
-              {gitlabResult?.actorActive === false && onLogout && (
-                <button className="tl-btn" style={{ marginLeft: 10 }} onClick={onLogout}>退出登录</button>
+      <div className="tl-toolbar">
+        <strong>备份恢复</strong>
+        <span className="tm-muted">数据库备份与 GitLab 数据迁移恢复</span>
+        <span className="tl-grow" />
+        <span className="tm-muted">当前管理员 {identity.name}（{ROLE_LABELS[identity.role] ?? identity.role}）</span>
+        <button className="tl-btn" disabled={loading} onClick={() => void load()}>
+          刷新
+        </button>
+      </div>
+      {(error || notice || gitlabNotice) && (
+        <div className="tm-feedback">
+          {error && <div className="tm-alert tm-alert--error">{error}</div>}
+          {notice && (
+            <div className={'tm-alert' + (notice.error ? ' tm-alert--error' : '')}>
+              <span className="tm-alert-text">{notice.text}</span>
+              {notice.inactive && onLogout && (
+                <button className="tl-btn" onClick={onLogout}>退出登录</button>
               )}
             </div>
           )}
-          <div className="tm-form" style={{ marginTop: 10 }}>
+          {gitlabNotice && (
+            <div className={'tm-alert' + (gitlabNotice.error ? ' tm-alert--error' : '')}>
+              <span className="tm-alert-text">{gitlabNotice.text}</span>
+              {gitlabResult?.actorActive === false && onLogout && (
+                <button className="tl-btn" onClick={onLogout}>退出登录</button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="tm-scroll" style={{ paddingTop: 8 }}>
+        <div className="tm-card">
+          <div className="tm-card-head">
+            <span className="tm-card-title">1. 数据库备份与恢复</span>
+            <span className="tl-grow" />
+            <input
+              ref={backupFileInputRef}
+              type="file"
+              accept=".db"
+              style={{ display: 'none' }}
+              onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) void uploadDbBackup(file);
+              }}
+            />
+            <button className="tl-btn tl-btn--primary" disabled={!canOperate || busy === 'backup'} onClick={() => void runBackup()}>
+              {busy === 'backup' ? '备份中…' : '立即备份'}
+            </button>
+            <button
+              className="tl-btn"
+              disabled={!canOperate || Boolean(busy)}
+              onClick={() => backupFileInputRef.current?.click()}
+            >
+              {busy === 'upload' ? '上传中…' : '上传备份文件'}
+            </button>
+          </div>
+          <div className="tm-card-body tm-card-body--row">
+            <span className="tm-card-subtitle">自动备份计划</span>
+            {schedule ? (
+              <span className="tm-muted">
+                {schedule.enabled ? `已启用 · 每日 ${schedule.time} 自动备份` : '已关闭自动备份'}
+                {' · '}下次执行：{schedule.nextRunAt ? formatTime(schedule.nextRunAt) : '—'}
+                {' · '}旧备份保留 {schedule.retentionDays} 天{schedule.retentionDays === 0 ? '（关闭自动清理）' : ''}
+              </span>
+            ) : (
+              <span className="tm-muted">正在读取…</span>
+            )}
+          </div>
+          <div className="tm-card-head tm-card-head--sub">
+            <span className="tm-card-title">备份列表</span>
+            <span className="tm-pill">{backups.length}</span>
+          </div>
+          {loading ? (
+            <div className="tl-empty">正在加载…</div>
+          ) : backups.length === 0 ? (
+            <div className="tl-empty">暂无可用备份，可点击“立即备份”生成</div>
+          ) : (
+            <div className="tm-list-scroll">
+              <table className="tm-table tm-table--fixed">
+                <colgroup>
+                  <col style={{ width: '25%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '7%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '22%' }} />
+                  <col style={{ width: '10%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>备份 ID</th>
+                    <th>创建时间</th>
+                    <th>大小</th>
+                    <th>版本</th>
+                    <th>触发方式</th>
+                    <th>SHA-256</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {backups.map(backup => (
+                    <tr key={backup.id}>
+                      <td className="tm-cell-wrap" title={backup.id}>{backup.id}</td>
+                      <td className="tm-cell-ellipsis" title={formatTime(backup.createdAt)}>{formatTime(backup.createdAt)}</td>
+                      <td>{formatBytes(backup.sizeBytes)}</td>
+                      <td>{backup.userVersion ?? '—'}</td>
+                      <td className="tm-cell-ellipsis">{backup.trigger ? TRIGGER_LABELS[backup.trigger] ?? backup.trigger : '外部文件'}</td>
+                      <td className="tm-cell-wrap tm-cell-mono" title={backup.sha256 ?? ''}>{backup.sha256 ?? '—'}</td>
+                      <td>
+                        <button
+                          className="tl-btn tl-btn--danger"
+                          disabled={!canOperate || busy === 'restore'}
+                          onClick={() => setRestoreTarget(backup)}
+                        >
+                          恢复
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="tm-card">
+          <div className="tm-card-head">
+            <span className="tm-card-title">2. GitLab 数据迁移备份/恢复</span>
+          </div>
+          <div className="tm-card-body">
+            <div className="tl-hint" style={{ padding: 0 }}>
+              快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型、审计日志与版本号；GitLab 配置与 Token 仅保存在当前用户本地。
+            </div>
+            <div className="tm-form" style={{ marginTop: 10 }}>
             <div className="tm-form-row">
               <label>GitLab 地址</label>
               <input className="tl-input" value={config.baseUrl} placeholder="https://gitlab.example.com" onChange={e => updateConfig('baseUrl', e.target.value)} />
@@ -704,67 +681,80 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
                 {gitlabBusy === 'history' ? '读取中…' : '刷新历史'}
               </button>
             </div>
+            </div>
+
+            <div className="tm-inline" style={{ marginTop: 10 }}>
+              <input
+                ref={offlineInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: 'none' }}
+                onChange={e => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (file) void selectOfflineFile(file);
+                }}
+              />
+              <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => offlineInputRef.current?.click()}>
+                {gitlabBusy === 'load' ? '读取中…' : '选择离线快照文件'}
+              </button>
+              <span className="tl-hint" style={{ padding: 0 }}>
+                读取本地导出的迁移快照 JSON（GitLab 备份文件或导出接口响应），无需连接 GitLab 即可校验预览与恢复
+              </span>
+            </div>
           </div>
 
-          <div className="tm-inline" style={{ marginTop: 10 }}>
-            <input
-              ref={offlineInputRef}
-              type="file"
-              accept=".json,application/json"
-              style={{ display: 'none' }}
-              onChange={e => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file) void selectOfflineFile(file);
-              }}
-            />
-            <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => offlineInputRef.current?.click()}>
-              {gitlabBusy === 'load' ? '读取中…' : '选择离线快照文件'}
-            </button>
-            <span className="tl-hint" style={{ padding: 0 }}>
-              读取本地导出的迁移快照 JSON（GitLab 备份文件或导出接口响应），无需连接 GitLab 即可校验预览与恢复
-            </span>
+          <div className="tm-card-head tm-card-head--sub">
+            <span className="tm-card-title">GitLab 历史备份</span>
+            <span className="tm-pill">{commits.length}</span>
           </div>
-
-          <div className="tm-section-title">GitLab 历史备份（{commits.length}）</div>
           {commits.length === 0 ? (
-            <div className="tl-hint" style={{ padding: '0 0 6px' }}>
+            <div className="tl-hint" style={{ padding: '8px 12px' }}>
               暂无历史备份。填写配置后点击“备份到 GitLab”，或点击“刷新历史”。
             </div>
           ) : (
-            <table className="tm-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 90 }}>提交</th>
-                  <th style={{ width: 160 }}>时间</th>
-                  <th style={{ width: 100 }}>作者</th>
-                  <th>说明</th>
-                  <th style={{ width: 150 }}>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {commits.map(commit => (
-                  <tr key={commit.id} style={selectedCommit?.id === commit.id ? { background: 'var(--dsw-alias-bg-layer-2)' } : undefined}>
-                    <td title={commit.id}>{commit.shortId}</td>
-                    <td>{formatTime(commit.date)}</td>
-                    <td>{commit.author}</td>
-                    <td className="tm-cell-wrap">{commit.title}</td>
-                    <td>
-                      <div className="tm-row-actions">
-                        <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => void selectCommit(commit)}>
-                          查看详情/恢复
-                        </button>
-                      </div>
-                    </td>
+            <div className="tm-list-scroll">
+              <table className="tm-table tm-table--fixed">
+                <colgroup>
+                  <col style={{ width: '10%' }} />
+                  <col style={{ width: '16%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '43%' }} />
+                  <col style={{ width: '20%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>提交</th>
+                    <th>时间</th>
+                    <th>作者</th>
+                    <th>说明</th>
+                    <th>操作</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {commits.map(commit => (
+                    <tr key={commit.id} style={selectedCommit?.id === commit.id ? { background: 'var(--dsw-alias-bg-layer-2)' } : undefined}>
+                      <td title={commit.id}>{commit.shortId}</td>
+                      <td className="tm-cell-ellipsis" title={formatTime(commit.date)}>{formatTime(commit.date)}</td>
+                      <td className="tm-cell-ellipsis" title={commit.author}>{commit.author}</td>
+                      <td className="tm-cell-wrap">{commit.title}</td>
+                      <td>
+                        <div className="tm-row-actions">
+                          <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => void selectCommit(commit)}>
+                            查看详情/恢复
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {(selectedCommit || offlineFile) && snapshotData && meta && (
-            <div className="tl-section" style={{ borderTop: '1px solid var(--dsw-alias-border-l1)', marginTop: 12 }}>
-              <h3>{selectedCommit ? `快照详情 · ${selectedCommit.shortId}` : `离线快照详情 · ${offlineFile}`}</h3>
+            <div className="tm-card-body" style={{ borderTop: '1px solid var(--dsw-alias-border-l1)', background: 'var(--dsw-alias-bg-base)' }}>
+              <h3 style={{ margin: '0 0 4px', fontSize: 13 }}>{selectedCommit ? `快照详情 · ${selectedCommit.shortId}` : `离线快照详情 · ${offlineFile}`}</h3>
               <div className="tl-hint" style={{ padding: 0 }}>
                 类型：{meta.schema} · 版本：{meta.version} · 数据库版本：{meta.databaseVersion} · 创建时间：{formatTime(meta.createdAt)} · 创建人：{meta.createdBy}
               </div>
@@ -827,26 +817,106 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
                 </button>
               </div>
               {preview && (
-                <div className="tl-notice" style={{ marginTop: 10 }}>
-                  <div style={{ marginBottom: 4 }}>预览结果（{MODE_LABELS[preview.mode as RestoreMode] ?? preview.mode}）</div>
-                  <SummaryView summary={preview.summary} />
-                  {preview.warnings?.length > 0 && (
-                    <div style={{ marginTop: 6, color: 'var(--dsw-alias-state-error-primary)' }}>
-                      {preview.warnings.map((warning: string, index: number) => (
-                        <div key={index}>{warning}</div>
-                      ))}
-                    </div>
-                  )}
+                <div className="tm-alert tm-alert--info" style={{ marginTop: 10 }}>
+                  <div>
+                    <div style={{ marginBottom: 4, fontWeight: 600 }}>预览结果（{MODE_LABELS[preview.mode as RestoreMode] ?? preview.mode}）</div>
+                    <SummaryView summary={preview.summary} />
+                    {preview.warnings?.length > 0 && (
+                      <div style={{ marginTop: 6, color: 'var(--dsw-alias-state-error-primary)' }}>
+                        {preview.warnings.map((warning: string, index: number) => (
+                          <div key={index}>{warning}</div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
               {gitlabResult && (
-                <div className="tl-notice" style={{ marginTop: 10 }}>
-                  <div style={{ marginBottom: 4 }}>
-                    恢复结果：安全备份 {gitlabResult.safetyBackup?.id ?? '—'}
+                <div className="tm-alert tm-alert--info" style={{ marginTop: 10 }}>
+                  <div>
+                    <div style={{ marginBottom: 4, fontWeight: 600 }}>
+                      恢复结果：安全备份 {gitlabResult.safetyBackup?.id ?? '—'}
+                    </div>
+                    {gitlabResult.result?.summary && <SummaryView summary={gitlabResult.result.summary} />}
                   </div>
-                  {gitlabResult.result?.summary && <SummaryView summary={gitlabResult.result.summary} />}
                 </div>
               )}
+            </div>
+          )}
+        </div>
+
+        <div className="tm-card">
+          <div className="tm-card-head">
+            <span className="tm-card-title">备份与恢复操作记录</span>
+            <span className="tm-pill">{operations.length}</span>
+            <span className="tm-muted">数据库与 GitLab 数据迁移共用 · 最近 {operations.length} 条</span>
+          </div>
+          {loading ? (
+            <div className="tl-empty">正在加载…</div>
+          ) : operations.length === 0 ? (
+            <div className="tl-empty">暂无操作记录</div>
+          ) : (
+            <div className="tm-list-scroll">
+              <table className="tm-table tm-table--fixed">
+                <colgroup>
+                  <col style={{ width: '5%' }} />
+                  <col style={{ width: '12%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '7%' }} />
+                  <col style={{ width: '10%' }} />
+                  <col style={{ width: '18%' }} />
+                  <col style={{ width: '8%' }} />
+                  <col style={{ width: '31%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>类型</th>
+                    <th>触发</th>
+                    <th>状态</th>
+                    <th>操作人</th>
+                    <th>开始时间</th>
+                    <th>耗时</th>
+                    <th>详情</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {operations.map(op => (
+                    <React.Fragment key={op.id}>
+                      <tr>
+                        <td>{op.id}</td>
+                        <td className="tm-cell-ellipsis" title={TYPE_LABELS[op.type] ?? op.type}>{TYPE_LABELS[op.type] ?? op.type}</td>
+                        <td className="tm-cell-ellipsis" title={TRIGGER_LABELS[op.trigger] ?? op.trigger}>{TRIGGER_LABELS[op.trigger] ?? op.trigger}</td>
+                        <td style={{ color: op.status === 'failed' ? 'var(--dsw-alias-state-error-primary)' : undefined }}>
+                          {STATUS_LABELS[op.status] ?? op.status}
+                        </td>
+                        <td className="tm-cell-ellipsis" title={op.actorName ?? ''}>{op.actorName ?? '—'}</td>
+                        <td className="tm-cell-ellipsis" title={formatTime(op.startedAt)}>{formatTime(op.startedAt)}</td>
+                        <td>{op.durationMs} ms</td>
+                        <td>
+                          <button className="tl-btn" onClick={() => setExpandedOp(expandedOp === op.id ? null : op.id)}>
+                            {expandedOp === op.id ? '收起' : '查看详情'}
+                          </button>
+                        </td>
+                      </tr>
+                      {expandedOp === op.id && (
+                        <tr>
+                          <td colSpan={8} className="tm-cell-wrap tm-op-detail">
+                            <div>结束时间：{formatTime(op.finishedAt)} · 备份 ID：{op.backupId ?? '—'} · 安全备份 ID：{op.safetyBackupId ?? '—'}</div>
+                            <div>大小：{formatBytes(op.sizeBytes)} · 数据版本：{op.userVersion ?? '—'} · SHA-256：{op.sha256 ?? '—'}</div>
+                            {op.mode && <div>恢复模式：{MODE_LABELS[op.mode as RestoreMode] ?? op.mode} · 数据域：{(op.domains ?? []).map(d => DOMAIN_LABELS[d as RestoreDomain] ?? d).join('、') || '—'}</div>}
+                            {op.gitlabCommitId && <div>GitLab 提交：{op.gitlabCommitId}</div>}
+                            {op.snapshotCreatedAt && <div>快照创建时间：{formatTime(op.snapshotCreatedAt)}</div>}
+                            {op.error && <div style={{ color: 'var(--dsw-alias-state-error-primary)' }}>错误：{op.error}</div>}
+                            {op.removedBackups && op.removedBackups.length > 0 && <div>清理旧备份：{op.removedBackups.join('、')}</div>}
+                            {op.summary && <SummaryView summary={op.summary} />}
+                          </td>
+                        </tr>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
@@ -859,7 +929,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
               <div className="tl-grow">确认恢复数据库备份</div>
             </div>
             <div className="tl-modal-body">
-              <div className="tl-notice tl-notice--error" style={{ marginBottom: 10 }}>
+              <div className="tm-alert tm-alert--error" style={{ marginBottom: 10 }}>
                 将整库覆盖当前数据库（含用户与 Token、任务、任务类型、审计与版本号），恢复前会自动生成安全备份；当前登录 Token 可能失效。
               </div>
               <div className="tl-hint" style={{ padding: 0 }}>备份 ID：{restoreTarget.id}</div>
@@ -882,7 +952,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
               <div className="tl-grow">{selectedCommit ? '确认从 GitLab 快照恢复' : '确认从离线快照恢复'}</div>
             </div>
             <div className="tl-modal-body">
-              <div className="tl-notice tl-notice--error" style={{ marginBottom: 10 }}>
+              <div className="tm-alert tm-alert--error" style={{ marginBottom: 10 }}>
                 恢复会修改服务端团队业务数据；恢复前会自动生成 {`pre_restore`} 安全备份。请确认模式与数据域无误。
               </div>
               <div className="tl-hint" style={{ padding: 0 }}>

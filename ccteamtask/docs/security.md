@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的信任边界、认证与 Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输与部署安全、管理员操作与已知风险。前端 Token 存储与界面安全见 [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md)；权限矩阵细节见 [`api-design.md`](api-design.md) 第 5 节；权威要求见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第七章、第八章、第十二章。
 
-**当前状态（2026-12-24）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复、事务回滚与备份/恢复/旧备份清理安全校验由 pytest 自动化覆盖（85 passed，含真实 uvicorn HTTP/CORS 冒烟）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查与生产环境定时备份/恢复尚未实操验证。
+**当前状态（2026-12-24）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复、事务回滚与备份/恢复/旧备份清理安全校验由 pytest 自动化覆盖（86 passed，含真实 uvicorn HTTP/CORS 冒烟与统一任务 ID 迁移）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查与生产环境定时备份/恢复尚未实操验证。
 
 安全目标：
 

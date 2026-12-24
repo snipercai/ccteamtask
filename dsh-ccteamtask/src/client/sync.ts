@@ -874,8 +874,8 @@ export function mapTeamTasksToRecords(
   users: readonly UserSummary[],
 ): TaskRecord[] {
   return tasks.map(task => ({
-    id: String(task.id),
-    parentId: task.parentId != null ? String(task.parentId) : null,
+    id: task.id,
+    parentId: task.parentId,
     taskType: taskTypeCode(task.taskType) || (task.taskType ?? '').trim(),
     taskId: task.code,
     name: task.name,

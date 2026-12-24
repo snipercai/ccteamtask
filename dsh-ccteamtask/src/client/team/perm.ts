@@ -13,15 +13,15 @@ export function isTaskAdmin(identity: Identity | null): boolean {
   return identity?.role === 'task_admin';
 }
 
-function ownerMap(tasks: readonly TeamTaskDto[]): Map<number, TeamTaskDto> {
-  const map = new Map<number, TeamTaskDto>();
+function ownerMap(tasks: readonly TeamTaskDto[]): Map<string, TeamTaskDto> {
+  const map = new Map<string, TeamTaskDto>();
   for (const t of tasks) map.set(t.id, t);
   return map;
 }
 
-function underOwned(identity: Identity, task: TeamTaskDto, byId: Map<number, TeamTaskDto>): boolean {
+function underOwned(identity: Identity, task: TeamTaskDto, byId: Map<string, TeamTaskDto>): boolean {
   let current = task.parentId != null ? byId.get(task.parentId) : undefined;
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   while (current && !seen.has(current.id)) {
     seen.add(current.id);
     if (current.ownerId === identity.userId) return true;

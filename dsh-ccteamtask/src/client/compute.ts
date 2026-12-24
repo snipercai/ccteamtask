@@ -216,6 +216,15 @@ export function suggestTaskId(
   return `${prefix}-${String(idx).padStart(2, '0')}`;
 }
 
+/** 统一任务内部 ID：T-YYYYMMDD-8位随机码；同时兼容个人台账历史 T-YYYYMMDD-NNN。 */
+const UNIFIED_TASK_ID_RE = /^T-\d{8}-[A-Z][A-Z2-7]{7}$/;
+const LEGACY_TASK_ID_RE = /^T-\d{8}-\d{3,}$/;
+
+export function isValidTaskId(value: string | null | undefined): boolean {
+  const v = value ?? '';
+  return UNIFIED_TASK_ID_RE.test(v) || LEGACY_TASK_ID_RE.test(v);
+}
+
 /** 任务名称最大长度（按 Unicode 码点计，中英均算 1）。 */
 export const TASK_NAME_MAX_LENGTH = 30;
 
@@ -230,7 +239,7 @@ export function validateTask(record: Partial<TaskRecord>, all: readonly TaskReco
   const id = record.id ?? opts?.forId ?? null;
 
   if (record.id !== undefined) {
-    if (!/^T-\d{8}-\d{3,}$/.test(record.id)) {
+    if (!isValidTaskId(record.id)) {
       issues.push({ id, field: 'id', messageKey: 'validation.badId', params: { value: record.id } });
     } else if (all.some(r => r.id === record.id && r.id !== opts?.forId)) {
       issues.push({ id, field: 'id', messageKey: 'validation.duplicateId', params: { value: record.id } });

@@ -261,9 +261,9 @@ CREATE TABLE users (
 CREATE UNIQUE INDEX ux_users_name ON users(name) WHERE status <> 'deleted';
 
 CREATE TABLE tasks (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
-  parent_id INTEGER REFERENCES tasks(id),
+  parent_id TEXT REFERENCES tasks(id),
   child_seq INTEGER NOT NULL DEFAULT 0,
   -- 业务字段以个人版任务模型为准映射为 snake_case
   name TEXT NOT NULL,
@@ -295,8 +295,8 @@ CREATE TABLE audit_log (
   actor_id INTEGER NOT NULL,
   actor_name TEXT NOT NULL,
   action TEXT NOT NULL,
-  entity_type TEXT NOT NULL CHECK (entity_type IN ('task','user')),
-  entity_id INTEGER NOT NULL,
+  entity_type TEXT NOT NULL CHECK (entity_type IN ('task','user','task_type')),
+  entity_id TEXT NOT NULL,
   entity_label TEXT,
   changes TEXT,
   note TEXT
@@ -308,6 +308,7 @@ CREATE INDEX ix_audit_entity ON audit_log(entity_type, entity_id, id);
 
 ### 6.2 关键规则
 
+- 任务内部标识 `id` / `parent_id` 统一采用 `T-YYYYMMDD-XXXXXXXX`（首字符 `A-Z`，后 7 位 `A-Z2-7` 随机码，约 39.7 位熵；例 `T-20261224-7K3M9QX2`）：团队任务由服务端生成，个人台账新建/导入由前端离线生成；日期前缀仅用于可读分组，唯一性来自随机码并由存在性检查与主键约束兜底。个人台账历史 `T-YYYYMMDD-NNN` 继续合法保留（不重编码），新格式与旧纯数字序号不重叠；迁移脚本 `004_unify_task_ids.sql` 将团队存量任务及 `parent_id`、审计任务引用一次性迁移并推进 `rev`。展示用“任务ID”`code` / `taskId` 的生成与编辑规则保持不变。
 - 每个写操作同一事务：权限校验 → 改行 → `meta.rev = meta.rev + 1` 并赋给行 `rev` → 写 `audit_log`。任一步失败整体回滚。
 - `code`（任务ID）由前端生成并随创建请求提交，规则复刻个人台账任务ID：根任务 `任务类型编码-两位序号`（如 `SP-01`），子任务 `父任务ID-两位序号`（如 `SP-01-01`），同组取最小可用序号；服务端校验必填、去空白非空、≤100 字符且全局唯一（重复返回 409 `task_code_exists`）；创建后可通过 `PATCH /tasks/:id` 修改 `code`（同样校验去空白非空、≤100 字符与全局唯一，含已归档任务，不级联修改子任务ID）。存量任务由只追加迁移 `003_recode_tasks.sql` 按同一规则一次性重排并推进 `rev`；旧 `meta.root_seq` 与 `tasks.child_seq` 保留以兼容存量数据，新任务不再使用。
 - `PATCH` 白名单：业务字段（含 `code`）。`owner_id` 只能通过创建时指定或 `POST /tasks/:id/assign` 变更；`parent_id/deleted_*` 只能专用端点变化。

@@ -27,7 +27,7 @@ export function ArchiveView({ identity, online }: Props) {
   const [users, setUsers] = useState<UserSummary[]>([]);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [historyTask, setHistoryTask] = useState<TeamTaskDto | null>(null);
 
   const load = useCallback(async () => {

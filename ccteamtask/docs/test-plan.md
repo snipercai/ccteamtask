@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **85 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-BACKUP` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_backup.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **86 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -66,6 +66,7 @@
 | TC-PERM-12 | 创建任务的任务 ID（`code`）由前端提交 | 必填、去空白非空、≤100 字符，缺失/空白 422；与已有任务（含已归档）重复 409 `task_code_exists`；成功保存提交值 | 已通过 |
 | TC-PERM-13 | 通过 PATCH 修改任务的任务 ID（`code`） | 去空白非空、≤100 字符，空白/null/超长 422；与其他任务（含已归档）重复 409 `task_code_exists`；成功裁剪空格后保存并写入 `update` 审计 `changes.code=[旧, 新]` 与 `entityLabel=新code`，无实际变化不增 `rev`/审计；不级联修改子任务 `code` | 已通过 |
 | TC-MIG-03 | 迁移 `003_recode_tasks.sql` 重排存量任务 ID | 根任务按类型编码重排为 `类型编码-NN`（同类型按 id 升序）、子/孙任务按 `父任务ID-NN` 重排（同父按 id 升序），旧格式类型 `名称(CODE)` 提取 CODE，空/无效类型回退 `X`；归档任务同样重排；仅变更行写入新全局 `rev`；再次启动不重复变更 | 已通过 |
+| TC-MIG-04 | 迁移 `004_unify_task_ids.sql` 统一任务内部 ID | 存量根/子/孙与归档任务 `id` 全部转为 `T-YYYYMMDD-XXXXXXXX`（日期取 `created_at` UTC 日期，首字母 + Base32 随机码）；`parent_id` 与父子关系保持；任务审计 `entity_id` 重映射、用户/任务类型实体转为字符串；全局 `rev` 仅加一次且全部任务同步；再次启动不改 ID、不重复加 `rev`；`PRAGMA foreign_key_check` 无违规 | 已通过 |
 
 ### 4.3 指派（TC-ASSIGN）
 
@@ -139,7 +140,7 @@
 | 测试编号范围 | 实际结果 | 测试状态 | 问题说明 |
 |---|---|---|---|
 | TC-AUTH-01 至 TC-AUTH-09 | 无 | 已通过 | `test_auth.py`（含 CLI init-admin/reset-admin/delete-admin、Token 生命周期、307/409 保护） |
-| TC-PERM-01 至 TC-PERM-11 | 无 | 已通过 | `test_permissions.py`（表驱动）+ `test_tasks.py` |
+| TC-PERM-01 至 TC-PERM-13、TC-MIG-03/04 | 无 | 已通过 | `test_permissions.py`（表驱动）+ `test_tasks.py` + `test_migrations.py`（统一 ID 格式、父子引用、审计重映射与幂等） |
 | TC-ASSIGN-01 至 TC-ASSIGN-04 | 无 | 已通过 | `test_assign.py` |
 | TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 已通过 | `test_tasks.py`（审计仅追加、diff、历史倒序、无修改入口） |
 | TC-ARCH-01 至 TC-ARCH-06 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤） |
@@ -182,3 +183,4 @@
 | 2026-12-22 | 补充后端功能需求、架构、安全、API 设计、数据库设计文档并同步参考资料 |
 | 2026-12-24 | 新增在线备份/恢复 API 与自动调度：补充 TC-BACKUP 场景、执行结果（83 passed）与未验证项 |
 | 2026-12-24 | 新增旧备份自动清理（`BACKUP_RETENTION_DAYS`）：补充 TC-BACKUP-09/10、执行结果更新（85 passed） |
+| 2026-12-24 | 统一任务内部 ID（`004_unify_task_ids.sql`）：补充 TC-MIG-04、ID 格式断言；执行结果更新（86 passed） |

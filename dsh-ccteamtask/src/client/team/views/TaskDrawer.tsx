@@ -73,7 +73,7 @@ function formatValue(field: string, value: unknown, users: readonly UserSummary[
 }
 
 /** 历史面板：字段｜修改前｜修改后｜操作人｜时间（供抽屉与归档视图共用）。 */
-export function HistoryPanel({ taskId, users }: { taskId: number; users: readonly UserSummary[] }) {
+export function HistoryPanel({ taskId, users }: { taskId: string; users: readonly UserSummary[] }) {
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [error, setError] = useState('');
 
@@ -141,7 +141,7 @@ export function HistoryPanel({ taskId, users }: { taskId: number; users: readonl
 interface Props {
   mode: 'create' | 'edit';
   task?: TeamTaskDto | null;
-  parentId?: number | null;
+  parentId?: string | null;
   presetTaskType?: string | null;
   taskTypes?: readonly TaskTypeOption[];
   tasks: readonly TeamTaskDto[];
@@ -239,7 +239,7 @@ export function TaskDrawer(props: Props) {
     if (identity.role === 'system_admin') return '';
     return String(identity.userId);
   });
-  const [createParentId, setCreateParentId] = useState<number | null>(parentId ?? null);
+  const [createParentId, setCreateParentId] = useState<string | null>(parentId ?? null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -524,9 +524,9 @@ export function TaskDrawer(props: Props) {
                 ) : (
                   <select
                     className="tl-select"
-                    value={createParentId === null ? '' : String(createParentId)}
+                    value={createParentId ?? ''}
                     onChange={e => {
-                      const nextParent = e.target.value === '' ? null : Number(e.target.value);
+                      const nextParent = e.target.value === '' ? null : e.target.value;
                       setCreateParentId(nextParent);
                       setForm(f => ({
                         ...f,
@@ -536,7 +536,7 @@ export function TaskDrawer(props: Props) {
                   >
                     <option value="">{tr('team.drawer.parentRoot')}</option>
                     {parentOptions.map(item => (
-                      <option key={item.id} value={String(item.id)}>
+                      <option key={item.id} value={item.id}>
                         {item.code} · {item.name}
                       </option>
                     ))}

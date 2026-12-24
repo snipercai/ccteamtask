@@ -6,7 +6,7 @@
 
 **当前状态（2026-12-23）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`）已落地；本地 `pytest -q` 85 项通过（含在线备份/恢复、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 86 项通过（含统一任务 ID 迁移、在线备份/恢复、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；生产环境每日定时自动备份的真实等待触发与真实数据恢复；`sqlite3` CLI。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
@@ -82,7 +82,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin   # Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                               # 单进程启动
-.\.venv\Scripts\python.exe -m pytest -q                         # 85 passed
+.\.venv\Scripts\python.exe -m pytest -q                         # 86 passed
 ```
 
 - 开发配置：`HOST=127.0.0.1`、`PORT=8000`、`DB_PATH` 使用默认 `ccteamtask/data/ccteamtask.db`（本地磁盘，已 gitignore）、`CORS_ORIGINS=*` 或前端页面来源；开发库不得指向生产数据库。

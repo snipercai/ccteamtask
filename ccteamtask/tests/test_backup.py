@@ -70,7 +70,7 @@ def test_manual_backup_list_and_operations(client, admin, task_admin, tmp_path):
     assert backup["month"] == MONTH
     assert backup["sizeBytes"] > 0
     assert len(backup["sha256"]) == 64
-    assert backup["userVersion"] == 3
+    assert backup["userVersion"] == 4
     backup_path = _backup_root(tmp_path) / backup["id"]
     assert backup_path.is_file()
 
@@ -210,15 +210,39 @@ def test_restore_rejects_invalid_and_incompatible_backups(client, admin, task_ad
     assert client.get("/api/v1/me", headers=admin["headers"]).status_code == 200
 
 
-def test_restore_migrates_older_backup(client, admin, task_admin, tmp_path):
-    _create_task(client, task_admin, "SP-01", "旧版本任务")
-    backup = _manual_backup(client, admin)["backup"]
+def test_restore_migrates_older_backup(client, admin, tmp_path):
+    from app import auth
+
     old_path = _backup_root(tmp_path) / MONTH / "old-v1.db"
-    shutil.copyfile(_backup_root(tmp_path) / backup["id"], old_path)
+    old_path.parent.mkdir(parents=True, exist_ok=True)
+    now = "2026-12-22T00:00:00Z"
     conn = sqlite3.connect(str(old_path))
     try:
-        conn.execute("DROP TABLE task_types")
+        conn.executescript(
+            (Path(__file__).resolve().parent.parent / "app" / "migrations" / "001_init.sql").read_text(
+                encoding="utf-8"
+            )
+        )
         conn.execute("PRAGMA user_version = 1")
+        conn.execute(
+            "INSERT INTO users (id, name, role, status, token_hash, token_prefix, token_status,"
+            " created_at, updated_at) VALUES (?, ?, 'system_admin', 'active', ?, ?, 'active', ?, ?)",
+            (
+                admin["id"],
+                admin["name"],
+                auth.hash_token(admin["token"]),
+                auth.token_prefix(admin["token"]),
+                now,
+                now,
+            ),
+        )
+        conn.execute(
+            "INSERT INTO tasks (id, code, parent_id, name, status, owner_id, rev, created_by,"
+            " created_at, updated_by, updated_at)"
+            " VALUES (1, '1', NULL, '旧版本任务', '待启动', ?, 1, ?, ?, ?, ?)",
+            (admin["id"], admin["id"], now, admin["id"], now),
+        )
+        conn.execute("UPDATE meta SET value = 1 WHERE key = 'rev'")
         conn.commit()
     finally:
         conn.close()

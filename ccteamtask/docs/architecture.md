@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`、`002`、`003`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理，以及 85 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与生产环境每日定时自动备份实操尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理，以及 86 项 pytest 测试已落地并通过；生产反向代理/HTTPS 与生产环境每日定时自动备份实操尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -83,6 +83,7 @@ flowchart TB
 | `app/migrations/001_init.sql` | 初始表结构与索引（`meta`、`users`、`tasks`、`audit_log`） | SQLite |
 | `app/migrations/002_task_types.sql` | 全局任务类型表 `task_types`（预置 11 类）并扩展 `audit_log.entity_type` 支持 `task_type` | SQLite |
 | `app/migrations/003_recode_tasks.sql` | 存量任务 `code` 按个人台账任务ID规则一次性重排（根 `类型编码-NN`、子 `父任务ID-NN`），变更行写入新 `rev` | SQLite |
+| `app/migrations/004_unify_task_ids.sql` | 重建 `tasks`/`audit_log`，迁移存量任务 `id`/`parent_id` 与任务审计引用为 `T-YYYYMMDD-XXXXXXXX`，全局 `rev` 自增一次 | SQLite |
 | `app/models.py` | Pydantic v2 请求模型（`extra="forbid"`、字段长度/枚举/日期/数值校验） | Pydantic |
 | `app/errors.py` | `ApiError(status_code, code, message, **extra)` 统一业务错误 | — |
 | `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`require_backup_admin`、短连接恢复认证 `require_backup_admin_detached`、`get_db`（持有 `maintenance.shared()` 租约） | db、maintenance、permissions、errors |

@@ -31,7 +31,7 @@ def create_task(
 
 @router.patch("/tasks/{task_id}")
 def patch_task(
-    task_id: int,
+    task_id: str,
     body: TaskPatch,
     conn: sqlite3.Connection = Depends(get_db),
     actor: sqlite3.Row = Depends(get_current_user),
@@ -41,7 +41,7 @@ def patch_task(
 
 @router.post("/tasks/{task_id}/assign")
 def assign_task(
-    task_id: int,
+    task_id: str,
     body: TaskAssignBody,
     conn: sqlite3.Connection = Depends(get_db),
     actor: sqlite3.Row = Depends(get_current_user),
@@ -51,7 +51,7 @@ def assign_task(
 
 @router.delete("/tasks/{task_id}")
 def archive_task(
-    task_id: int,
+    task_id: str,
     body: TaskRevBody,
     conn: sqlite3.Connection = Depends(get_db),
     actor: sqlite3.Row = Depends(get_current_user),
@@ -61,7 +61,7 @@ def archive_task(
 
 @router.post("/tasks/{task_id}/restore")
 def restore_task(
-    task_id: int,
+    task_id: str,
     body: TaskRevBody,
     conn: sqlite3.Connection = Depends(get_db),
     actor: sqlite3.Row = Depends(get_current_user),
@@ -71,7 +71,7 @@ def restore_task(
 
 @router.get("/tasks/{task_id}/history")
 def task_history(
-    task_id: int,
+    task_id: str,
     conn: sqlite3.Connection = Depends(get_db),
     _user: sqlite3.Row = Depends(get_current_user),
 ) -> dict:

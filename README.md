@@ -19,7 +19,7 @@
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），生产环境定时自动备份与真实数据恢复尚未实操验证 |
 | 运维增强 | 数据库在线备份/恢复、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
 
-后端自动化测试：**85 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、在线备份/恢复/旧备份清理与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
+后端自动化测试：**86 passed**（`.venv\Scripts\python.exe -m pytest -q`，含任务类型元数据接口、任务ID修改、统一任务内部 ID 迁移、在线备份/恢复/旧备份清理与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收。
 
 ## 主要功能（已实现）
 
@@ -85,7 +85,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 85 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 86 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps

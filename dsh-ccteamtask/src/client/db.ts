@@ -12,9 +12,9 @@ export interface SyncBaseRow {
 
 /** 团队任务 DTO（服务端响应，驼峰字段）；teamTasks 表只读缓存。 */
 export interface TeamTaskDto {
-  id: number;
+  id: string;
   code: string;
-  parentId: number | null;
+  parentId: string | null;
   ownerId: number;
   name: string;
   taskType: string | null;
@@ -44,7 +44,7 @@ export interface KvRow {
 
 /** 团队任务本地扩展，永不上传。 */
 export interface TaskExtRow {
-  teamTaskId: number;
+  teamTaskId: string;
   note: string;
   nextAction: string;
   personalStatus: string;
@@ -266,15 +266,15 @@ export class PersonalDB {
 
 /** 团队缓存库：$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/team-cache.json。 */
 export class TeamCacheDB {
-  readonly teamTasks: MemoryTable<TeamTaskDto, number>;
+  readonly teamTasks: MemoryTable<TeamTaskDto, string>;
   readonly kv: MemoryTable<KvRow, string>;
-  readonly taskExt: MemoryTable<TaskExtRow, number>;
+  readonly taskExt: MemoryTable<TaskExtRow, string>;
   private readonly persistence!: StorePersistence;
 
   constructor(readonly userId: number) {
-    const teamTasks = new MemoryTable<TeamTaskDto, number>(row => row.id, () => this.persistence.afterMutation());
+    const teamTasks = new MemoryTable<TeamTaskDto, string>(row => row.id, () => this.persistence.afterMutation());
     const kv = new MemoryTable<KvRow, string>(row => row.key, () => this.persistence.afterMutation());
-    const taskExt = new MemoryTable<TaskExtRow, number>(row => row.teamTaskId, () => this.persistence.afterMutation());
+    const taskExt = new MemoryTable<TaskExtRow, string>(row => row.teamTaskId, () => this.persistence.afterMutation());
     this.teamTasks = teamTasks;
     this.kv = kv;
     this.taskExt = taskExt;
@@ -416,17 +416,28 @@ class PersonalDbFacade {
 
 export const db = new PersonalDbFacade() as unknown as PersonalDB;
 
-/** 生成不可变主键 T-YYYYMMDD-三位序号（同日递增，全局唯一）。 */
-export function nextTaskId(existingIds: ReadonlySet<string> | ReadonlyArray<string>, today?: string): string {
-  const ids = Array.isArray(existingIds) ? existingIds : Array.from(existingIds);
-  const date = today ? today.replace(/\D/g, '').slice(0, 8) : yyyyMMdd(new Date());
-  const prefix = `T-${date}-`;
-  let max = 0;
-  for (const id of ids) {
-    if (id.startsWith(prefix)) {
-      const m = /^T-\d{8}-(\d+)$/.exec(id);
-      if (m) max = Math.max(max, Number(m[1]));
-    }
+const TASK_ID_FIRST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const TASK_ID_REST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+function randomTaskIdChar(chars: string): string {
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    const buf = new Uint8Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return chars[buf[0] % chars.length];
   }
-  return `${prefix}${String(max + 1).padStart(3, '0')}`;
+  return chars[Math.floor(Math.random() * chars.length)];
+}
+
+/** 生成统一任务内部 ID：T-YYYYMMDD-XXXXXXXX（首字母 + 7 位 Base32 随机码）。 */
+export function nextTaskId(existingIds: ReadonlySet<string> | ReadonlyArray<string>, today?: string): string {
+  const existing = existingIds instanceof Set ? existingIds : new Set(existingIds);
+  const raw = today ? today.replace(/\D/g, '').slice(0, 8) : '';
+  const date = /^\d{8}$/.test(raw) ? raw : yyyyMMdd(new Date());
+  let id = '';
+  do {
+    const suffix = randomTaskIdChar(TASK_ID_FIRST)
+      + Array.from({ length: 7 }, () => randomTaskIdChar(TASK_ID_REST)).join('');
+    id = `T-${date}-${suffix}`;
+  } while (existing.has(id));
+  return id;
 }

@@ -152,3 +152,4 @@
 | 2026-12-24 | 归档页支持双台账与彻底删除：`db.ts` 新增 `archive` 表与归档/恢复/彻底删除操作，个人台账与对话助手删除改为移入归档；`teamStore.purgeTeamTask` 调用 `DELETE /api/v1/archive/:id`；`ArchiveView` 合并团队/个人归档、新增“任务来源”列与恢复/历史/彻底删除，离线仅个人归档可用；`api-types.ts` 重新生成；中英文删除提示文案同步更新 |
 | 2026-12-24 | 整库恢复后团队台账刷新修复：`teamStore.fullSync` 将 `lastRev` 设为服务端 `rev`，`incrementalSync` 检测到服务端 `rev` 回退时改为全量同步；`BackupAdminView` 整库恢复成功后立即执行 `syncNow(true)` |
 | 2026-12-24 | 备份恢复页支持离线上传：`api.ts` 新增 `api.upload`（`FormData` 的 `file` 字段上传）；`BackupAdminView` 数据库区新增“上传备份文件”调用 `POST /api/v1/admin/backups/upload` 并刷新列表；`gitlabMigration.readOfflineMigrationSnapshot` 解析本地快照 JSON，`BackupAdminView` 新增“选择离线快照文件”复用快照详情/校验预览/恢复，操作记录触发方式新增“离线上传” |
+| 2026-12-24 | 备份恢复页布局与反馈优化：`BackupAdminView` 改为“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片，共用操作记录移至两场景之后；备份列表、操作记录、GitLab 历史备份使用固定表格布局百分比列宽与 `tm-list-scroll` 限高滚动（表头吸顶）；顶部工具栏与反馈区固定，操作结果使用 `tm-alert` 醒目提示条（成功淡绿、错误红、预览中性）且跨场景可见；页面挂载时按本地已保存的完整 GitLab 配置自动静默刷新一次历史备份（`useEffect` 仅执行一次，配置不完整静默跳过） |

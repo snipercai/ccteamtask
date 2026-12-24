@@ -116,7 +116,7 @@ flowchart TB
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：合并展示团队归档（`GET /archive`）与个人归档（`db.archive`），任务来源列徽标区分；团队支持历史、`/restore` 与 `DELETE /archive/{id}` 彻底删除并处理 409；个人支持按 `archiveBatch` 恢复与递归彻底删除；离线时仅展示/操作个人归档 | teamStore、db、hooks |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
-| `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：数据库手工备份/离线上传 `.db` 备份/恢复、备份列表与操作详情（含迁移恢复字段）；GitLab 迁移配置、测试连接、备份到 GitLab、历史快照详情、选择离线快照文件（本地 JSON 读取后复用校验预览/恢复，来源与 GitLab 互斥）、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
+| `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：页面按“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片布局，共用操作记录置后；备份列表/操作记录/GitLab 历史备份采用固定表格百分比列宽与限高滚动；顶部固定反馈区以 `tm-alert` 醒目展示操作结果（成功淡绿、错误红）；数据库手工备份/离线上传 `.db` 备份/恢复与操作详情；GitLab 迁移配置、测试连接、备份到 GitLab、进入页面按本地已保存完整配置自动静默刷新历史、历史快照详情、选择离线快照文件（本地 JSON 读取后复用校验预览/恢复，来源与 GitLab 互斥）、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
 | `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照；`readOfflineMigrationSnapshot` 解析本地快照 JSON 并兼容导出接口 `{snapshot}` 包装 | userStorage、fetch |
 | `src/client/team/perm.ts` | 前端按钮权限提示：按服务端同口径计算创建/修改提示，**非安全边界** | tokenStore、db |
 | `src/client/team/teamStyles.ts` | 团队视图样式（使用宿主 `--dsw-alias-*` token） | — |

@@ -47,7 +47,7 @@
 
 - 前端全部持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件；浏览器 IndexedDB 与 localStorage 不再作为持久化介质。
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
-- 个人台账键（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。
+- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。
 - 两库 JSON 文件（均按 `userId` 隔离）：
   - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）与 `sync`（GitLab 同步基准）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存）、`kv`（`lastRev`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，仅保留兼容既有文件、界面不再展示，永不上传）。
@@ -109,6 +109,7 @@
 | 团队任务类型如何管理？ | 后端全局元数据表 `task_types`，`GET /api/v1/task-types` 同步到团队 `kv.taskTypes`；团队台账“页面设置”（分类卡片布局：显示设置/列设置/任务类型）支持类型显示排序与新增、行内编辑、删除（仅 `system_admin`/`task_admin`，`task_owner` 只读）；修改编码被未归档任务引用/重复或删除仍被引用返回 409 提示引用数；团队新增任务抽屉只从全局列表选择，不提供类型管理；个人台账本地类型目录独立不变 |
 | 待办提醒的数据范围与任务来源？ | 待办提醒同时读取个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks`（经 `TeamLedgerView` 导出的 `buildTeamRows` 映射并关联用户目录显示负责人名），按同一叶子/时间口径聚合；四个分类表新增首列“任务来源”（默认显示，复用提醒页 `reminder.*` 列偏好与页面设置），团队任务使用品牌色徽标、个人任务使用中性色徽标；未登录或团队缓存为空时仅展示个人任务 |
 | 待办提醒中团队任务如何编辑？ | 复刻团队台账页：团队行复用 `useTeamTaskEdit`（行内编辑校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”弹窗补填实际完成与工时）与团队 `TaskDrawer`（任务名称旁 “＋/✎” 新增子任务或编辑，保留历史/指派/归档入口）；权限由 `team/perm.ts` 提示（`canModifyHint`/`canCreateChildHint`），无权限或离线只读并显示离线只读提示，离线时新增子任务按钮禁用；写操作仍统一走服务端 API，不在本地改写团队缓存 |
+| 待办提醒分类如何配置？ | 提醒页工具栏独立“分类设置”打开 `ReminderCategoryModal`：内置四分类可改名/显隐/上移下移/恢复默认（不可删除，规则固定）；自定义分类复用 `FilterPanel` 高级筛选条件，仅命中个人与团队叶子任务且可重复命中；弹窗内为草稿式编辑，保存后写入按用户隔离的 `dsh-ccteamtask:table-prefs:u<userId>`（`reminderCategories` 字段，经 `sanitizeReminderCategories` 兜底），仅本地生效、不参与同步、不改后端 |
 | 团队导入导出如何工作？ | 经用户确认纳入：导出按当前搜索/筛选命中范围生成本地缓存行 CSV/JSON；导入经 `ImportDialog` 注入团队分析器，预览表格按批内父子关系树状展示并支持全部折叠/展开（折叠态勾选父任务自动勾选其下所有子任务），支持在预览步骤勾选部分行（展开态子行自动带选批内上级、取消上级联动取消后代、批内非法上级/环传播为无效），确认时仅对所选子集重新校验并逐行调用 `POST /tasks`，父级先建、负责人按用户目录匹配，受角色与权限限制，失败时提示已成功条数 |
 
 ## 9. 参考资料
@@ -136,3 +137,4 @@
 | 2026-12-23 | 团队任务类型改为后端全局元数据（`task_types` + `/api/v1/task-types`），团队页面设置支持增删类型，新增任务抽屉移除类型管理并改用全局类型列表；更新 API 类型、常见问题与测试计划 |
 | 2026-12-23 | 团队页面设置接入全局任务类型编辑（PATCH）并调整布局为分类卡片（显示设置/列设置/任务类型），类型行内编辑、行号与编码徽标、显示排序箭头、编辑/删除操作；修改编码后同步本地显示排序 |
 | 2026-12-24 | 待办提醒聚合团队台账与个人台账的叶子任务，四个分类表新增首列“任务来源”徽标区分来源；团队任务在提醒页复刻团队台账编辑（行内编辑、完成弹窗、团队任务抽屉、权限与离线只读提示），个人任务保持原有行内编辑、排序、列设置与页面设置 |
+| 2026-12-24 | 待办提醒分类支持按用户本地配置：新增 `reminderCategories.ts` 与 `ReminderCategoryModal.tsx`，内置分类可改名/显隐/排序/恢复默认，自定义分类复用高级筛选条件命中双台账叶子任务并可重复命中；配置随 `useTablePrefs` 的 `reminderCategories` 持久化，提醒页工具栏新增独立“分类设置”入口 |

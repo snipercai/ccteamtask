@@ -2,6 +2,22 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（待办提醒分类支持按用户本地配置）
+
+### 前端（dsh-ccteamtask）
+
+- 新增 `src/client/reminderCategories.ts`：待办提醒分类配置模型（内置四分类 + 自定义分类）、默认配置、唯一 id 生成与 `sanitizeReminderCategories` 清洗（补齐缺失内置分类、丢弃非法/空筛选自定义、保证 id 唯一）。
+- `useTablePrefs` 新增 `reminderCategories` 与 `setReminderCategories`，随现有按用户隔离的 `dsh-ccteamtask:table-prefs` 持久化并参与切换用户重置/重载；不新增存储键，不改后端与同步。
+- 新增 `src/client/views/ReminderCategoryModal.tsx`：草稿式分类配置弹窗。内置四分类支持改名、显示/隐藏、上移/下移与恢复默认（不可删除）；支持新增、编辑规则、删除自定义分类，名称必填，规则复用 `FilterPanel` 高级筛选条件并实时计算叶子任务命中数，校验未完成/无有效条件；保存后一次性写入偏好，取消不生效。
+- `ReminderView` 按配置顺序渲染可见分类：内置规则保持不变，自定义分类经 `evaluateFilter` 命中个人与团队叶子任务（不限制状态、可重复命中、忽略父任务）；每个分类保留独立“计划完成”排序；隐藏分类不渲染，全部隐藏显示空状态；工具栏新增独立“分类设置”按钮，不改动现有“页面设置”。
+- 补充中英文 `reminderCategory.*` 文案与分类弹窗样式；同步更新功能需求、架构、测试计划（新增 TC-UI-REMIND-03）、开发指南、设计方案第 11.1 节与变更记录；重新执行 `node build.mjs` 生成 `lib/client.js`。
+
+### 验证与未执行项
+
+- 前端 `node build.mjs` 构建通过，`lib/client.js` 首行模块 ID 为 `dsh-ccteamtask`；中英文词典键成对校验通过；临时纯逻辑自检通过（默认回退、内置补齐、非法/空规则自定义丢弃、叶子筛选命中）。
+- 临时类型检查仅存在工作区既有无关错误（`TeamLedgerView.tsx` 的 `TeamDerived` 未定义、`TaskLedgerView.tsx` 参数类型），本次新增/修改文件无类型报错。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（未配置）。
+
 ## 2026-12-24（待办提醒中团队任务支持编辑，复刻团队台账编辑功能）
 
 ### 前端（dsh-ccteamtask）

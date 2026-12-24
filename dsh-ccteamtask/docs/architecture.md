@@ -104,7 +104,9 @@ flowchart TB
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：复用个人台账页的树形虚拟表格、列偏好/页面设置（含全局任务类型增删改与显示排序）、筛选、排序、行内编辑、完成弹窗、标签、批量归档、导入导出与日志；18 列映射团队 DTO，写操作经 `teamStore` API 并处理 409 | teamStore、perm、teamImport、useTeamTaskEdit、个人台账共享组件（FilterPanel/EditableCell/TagSelect/PageSettingsModal/CompleteTaskDialog/ResizeGuide/import/export）与 TaskDrawer |
 | `src/client/team/useTeamTaskEdit.ts` | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”补填实际完成与工时 | api、db、teamStore、CompleteTaskDialog |
 | `src/client/views/PageSettingsModal.tsx` | 页面设置弹窗（台账与待办提醒复用）：分类卡片布局（标题/副标题、显示设置滑块卡片、列设置卡片含冻结列与显示列计数、任务类型卡片）；类型列表支持上移/下移与恢复默认；可选 `typeManager` 为团队台账提供全局任务类型新增、行内编辑（编码+名称、保存/取消、Enter/Esc）与删除（权限提示、错误提示、确认） | useTablePrefs、types |
-| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `TeamLedgerView` 导出的 `buildTeamRows` 映射团队 DTO 与用户目录），四个分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），个人任务保持行内编辑、排序、列偏好与页面设置 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、TeamLedgerView、PageSettingsModal 等 |
+| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `TeamLedgerView` 导出的 `buildTeamRows` 映射团队 DTO 与用户目录），按用户本地分类配置顺序渲染可见分区（内置四分类 + 自定义筛选分类，隐藏不渲染、全部隐藏空状态），工具栏提供独立“分类设置”入口；各分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），个人任务保持行内编辑、排序、列偏好与页面设置 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、TeamLedgerView、PageSettingsModal、ReminderCategoryModal、reminderCategories、filter 等 |
+| `src/client/reminderCategories.ts` | 待办提醒分类配置模型与清洗：内置四分类默认配置、自定义分类（名称/显隐/筛选条件）、`sanitizeReminderCategories`（补齐缺失内置、丢弃非法或空规则自定义、保证 id 唯一） | filter |
+| `src/client/views/ReminderCategoryModal.tsx` | 待办提醒分类配置弹窗：草稿式管理内置分类改名/显隐/上移下移/恢复默认（不可删除），新增/编辑/删除自定义分类；自定义规则嵌入 `FilterPanel` 并实时统计叶子任务命中数，保存后一次性写入 `useTablePrefs` | filter、reminderCategories、FilterPanel、types |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
 | `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式任务 ID 可编辑，隐藏/禁用不可变字段（主键/上级），不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
@@ -165,7 +167,7 @@ flowchart TB
 
 | 文件 | 内容 | 说明 |
 |---|---|---|
-| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
+| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步配置与状态、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 

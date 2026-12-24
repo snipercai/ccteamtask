@@ -110,7 +110,7 @@ flowchart TB
 | `src/client/views/ReminderCategoryModal.tsx` | 待办提醒分类配置弹窗：草稿式管理内置分类改名/显隐/上移下移/恢复默认（不可删除），新增/编辑/删除自定义分类；自定义规则嵌入 `FilterPanel` 并实时统计叶子任务命中数，保存后一次性写入 `useTablePrefs` | filter、reminderCategories、FilterPanel、types |
 | `src/client/views/ReminderBar.tsx` | 顶部提醒栏：聚合个人库与团队缓存的叶子任务计算 16 项可选统计（按 `topBarConfig` 多选展示）；按 `topBarConfig.groups` 渲染可配置提醒头与提示按钮；勾选状态使用 `dsh-ccteamtask:reminder-checks` v2 结构（兼容旧版按日/周迁移）并按按钮所选周期键自动重置 | db、teamStore、TeamLedgerView、store、reminderBarConfig、userStorage |
 | `src/client/reminderBarConfig.ts` | 顶部统计与提醒配置模型：16 项统计清单、默认 3 项统计与 5 组/8 按钮默认配置、`resolveTopBarConfig` 清洗（保留统计项、提醒头与按钮的已配置顺序）、唯一 id 生成、`periodKeyFor` 日/周/月/季度/年度周期键 | i18n、compute |
-| `src/client/views/TopBarSettingsSection.tsx` | 内嵌页面设置弹窗的顶部栏配置区：统计项复选框多选与 ↑ ↓ 顺序调整、提醒头与按钮草稿编辑（标题 ≤10 字、待办/完成文字、重置周期）、增删与 ↑ ↓ 顺序调整、恢复默认与校验保存；保存写入 `useTablePrefs.topBarConfig` | store、reminderBarConfig |
+| `src/client/views/TopBarSettingsSection.tsx` | 内嵌页面设置弹窗的顶部栏配置区（紧凑单页布局）：标题栏右侧固定“恢复默认/保存顶部栏配置”，校验错误显示在其下；统计项以 4 列紧凑网格展示复选框多选与 ↑ ↓ 顺序调整；提醒头单列折叠列表（显示标题输入、字数、按钮数量与 ↑ ↓/删除，默认折叠，点击 ▸ 展开编辑按钮与新增按钮）；保存写入 `useTablePrefs.topBarConfig` | store、reminderBarConfig |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
 | `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式任务 ID 可编辑，隐藏/禁用不可变字段（主键/上级），不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |

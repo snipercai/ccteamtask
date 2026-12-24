@@ -79,7 +79,7 @@ export function joinTaskTags(tags: readonly string[]): string {
   return [...new Set(tags.map(s => s.trim()).filter(Boolean))].join(',');
 }
 
-/** 16 个持久化原始字段，存个人库文件。 */
+/** 17 个持久化原始字段，存个人库文件；history 记录修改历史（多行文本，仅个人任务使用）。 */
 export interface TaskRecord {
   id: string;
   parentId: string | null;
@@ -97,6 +97,7 @@ export interface TaskRecord {
   deliverable: string;
   taskTag: string;
   lastUpdated: string | null;
+  history: string;
 }
 
 /** 运行时派生字段，不持久化。 */
@@ -114,3 +115,8 @@ export const COLUMN_IDS = [
 ] as const;
 
 export type ColumnId = (typeof COLUMN_IDS)[number];
+
+/** 个人台账展示列：18 列 + 只读历史信息列（团队台账仍使用 COLUMN_IDS）。 */
+export const PERSONAL_COLUMN_IDS = [...COLUMN_IDS, 'history'] as const;
+
+export type PersonalColumnId = ColumnId | 'history';

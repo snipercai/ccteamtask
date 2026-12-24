@@ -6,11 +6,11 @@ import { taskTypeCode, TASK_TYPE_PRESETS, type TaskRecord, type TaskStatus } fro
 export type ImportFormat = 'json' | 'csv' | 'excel';
 export type FieldKey = keyof TaskRecord;
 
-/** 16 个持久化字段顺序（导入导出共用）。 */
+/** 17 个持久化字段顺序（导入导出共用）。 */
 export const FIELD_ORDER: readonly FieldKey[] = [
   'id', 'parentId', 'taskType', 'taskId', 'name', 'owner', 'coOwner', 'status',
   'plannedDate', 'actualDate', 'workload', 'progress', 'riskNext',
-  'deliverable', 'taskTag', 'lastUpdated',
+  'deliverable', 'taskTag', 'lastUpdated', 'history',
 ];
 
 /** 可参与映射的字段（即全部持久化字段）。 */
@@ -335,6 +335,7 @@ const FIELD_ALIASES: Record<FieldKey, string[]> = {
   deliverable: ['deliverable', '交付物', '产出', '成果'],
   taskTag: ['tasktag', 'task tag', '任务标签', '标签', 'tag', '分类', '主标签', 'maintag', 'main tag'],
   lastUpdated: ['lastupdated', '最后更新', '最后更新时间', '最近更新', '最近更新时间'],
+  history: ['history', '历史', '历史信息', '修改历史'],
 };
 
 function normalize(s: string): string {
@@ -393,6 +394,7 @@ function buildRecord(src: Record<string, unknown>, mapping: FieldMapping, id: st
     deliverable: String(get('deliverable') ?? '').trim(),
     taskTag: cleanString(get('taskTag')),
     lastUpdated: cleanDate(get('lastUpdated')) ?? now.slice(0, 10),
+    history: String(get('history') ?? '').trim(),
   };
 }
 

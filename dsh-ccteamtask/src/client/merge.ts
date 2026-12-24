@@ -26,7 +26,7 @@ export interface MergeResult {
   stats: MergeStats;
 }
 
-/** 仅保留 16 个持久化字段。 */
+/** 仅保留 17 个持久化字段。 */
 export function toPlainTasks(rows: readonly TaskRecord[]): Array<Record<string, unknown>> {
   return rows.map(r => {
     const o: Record<string, unknown> = {};
@@ -35,7 +35,7 @@ export function toPlainTasks(rows: readonly TaskRecord[]): Array<Record<string, 
   });
 }
 
-/** 16 个持久化字段是否全等。 */
+/** 17 个持久化字段是否全等。 */
 export function sameTask(a: TaskRecord, b: TaskRecord): boolean {
   for (const f of FIELD_ORDER) {
     if (a[f] !== b[f]) return false;
@@ -43,7 +43,7 @@ export function sameTask(a: TaskRecord, b: TaskRecord): boolean {
   return true;
 }
 
-/** 任务集合指纹：按 id 排序后对 16 字段做 FNV-1a。 */
+/** 任务集合指纹：按 id 排序后对 17 字段做 FNV-1a。 */
 export function fingerprintTasks(rows: readonly TaskRecord[]): string {
   const sorted = rows.slice().sort((a, b) => a.id.localeCompare(b.id));
   const text = JSON.stringify(toPlainTasks(sorted));

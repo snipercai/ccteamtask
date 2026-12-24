@@ -23,7 +23,7 @@
 
 ## 主要功能（已实现）
 
-- **个人台账**：提供个人台账功能与交互（含看板、提醒、筛选、GitLab 同步等）；GitLab 同步支持按台账独立配置（个人台账双向同步、团队台账单向推送备份到独立文件，默认仅同步个人台账）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
+- **个人台账**：提供个人台账功能与交互（含修改历史信息字段与只读列、看板、提醒、筛选、GitLab 同步等）；任务持久化 `history` 记录精简修改动作（`时间 修改 字段：旧→新`），个人台账最右新增只读「历史信息」列并在编辑抽屉展示完整历史，随导入导出与个人 GitLab 同步传输，团队台账与待办提醒列结构不变；GitLab 同步支持按台账独立配置（个人台账双向同步、团队台账单向推送备份到独立文件，默认仅同步个人台账）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
 - **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比、全局任务类型元数据（`task_types`，预置与个人台账一致的 11 类，接口与页面设置按角色增删改）；前端团队台账页复刻个人台账页功能（18 列树形虚拟表格、行内编辑、高级筛选、页面设置含任务类型增删改、显示排序与分类卡片布局、任务标签、批量归档、导入导出与日志），写操作全部经服务端 API 并处理 409 冲突；待办提醒支持按当前用户本地配置分类（内置分类改名/显隐/排序与自定义筛选分类）。
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
@@ -112,7 +112,7 @@ node build.mjs                                                         # 产出 
 ## 实现约定与设计澄清（开发中确认）
 
 - **任务业务字段**：设计方案 6.1 注释要求“以个人版任务模型为准映射为 snake_case”，且 18.1 要求“以真实代码为准，不按本文档猜字段”。实际个人版模型无 `remark` 字段；团队任务业务字段映射为：`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`（对应个人版 `coOwner`）、`progress`、`risk_next`、`deliverable`；任务 ID 使用 `code`（由前端按个人台账任务ID规则生成并随创建请求提交，创建后可通过 `PATCH /tasks/:id` 修改，校验去空白非空、≤100 字符与全局唯一，含已归档任务），负责人使用 `owner_id`，最后更新时间使用服务端 `updated_at`。未引入 `remark`。
-- **个人库模型**：个人库为 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（含 `tasks` 与 `sync`）；为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`），不含团队字段。
+- **个人库模型**：个人库为 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`（含 `tasks` 与 `sync`）；为复用个人台账视图/计算/同步且不重写个人台账模块，任务记录仍沿用个人版 `TaskRecord` 字段模型（含字符串主键与 `taskId`，新增本地修改历史字段 `history`，旧文件缺失按空串兼容），不含团队字段；团队任务映射记录不含修改历史（固定空串），团队任务历史仍走服务端审计。
 - **系统管理员创建任务**：默认 `owner_id = 创建者` 与“系统管理员不得被指派为任务负责人”冲突；实现为系统管理员创建时未显式指定 `owner_id` 返回 422 `invalid_owner`。
 - **已归档任务普通操作**：除恢复与查询历史/归档列表外，返回 404 `task_not_found`（对应 8.5“已删除除恢复外 404/403”）。
 - **响应包装**：`GET /tasks`、`GET /archive`、`GET /users`、`GET /admin/audit` 返回对象包装（如 `{rev, tasks}`、`{tasks}`、`{users}`、`{audit}`）；用户管理写接口返回 `{user}`，创建/重置 Token 额外返回一次性 `token`；`GET /me` 返回 `{id,name,role}`。

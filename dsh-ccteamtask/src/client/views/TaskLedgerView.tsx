@@ -9,7 +9,8 @@ import { log } from '../logger';
 import { useTablePrefs } from '../store';
 import { allTaskTags, allTaskTypes, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../options';
 import { countValidConditions, evaluateFilter, loadFilter, saveFilter, type FilterGroup } from '../filter';
-import { COLUMN_IDS, statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type ColumnId, type TaskDerived, type TaskRecord } from '../types';
+import { PERSONAL_COLUMN_IDS, statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type ColumnId, type PersonalColumnId, type TaskDerived, type TaskRecord } from '../types';
+import { appendTaskHistory, latestHistoryLine, taskHistoryLines } from '../taskHistory';
 import { exportCsv, exportJson } from '../export';
 import { FilterPanel } from './FilterPanel';
 import { ImportDialog } from './ImportDialog';
@@ -31,7 +32,7 @@ const HEADER_CHROME_WIDTH = 23;
 const SORTABLE_COLUMNS: readonly ColumnId[] = ['taskId', 'owner', 'plannedDate', 'actualDate', 'delayDays', 'workload'];
 /** 排序图标占位宽度。 */
 const SORT_ICON_WIDTH = 16;
-const isSortable = (colId: ColumnId): colId is TaskSortField => (SORTABLE_COLUMNS as readonly string[]).includes(colId);
+const isSortable = (colId: PersonalColumnId): colId is TaskSortField => (SORTABLE_COLUMNS as readonly string[]).includes(colId);
 
 /** 测量表头文案宽度，保证列宽不小于表头本身。 */
 function measureHeaderWidth(label: string): number {
@@ -69,7 +70,7 @@ export function TaskLedgerView(props: Props) {
   const taskTypeOptions = useMemo(() => allTaskTypes(records), [records, optionsVersion]);
   const headerMinSize = useMemo(() => {
     const map: Record<string, number> = { __select: 32 };
-    for (const colId of COLUMN_IDS) {
+    for (const colId of PERSONAL_COLUMN_IDS) {
       map[colId] = measureHeaderWidth(t(`columns.${colId}`)) + (isSortable(colId) ? SORT_ICON_WIDTH : 0);
     }
     return map;
@@ -294,9 +295,9 @@ export function TaskLedgerView(props: Props) {
       enableResizing: false,
     }));
 
-    for (const colId of COLUMN_IDS) {
+    for (const colId of PERSONAL_COLUMN_IDS) {
       const isName = colId === 'name';
-      const editable = editableStatus.includes(colId);
+      const editable = (editableStatus as readonly PersonalColumnId[]).includes(colId);
       const kind: EditableKind = colId === 'status' || colId === 'taskType' ? 'select'
         : colId === 'workload' ? 'number'
         : colId === 'plannedDate' || colId === 'actualDate' || colId === 'lastUpdated' ? 'date'
@@ -328,6 +329,7 @@ export function TaskLedgerView(props: Props) {
           : colId === 'parentId' ? 150
           : colId === 'taskType' ? 140
           : colId === 'delayDays' || colId === 'isLeaf' ? 90
+          : colId === 'history' ? 240
           : 130),
         // 名称列还承载展开箭头与行内按钮，保留一个可用的最小宽度。
         minSize: isName ? Math.max(headerMinSize[colId], 260) : headerMinSize[colId],
@@ -343,6 +345,11 @@ export function TaskLedgerView(props: Props) {
             if (!d || daysBetween(d, today) > 14) cellClass = 'tl-cell--warn';
           }
           if (colId === 'delayDays' && row.delayDays > 0) cellClass = 'tl-cell--warn';
+          if (colId === 'history') {
+            const latest = latestHistoryLine(row.history);
+            const full = taskHistoryLines(row.history).join('\n');
+            return React.createElement('span', { className: cellClass, title: full }, latest || '\u00A0');
+          }
           if (isName) {
             const kids = filteredChildren.get(row.id) ?? [];
             const hasKids = kids.length > 0;
@@ -627,8 +634,13 @@ export function TaskLedgerView(props: Props) {
       existing: records,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
-        if (isNew) await db.tasks.add(record);
-        else await db.tasks.update(record.id, record);
+        if (isNew) {
+          await db.tasks.add(record);
+          return;
+        }
+        const existing = records.find(r => r.id === record.id);
+        const history = appendTaskHistory(existing?.history ?? record.history, existing ?? record, record);
+        await db.tasks.update(record.id, { ...record, history });
       },
     }),
     completeDialog && React.createElement(CompleteTaskDialog, {

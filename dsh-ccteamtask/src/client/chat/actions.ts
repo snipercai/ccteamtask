@@ -1,5 +1,6 @@
 import { db, nextTaskId } from '../db';
 import { nameTooLong, subtreeIds, suggestTaskId, validateTask, type ValidationIssue } from '../compute';
+import { appendTaskHistory } from '../taskHistory';
 import type { TaskRecord, TaskStatus } from '../types';
 import type { ActionOp, LedgerAction, TaskRef } from './protocol';
 
@@ -97,6 +98,7 @@ function materializeCreate(task: Partial<TaskRecord>, working: readonly TaskReco
     deliverable: task.deliverable ?? '',
     taskTag: task.taskTag ?? '',
     lastUpdated: task.lastUpdated ?? today,
+    history: '',
   };
 }
 
@@ -213,7 +215,9 @@ export async function executePlan(plan: PlanResult): Promise<ExecuteResult> {
           applied += 1;
         } else if (row.op === 'update' || row.op === 'batchUpdate') {
           for (const record of row.after) {
-            await db.tasks.put(record);
+            const before = row.before.find(item => item.id === record.id);
+            const history = appendTaskHistory(before?.history ?? record.history, before ?? record, record);
+            await db.tasks.put({ ...record, history });
             applied += 1;
           }
         } else if (row.op === 'delete') {

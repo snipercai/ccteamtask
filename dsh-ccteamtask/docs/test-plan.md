@@ -48,6 +48,7 @@
 | TC-LOCAL-09 | 团队增量同步 `GET /tasks?since=<rev>`（每 30s 及窗口 focus） | 新/变更任务写入缓存，`deleted` 行从缓存移除，`kv.lastRev` 更新；写成功后用响应更新缓存 | 未执行 |
 | TC-LOCAL-10 | 登录成功执行全量同步 `since=0` | 未删除团队任务全量写入 `teamTasks`，记录 `lastRev`；`identity` 写入 `kv.json` | 未执行 |
 | TC-LOCAL-11 | 未设置 `DSH_HOME` 与设置自定义 `DSH_HOME` 启动 | 分别写入 `~/.dsh/storages/dsh-ccteamtask/` 与 `$DSH_HOME/storages/dsh-ccteamtask/`；未登录时只读写保留命名空间 `u0`，不读写真实用户键 | 未执行 |
+| TC-LOCAL-13 | 个人台账历史信息字段 | 行内编辑、完成补填弹窗、编辑抽屉保存（多字段）、删除标签联动、对话助手确认修改后，`history` 追加一条 `YYYY-MM-DD HH:mm 修改 字段：旧→新；…`（仅实际变更字段，空值显示「空」，文本超 12 字截断）；等值或不存在的修改不追加，新建任务历史为空；个人台账最右只读列「历史信息」显示最新一条且悬停标题显示全部，编辑抽屉底部按最新在前展示完整历史；团队台账与待办提醒列结构不变；旧 `personal.json` 缺少 `history` 可正常读取且首次编辑后正常追加；CSV/JSON 导出含 `history` 且导入可还原；个人 GitLab 同步携带 `history` | 未执行 |
 | TC-LOCAL-12 | 个人台账统一 ID 与历史兼容 | 新建/导入自动生成/聊天创建任务生成 `T-YYYYMMDD-XXXXXXXX`（首字母 + 7 位 Base32 随机码）；已有 `T-YYYYMMDD-NNN` 任务仍可读取、编辑、导入校验与 GitLab 双向同步，不重编码、不出现重复任务；展示用任务ID 规则不变 | 未执行 |
 
 ### 4.2 登录与认证交互（TC-UI-LOGIN）

@@ -73,6 +73,10 @@ var zh_default = {
   "columns.taskTag": "\u4EFB\u52A1\u6807\u7B7E",
   "columns.isLeaf": "\u662F\u5426\u53F6\u5B50\u4EFB\u52A1",
   "columns.lastUpdated": "\u6700\u540E\u66F4\u65B0",
+  "columns.history": "\u5386\u53F2\u4FE1\u606F",
+  "history.action": "\u4FEE\u6539",
+  "history.emptyValue": "\u7A7A",
+  "history.empty": "\u6682\u65E0\u4FEE\u6539\u8BB0\u5F55",
   "columns.frozenCount": "\u51BB\u7ED3\u5217\u6570",
   "actions.add": "\u65B0\u589E\u4EFB\u52A1",
   "actions.addChild": "\u65B0\u589E\u5B50\u4EFB\u52A1",
@@ -674,6 +678,10 @@ var en_default = {
   "columns.taskTag": "Task tag",
   "columns.isLeaf": "Leaf task",
   "columns.lastUpdated": "Last updated",
+  "columns.history": "History",
+  "history.action": "Modified",
+  "history.emptyValue": "empty",
+  "history.empty": "No changes recorded",
   "columns.frozenCount": "Frozen columns",
   "actions.add": "Add task",
   "actions.addChild": "Add child",
@@ -1584,6 +1592,7 @@ var COLUMN_IDS = [
   "isLeaf",
   "lastUpdated"
 ];
+var PERSONAL_COLUMN_IDS = [...COLUMN_IDS, "history"];
 
 // src/client/compute.ts
 function parseDate(value) {
@@ -1966,7 +1975,8 @@ var PersonalDB = class {
   }
   async open() {
     const data = await loadUserDb(this.userId, "personal");
-    this.tasks.load(Array.isArray(data?.tasks) ? data.tasks : []);
+    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+    this.tasks.load(tasks.map((task) => ({ ...task, history: typeof task?.history === "string" ? task.history : "" })));
     this.sync.load(Array.isArray(data?.sync) ? data.sync : []);
   }
   close() {
@@ -29093,7 +29103,8 @@ var FIELD_ORDER = [
   "riskNext",
   "deliverable",
   "taskTag",
-  "lastUpdated"
+  "lastUpdated",
+  "history"
 ];
 var MAPPABLE_FIELDS = FIELD_ORDER;
 function linkImportAnalysis(analysis) {
@@ -29333,7 +29344,8 @@ var FIELD_ALIASES = {
   riskNext: ["risknext", "risk", "\u98CE\u9669", "\u4E0B\u4E00\u6B65", "\u98CE\u9669\u4E0B\u4E00\u6B65", "\u98CE\u9669\u4E0E\u4E0B\u4E00\u6B65", "\u5907\u6CE8", "remark", "remarks", "note", "notes"],
   deliverable: ["deliverable", "\u4EA4\u4ED8\u7269", "\u4EA7\u51FA", "\u6210\u679C"],
   taskTag: ["tasktag", "task tag", "\u4EFB\u52A1\u6807\u7B7E", "\u6807\u7B7E", "tag", "\u5206\u7C7B", "\u4E3B\u6807\u7B7E", "maintag", "main tag"],
-  lastUpdated: ["lastupdated", "\u6700\u540E\u66F4\u65B0", "\u6700\u540E\u66F4\u65B0\u65F6\u95F4", "\u6700\u8FD1\u66F4\u65B0", "\u6700\u8FD1\u66F4\u65B0\u65F6\u95F4"]
+  lastUpdated: ["lastupdated", "\u6700\u540E\u66F4\u65B0", "\u6700\u540E\u66F4\u65B0\u65F6\u95F4", "\u6700\u8FD1\u66F4\u65B0", "\u6700\u8FD1\u66F4\u65B0\u65F6\u95F4"],
+  history: ["history", "\u5386\u53F2", "\u5386\u53F2\u4FE1\u606F", "\u4FEE\u6539\u5386\u53F2"]
 };
 function normalize(s) {
   return s.toLowerCase().replace(/[\s\-_/\\（）()【】[\]：:./]+/g, "");
@@ -29385,7 +29397,8 @@ function buildRecord(src, mapping, id, now) {
     riskNext: String(get2("riskNext") ?? "").trim(),
     deliverable: String(get2("deliverable") ?? "").trim(),
     taskTag: cleanString(get2("taskTag")),
-    lastUpdated: cleanDate(get2("lastUpdated")) ?? now.slice(0, 10)
+    lastUpdated: cleanDate(get2("lastUpdated")) ?? now.slice(0, 10),
+    history: String(get2("history") ?? "").trim()
   };
 }
 function cellsFromRecord(rec) {
@@ -29820,7 +29833,8 @@ function normalizeRemoteTask(raw, id) {
     riskNext: asText(raw.riskNext),
     deliverable: asText(raw.deliverable),
     taskTag: asText(raw.taskTag),
-    lastUpdated: asTextOrNull(raw.lastUpdated)
+    lastUpdated: asTextOrNull(raw.lastUpdated),
+    history: asText(raw.history)
   };
 }
 function normalizeRemoteTaskTypes(value) {
@@ -30246,7 +30260,8 @@ function mapTeamTasksToRecords(tasks, users) {
     riskNext: task.riskNext ?? "",
     deliverable: task.deliverable ?? "",
     taskTag: task.taskTag ?? "",
-    lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null
+    lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+    history: ""
   }));
 }
 async function getTeamLedgerSyncSnapshot() {
@@ -40069,7 +40084,8 @@ function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
       riskNext: cleanString(get2(src, "riskNext")),
       deliverable: cleanString(get2(src, "deliverable")),
       taskTag: cleanString(get2(src, "taskTag")),
-      lastUpdated: cleanDate(get2(src, "lastUpdated")) ?? now.slice(0, 10)
+      lastUpdated: cleanDate(get2(src, "lastUpdated")) ?? now.slice(0, 10),
+      history: ""
     };
   });
   assignTeamTaskIds(records, ctx.tasks);
@@ -41333,7 +41349,8 @@ function buildTeamRows(tasks, users, today) {
       riskNext: task.riskNext ?? "",
       deliverable: task.deliverable ?? "",
       taskTag: task.taskTag ?? "",
-      lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null
+      lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+      history: ""
     };
     const delay = computeDelay(base2, today);
     return {
@@ -43653,6 +43670,54 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
 // src/client/views/TaskLedgerView.tsx
 var import_react23 = __toESM(require("react"), 1);
 
+// src/client/taskHistory.ts
+var TRACKED_FIELDS = FIELD_ORDER.filter((f) => f !== "id" && f !== "history");
+var VALUE_MAX_LENGTH = 12;
+function normalize2(value) {
+  return value === null || value === void 0 ? "" : value;
+}
+function diffTaskChanges(before, after) {
+  const changes = [];
+  for (const field2 of TRACKED_FIELDS) {
+    if (!(field2 in after)) continue;
+    const prev = normalize2(before[field2]);
+    const next = normalize2(after[field2]);
+    if (prev === next) continue;
+    changes.push({ field: field2, before: before[field2], after: after[field2] });
+  }
+  return changes;
+}
+function formatValue2(field2, value) {
+  const v = normalize2(value);
+  if (v === "") return tr("history.emptyValue");
+  const text3 = field2 === "status" ? tr(`status.${String(v)}`) : String(v);
+  const chars = Array.from(text3);
+  return chars.length > VALUE_MAX_LENGTH ? `${chars.slice(0, VALUE_MAX_LENGTH).join("")}\u2026` : text3;
+}
+function formatTime5(at) {
+  const pad5 = (n) => String(n).padStart(2, "0");
+  return `${at.getFullYear()}-${pad5(at.getMonth() + 1)}-${pad5(at.getDate())} ${pad5(at.getHours())}:${pad5(at.getMinutes())}`;
+}
+function formatHistoryEntry(changes, at = /* @__PURE__ */ new Date()) {
+  if (changes.length === 0) return "";
+  const items = changes.map((c) => `${tr(`columns.${c.field}`)}\uFF1A${formatValue2(c.field, c.before)}\u2192${formatValue2(c.field, c.after)}`);
+  return `${formatTime5(at)} ${tr("history.action")} ${items.join("\uFF1B")}`;
+}
+function appendTaskHistory(history, before, after, at = /* @__PURE__ */ new Date()) {
+  const prev = history ?? "";
+  const entry = formatHistoryEntry(diffTaskChanges(before, after), at);
+  if (!entry) return prev;
+  return prev ? `${prev}
+${entry}` : entry;
+}
+function taskHistoryLines(history) {
+  return (history ?? "").split("\n").map((line) => line.trim()).filter(Boolean);
+}
+function latestHistoryLine(history) {
+  const lines = taskHistoryLines(history);
+  return lines.length ? lines[lines.length - 1] : "";
+}
+
 // src/client/views/TaskDetailDrawer.tsx
 var import_react21 = __toESM(require("react"), 1);
 function emptyForm(parentId, existing, now, presetTaskType) {
@@ -43674,7 +43739,8 @@ function emptyForm(parentId, existing, now, presetTaskType) {
     riskNext: "",
     deliverable: "",
     taskTag: "",
-    lastUpdated: now.slice(0, 10)
+    lastUpdated: now.slice(0, 10),
+    history: ""
   };
 }
 var inlineRowStyle = { display: "flex", gap: 8, alignItems: "center", marginTop: 8, flexWrap: "wrap" };
@@ -43800,7 +43866,11 @@ function TaskDetailDrawer(props) {
       for (const r of all) {
         const tags = splitTaskTags(r.taskTag);
         if (!tags.includes(tag)) continue;
-        await db.tasks.update(r.id, { taskTag: joinTaskTags(tags.filter((x) => x !== tag)) });
+        const nextTag = joinTaskTags(tags.filter((x) => x !== tag));
+        await db.tasks.update(r.id, {
+          taskTag: nextTag,
+          history: appendTaskHistory(r.history, r, { taskTag: nextTag })
+        });
       }
     });
     removeCustomTaskTag(tag);
@@ -43988,7 +44058,16 @@ function TaskDetailDrawer(props) {
             } }, t2("common.cancel"))
           )
         )),
-        field(t2, "lastUpdated", () => import_react21.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) }))
+        field(t2, "lastUpdated", () => import_react21.default.createElement("input", { className: "tl-input", type: "date", value: form.lastUpdated ?? "", onChange: (e2) => set3("lastUpdated", e2.target.value || null) })),
+        mode === "edit" && field(t2, "history", () => {
+          const lines = taskHistoryLines(form.history).reverse();
+          if (!lines.length) return import_react21.default.createElement("div", { className: "tl-hint" }, t2("history.empty"));
+          return import_react21.default.createElement(
+            "div",
+            { style: { fontSize: 12, lineHeight: 1.7, color: "var(--dsw-alias-label-secondary)", wordBreak: "break-all" } },
+            lines.map((line, i) => import_react21.default.createElement("div", { key: i }, line))
+          );
+        })
       ),
       import_react21.default.createElement(
         "div",
@@ -44037,7 +44116,8 @@ function useTaskInlineEdit(opts) {
       setNotice({ text: tr("validation.editReverted") + ": " + problems.map((p) => tr(p.messageKey, p.params)).join("; "), error: true });
       return;
     }
-    void db.tasks.update(id, { [field2]: value });
+    const history = appendTaskHistory(record.history, record, { [field2]: value });
+    void db.tasks.update(id, { [field2]: value, history });
   };
   const openCompleteDialog = (row) => {
     setCompleteDialog({
@@ -44062,10 +44142,14 @@ function useTaskInlineEdit(opts) {
       setCompleteDialog({ ...completeDialog, error: problems.map((p) => tr(p.messageKey, p.params)).join("; ") });
       return;
     }
-    void db.tasks.update(record.id, {
+    const changes = {
       status: "\u5DF2\u5B8C\u6210",
       actualDate,
       ...completeDialog.isLeaf ? { workload } : {}
+    };
+    void db.tasks.update(record.id, {
+      ...changes,
+      history: appendTaskHistory(record.history, record, changes)
     });
     setCompleteDialog(null);
   };
@@ -44110,7 +44194,7 @@ function TaskLedgerView(props) {
   const taskTypeOptions = (0, import_react23.useMemo)(() => allTaskTypes(records), [records, optionsVersion]);
   const headerMinSize = (0, import_react23.useMemo)(() => {
     const map3 = { __select: 32 };
-    for (const colId of COLUMN_IDS) {
+    for (const colId of PERSONAL_COLUMN_IDS) {
       map3[colId] = measureHeaderWidth2(t2(`columns.${colId}`)) + (isSortable2(colId) ? SORT_ICON_WIDTH2 : 0);
     }
     return map3;
@@ -44318,7 +44402,7 @@ function TaskLedgerView(props) {
       }),
       enableResizing: false
     }));
-    for (const colId of COLUMN_IDS) {
+    for (const colId of PERSONAL_COLUMN_IDS) {
       const isName = colId === "name";
       const editable = editableStatus.includes(colId);
       const kind = colId === "status" || colId === "taskType" ? "select" : colId === "workload" ? "number" : colId === "plannedDate" || colId === "actualDate" || colId === "lastUpdated" ? "date" : colId === "progress" || colId === "riskNext" || colId === "deliverable" ? "longtext" : "text";
@@ -44346,7 +44430,7 @@ function TaskLedgerView(props) {
             style: { position: "absolute", top: 0, bottom: 0, right: -4, width: 12, cursor: "col-resize" }
           })
         ),
-        size: Math.max(headerMinSize[colId] ?? 0, colId === "name" ? 260 : colId === "id" ? 150 : colId === "parentId" ? 150 : colId === "taskType" ? 140 : colId === "delayDays" || colId === "isLeaf" ? 90 : 130),
+        size: Math.max(headerMinSize[colId] ?? 0, colId === "name" ? 260 : colId === "id" ? 150 : colId === "parentId" ? 150 : colId === "taskType" ? 140 : colId === "delayDays" || colId === "isLeaf" ? 90 : colId === "history" ? 240 : 130),
         // 名称列还承载展开箭头与行内按钮，保留一个可用的最小宽度。
         minSize: isName ? Math.max(headerMinSize[colId], 260) : headerMinSize[colId],
         enableResizing: true,
@@ -44361,6 +44445,11 @@ function TaskLedgerView(props) {
             if (!d || daysBetween(d, today) > 14) cellClass = "tl-cell--warn";
           }
           if (colId === "delayDays" && row.delayDays > 0) cellClass = "tl-cell--warn";
+          if (colId === "history") {
+            const latest = latestHistoryLine(row.history);
+            const full = taskHistoryLines(row.history).join("\n");
+            return import_react23.default.createElement("span", { className: cellClass, title: full }, latest || "\xA0");
+          }
           if (isName) {
             const kids = filteredChildren.get(row.id) ?? [];
             const hasKids = kids.length > 0;
@@ -44676,8 +44765,13 @@ function TaskLedgerView(props) {
       existing: records,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
-        if (isNew) await db.tasks.add(record);
-        else await db.tasks.update(record.id, record);
+        if (isNew) {
+          await db.tasks.add(record);
+          return;
+        }
+        const existing = records.find((r) => r.id === record.id);
+        const history = appendTaskHistory(existing?.history ?? record.history, existing ?? record, record);
+        await db.tasks.update(record.id, { ...record, history });
       }
     }),
     completeDialog && import_react23.default.createElement(CompleteTaskDialog, {
@@ -45828,8 +45922,13 @@ function ReminderView(props) {
       existing: personalRecords,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
-        if (isNew) await db.tasks.add(record);
-        else await db.tasks.update(record.id, record);
+        if (isNew) {
+          await db.tasks.add(record);
+          return;
+        }
+        const existing = personalRecords.find((r) => r.id === record.id);
+        const history = appendTaskHistory(existing?.history ?? record.history, existing ?? record, record);
+        await db.tasks.update(record.id, { ...record, history });
       }
     }),
     teamDrawer && identity3 && import_react25.default.createElement(TaskDrawer, {
@@ -46576,7 +46675,7 @@ function scale(out2, v, s) {
   out2[1] = v[1] * s;
   return out2;
 }
-function normalize2(out2, v) {
+function normalize3(out2, v) {
   var d = len2(v);
   if (d === 0) {
     out2[0] = 0;
@@ -58673,7 +58772,7 @@ var BezierCurve = function(_super) {
   };
   BezierCurve2.prototype.tangentAt = function(t2) {
     var p = someVectorAt(this.shape, t2, true);
-    return normalize2(p, p);
+    return normalize3(p, p);
   };
   return BezierCurve2;
 }(Path_default);
@@ -71877,7 +71976,7 @@ function fixExtent(niceTickExtent, extent3) {
 function contain2(val, extent3) {
   return val >= extent3[0] && val <= extent3[1];
 }
-function normalize3(val, extent3) {
+function normalize4(val, extent3) {
   if (extent3[1] === extent3[0]) {
     return 0.5;
   }
@@ -71922,7 +72021,7 @@ var OrdinalScale = (
     };
     OrdinalScale2.prototype.normalize = function(val) {
       val = this._getTickNumber(this.parse(val));
-      return normalize3(val, this._extent);
+      return normalize4(val, this._extent);
     };
     OrdinalScale2.prototype.scale = function(val) {
       val = Math.round(scale3(val, this._extent));
@@ -72027,7 +72126,7 @@ var IntervalScale = (
       return contain2(val, this._extent);
     };
     IntervalScale2.prototype.normalize = function(val) {
-      return normalize3(val, this._extent);
+      return normalize4(val, this._extent);
     };
     IntervalScale2.prototype.scale = function(val) {
       return scale3(val, this._extent);
@@ -72674,7 +72773,7 @@ var TimeScale = (
       return contain2(this.parse(val), this._extent);
     };
     TimeScale2.prototype.normalize = function(val) {
-      return normalize3(this.parse(val), this._extent);
+      return normalize4(this.parse(val), this._extent);
     };
     TimeScale2.prototype.scale = function(val) {
       return scale3(val, this._extent);
@@ -73054,7 +73153,7 @@ var LogScale = (
     };
     LogScale2.prototype.normalize = function(val) {
       val = mathLog(val) / mathLog(this.base);
-      return normalize3(val, this._extent);
+      return normalize4(val, this._extent);
     };
     LogScale2.prototype.scale = function(val) {
       val = scale3(val, this._extent);
@@ -91816,7 +91915,7 @@ function categoryVisual(ecModel) {
 }
 
 // node_modules/echarts/lib/chart/graph/edgeVisual.js
-function normalize4(a) {
+function normalize5(a) {
   if (!(a instanceof Array)) {
     a = [a, a];
   }
@@ -91826,8 +91925,8 @@ function graphEdgeVisual(ecModel) {
   ecModel.eachSeriesByType("graph", function(seriesModel) {
     var graph = seriesModel.getGraph();
     var edgeData = seriesModel.getEdgeData();
-    var symbolType = normalize4(seriesModel.get("edgeSymbol"));
-    var symbolSize = normalize4(seriesModel.get("edgeSymbolSize"));
+    var symbolType = normalize5(seriesModel.get("edgeSymbol"));
+    var symbolSize = normalize5(seriesModel.get("edgeSymbolSize"));
     edgeData.setVisual("fromSymbol", symbolType && symbolType[0]);
     edgeData.setVisual("toSymbol", symbolType && symbolType[1]);
     edgeData.setVisual("fromSymbolSize", symbolSize && symbolSize[0]);
@@ -91836,8 +91935,8 @@ function graphEdgeVisual(ecModel) {
     edgeData.each(function(idx) {
       var itemModel = edgeData.getItemModel(idx);
       var edge = graph.getEdgeByIndex(idx);
-      var symbolType2 = normalize4(itemModel.getShallow("symbol", true));
-      var symbolSize2 = normalize4(itemModel.getShallow("symbolSize", true));
+      var symbolType2 = normalize5(itemModel.getShallow("symbol", true));
+      var symbolSize2 = normalize5(itemModel.getShallow("symbolSize", true));
       var style = itemModel.getModel("lineStyle").getLineStyle();
       var existsStyle = edgeData.ensureUniqueItemVisual(idx, "style");
       extend(existsStyle, style);
@@ -92082,7 +92181,7 @@ function circularLayout(seriesModel, basedOn, draggingNode, pointer) {
   if (draggingNode) {
     var _a2 = coordSys.pointToData(pointer), tempX = _a2[0], tempY = _a2[1];
     var v = [tempX - cx, tempY - cy];
-    normalize2(v, v);
+    normalize3(v, v);
     scale(v, v, r);
     draggingNode.setLayout([cx + v[0], cy + v[1]], true);
     var circularRotateLabel = seriesModel.get(["circular", "rotateLabel"]);
@@ -92251,7 +92350,7 @@ function forceLayout(inNodes, inEdges, opts) {
         if (isNaN(w)) {
           w = 0;
         }
-        normalize2(v12, v12);
+        normalize3(v12, v12);
         !n1.fixed && scaleAndAdd2(n1.p, n1.p, v12, w * d * friction);
         !n2.fixed && scaleAndAdd2(n2.p, n2.p, v12, -(1 - w) * d * friction);
       }
@@ -92517,7 +92616,7 @@ var ECLinePath = (
     ECLinePath2.prototype.tangentAt = function(t2) {
       var shape = this.shape;
       var p = isStraightLine(shape) ? [shape.x2 - shape.x1, shape.y2 - shape.y1] : bezierCurveProto.tangentAt.call(this, t2);
-      return normalize2(p, p);
+      return normalize3(p, p);
     };
     return ECLinePath2;
   }(Path_default)
@@ -92755,7 +92854,7 @@ var Line2 = (
       var fromPos = line.pointAt(0);
       var toPos = line.pointAt(percent);
       var d = sub([], toPos, fromPos);
-      normalize2(d, d);
+      normalize3(d, d);
       function setSymbolRotation(symbol, percent2) {
         var specifiedRotation = symbol.__specifiedRotation;
         if (specifiedRotation == null) {
@@ -93097,7 +93196,7 @@ function adjustEdge(graph, scale4) {
       copy(pts2[0], originalPoints[0]);
       copy(pts2[1], originalPoints[1]);
       sub(v, pts2[1], pts2[0]);
-      normalize2(v, v);
+      normalize3(v, v);
       if (fromSymbol && fromSymbol !== "none") {
         var symbolSize = getSymbolSize(edge.node1);
         scaleAndAdd(pts2[0], pts2[0], v, symbolSize * scale4);
@@ -100169,7 +100268,7 @@ var LinesSeriesModel = (
 var LinesSeries_default = LinesSeriesModel;
 
 // node_modules/echarts/lib/chart/lines/linesVisual.js
-function normalize5(a) {
+function normalize6(a) {
   if (!(a instanceof Array)) {
     a = [a, a];
   }
@@ -100178,8 +100277,8 @@ function normalize5(a) {
 var linesVisual = {
   seriesType: "lines",
   reset: function(seriesModel) {
-    var symbolType = normalize5(seriesModel.get("symbol"));
-    var symbolSize = normalize5(seriesModel.get("symbolSize"));
+    var symbolType = normalize6(seriesModel.get("symbol"));
+    var symbolSize = normalize6(seriesModel.get("symbolSize"));
     var data = seriesModel.getData();
     data.setVisual("fromSymbol", symbolType && symbolType[0]);
     data.setVisual("toSymbol", symbolType && symbolType[1]);
@@ -100187,8 +100286,8 @@ var linesVisual = {
     data.setVisual("toSymbolSize", symbolSize && symbolSize[1]);
     function dataEach(data2, idx) {
       var itemModel = data2.getItemModel(idx);
-      var symbolType2 = normalize5(itemModel.getShallow("symbol", true));
-      var symbolSize2 = normalize5(itemModel.getShallow("symbolSize", true));
+      var symbolType2 = normalize6(itemModel.getShallow("symbol", true));
+      var symbolSize2 = normalize6(itemModel.getShallow("symbolSize", true));
       symbolType2[0] && data2.setItemVisual(idx, "fromSymbol", symbolType2[0]);
       symbolType2[1] && data2.setItemVisual(idx, "toSymbol", symbolType2[1]);
       symbolSize2[0] && data2.setItemVisual(idx, "fromSymbolSize", symbolSize2[0]);
@@ -100226,7 +100325,7 @@ var HeatmapLayer = (
       var canvas = platformApi.createCanvas();
       this.canvas = canvas;
     }
-    HeatmapLayer2.prototype.update = function(data, width, height, normalize6, colorFunc, isInRange) {
+    HeatmapLayer2.prototype.update = function(data, width, height, normalize7, colorFunc, isInRange) {
       var brush3 = this._getBrush();
       var gradientInRange = this._getGradient(colorFunc, "inRange");
       var gradientOutOfRange = this._getGradient(colorFunc, "outOfRange");
@@ -100241,7 +100340,7 @@ var HeatmapLayer = (
         var x = p[0];
         var y = p[1];
         var value = p[2];
-        var alpha = normalize6(value);
+        var alpha = normalize7(value);
         ctx.globalAlpha = alpha;
         ctx.drawImage(brush3, x - r, y - r);
       }
@@ -120731,7 +120830,7 @@ var import_jsx_runtime14 = require("react/jsx-runtime");
 function pad3(value) {
   return String(value).padStart(2, "0");
 }
-function formatTime5(iso) {
+function formatTime6(iso) {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -120854,7 +120953,7 @@ function SyncHistory(props) {
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { title: entry.id, children: entry.shortId || entry.id.slice(0, 8) }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { title: entry.title, children: entry.title }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { children: entry.author }),
-        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { children: formatTime5(entry.date) }),
+        /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("td", { children: formatTime6(entry.date) }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("td", { style: { whiteSpace: "nowrap" }, children: [
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("button", { className: "tl-btn", disabled: previewBusy, onClick: () => void openPreview(entry), children: t2("sync.historyView") }),
           /* @__PURE__ */ (0, import_jsx_runtime14.jsx)(
@@ -120905,7 +121004,7 @@ function SyncHistory(props) {
       /* @__PURE__ */ (0, import_jsx_runtime14.jsxs)("div", { className: "tl-modal-body", children: [
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { style: { fontSize: 12 }, children: t2("sync.restoreDesc", {
           commit: confirm.shortId || confirm.id.slice(0, 8),
-          time: formatTime5(confirm.date)
+          time: formatTime6(confirm.date)
         }) }),
         /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tl-hint", style: { padding: "8px 0 0", color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.restoreWarn") }),
         error2 && /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: "tl-notice tl-notice--error", style: { marginTop: 10 }, children: error2 })
@@ -121076,7 +121175,7 @@ var EMPTY_SNAPSHOT = { records: [], taskTypes: [] };
 function pad4(value) {
   return String(value).padStart(2, "0");
 }
-function formatTime6(iso) {
+function formatTime7(iso) {
   if (!iso) return "";
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
@@ -121301,10 +121400,10 @@ function SyncView(props) {
         t2(`sync.ledger.${activeLedger}`)
       ] }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
-        state.lastSuccessAt ? t2("sync.lastSuccess", { time: formatTime6(state.lastSuccessAt) }) : t2("sync.lastNone"),
+        state.lastSuccessAt ? t2("sync.lastSuccess", { time: formatTime7(state.lastSuccessAt) }) : t2("sync.lastNone"),
         config.intervalHours > 0 && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)(import_jsx_runtime16.Fragment, { children: [
           " \xB7 ",
-          nextAt ? t2("sync.next", { time: formatTime6(nextAt) }) : t2("sync.nextDue")
+          nextAt ? t2("sync.next", { time: formatTime7(nextAt) }) : t2("sync.nextDue")
         ] })
       ] }),
       state.lastErrorKey && /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("div", { className: "tl-hint", style: { padding: 0, color: "var(--dsw-alias-state-error-primary)" }, children: t2("sync.lastError", { message: t2(state.lastErrorKey, { message: state.lastErrorDetail || "" }) }) }),
@@ -121474,7 +121573,7 @@ function SyncView(props) {
     result && /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime16.jsx)("h3", { children: t2("sync.result") }),
       /* @__PURE__ */ (0, import_jsx_runtime16.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
-        formatTime6(result.at),
+        formatTime7(result.at),
         " \xB7 ",
         result.skipped ? t2("sync.skipped") : t2("sync.resultCount", {
           added: result.added,
@@ -121639,7 +121738,8 @@ function materializeCreate(task, working, today) {
     riskNext: task.riskNext ?? "",
     deliverable: task.deliverable ?? "",
     taskTag: task.taskTag ?? "",
-    lastUpdated: task.lastUpdated ?? today
+    lastUpdated: task.lastUpdated ?? today,
+    history: ""
   };
 }
 function planActions(actions2, records, today) {
@@ -121737,7 +121837,9 @@ async function executePlan(plan) {
           applied += 1;
         } else if (row.op === "update" || row.op === "batchUpdate") {
           for (const record of row.after) {
-            await db.tasks.put(record);
+            const before = row.before.find((item) => item.id === record.id);
+            const history = appendTaskHistory(before?.history ?? record.history, before ?? record, record);
+            await db.tasks.put({ ...record, history });
             applied += 1;
           }
         } else if (row.op === "delete") {
@@ -123991,10 +124093,10 @@ function createSkillsBridge(ctx) {
 function createSessionHomeResolver(ctx, uiWorkspace) {
   const workspaces = ctx.get?.("workspaces");
   let cached = null;
-  const normalize6 = (value) => value.replace(/[\\/]+/g, "/").toLowerCase();
+  const normalize7 = (value) => value.replace(/[\\/]+/g, "/").toLowerCase();
   const register2 = async (path, title) => {
     const items = workspaces.list.getSnapshot().items ?? [];
-    const existing = items.find((item) => typeof item.path === "string" && normalize6(item.path) === normalize6(path));
+    const existing = items.find((item) => typeof item.path === "string" && normalize7(item.path) === normalize7(path));
     if (existing) {
       log("info", "workspace", `reuse ledger workspace: ${String(existing.workspaceId)}`);
       return { workspaceId: existing.workspaceId, cwd: existing.path };

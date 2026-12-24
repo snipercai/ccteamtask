@@ -115,6 +115,7 @@ export function buildTeamRows(tasks: readonly TeamTaskDto[], users: readonly Use
       deliverable: task.deliverable ?? '',
       taskTag: task.taskTag ?? '',
       lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+      history: '',
     };
     const delay = computeDelay(base, today);
     return {

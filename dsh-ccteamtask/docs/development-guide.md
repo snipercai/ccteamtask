@@ -34,7 +34,8 @@
 | `src/client/userStorage.ts` | 新增 | 按 `userId` 隔离 `dsh-ccteamtask:*` 键与用户切换通知 |
 | `src/client/api.ts` | 新增 | fetch 封装、`ApiRequestError`、401 清 Token、`verifyLogin` |
 | `src/client/api-types.ts` | 新增 | `openapi-typescript` 生成的请求类型（响应 DTO 由服务端未声明 `response_model`，未生成） |
-| `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`）；团队任务类型 `TeamTaskDto.id/parentId` 为字符串 |
+| `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`）；团队任务类型 `TeamTaskDto.id/parentId` 为字符串；加载旧个人任务时缺失的 `history` 补空串（不主动写回） |
+| `src/client/taskHistory.ts` | 新增 | 个人任务历史信息：字段差异对比、精简文案（`YYYY-MM-DD HH:mm 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析；个人台账/待办提醒的个人任务修改统一经它记录，`history` 随 17 个持久化字段参与导入导出与个人 GitLab 同步 |
 | `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
@@ -112,6 +113,7 @@
 | 待办提醒中团队任务如何编辑？ | 复刻团队台账页：团队行复用 `useTeamTaskEdit`（行内编辑校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”弹窗补填实际完成与工时）与团队 `TaskDrawer`（任务名称旁 “＋/✎” 新增子任务或编辑，保留历史/指派/归档入口）；权限由 `team/perm.ts` 提示（`canModifyHint`/`canCreateChildHint`），无权限或离线只读并显示离线只读提示，离线时新增子任务按钮禁用；写操作仍统一走服务端 API，不在本地改写团队缓存 |
 | 待办提醒分类如何配置？ | 提醒页工具栏独立“分类设置”打开 `ReminderCategoryModal`：内置四分类可改名/显隐/上移下移/恢复默认（不可删除，规则固定）；自定义分类复用 `FilterPanel` 高级筛选条件，仅命中个人与团队叶子任务且可重复命中；弹窗内为草稿式编辑，保存后写入按用户隔离的 `dsh-ccteamtask:table-prefs:u<userId>`（`reminderCategories` 字段，经 `sanitizeReminderCategories` 兜底），仅本地生效、不参与同步、不改后端 |
 | 顶部统计与提醒如何配置？ | 待办提醒页“页面设置”内的“顶部统计与提醒”区（`TopBarSettingsSection`）：统计项 16 项多选并合并个人/团队叶子任务（含按实际完成日期汇总的周期工时合计），已选统计项与提醒头/按钮均支持 ↑ ↓ 调整显示顺序；提醒头标题 ≤10 字、每组可配多个按钮（待办/完成文字、日/周/月/季度/年度重置周期），支持增删与恢复默认；草稿保存后写入 `useTablePrefs.topBarConfig`（`dsh-ccteamtask:table-prefs:u<userId>`），勾选状态写入 `dsh-ccteamtask:reminder-checks:u<userId>` v2 结构并兼容旧版日/周状态；仅本地生效、不参与同步、不改后端 |
+| 个人台账历史信息如何记录与展示？ | `TaskRecord.history` 为多行文本，由 `taskHistory.ts` 统一生成：行内编辑、完成补填弹窗、抽屉保存、删除标签联动、对话助手确认修改成功后按字段变更追加一条 `YYYY-MM-DD HH:mm 修改 字段：旧→新；…`（仅列实际变更，空值显示「空」，文本超 12 字截断）；新建不记录；个人台账最右只读列「历史信息」显示最新一条、悬停看全部，编辑抽屉底部展示完整列表（最新在前）；`history` 纳入 `FIELD_ORDER` 随导入导出与个人 GitLab 同步传输，团队台账/待办提醒列不变；旧文件缺少 `history` 按空串兼容；修改不自动更新 `lastUpdated` |
 | 团队导入导出如何工作？ | 经用户确认纳入：导出按当前搜索/筛选命中范围生成本地缓存行 CSV/JSON；导入经 `ImportDialog` 注入团队分析器，预览表格按批内父子关系树状展示并支持全部折叠/展开（折叠态勾选父任务自动勾选其下所有子任务），支持在预览步骤勾选部分行（展开态子行自动带选批内上级、取消上级联动取消后代、批内非法上级/环传播为无效），确认时仅对所选子集重新校验并逐行调用 `POST /tasks`，父级先建、负责人按用户目录匹配，受角色与权限限制，失败时提示已成功条数 |
 
 ## 9. 参考资料
@@ -143,4 +145,5 @@
 | 2026-12-24 | 顶部统计与提醒可配置：新增 `reminderBarConfig.ts` 与 `TopBarSettingsSection.tsx`，统计项 16 项多选并合并个人/团队叶子任务（含周期工时合计）；提醒头 ≤10 字、每组多按钮可配待办/完成文字与日/周/月/季度/年度重置周期，支持增删与恢复默认；配置随 `useTablePrefs.topBarConfig` 持久化，入口并入待办提醒页“页面设置” |
 | 2026-12-24 | 个人台账、团队台账与待办提醒表头排序扩展：`compute.ts` 新增 `compareByTaskSort`（空值最后、相同值由视图按类型顺序→任务ID 兜底）；三视图“任务ID、负责人、计划完成、实际完成、延期、工时”列头统一显示排序按钮，点击在升序/降序/取消间切换（同时只生效一个字段），待办提醒各分类默认计划完成升序且状态独立；中英文 `sort.cycleField` 按列名提示 |
 | 2026-12-24 | GitLab 同步支持按台账独立配置：同步页新增同步台账多选（个人台账/团队台账，默认仅个人台账），每个台账独立的连接/文件路径/范围/自动同步周期/状态与结果；个人台账保留拉取、三向合并、历史与清理；团队台账仅单向推送备份（`sync.ts` 新增 `getTeamLedgerSyncSnapshot` / `mapTeamTasksToRecords` / `pushTeamBackup`，映射任务记录格式写入默认 `data/ccteamtask-team.json`，未登录或缓存为空跳过），自动调度按已启用台账逐个执行 |
+| 2026-12-24 | 个人台账任务新增持久化字段 `history`（历史信息）：新增 `taskHistory.ts` 统一生成精简修改记录（`时间 修改 字段：旧→新`）；接入行内编辑、完成弹窗、抽屉保存、删除标签联动与对话助手修改；个人台账新增只读「历史信息」列（显示最新一条、悬停看全部）与抽屉完整历史区；`history` 纳入导入导出与个人 GitLab 同步，旧文件缺失按空串兼容；团队台账与待办提醒列不变 |
 | 2026-12-24 | 统一任务内部 ID：`nextTaskId` 改为 `T-YYYYMMDD-XXXXXXXX`（`crypto.getRandomValues`，避让已有 ID），导入自动生成复用；`validateTask` 接受新格式与个人历史 `T-YYYYMMDD-NNN`；团队任务 DTO/缓存/API 全链路改字符串 ID，新增 `kv.taskCacheVersion=2` 触发旧缓存全量刷新，`api-types.ts` 同步字符串 `task_id`/`parent_id` |

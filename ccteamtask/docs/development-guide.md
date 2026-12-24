@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 98 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、备份恢复/清理、GitLab 数据迁移快照与归档任务彻底删除测试）；在线备份/恢复 API、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 101 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、备份恢复/离线上传/清理、GitLab 数据迁移快照与离线快照与归档任务彻底删除测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -52,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：98 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：101 passed |
 
 ## 6. 实际 API 速查
 
@@ -85,6 +85,7 @@
 | `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | `{"taskId","code","purgedCount"}`；整批（含归档后代）物理删除并写 `purge` 审计；未归档 409 `task_not_deleted`、无权限 403、冲突 409 `rev_conflict`、不存在 404 |
 | `GET /api/v1/admin/backups` | system_admin | — | `{"backups":[...], "schedule":{"enabled","time","nextRunAt","retentionDays"}}` |
 | `POST /api/v1/admin/backups` | system_admin | — | 201 `{"backup":{...}, "operation":{...}}`，同步创建手工备份 |
+| `POST /api/v1/admin/backups/upload` | system_admin | `multipart/form-data` 文件字段 `file`（`.db`，≤512 MB） | 201 `{"backup":{...}, "operation":{...}}`，校验后保存为 `upload-*.db` 并记 `trigger=upload` 操作；非法 422/409、超限 413 |
 | `POST /api/v1/admin/backups/restore` | system_admin | `{"backup_id":"YYYY-MM/文件名.db"}` | `{"operation","backup","safetyBackup"}`；同步整库恢复并自动生成恢复前安全备份 |
 | `GET /api/v1/admin/backups/operations?limit=200` | system_admin | — | `{"operations":[...]}`，备份/恢复操作记录倒序 |
 
@@ -143,3 +144,5 @@
 | 2026-12-22 | 初始创建：按模块拆分自原通用开发指南，整理后端开发环境与规划命令（代码尚未实现） |
 | 2026-12-22 | M0–M3 实现后同步：更新实际环境、结构、已验证命令、API 速查、权限与实现约定（67 项测试通过） |
 | 2026-12-22 | 补充功能需求、架构、安全、API 设计、数据库设计文档，并同步参考资料与 API 设计链接 |
+| 2026-12-24 | 新增离线备份上传接口 `POST /api/v1/admin/backups/upload`（流式接收、512 MB 上限、校验后落盘）；迁移恢复省略 `commit_id` 时操作 `trigger=upload`；100 passed |
+| 2026-12-24 | 修复 GitLab 备份快照恢复校验和不匹配：校验和规范化整数值浮点数（兼容 `5.0`↔`5`）并兼容旧版浮点校验和；101 passed |

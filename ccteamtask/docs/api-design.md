@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-24）**：全部接口（含数据库备份/恢复、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 98 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-24）**：全部接口（含数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 101 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与离线上传、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -218,22 +218,24 @@
 |---|---|---|
 | `GET /api/v1/admin/backups` | — | 200 `{"backups":[备份 DTO], "schedule":{"enabled":bool,"time":"HH:MM","nextRunAt":string\|null,"retentionDays":int}}` |
 | `POST /api/v1/admin/backups` | — | 201 `{"backup": 备份 DTO, "operation": 操作 DTO}`（同步完成手工备份） |
+| `POST /api/v1/admin/backups/upload` | `multipart/form-data` 文件字段 `file`（`.db` 二进制，上限 512 MB） | 201 `{"backup": 备份 DTO, "operation": 操作 DTO}`（离线上传 `.db` 备份，校验后落盘并进入备份列表） |
 | `POST /api/v1/admin/backups/restore` | `{"backup_id":"YYYY-MM/文件名.db"}` | 200 `{"operation": 操作 DTO, "backup": 备份 DTO, "safetyBackup": 备份 DTO}`（同步完成整库恢复） |
 | `GET /api/v1/admin/backups/operations` | 查询 `limit=1..1000`（默认 200） | 200 `{"operations":[操作 DTO]}`（按操作 ID 倒序） |
 
-**备份 DTO**（camelCase）：`id`（备份根目录下相对路径，如 `2026-12/ccteamtask-20261224-040000.db`）、`month`、`fileName`、`createdAt`、`sizeBytes`、`sha256`、`userVersion`、`trigger`（`manual`/`auto`/`pre_restore`，外部放入文件可为 `null`）。
+**备份 DTO**（camelCase）：`id`（备份根目录下相对路径，如 `2026-12/ccteamtask-20261224-040000.db`）、`month`、`fileName`、`createdAt`、`sizeBytes`、`sha256`、`userVersion`、`trigger`（`manual`/`auto`/`pre_restore`/`upload`，外部放入文件可为 `null`）。
 
-**操作 DTO**：`id`、`type`（`backup`/`restore`/`migration_restore`）、`trigger`（`manual`/`auto`/`pre_restore`/`gitlab`）、`status`（`success`/`failed`）、`startedAt`、`finishedAt`、`durationMs`、`backupId`、`safetyBackupId`、`sizeBytes`、`sha256`、`userVersion`、`actorId`（自动备份为 `null`）、`actorName`（自动备份为 `system`）、`error`（失败安全摘要）、`removedBackups`（本次备份后清理删除的旧备份 ID 列表，无清理时为空数组）；`migration_restore` 额外包含 `mode`、`domains`、`gitlabCommitId`、`snapshotCreatedAt`、`snapshotChecksum`、`summary`（各域新增/更新/跳过/归档统计）、`actorActive`。
+**操作 DTO**：`id`、`type`（`backup`/`restore`/`migration_restore`）、`trigger`（`manual`/`auto`/`pre_restore`/`gitlab`/`upload`）、`status`（`success`/`failed`）、`startedAt`、`finishedAt`、`durationMs`、`backupId`、`safetyBackupId`、`sizeBytes`、`sha256`、`userVersion`、`actorId`（自动备份为 `null`）、`actorName`（自动备份为 `system`）、`error`（失败安全摘要）、`removedBackups`（本次备份后清理删除的旧备份 ID 列表，无清理时为空数组）；`migration_restore` 额外包含 `mode`、`domains`、`gitlabCommitId`、`snapshotCreatedAt`、`snapshotChecksum`、`summary`（各域新增/更新/跳过/归档统计）、`actorActive`。
 
 要点：
 
 - 权限判断为 `permissions.can_manage_backups`，仅 `system_admin`；其余角色 403，未认证 401。
 - 备份文件位于 `BACKUP_DIR`（默认数据库文件同级 `backup/`）下的 `YYYY-MM/` 子目录；仅允许恢复该目录内合法相对路径的 `.db` 文件，拒绝绝对路径、`..`、反斜杠、非 `.db` 与符号链接。
 - 人工/自动/恢复前备份统一串行执行；备份通过 SQLite 在线备份 API 生成临时文件、完整性校验后原子重命名。
+- 离线上传：接收 `multipart/form-data` 的 `file` 字段（FastAPI `UploadFile`），分块读取写入备份目录隐藏临时文件并限制不超过 512 MB；空文件、完整性/核心表/版本校验失败返回 422 `invalid_backup`，版本过高返回 409 `backup_incompatible`，超限返回 413 `backup_too_large`；校验通过后生成 `upload-YYYYMMDD-HHMMSS.db`、计算 SHA-256、写入 `0o600` 权限并记成功操作（`type=backup, trigger=upload`），失败清理临时文件并记失败操作。
 - 恢复接口认证使用短连接并在认证后释放；处理时进入进程内独占维护门控，等待在途数据库访问结束，新普通请求短暂等待，完成后无需重启继续服务。恢复前自动生成 `pre_restore` 安全备份，先校验并在暂存文件上迁移旧版本，再原子替换数据库文件。
 - 操作记录独立保存在备份根目录 `operations.jsonl`，不写业务数据库与 `audit_log`，不递增 `meta.rev`；整库恢复后仍可查询备份/恢复历史。
 - 旧备份清理：`BACKUP_RETENTION_DAYS` 默认 30，设为 0 关闭；每次成功自动/手工备份后删除备份根目录 `YYYY-MM/*.db` 中超过保留天数且非最新保留项的文件，始终保留最新至少 1 份，并移除空的月份目录；清理结果记录在操作 DTO 的 `removedBackups`。`pre_restore` 恢复前安全备份不触发清理。
-- 恢复会回滚整个数据库（含用户与 Token 哈希、任务、任务类型、审计与 `rev`）；恢复旧备份后当前 Token 可能失效。备份文件下载/上传与手工删除接口暂不提供。
+- 恢复会回滚整个数据库（含用户与 Token 哈希、任务、任务类型、审计与 `rev`）；恢复旧备份后当前 Token 可能失效。备份文件下载与手工删除接口暂不提供。
 
 ### 4.6 GitLab 数据迁移备份与恢复（仅 `system_admin`）
 
@@ -243,18 +245,19 @@ GitLab API 调用由管理员浏览器端执行；后端只负责快照生成、
 |---|---|---|
 | `GET /api/v1/admin/migrations/export` | — | 200 `{"snapshot": 迁移快照}` |
 | `POST /api/v1/admin/migrations/preview` | `{"snapshot": 快照, "mode": "overwrite"\|"merge"\|"selective", "domains": ["users"\|"tasks"\|"audit"]}` | 200 `{"valid":true, "summary":..., "warnings":[...], "missingUsers":[], "actorActive":bool, "mode":..., "domains":[...]}` |
-| `POST /api/v1/admin/migrations/restore` | 同上 + 可选 `commit_id` | 200 `{"operation": 操作 DTO, "safetyBackup": 备份 DTO, "result": {"mode","domains","summary","actorActive","warnings"}, "actorActive": bool}` |
+| `POST /api/v1/admin/migrations/restore` | 同上 + 可选 `commit_id`（缺省表示离线快照，操作 `trigger=upload`；带 `commit_id` 表示 GitLab 快照，`trigger=gitlab`） | 200 `{"operation": 操作 DTO, "safetyBackup": 备份 DTO, "result": {"mode","domains","summary","actorActive","warnings"}, "actorActive": bool}` |
 
 **迁移快照格式**：`schema="ccteamtask-team-snapshot"`、`version=1`、`createdAt`、`createdBy`（仅 id/name）、`databaseVersion`、`counts`、`checksum`（对 `data` 规范 JSON 的 SHA-256）、`data` 包含 `meta`（rev/rootSeq）、`users`、`taskTypes`、`tasks`、`auditLogs`。`users` 仅含资料字段，严禁输出或接受 `token`/`tokenHash`/`tokenPrefix`/`tokenStatus`/`tokenResetAt`/`lastUsedAt` 等凭据字段；任务 ID 为字符串 `T-...`，`tasks`/`auditLogs` 包含归档任务与审计记录。
 
 要点：
 
-- 导出在单个只读事务内完成五张表一致快照，不写 `audit_log`、不递增 `meta.rev`；校验和由服务端重算，客户端仅传输文件内容。
+- 导出在单个只读事务内完成五张表一致快照，不写 `audit_log`、不递增 `meta.rev`；校验和由服务端重算，客户端仅传输文件内容。校验和计算对数值做规范化（`5.0` 与 `5` 等价），兼容浏览器 JSON 往返；校验同时接受旧版按原始浮点计算的校验和，修改数据仍会被拒绝。
 - 恢复先校验快照（schema/version/checksum/counts、用户角色与唯一性、至少一名启用系统管理员、任务 ID/编码唯一与父子无环、用户引用、审计结构），校验失败不写库；通过后进入独占门控与操作互斥锁，先生成 `pre_restore` 安全备份，再在单事务内应用，提交前执行 `PRAGMA foreign_key_check`。
 - 恢复模式：`overwrite` 完全覆盖用户资料、任务与类型、审计；`merge` 按用户名/类型编码/任务ID 跳过已存在、仅新增缺失，审计按事件指纹去重追加且不删除本机数据；`selective` 仅覆盖勾选数据域（`tasks` 含任务类型）。
 - 用户按用户名匹配：本机同名用户保留 Token，仅更新资料；快照新增用户无 Token；覆盖模式快照外的本机用户软删除并清空 Token。选择覆盖任务域但未选用户域时，任务引用用户按用户名映射本机用户，缺失则返回 422 `missing_snapshot_users` 并列出 `missingUsers`。
 - 任务按 `code` 映射本机任务 ID，父子关系重建；所有写入/更新/归档任务使用本次新的全局 `rev`，覆盖模式下快照外本机未归档任务写为归档墓碑（软删除），避免物理删除并让客户端增量同步感知删除；`meta.rev` 单调递增。
 - 操作记录写入 `operations.jsonl` 的 `migration_restore` 条目，不写业务审计；`actorActive=false` 表示当前管理员恢复后不在快照中或非启用状态，Token 已失效，需重新登录或 CLI `reset-admin`。
+- 离线快照：管理员可在前端读取本地导出的迁移快照 JSON（裸快照或 `{"snapshot": 快照}` 导出响应），复用上述 `preview`/`restore` 接口提交完整快照并恢复，不连接 GitLab；恢复时省略 `commit_id`，操作记录 `trigger=upload`、`gitlabCommitId=null`。
 
 ## 5. 权限矩阵（服务端唯一权威）
 

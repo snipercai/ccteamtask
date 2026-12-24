@@ -6,7 +6,7 @@
 
 **当前状态（2026-12-23）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 98 项通过（含统一任务 ID 迁移、在线备份/恢复、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 101 项通过（含统一任务 ID 迁移、在线备份/恢复、离线备份上传、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式/离线快照、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12）及 Windows 临时 venv 离线安装依赖已验证；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；生产环境每日定时自动备份的真实等待触发与真实数据恢复；`sqlite3` CLI。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
@@ -39,7 +39,7 @@ SQLite 单文件（WAL），本地磁盘或 ReadWriteOnce 持久卷
 |---|---|---|
 | 操作系统 | Linux（systemd）或 Windows | 本地部署两者均给出步骤；容器/K8s 以 Linux 容器为准 |
 | Python | >= 3.12（本次验证 3.12.4 / 3.13.2） | 本地部署需预装 Python 与 venv；容器镜像使用 `python:3.12-slim` |
-| 后端依赖 | `fastapi>=0.110`、`pydantic>=2.6`、`uvicorn>=0.27`（本次验证 0.168.4 / 2.14.4 / 0.58.0） | 离线部署通过 wheelhouse 安装；开发测试另需 `pytest`、`httpx` |
+| 后端依赖 | `fastapi>=0.110`、`pydantic>=2.6`、`uvicorn>=0.27`、`python-multipart>=0.0.9`（本次验证 0.168.4 / 2.14.4 / 0.58.0 / 0.0.26） | 离线部署通过 wheelhouse 安装；开发测试另需 `pytest`、`httpx` |
 | 磁盘 | 本地磁盘 | 存放 SQLite 文件、备份与日志；容器使用命名卷或绑定目录，K8s 使用 PVC |
 | 反向代理 / Ingress | 支持 HTTPS 与转发 `Authorization` 头 | 具体软件待部署环境确认 |
 | Docker（可选） | 构建机需 Docker；目标机需 Docker Engine | 离线目标机只需 `docker load` 导入镜像 tar |
@@ -82,7 +82,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin   # Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                               # 单进程启动
-.\.venv\Scripts\python.exe -m pytest -q                         # 98 passed
+.\.venv\Scripts\python.exe -m pytest -q                         # 101 passed
 ```
 
 - 开发配置：`HOST=127.0.0.1`、`PORT=8000`、`DB_PATH` 使用默认 `ccteamtask/data/ccteamtask.db`（本地磁盘，已 gitignore）、`CORS_ORIGINS=*` 或前端页面来源；开发库不得指向生产数据库。
@@ -182,25 +182,25 @@ Remove-Item "$Release\ccteamtask-src.tar"
 Windows 目标（在 Windows 构建机执行）：
 
 ```powershell
-python -m pip download --dest "dist\ccteamtask-0.1.0-offline\wheelhouse\win-amd64-cp312" --only-binary=:all: "fastapi>=0.110" "uvicorn>=0.27"
+python -m pip download --dest "dist\ccteamtask-0.1.0-offline\wheelhouse\win-amd64-cp312" --only-binary=:all: "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 ```
 
 Linux x86_64 目标（在 Linux 构建机执行，使用本机 pip 平台）：
 
 ```bash
-python3.12 -m pip download --dest "dist/ccteamtask-0.1.0-offline/wheelhouse/linux-x86_64-cp312" --only-binary=:all: "fastapi>=0.110" "uvicorn>=0.27"
+python3.12 -m pip download --dest "dist/ccteamtask-0.1.0-offline/wheelhouse/linux-x86_64-cp312" --only-binary=:all: "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 ```
 
 从 Windows 构建机交叉下载 Linux x86_64 依赖（已验证）：
 
 ```powershell
-python -m pip download --dest "dist\ccteamtask-0.1.0-offline\wheelhouse\linux-x86_64-cp312" --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --abi cp312 "fastapi>=0.110" "uvicorn>=0.27"
+python -m pip download --dest "dist\ccteamtask-0.1.0-offline\wheelhouse\linux-x86_64-cp312" --only-binary=:all: --platform manylinux2014_x86_64 --python-version 3.12 --implementation cp --abi cp312 "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 ```
 
 从 Linux 构建机交叉下载 Windows 依赖：
 
 ```bash
-python3.12 -m pip download --dest "dist/ccteamtask-0.1.0-offline/wheelhouse/win-amd64-cp312" --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 "fastapi>=0.110" "uvicorn>=0.27"
+python3.12 -m pip download --dest "dist/ccteamtask-0.1.0-offline/wheelhouse/win-amd64-cp312" --only-binary=:all: --platform win_amd64 --python-version 3.12 --implementation cp --abi cp312 "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 ```
 
 - 交叉下载时 `--platform`、`--python-version`、`--implementation`、`--abi` 必须与目标机一致；若目标机为 ARM64，替换为 `manylinux2014_aarch64` / `win_arm64` 等对应平台。
@@ -278,7 +278,7 @@ sudo chown -R ccteamtask:ccteamtask /opt/ccteamtask /var/lib/ccteamtask /var/bac
 sudo -u ccteamtask python3.12 -m venv /opt/ccteamtask/.venv
 sudo -u ccteamtask /opt/ccteamtask/.venv/bin/python -m pip install --no-index \
   --find-links /opt/ccteamtask-0.1.0-offline/wheelhouse/linux-x86_64-cp312 \
-  "fastapi>=0.110" "uvicorn>=0.27"
+  "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 
 # 3. 配置 .env
 sudo -u ccteamtask cp /opt/ccteamtask/.env.example /opt/ccteamtask/.env
@@ -317,7 +317,7 @@ Set-Location C:\ccteamtask
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --no-index `
   --find-links C:\ccteamtask-0.1.0-offline\wheelhouse\win-amd64-cp312 `
-  "fastapi>=0.110" "uvicorn>=0.27"
+  "fastapi>=0.110" "uvicorn>=0.27" "python-multipart>=0.0.9"
 
 # 3. 配置 .env（模板复制后编辑）
 Copy-Item .env.example .env

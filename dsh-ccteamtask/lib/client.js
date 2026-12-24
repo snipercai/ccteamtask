@@ -30818,13 +30818,15 @@ async function request2(method, path, options = {}) {
   const auth = getAuth();
   if (!auth) throw new ApiRequestError(401, "unauthorized", "\u672A\u767B\u5F55");
   const headers = { Authorization: `Bearer ${auth.token}` };
-  if (options.body !== void 0) headers["Content-Type"] = "application/json";
+  if (options.formData === void 0 && options.body !== void 0) {
+    headers["Content-Type"] = "application/json";
+  }
   let resp;
   try {
     resp = await fetch(buildUrl(auth.baseUrl, path, options.query), {
       method,
       headers,
-      body: options.body !== void 0 ? JSON.stringify(options.body) : void 0,
+      body: options.formData !== void 0 ? options.formData : options.body !== void 0 ? JSON.stringify(options.body) : void 0,
       credentials: "omit"
     });
   } catch {
@@ -30849,6 +30851,11 @@ async function request2(method, path, options = {}) {
 var api = {
   get: (path, query) => request2("GET", path, { query }),
   post: (path, body) => request2("POST", path, { body }),
+  upload: (path, file) => {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    return request2("POST", path, { formData: form });
+  },
   patch: (path, body) => request2("PATCH", path, { body }),
   delete: (path, body) => request2("DELETE", path, { body })
 };
@@ -31462,8 +31469,7 @@ async function fullSync() {
   await db2.transaction("rw", db2.teamTasks, db2.kv, async () => {
     await db2.teamTasks.clear();
     if (data.tasks.length) await db2.teamTasks.bulkPut(data.tasks);
-    const current = (await db2.kv.get(KEY_LAST_REV))?.value;
-    await db2.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db2.kv.put({ key: KEY_LAST_REV, value: data.rev });
     await db2.kv.put({ key: KEY_CACHE_VERSION, value: TEAM_CACHE_VERSION });
   });
   try {
@@ -31481,14 +31487,14 @@ async function fullSync() {
 async function incrementalSync() {
   const lastRev = await getLastRev();
   const data = await api.get("/api/v1/tasks", { since: lastRev });
+  if (data.rev < lastRev) return fullSync();
   const db2 = getTeamDb();
   await db2.transaction("rw", db2.teamTasks, db2.kv, async () => {
     for (const task of data.tasks) {
       if (task.deletedAt) await db2.teamTasks.delete(task.id);
       else await db2.teamTasks.put(task);
     }
-    const current = (await db2.kv.get(KEY_LAST_REV))?.value;
-    await db2.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db2.kv.put({ key: KEY_LAST_REV, value: data.rev });
   });
   try {
     await refreshUsers();
@@ -43071,6 +43077,19 @@ async function listMigrationSnapshots(config) {
     date: String(item.created_at ?? "")
   }));
 }
+async function readOfflineMigrationSnapshot(file) {
+  let parsed;
+  try {
+    parsed = JSON.parse(await file.text());
+  } catch {
+    throw new GitLabError("\u79BB\u7EBF\u5FEB\u7167\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 JSON");
+  }
+  if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+    const snapshot = parsed.snapshot;
+    if (snapshot && typeof snapshot === "object" && !Array.isArray(snapshot)) return snapshot;
+  }
+  return parsed;
+}
 async function fetchMigrationSnapshot(config, ref) {
   assertConfig(config);
   const targetRef = (ref ?? config.branch).trim();
@@ -43168,7 +43187,8 @@ var TRIGGER_LABELS = {
   manual: "\u624B\u5DE5",
   auto: "\u81EA\u52A8",
   pre_restore: "\u6062\u590D\u524D\u5B89\u5168\u5907\u4EFD",
-  gitlab: "GitLab"
+  gitlab: "GitLab",
+  upload: "\u79BB\u7EBF\u4E0A\u4F20"
 };
 var TYPE_LABELS = {
   backup: "\u6570\u636E\u5E93\u5907\u4EFD",
@@ -43248,9 +43268,12 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
   const [busy, setBusy] = (0, import_react20.useState)(null);
   const [restoreTarget, setRestoreTarget] = (0, import_react20.useState)(null);
   const [expandedOp, setExpandedOp] = (0, import_react20.useState)(null);
+  const backupFileInputRef = (0, import_react20.useRef)(null);
   const [config, setConfig] = (0, import_react20.useState)(() => getMigrationConfig());
   const [commits, setCommits] = (0, import_react20.useState)([]);
   const [selectedCommit, setSelectedCommit] = (0, import_react20.useState)(null);
+  const [offlineFile, setOfflineFile] = (0, import_react20.useState)(null);
+  const offlineInputRef = (0, import_react20.useRef)(null);
   const [snapshotData, setSnapshotData] = (0, import_react20.useState)(null);
   const [meta, setMeta] = (0, import_react20.useState)(null);
   const [mode, setMode] = (0, import_react20.useState)("overwrite");
@@ -43301,6 +43324,25 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
       setBusy(null);
     }
   };
+  const uploadDbBackup = async (file) => {
+    setBusy("upload");
+    setError("");
+    setNotice(null);
+    try {
+      const data = await api.upload(
+        "/api/v1/admin/backups/upload",
+        file
+      );
+      setNotice({ text: `\u5DF2\u4E0A\u4F20\u5907\u4EFD ${data.backup.id}` });
+      await load();
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status !== 401) {
+        setNotice({ text: errorMessage(err), error: true });
+      }
+    } finally {
+      setBusy(null);
+    }
+  };
   const confirmDbRestore = async () => {
     if (!restoreTarget) return;
     setBusy("restore");
@@ -43310,6 +43352,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
       const data = await api.post("/api/v1/admin/backups/restore", { backup_id: restoreTarget.id });
       setNotice({ text: `\u5DF2\u6062\u590D\u5907\u4EFD ${data.backup.id}\uFF0C\u5B89\u5168\u5907\u4EFD\uFF1A${data.safetyBackup.id}` });
       setRestoreTarget(null);
+      await syncNow2(true).catch(() => void 0);
       await load();
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) {
@@ -43402,7 +43445,30 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
       const parsedMeta = snapshotMeta(data.snapshot);
       if (!parsedMeta) throw new GitLabError("\u5FEB\u7167\u6587\u4EF6\u683C\u5F0F\u65E0\u6548");
       setSelectedCommit(commit);
+      setOfflineFile(null);
       setSnapshotData(data.snapshot);
+      setMeta(parsedMeta);
+      setMode("overwrite");
+      setDomains([...ALL_DOMAINS]);
+    } catch (err) {
+      setGitlabNotice({ text: errorMessage(err), error: true });
+    } finally {
+      setGitlabBusy(null);
+    }
+  };
+  const selectOfflineFile = async (file) => {
+    setGitlabBusy("load");
+    setGitlabNotice(null);
+    setPreview(null);
+    setGitlabResult(null);
+    setConfirmRestore(false);
+    try {
+      const snapshot = await readOfflineMigrationSnapshot(file);
+      const parsedMeta = snapshotMeta(snapshot);
+      if (!parsedMeta) throw new GitLabError("\u5FEB\u7167\u6587\u4EF6\u683C\u5F0F\u65E0\u6548");
+      setSelectedCommit(null);
+      setOfflineFile(file.name);
+      setSnapshotData(snapshot);
       setMeta(parsedMeta);
       setMode("overwrite");
       setDomains([...ALL_DOMAINS]);
@@ -43436,7 +43502,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
     }
   };
   const runGitlabRestore = async () => {
-    if (!snapshotData || !selectedCommit) return;
+    if (!snapshotData || !selectedCommit && !offlineFile) return;
     setGitlabBusy("restore");
     setGitlabNotice(null);
     setGitlabResult(null);
@@ -43445,14 +43511,14 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
         snapshot: snapshotData,
         mode,
         domains: selectedDomains(),
-        commit_id: selectedCommit.id
+        commit_id: selectedCommit?.id ?? null
       });
       setConfirmRestore(false);
       setGitlabResult(data);
       setPreview(null);
       if (data.actorActive) {
         setGitlabNotice({
-          text: `\u5DF2\u4ECE GitLab \u5FEB\u7167\u6062\u590D\uFF0C\u5B89\u5168\u5907\u4EFD\uFF1A${data.safetyBackup?.id ?? "\u2014"}`
+          text: `\u5DF2\u4ECE${selectedCommit ? " GitLab \u5FEB\u7167" : "\u79BB\u7EBF\u5FEB\u7167"}\u6062\u590D\uFF0C\u5B89\u5168\u5907\u4EFD\uFF1A${data.safetyBackup?.id ?? "\u2014"}`
         });
         void syncNow2(true).catch(() => void 0);
         await load();
@@ -43481,6 +43547,29 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-toolbar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "\u6570\u636E\u5E93\u5907\u4EFD\u4E0E\u6062\u590D" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: !canOperate || busy === "backup", onClick: () => void runBackup(), children: busy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u7ACB\u5373\u5907\u4EFD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          "input",
+          {
+            ref: backupFileInputRef,
+            type: "file",
+            accept: ".db",
+            style: { display: "none" },
+            onChange: (e2) => {
+              const file = e2.target.files?.[0];
+              e2.target.value = "";
+              if (file) void uploadDbBackup(file);
+            }
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+          "button",
+          {
+            className: "tl-btn",
+            disabled: !canOperate || Boolean(busy),
+            onClick: () => backupFileInputRef.current?.click(),
+            children: busy === "upload" ? "\u4E0A\u4F20\u4E2D\u2026" : "\u4E0A\u4F20\u5907\u4EFD\u6587\u4EF6"
+          }
+        ),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: loading, onClick: () => void load(), children: "\u5237\u65B0" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-grow" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
@@ -43665,6 +43754,24 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy) || !configReady, onClick: () => void refreshHistory(), children: gitlabBusy === "history" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u5386\u53F2" })
           ] })
         ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", style: { marginTop: 10 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
+            "input",
+            {
+              ref: offlineInputRef,
+              type: "file",
+              accept: ".json,application/json",
+              style: { display: "none" },
+              onChange: (e2) => {
+                const file = e2.target.files?.[0];
+                e2.target.value = "";
+                if (file) void selectOfflineFile(file);
+              }
+            }
+          ),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => offlineInputRef.current?.click(), children: gitlabBusy === "load" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u9009\u62E9\u79BB\u7EBF\u5FEB\u7167\u6587\u4EF6" }),
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-hint", style: { padding: 0 }, children: "\u8BFB\u53D6\u672C\u5730\u5BFC\u51FA\u7684\u8FC1\u79FB\u5FEB\u7167 JSON\uFF08GitLab \u5907\u4EFD\u6587\u4EF6\u6216\u5BFC\u51FA\u63A5\u53E3\u54CD\u5E94\uFF09\uFF0C\u65E0\u9700\u8FDE\u63A5 GitLab \u5373\u53EF\u6821\u9A8C\u9884\u89C8\u4E0E\u6062\u590D" })
+        ] }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-section-title", children: [
           "GitLab \u5386\u53F2\u5907\u4EFD\uFF08",
           commits.length,
@@ -43686,11 +43793,8 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-row-actions", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void selectCommit(commit), children: "\u67E5\u770B\u8BE6\u60C5/\u6062\u590D" }) }) })
           ] }, commit.id)) })
         ] }),
-        selectedCommit && snapshotData && meta && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)", marginTop: 12 }, children: [
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("h3", { children: [
-            "\u5FEB\u7167\u8BE6\u60C5 \xB7 ",
-            selectedCommit.shortId
-          ] }),
+        (selectedCommit || offlineFile) && snapshotData && meta && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-section", style: { borderTop: "1px solid var(--dsw-alias-border-l1)", marginTop: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("h3", { children: selectedCommit ? `\u5FEB\u7167\u8BE6\u60C5 \xB7 ${selectedCommit.shortId}` : `\u79BB\u7EBF\u5FEB\u7167\u8BE6\u60C5 \xB7 ${offlineFile}` }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
             "\u7C7B\u578B\uFF1A",
             meta.schema,
@@ -43794,20 +43898,15 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
         ] })
       ] })
     ] }) }),
-    confirmRestore && selectedCommit && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { maxWidth: 560 }, children: [
-      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-grow", children: "\u786E\u8BA4\u4ECE GitLab \u5FEB\u7167\u6062\u590D" }) }),
+    confirmRestore && (selectedCommit || offlineFile) && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal", style: { maxWidth: 560 }, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-modal-head", children: /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-grow", children: selectedCommit ? "\u786E\u8BA4\u4ECE GitLab \u5FEB\u7167\u6062\u590D" : "\u786E\u8BA4\u4ECE\u79BB\u7EBF\u5FEB\u7167\u6062\u590D" }) }),
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-modal-body", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-notice tl-notice--error", style: { marginBottom: 10 }, children: [
           "\u6062\u590D\u4F1A\u4FEE\u6539\u670D\u52A1\u7AEF\u56E2\u961F\u4E1A\u52A1\u6570\u636E\uFF1B\u6062\u590D\u524D\u4F1A\u81EA\u52A8\u751F\u6210 ",
           `pre_restore`,
           " \u5B89\u5168\u5907\u4EFD\u3002\u8BF7\u786E\u8BA4\u6A21\u5F0F\u4E0E\u6570\u636E\u57DF\u65E0\u8BEF\u3002"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: 0 }, children: [
-          "GitLab \u63D0\u4EA4\uFF1A",
-          selectedCommit.shortId,
-          " \xB7 ",
-          formatTime4(selectedCommit.date)
-        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-hint", style: { padding: 0 }, children: selectedCommit ? `GitLab \u63D0\u4EA4\uFF1A${selectedCommit.shortId} \xB7 ${formatTime4(selectedCommit.date)}` : `\u79BB\u7EBF\u6587\u4EF6\uFF1A${offlineFile}` }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-hint", style: { padding: "2px 0 0" }, children: [
           "\u5FEB\u7167\u521B\u5EFA\u65F6\u95F4\uFF1A",
           formatTime4(meta?.createdAt)

@@ -159,8 +159,7 @@ export async function fullSync(): Promise<number> {
   await db.transaction('rw', db.teamTasks, db.kv, async () => {
     await db.teamTasks.clear();
     if (data.tasks.length) await db.teamTasks.bulkPut(data.tasks);
-    const current = (await db.kv.get(KEY_LAST_REV))?.value as number | undefined;
-    await db.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db.kv.put({ key: KEY_LAST_REV, value: data.rev });
     await db.kv.put({ key: KEY_CACHE_VERSION, value: TEAM_CACHE_VERSION });
   });
   try {
@@ -180,14 +179,15 @@ export async function fullSync(): Promise<number> {
 export async function incrementalSync(): Promise<number> {
   const lastRev = await getLastRev();
   const data = await api.get<{ rev: number; tasks: TeamTaskDto[] }>('/api/v1/tasks', { since: lastRev });
+  // 服务端 rev 回退（如管理员整库恢复）时增量结果为空，改为全量重建缓存。
+  if (data.rev < lastRev) return fullSync();
   const db = getTeamDb();
   await db.transaction('rw', db.teamTasks, db.kv, async () => {
     for (const task of data.tasks) {
       if (task.deletedAt) await db.teamTasks.delete(task.id);
       else await db.teamTasks.put(task);
     }
-    const current = (await db.kv.get(KEY_LAST_REV))?.value as number | undefined;
-    await db.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db.kv.put({ key: KEY_LAST_REV, value: data.rev });
   });
   try {
     await refreshUsers();

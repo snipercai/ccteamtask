@@ -116,17 +116,17 @@ flowchart TB
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：合并展示团队归档（`GET /archive`）与个人归档（`db.archive`），任务来源列徽标区分；团队支持历史、`/restore` 与 `DELETE /archive/{id}` 彻底删除并处理 409；个人支持按 `archiveBatch` 恢复与递归彻底删除；离线时仅展示/操作个人归档 | teamStore、db、hooks |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
-| `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：数据库手工备份/恢复、备份列表与操作详情（含迁移恢复字段）；GitLab 迁移配置、测试连接、备份到 GitLab、历史快照详情、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
-| `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照 | userStorage、fetch |
+| `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：数据库手工备份/离线上传 `.db` 备份/恢复、备份列表与操作详情（含迁移恢复字段）；GitLab 迁移配置、测试连接、备份到 GitLab、历史快照详情、选择离线快照文件（本地 JSON 读取后复用校验预览/恢复，来源与 GitLab 互斥）、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
+| `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照；`readOfflineMigrationSnapshot` 解析本地快照 JSON 并兼容导出接口 `{snapshot}` 包装 | userStorage、fetch |
 | `src/client/team/perm.ts` | 前端按钮权限提示：按服务端同口径计算创建/修改提示，**非安全边界** | tokenStore、db |
 | `src/client/team/teamStyles.ts` | 团队视图样式（使用宿主 `--dsw-alias-*` token） | — |
-| `src/client/api.ts` | fetch 封装：Bearer 头、`credentials: 'omit'`、统一 `ApiRequestError`、401 清理并回调、`verifyLogin` | tokenStore、api-types |
+| `src/client/api.ts` | fetch 封装：Bearer 头、`credentials: 'omit'`、统一 `ApiRequestError`、401 清理并回调、`verifyLogin`；`api.upload` 以 `FormData`（`multipart/form-data` 的 `file` 字段）上传文件 | tokenStore、api-types |
 | `src/client/auth/tokenStore.ts` | `auth` 与 `identity` 快照存取、401/退出清理，**唯一接触 Token 的文件** | hostStorage |
 | `src/client/hostStorage.ts` | 启动时加载 `kv.json`、写队列与 `dbLoad`/`dbSave` 宿主路由调用 | 宿主存储路由 |
 | `src/client/userStorage.ts` | 按 `userId` 隔离 `dsh-ccteamtask:*` 键、用户切换通知 | hostStorage |
 | `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`，`crypto.getRandomValues` 生成并避让已有 ID）、变更订阅；`validateTask` 同时接受新格式与个人历史 `T-YYYYMMDD-NNN`；加载旧任务时为缺失的 `history` 补空串 | hostStorage、types、compute、userStorage |
 | `src/client/taskHistory.ts` | 个人任务历史信息：按 `FIELD_ORDER`（除 `id/history`）对比字段差异、生成精简文案（`时间 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析（历史行/最新一条）；供行内编辑、抽屉、删除标签与对话助手复用 | types、import（`FIELD_ORDER`）、i18n |
-| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存）；任务 ID 类型为字符串 | api、db |
+| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
 | `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步（按台账独立配置：个人双向同步；团队台账只读缓存映射后单向推送备份）、对话助手（提示词允许宿主工具查询外部信息、台账写入仍需动作块确认、订阅 `uiSession` 审批交互并显示活跃工具名）、日志等（保留） | 个人库、团队缓存库、宿主能力 |
 

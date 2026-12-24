@@ -2,6 +2,50 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（修复 GitLab 备份快照恢复校验和不匹配）
+
+### 后端（ccteamtask）
+
+- `migration_service.py`：校验和计算对数值做规范化（整数值浮点数转整数，`5.0` 与 `5` 等价），修复包含整数工时等 REAL 字段的快照经浏览器 `JSON.parse`/`JSON.stringify` 往返（`5.0` → `5`）后校验和不匹配的问题；校验同时兼容旧版按原始浮点值计算的校验和，并针对 `tasks[].workload` 与 `auditLogs[].changes.workload` 还原浮点后重算，已上传到 GitLab 的历史快照无需重新备份即可恢复；篡改数据仍返回 422 `invalid_snapshot`。审计指纹同用规范化 `_canonical`，合并恢复时 `5` 与 `5.0` 等价。
+- 测试：`tests/test_migration.py` 新增 `TC-MIGRATE-10`（`5.0` 往返校验、旧版校验和兼容、篡改工时拒绝）；后端 `pytest -q` **101 passed**。
+
+### 验证与未执行
+
+- 已通过：后端 `pytest -q` 101 passed。
+- 未执行：DSH 宿主内使用真实 GitLab 备份文件手工恢复验收。前端无改动；修改后端代码后需重启后端服务生效。
+
+## 2026-12-24（数据库备份恢复后团队台账立即刷新修复）
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore.ts`：`fullSync` 将 `lastRev` 设为服务端返回的 `data.rev`（不再取历史最大值，避免整库恢复后 `lastRev` 高于服务端 rev 导致后续增量同步长期漏数据）；`incrementalSync` 检测到 `data.rev < lastRev`（服务端 rev 回退，如管理员整库恢复）时自动改为 `fullSync()` 全量重建团队任务缓存并刷新用户目录与任务类型。
+- `BackupAdminView.tsx`：整库恢复确认成功后立即执行 `syncNow(true)` 全量同步团队缓存，再刷新备份列表与操作记录，使团队台账及其他读取团队缓存的视图立刻显示备份版本数据。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 未执行：DSH 宿主内界面手工验收（整库恢复后团队台账即刻变为备份版本）、前端自动化测试（项目无测试框架）。后端无改动。
+
+## 2026-12-24（备份恢复页支持离线上传数据库备份与离线迁移快照）
+
+### 后端（ccteamtask）
+
+- 新增 `POST /api/v1/admin/backups/upload`（`backup_service.upload_backup`）：同步路由接收 `multipart/form-data` 的 `file` 字段（FastAPI `UploadFile`，`pyproject.toml` 增加 `python-multipart>=0.0.9`），分块写入 `<BACKUP_DIR>/YYYY-MM/` 隐藏临时文件并限制 512 MB；复用 `_validate_source` 校验完整性、版本（不高于当前代码）与核心表，通过后计算 SHA-256、设置 `0o600`、原子重命名为 `upload-YYYYMMDD-HHMMSS.db` 并记录 `type=backup, trigger=upload` 成功操作；空文件/损坏/缺表 422、高版本 409、超限 413，失败清理临时文件并记录失败操作；接口使用短连接认证（`require_backup_admin_detached`），上传期间不占用数据库连接。
+- `migration_service.restore_snapshot` 操作记录触发方式按来源区分：带 `commit_id` 为 `gitlab`，省略 `commit_id`（离线快照）为 `upload`。
+- 测试：`tests/test_backup.py` 新增离线备份上传权限/成功/列表/恢复与非法/超限拒绝用例；`tests/test_migration.py` 补充离线快照触发方式断言；后端 `pytest -q` **100 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- `api.ts` 支持 `formData` 请求体与 `api.upload`（`FormData` 的 `file` 字段上传文件）。
+- `gitlabMigration.ts` 新增 `readOfflineMigrationSnapshot`：读取本地迁移快照 JSON，兼容裸快照与导出接口 `{"snapshot": ...}` 包装，无效 JSON 抛 `GitLabError`。
+- `BackupAdminView.tsx` 数据库区新增“上传备份文件”（隐藏 `.db` 文件选择，上传后提示备份 ID 并刷新列表与操作记录）；GitLab 迁移区新增“选择离线快照文件”，展示离线快照详情并复用恢复模式、数据域、校验预览、确认恢复与结果展示，与 GitLab 提交来源互斥，恢复请求 `commit_id` 为 `null`；操作记录/备份触发方式新增“离线上传”。
+- 同步更新前后端功能需求、API 设计、架构、安全、开发指南、测试计划（后端新增 `TC-BACKUP-11/12`、`TC-MIGRATE-09`，前端新增 `TC-UI-BACKUP-07/08`，状态未执行）与旧测试数量说明；`api-types.ts` 无请求模型变化未重新生成。
+
+### 验证与未执行
+
+- 已通过：后端 `pytest -q` 100 passed；前端 `node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 未执行：DSH 宿主内界面手工验收（离线上传数据库备份、离线迁移快照预览/恢复及 `TC-UI-BACKUP-07/08`）、前端自动化测试（项目无测试框架）。修改后端代码后需重启后端服务使新路由生效。
+
 ## 2026-12-24（台账助手对齐 DSH 宿主工具与审批）
 
 ### 前端（dsh-ccteamtask）

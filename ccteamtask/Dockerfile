@@ -16,9 +16,9 @@ COPY app ./app
 COPY deploy /tmp/deploy
 RUN if ls /tmp/deploy/wheelhouse/*.whl >/dev/null 2>&1; then \
         pip install --no-cache-dir --no-index --find-links=/tmp/deploy/wheelhouse \
-            "fastapi>=0.110" "pydantic>=2.6" "uvicorn>=0.27"; \
+            "fastapi>=0.110" "pydantic>=2.6" "uvicorn>=0.27" "python-multipart>=0.0.9"; \
     else \
-        pip install --no-cache-dir "fastapi>=0.110" "pydantic>=2.6" "uvicorn>=0.27"; \
+        pip install --no-cache-dir "fastapi>=0.110" "pydantic>=2.6" "uvicorn>=0.27" "python-multipart>=0.0.9"; \
     fi \
     && rm -rf /tmp/deploy
 

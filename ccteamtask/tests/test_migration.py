@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 
 from app.services import migration_service
@@ -185,6 +186,10 @@ def test_overwrite_restore_preserves_task_tree(client, admin, task_admin):
     )
     resp = _restore(client, admin, snapshot, "overwrite")
     assert resp.status_code == 200, resp.text
+    operations = client.get("/api/v1/admin/backups/operations", headers=admin["headers"]).json()["operations"]
+    assert operations[0]["type"] == "migration_restore"
+    assert operations[0]["trigger"] == "upload"
+    assert operations[0]["gitlabCommitId"] is None
     tasks = client.get("/api/v1/tasks", params={"since": 0}, headers=admin["headers"]).json()["tasks"]
     by_code = {item["code"]: item for item in tasks}
     assert by_code["SP-01"]["parentId"] is None
@@ -349,6 +354,53 @@ def test_snapshot_validation_errors_leave_db_unchanged(client, admin, task_admin
     assert resp.status_code == 422, resp.text
     assert resp.json()["error"]["code"] == "invalid_restore_selection"
     assert _task_names(client, admin) == {"校验任务"}
+
+
+def _js_roundtrip(value):
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_js_roundtrip(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _js_roundtrip(item) for key, item in value.items()}
+    return value
+
+
+def test_checksum_tolerates_browser_number_roundtrip_and_legacy_snapshot(client, admin, task_admin):
+    resp = client.post(
+        "/api/v1/tasks",
+        json={"code": "SP-01", "name": "工时任务", "workload": 5},
+        headers=task_admin["headers"],
+    )
+    assert resp.status_code == 201, resp.text
+    snapshot = _export(client, admin)
+    task = next(item for item in snapshot["data"]["tasks"] if item["code"] == "SP-01")
+    assert task["workload"] == 5.0
+    assert any(
+        isinstance(item.get("changes"), dict) and "workload" in item["changes"]
+        for item in snapshot["data"]["auditLogs"]
+    )
+
+    # 新导出快照经浏览器 JSON 往返（5.0 -> 5）后仍通过校验
+    roundtripped = {**snapshot, "data": _js_roundtrip(snapshot["data"])}
+    preview = _preview(client, admin, roundtripped, "overwrite")
+    assert preview.status_code == 200, preview.text
+
+    # 旧版快照按旧算法（含浮点）计算校验和，经浏览器往返后仍兼容
+    legacy_checksum = hashlib.sha256(
+        migration_service._legacy_canonical(snapshot["data"]).encode("utf-8")
+    ).hexdigest()
+    legacy = {**roundtripped, "checksum": legacy_checksum}
+    legacy_preview = _preview(client, admin, legacy, "overwrite")
+    assert legacy_preview.status_code == 200, legacy_preview.text
+
+    # 修改工时后两种校验和都不匹配
+    tampered_data = _js_roundtrip(snapshot["data"])
+    for item in tampered_data["tasks"]:
+        if item["code"] == "SP-01":
+            item["workload"] = 6
+    tampered = {**snapshot, "data": tampered_data}
+    assert _preview(client, admin, tampered, "overwrite").status_code == 422
 
 
 def test_preview_reports_actor_inactive_warning(client, admin, task_admin, owner1):

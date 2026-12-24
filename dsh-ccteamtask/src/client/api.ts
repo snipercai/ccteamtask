@@ -19,6 +19,7 @@ export class ApiRequestError extends Error {
 
 interface RequestOptions {
   body?: unknown;
+  formData?: FormData;
   query?: Record<string, string | number | boolean | undefined>;
 }
 
@@ -77,13 +78,20 @@ async function request<T = any>(method: string, path: string, options: RequestOp
   const auth = getAuth();
   if (!auth) throw new ApiRequestError(401, 'unauthorized', '未登录');
   const headers: Record<string, string> = { Authorization: `Bearer ${auth.token}` };
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  if (options.formData === undefined && options.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
   let resp: Response;
   try {
     resp = await fetch(buildUrl(auth.baseUrl, path, options.query), {
       method,
       headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      body:
+        options.formData !== undefined
+          ? options.formData
+          : options.body !== undefined
+            ? JSON.stringify(options.body)
+            : undefined,
       credentials: 'omit',
     });
   } catch {
@@ -109,6 +117,11 @@ async function request<T = any>(method: string, path: string, options: RequestOp
 export const api = {
   get: <T = any>(path: string, query?: RequestOptions['query']) => request<T>('GET', path, { query }),
   post: <T = any>(path: string, body?: unknown) => request<T>('POST', path, { body }),
+  upload: <T = any>(path: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file, file.name);
+    return request<T>('POST', path, { formData: form });
+  },
   patch: <T = any>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   delete: <T = any>(path: string, body?: unknown) => request<T>('DELETE', path, { body }),
 };

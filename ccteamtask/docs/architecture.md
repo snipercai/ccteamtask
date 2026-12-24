@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复、归档任务彻底删除，以及 98 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 101 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -95,7 +95,7 @@ flowchart TB
 | `app/routes/task_types.py` | 全局任务类型查询、新增、删除 | auth、models、task_type_service |
 | `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
 | `app/routes/archive.py` | `GET /api/v1/archive` 归档列表、`DELETE /api/v1/archive/{task_id}` 归档任务彻底删除 | auth、models、task_service |
-| `app/routes/backups.py` | `/api/v1/admin/backups*` 备份列表、手工备份、整库恢复、操作记录；恢复接口使用短连接认证 | auth、models、backup_service、backup_scheduler |
+| `app/routes/backups.py` | `/api/v1/admin/backups*` 备份列表、手工备份、离线上传、整库恢复、操作记录；上传与恢复接口使用短连接认证 | auth、models、backup_service、backup_scheduler |
 | `app/services/backup_service.py` | SQLite 在线备份、备份文件列表与校验、暂存迁移、安全恢复与操作记录 `operations.jsonl`；向迁移恢复提供 `create_safety_backup`/`append_operation` 与操作互斥锁 | config、db、maintenance、errors |
 | `app/routes/migrations.py` | `/api/v1/admin/migrations/export`、`preview`、`restore`：管理员导出业务快照、校验预览与恢复；恢复接口使用短连接认证 | auth、models、migration_service |
 | `app/services/migration_service.py` | 团队业务快照导出（排除 Token 凭据）、结构/校验和/引用校验、恢复计划预览、完全覆盖/合并/选择覆盖执行（用户同名保留 Token、任务归档墓碑、新全局 rev、审计映射）、安全备份与操作记录 | backup_service、db、maintenance、task_ids |
@@ -193,6 +193,7 @@ HTTP 写请求
 ### 6.6 在线备份与恢复
 
 - **备份**：`backup_service` 通过两个独立 `sqlite3` 连接调用 `source.backup(destination)` 生成临时 `.db` 文件，执行 `integrity_check`、计算 SHA-256，原子重命名到 `<BACKUP_DIR>/YYYY-MM/`；成功后追加操作记录。
+- **离线上传**：`POST /admin/backups/upload` 接收 `multipart/form-data` 的 `file` 字段（`UploadFile`）并分块写入备份目录隐藏临时文件（上限 512 MB），复用 `_validate_source` 校验完整性/版本/核心表后计算 SHA-256、设置 `0o600`、原子重命名为 `upload-YYYYMMDD-HHMMSS.db`；成功记 `type=backup, trigger=upload` 操作，失败清理临时文件并记失败操作；上传不持有数据库连接。
 - **操作记录**：备份根目录 `operations.jsonl` 逐行追加 JSON，含备份/恢复详细字段；不写业务库，因此整库恢复不会覆盖历史。读取忽略损坏尾部行。
 - **恢复**：恢复接口使用 `require_backup_admin_detached` 短连接认证，连接关闭后进入 `maintenance.exclusive()` 并获取操作锁；期间普通请求在 `get_db` 的 `maintenance.shared()` 等待。先校验备份并复制到数据库同目录暂存文件、在暂存文件上迁移到当前版本并确保单文件完整，再生成 `pre_restore` 安全备份，随后对活动库执行 WAL checkpoint、原子替换文件并校验；失败不替换活动库，替换后校验失败尝试用安全备份回滚。
 - **自动调度与清理**：单进程 `asyncio` 后台任务每日按本地 `BACKUP_TIME` 触发 `run_auto_backup`；不补跑错过时段。每次成功自动/手工备份后按 `BACKUP_RETENTION_DAYS`（默认 30，0 关闭）清理超期 `YYYY-MM/*.db`，保持最新至少 1 份并移除空月份目录，删除的 ID 写入备份操作 `removedBackups`；`pre_restore` 安全备份不触发清理。跨进程并发仍受既定单进程单副本约束。
@@ -200,9 +201,10 @@ HTTP 写请求
 ### 6.7 GitLab 业务数据迁移（浏览器端 GitLab + 服务端快照）
 
 - **架构边界**：GitLab API 由管理员浏览器直连（`gitlabMigration.ts`），后端不集成 GitLab、不保存 GitLab Token；后端只通过 `GET /admin/migrations/export` 生成快照、`POST /admin/migrations/preview` 校验预览、`POST /admin/migrations/restore` 应用恢复。
-- **快照**：`ccteamtask-team-snapshot` v1，包含 `meta`、`users`（仅资料，无 Token 凭据）、`taskTypes`、`tasks`、`auditLogs` 与规范 JSON 的 SHA-256 校验和；导出在只读事务内完成。
+- **快照**：`ccteamtask-team-snapshot` v1，包含 `meta`、`users`（仅资料，无 Token 凭据）、`taskTypes`、`tasks`、`auditLogs` 与规范 JSON 的 SHA-256 校验和（数值规范化：整数值浮点数与整数等价，避免浏览器 JSON 往返将 `5.0` 变为 `5` 导致校验和漂移；校验同时兼容旧版按原始浮点计算的校验和）；导出在只读事务内完成。
 - **恢复计划**：先校验结构、校验和、引用与至少一名启用系统管理员；按用户名映射用户（同名保留 Token、新用户无 Token、覆盖模式快照外用户软删除清 Token），按任务 `code` 映射任务并重建父子关系，按编码 upsert 任务类型；覆盖模式快照外未归档任务写为归档墓碑。选择覆盖仅恢复任务/类型时不存在的引用用户直接 422 拒绝。
-- **版本与同步**：有实际写入时单次自增 `meta.rev`，所有写入/更新/归档任务统一写入新 rev，保障客户端增量同步感知恢复与删除；`root_seq` 取本机与快照最大值。恢复与整库恢复共用独占维护门控和备份操作锁，先自动生成 `pre_restore` 安全备份，再在单事务内应用并执行 `PRAGMA foreign_key_check`；操作写入 `operations.jsonl` 类型 `migration_restore`。
+- **版本与同步**：有实际写入时单次自增 `meta.rev`，所有写入/更新/归档任务统一写入新 rev，保障客户端增量同步感知恢复与删除；`root_seq` 取本机与快照最大值。恢复与整库恢复共用独占维护门控和备份操作锁，先自动生成 `pre_restore` 安全备份，再在单事务内应用并执行 `PRAGMA foreign_key_check`；操作写入 `operations.jsonl` 类型 `migration_restore`，带 `commit_id` 时 `trigger=gitlab`，缺省（离线快照）时 `trigger=upload`。
+- **离线快照**：前端可读取本地导出的迁移快照 JSON（裸快照或 `{"snapshot": 快照}`），经现有 `preview`/`restore` 接口提交，无需连接 GitLab；快照校验、恢复计划、安全备份与操作记录逻辑与 GitLab 快照一致。
 - **模式**：完全覆盖（全部域替换）、合并导入（已存在跳过、缺失新增、审计按指纹去重追加、不删除本机）、选择覆盖（按 `users`/`tasks`/`audit` 数据域勾选，任务域包含任务类型）。
 
 ## 7. 存储与部署架构

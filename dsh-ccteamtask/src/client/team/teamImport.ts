@@ -135,6 +135,7 @@ export function analyzeTeamImport(
       deliverable: cleanString(get(src, 'deliverable')),
       taskTag: cleanString(get(src, 'taskTag')),
       lastUpdated: cleanDate(get(src, 'lastUpdated')) ?? now.slice(0, 10),
+      history: '',
     };
   });
 

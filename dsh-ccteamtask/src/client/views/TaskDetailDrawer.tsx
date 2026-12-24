@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { nameTooLong, suggestTaskId, sumDescendantWorkload, TASK_NAME_MAX_LENGTH, validateTask } from '../compute';
 import { db, nextTaskId } from '../db';
 import { tr, type Translate } from '../i18n';
+import { appendTaskHistory, taskHistoryLines } from '../taskHistory';
 import {
   addCommonOwner,
   addCustomTaskTag,
@@ -55,6 +56,7 @@ function emptyForm(parentId: string | null, existing: readonly TaskRecord[], now
     deliverable: '',
     taskTag: '',
     lastUpdated: now.slice(0, 10),
+    history: '',
   };
 }
 
@@ -181,7 +183,11 @@ export function TaskDetailDrawer(props: TaskDetailDrawerProps) {
       for (const r of all) {
         const tags = splitTaskTags(r.taskTag);
         if (!tags.includes(tag)) continue;
-        await db.tasks.update(r.id, { taskTag: joinTaskTags(tags.filter(x => x !== tag)) });
+        const nextTag = joinTaskTags(tags.filter(x => x !== tag));
+        await db.tasks.update(r.id, {
+          taskTag: nextTag,
+          history: appendTaskHistory(r.history, r, { taskTag: nextTag }),
+        });
       }
     });
     removeCustomTaskTag(tag);
@@ -323,6 +329,12 @@ export function TaskDetailDrawer(props: TaskDetailDrawerProps) {
           ),
         )),
         field(t, 'lastUpdated', () => React.createElement('input', { className: 'tl-input', type: 'date', value: form.lastUpdated ?? '', onChange: e => set('lastUpdated', e.target.value || null) })),
+        mode === 'edit' && field(t, 'history', () => {
+          const lines = taskHistoryLines(form.history).reverse();
+          if (!lines.length) return React.createElement('div', { className: 'tl-hint' }, t('history.empty'));
+          return React.createElement('div', { style: { fontSize: 12, lineHeight: 1.7, color: 'var(--dsw-alias-label-secondary)', wordBreak: 'break-all' } },
+            lines.map((line, i) => React.createElement('div', { key: i }, line)));
+        }),
       ),
       React.createElement('div', { className: 'tl-drawer-head', style: { justifyContent: 'flex-end', borderTop: '1px solid var(--dsw-alias-border-l1)', borderBottom: 'none' } },
         React.createElement('button', { className: 'tl-btn', onClick: onClose }, t('common.cancel')),

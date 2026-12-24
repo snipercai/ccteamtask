@@ -351,6 +351,7 @@ function normalizeRemoteTask(raw: Record<string, unknown>, id: string): TaskReco
     deliverable: asText(raw.deliverable),
     taskTag: asText(raw.taskTag),
     lastUpdated: asTextOrNull(raw.lastUpdated),
+    history: asText(raw.history),
   };
 }
 
@@ -890,6 +891,7 @@ export function mapTeamTasksToRecords(
     deliverable: task.deliverable ?? '',
     taskTag: task.taskTag ?? '',
     lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+    history: '',
   }));
 }
 

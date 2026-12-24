@@ -4,6 +4,7 @@ import { db, getTeamDb } from '../db';
 import { compareByTaskSort, deriveAll, parseDate, type TaskSort, type TaskSortField } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
+import { appendTaskHistory } from '../taskHistory';
 import { evaluateFilter } from '../filter';
 import { allTaskTags, allTaskTypes, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../options';
 import { sanitizeReminderCategories, type ReminderBuiltinKey, type ReminderCategory } from '../reminderCategories';
@@ -721,8 +722,13 @@ export function ReminderView(props: Props) {
       existing: personalRecords,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
-        if (isNew) await db.tasks.add(record);
-        else await db.tasks.update(record.id, record);
+        if (isNew) {
+          await db.tasks.add(record);
+          return;
+        }
+        const existing = personalRecords.find(r => r.id === record.id);
+        const history = appendTaskHistory(existing?.history ?? record.history, existing ?? record, record);
+        await db.tasks.update(record.id, { ...record, history });
       },
     }),
     teamDrawer && identity && React.createElement(TaskDrawer, {

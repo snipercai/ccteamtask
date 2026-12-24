@@ -267,6 +267,7 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-file-action:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
 .tl-btn--recording { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .tl-btn--danger { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-label-primary-foreground); border-color: transparent; }
+.tl-btn--danger:not(:disabled):hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 85%, var(--dsw-alias-bg-overlay)); }
 .tl-msg-files { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .tl-msg-file {
   max-width: 100%; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1);

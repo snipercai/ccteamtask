@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { nameTooLong, validateTask } from '../compute';
 import { db } from '../db';
 import { tr } from '../i18n';
+import { appendTaskHistory } from '../taskHistory';
 import type { TaskDerived, TaskRecord } from '../types';
 import type { CompleteDialogState } from './CompleteTaskDialog';
 
@@ -34,7 +35,8 @@ export function useTaskInlineEdit(opts: Options) {
       setNotice({ text: tr('validation.editReverted') + ': ' + problems.map(p => tr(p.messageKey, p.params)).join('; '), error: true });
       return;
     }
-    void db.tasks.update(id, { [field]: value } as Partial<TaskDerived>);
+    const history = appendTaskHistory(record.history, record, { [field]: value } as Partial<TaskRecord>);
+    void db.tasks.update(id, { [field]: value, history } as Partial<TaskDerived>);
   };
 
   /** 状态改为已完成时弹出补充框：实际完成与工时沿用已有值作为默认值。 */
@@ -64,10 +66,14 @@ export function useTaskInlineEdit(opts: Options) {
       setCompleteDialog({ ...completeDialog, error: problems.map(p => tr(p.messageKey, p.params)).join('; ') });
       return;
     }
-    void db.tasks.update(record.id, {
+    const changes: Partial<TaskRecord> = {
       status: '已完成' as const,
       actualDate,
       ...(completeDialog.isLeaf ? { workload } : {}),
+    };
+    void db.tasks.update(record.id, {
+      ...changes,
+      history: appendTaskHistory(record.history, record, changes),
     } as Partial<TaskDerived>);
     setCompleteDialog(null);
   };

@@ -249,7 +249,9 @@ export class PersonalDB {
 
   async open(): Promise<void> {
     const data = await loadUserDb<Partial<PersonalData>>(this.userId, 'personal');
-    this.tasks.load(Array.isArray(data?.tasks) ? data.tasks : []);
+    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+    // 旧文件缺少 history 字段时按空串读取，不迁移、不主动写回。
+    this.tasks.load(tasks.map(task => ({ ...task, history: typeof task?.history === 'string' ? task.history : '' })));
     this.sync.load(Array.isArray(data?.sync) ? data.sync : []);
   }
 

@@ -2,6 +2,32 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（备份恢复页交互与加载可用性修复）
+
+### 前端（dsh-ccteamtask）
+
+- `styles.ts` 新增 `.tl-btn--danger:not(:disabled):hover` 规则，危险按钮悬停保持红色系背景，修复备份列表“恢复”按钮悬停时因通用 hover 覆盖背景而不可见的问题。
+- `BackupAdminView.tsx` 快照详情“恢复模式”区块移除 `.tl-field` 包裹（避免 `.tl-field input` 100% 宽度撑开单选按钮与样式冲突），改用独立标题与纵向单选项布局，单选按钮 `width:auto; flex:none`。
+- `BackupAdminView.tsx` 读取逻辑不再以可能过期的 `online` 标记提前报错，挂载时始终发起真实请求并用请求结果维护 `reachable` 可用状态（真正不可达才显示离线提示与禁用写操作）；“刷新”按钮不受在线标记限制，仅在加载中禁用。修复切换到备份恢复页显示“服务不可用”需手动刷新才正常的问题。
+- 同步更新前端功能需求、测试计划（新增 `TC-UI-BACKUP-06`，状态未执行）、开发指南与 CHANGELOG。
+
+### 验证与未执行
+
+- `node build.mjs` 构建通过（`lib/client.js` 已更新）；DSH 宿主内界面手工验收（`TC-UI-BACKUP-06`）与前端自动化测试（项目无测试框架）未执行。后端无改动。
+- 关于用户反馈的数据库备份恢复接口 500：仅在数据库副本上执行了当前代码的恢复回归（直接调用与 `TestClient`/本地 uvicorn HTTP 均为成功），未能复现原 500 异常，未确认线上实例的失败原因，未修改后端恢复逻辑。
+
+## 2026-12-24（个人台账任务新增历史信息字段）
+
+### 前端（dsh-ccteamtask）
+
+- 新增 `src/client/taskHistory.ts`：按 `FIELD_ORDER`（除 `id/history`）对比字段差异并生成精简修改记录 `YYYY-MM-DD HH:mm 修改 字段：旧→新；…`（仅列实际变更字段，空值显示「空」，文本值超过 12 个字符截断加 `…`，状态走词典展示），提供追加与历史行/最新一条解析；旧数据缺失 `history` 按空串兼容。
+- `TaskRecord` 新增持久化字段 `history`（17 个持久化字段）；`PERSONAL_COLUMN_IDS` 在 18 列后追加只读 `history` 列（团队台账仍使用 18 列 `COLUMN_IDS`，待办提醒列不变）。
+- 写入接入：`useTaskInlineEdit`（行内编辑与完成补填弹窗）、`TaskDetailDrawer.removeTag`（删除标签联动）、`TaskLedgerView`/`ReminderView` 个人任务抽屉保存、`chat/actions.ts` 对话助手确认修改；新建任务历史为空。
+- 展示：个人台账最右新增只读「历史信息」列（默认显示、可显隐/调宽，单元格显示最新一条、悬停标题显示全部），编辑抽屉底部新增完整历史只读区（最新在前，空时提示「暂无修改记录」）；中英文词典新增 `columns.history`、`history.action`、`history.emptyValue`、`history.empty`。
+- 序列化兼容：`FIELD_ORDER` 追加 `history`（导入别名含「历史信息/修改历史」），导入导出、三向合并与个人 GitLab 同步自动携带；`PersonalDB.open` 为旧文件缺失的 `history` 补空串（不主动写回）；团队映射（`buildTeamRows`、`mapTeamTasksToRecords`、团队导入）与同步远端解析补齐 `history`。
+- 文档同步：前端功能需求、架构、开发指南、测试计划（新增 `TC-LOCAL-13`，状态未执行）与 README、设计方案 11.1、根 README 与 CHANGELOG。
+- 验证与未执行：`node build.mjs` 构建通过（`lib/client.js` 已更新）；`taskHistory` 临时打包断言自检 9 项通过（字段顺序、空值、12 字截断、等值不记录、追加与最新一条、旧数据兼容）；`tsc --noEmit` 仅存在项目原有无关类型报错、本次改动未新增错误；前端自动化测试（项目无测试框架）、DSH 宿主内界面手工验收（`TC-LOCAL-13`）与真实 GitLab 同步联调均未执行。后端与团队台账无改动。
+
 ## 2026-12-24（新增备份恢复页与 GitLab 数据迁移备份/恢复）
 
 ### 后端（ccteamtask）

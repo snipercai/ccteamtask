@@ -8,14 +8,14 @@ function csvCell(value: unknown): string {
   return s;
 }
 
-/** 16 个持久化字段导出 CSV（带 BOM，Excel 可直接打开）。 */
+/** 17 个持久化字段导出 CSV（带 BOM，Excel 可直接打开）。 */
 export function toCsv(rows: readonly TaskRecord[]): string {
   const header = FIELD_ORDER.join(',');
   const body = rows.map(r => FIELD_ORDER.map(f => csvCell(r[f])).join(','));
   return `\uFEFF${[header, ...body].join('\r\n')}`;
 }
 
-/** JSON 导出：仅 16 个持久化字段（含 workload），不含派生列，不引入 isDeleted。 */
+/** JSON 导出：仅 17 个持久化字段（含 workload/history），不含派生列，不引入 isDeleted。 */
 export function toJson(rows: readonly TaskRecord[]): string {
   const clean = rows.map(r => {
     const o: Record<string, unknown> = {};

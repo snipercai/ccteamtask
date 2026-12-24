@@ -68,7 +68,7 @@
 |---|---|
 | [`ccteamtask设计方案V1.5.md`](ccteamtask设计方案V1.5.md) | 项目权威设计方案（需求、总体设计、数据模型、API、权限、测试场景、里程碑与决策） |
 | [`ai/README.md`](ai/README.md) | AI 研发规范索引与阅读顺序（公共规范，不按模块拆分） |
-| [`decisions/README.md`](decisions/README.md) | 技术决策记录约定（含模块归属规则） |
+| [`decisions/README.md`](decisions/README.md) | 技术决策记录约定（含模块归属规则与公共决策 `0001` 统一任务 ID、`0002` GitLab 团队数据迁移） |
 
 ### 后端模块 `ccteamtask`
 
@@ -84,7 +84,7 @@
 | [`ccteamtask/docs/development-guide.md`](../ccteamtask/docs/development-guide.md) | 后端开发指南（环境、结构、已验证命令、API 速查与调试约定） |
 | [`ccteamtask/docs/test-plan.md`](../ccteamtask/docs/test-plan.md) | 后端测试计划与执行情况 |
 | [`ccteamtask/docs/deployment-guide.md`](../ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
-| [`ccteamtask/docs/decisions/README.md`](../ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（部署载体与离线发布 `0001`） |
+| [`ccteamtask/docs/decisions/README.md`](../ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（`0001` 部署载体与离线发布、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号） |
 
 ### 前端模块 `dsh-ccteamtask`
 
@@ -98,6 +98,7 @@
 | [`dsh-ccteamtask/docs/development-guide.md`](../dsh-ccteamtask/docs/development-guide.md) | 前端开发指南：结构、构建与打包校验、启动/同步行为、开发约束与常见问题 |
 | [`dsh-ccteamtask/docs/test-plan.md`](../dsh-ccteamtask/docs/test-plan.md) | 前端测试计划（构建/打包校验已通过，界面手工验收待执行） |
 | [`dsh-ccteamtask/docs/deployment-guide.md`](../dsh-ccteamtask/docs/deployment-guide.md) | 前端插件部署与 npm 发布指南（含安装、升级回滚） |
+| [`dsh-ccteamtask/docs/decisions/README.md`](../dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004/0005` 提醒分类与顶部栏本地配置） |
 
 ## 8. 维护规则
 

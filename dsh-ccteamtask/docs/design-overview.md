@@ -54,7 +54,7 @@
 
 - 插件 id 一致性、独立安装、本地两库、离线启动、Token 存储、同步与并发、视图范围等详细规则以设计方案第二、三、六、七、九、十一、十三、十六章及附录 A（D01–D27）为准。
 - 前端相关关键决策：D03（个人库全新命名/不迁移旧库）、D16（基于既有个人台账能力构建，独立安装）、D25、D27（旧库保护）等，详见设计方案附录 A。
-- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；当前模块已记录 [`decisions/0001-team-ledger-reuse-personal.md`](decisions/0001-team-ledger-reuse-personal.md)（团队台账复刻个人台账页并纳入导入导出）。
+- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；公共决策见根目录 `docs/decisions/`（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移），当前模块已记录 [`decisions/README.md`](decisions/README.md) 中的 `0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类本地配置、`0005` 顶部统计与提醒本地配置。
 
 ## 6. 当前限制与待确认事项
 
@@ -75,6 +75,7 @@
 - [`development-guide.md`](development-guide.md) — 前端开发指南
 - [`test-plan.md`](test-plan.md) — 前端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
+- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0005`）
 - [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览
 - [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md) — 编码规范
 - [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 安全规范

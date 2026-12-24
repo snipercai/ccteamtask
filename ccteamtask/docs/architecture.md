@@ -220,6 +220,10 @@ HTTP 写请求
 - [`development-guide.md`](development-guide.md) — 后端开发指南
 - [`test-plan.md`](test-plan.md) — 后端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
+- [`decisions/README.md`](decisions/README.md) — 后端模块技术决策记录索引（`0001`–`0004`）
 - [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) — 部署载体与离线生产发布决策
+- [`decisions/0002-online-backup-restore.md`](decisions/0002-online-backup-restore.md) — 在线备份/恢复与自动备份运维模型
+- [`decisions/0003-global-task-types.md`](decisions/0003-global-task-types.md) — 团队任务类型全局元数据
+- [`decisions/0004-client-generated-task-code.md`](decisions/0004-client-generated-task-code.md) — 展示用任务编号由客户端生成
 - [`../README.md`](../README.md) — 后端模块说明
 - [`../../dsh-ccteamtask/docs/architecture.md`](../../dsh-ccteamtask/docs/architecture.md) — 前端模块架构

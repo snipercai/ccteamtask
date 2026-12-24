@@ -53,7 +53,7 @@ npm pack --dry-run
 已验证结果（`dsh-ccteamtask@0.1.0`）：
 
 - `lib/client.js` 首行为 `window.__ModuleLoader__.load({ id: "dsh-ccteamtask", ...`，模块 ID 与插件 id 一致。
-- `npm pack --dry-run` 列出 18 个文件：`README.md`、`package.json`、`index.js`、`lib/client.js`、`cordis.patch.yml`、`icon.svg`、`locale/*.json`、`docs/` 下文档（当前 10 篇：`README.md`、`functional-requirements.md`、`design-overview.md`、`architecture.md`、`security.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md` 与 `decisions/README.md`、`decisions/0001-team-ledger-reuse-personal.md`）；不包含 `node_modules` 或本地临时文件。
+- `npm pack --dry-run` 列出 22 个文件：`README.md`、`package.json`、`index.js`、`lib/client.js`、`cordis.patch.yml`、`icon.svg`、`locale/*.json`、`docs/` 下文档（当前 14 篇：`README.md`、`functional-requirements.md`、`design-overview.md`、`architecture.md`、`security.md`、`development-guide.md`、`test-plan.md`、`deployment-guide.md`、`decisions/README.md` 与 `decisions/0001-team-ledger-reuse-personal.md` 至 `decisions/0005-topbar-config.md`）；不包含 `node_modules` 或本地临时文件。
 - `package.json` 的 `files` 包含 `docs`，模块文档随包发布；更新文档后需重新执行 `npm pack --dry-run` 校验清单。
 
 ## 4. 安装插件（使用者）

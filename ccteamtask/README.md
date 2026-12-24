@@ -53,7 +53,7 @@ Copy-Item .env.example .env                                              # 统�
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。
 - 配置：统一在 `ccteamtask/.env`（模板 `.env.example`，不提交）；`HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`（默认 `*` 放通所有来源，可改为逗号分隔白名单；仅允许 `Authorization`/`Content-Type` 头）、`BACKUP_ENABLED`、`BACKUP_TIME`、`BACKUP_DIR`、`BACKUP_RETENTION_DAYS`。管理员通过 `/api/v1/admin/backups*` 手工备份/恢复并查看操作记录；旧备份默认保留 30 天并在成功自动/手工备份后清理；详情见 [API 设计](docs/api-design.md)。
 - 详细 API 与 DTO 见 [API 设计](docs/api-design.md)，数据库结构见 [数据库设计](docs/database-design.md)。
-- 离线生产发布打包、本地（Linux/Windows）/Docker/K8s 部署、备份与安全说明见 [后端部署指南](docs/deployment-guide.md)；部署载体决策见 [模块决策 0001](docs/decisions/0001-deployment-offline-release.md)。
+- 离线生产发布打包、本地（Linux/Windows）/Docker/K8s 部署、备份与安全说明见 [后端部署指南](docs/deployment-guide.md)；技术决策见 [模块决策目录](docs/decisions/README.md)（`0001` 部署载体、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号）。
 
 ## 5. 关键约束
 
@@ -77,4 +77,4 @@ Copy-Item .env.example .env                                              # 统�
 - [`docs/development-guide.md`](docs/development-guide.md) — 后端开发指南（含 API 速查）
 - [`docs/test-plan.md`](docs/test-plan.md) — 后端测试计划与执行情况
 - [`docs/deployment-guide.md`](docs/deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
-- [`docs/decisions/README.md`](docs/decisions/README.md) — 后端模块技术决策（部署载体与离线生产发布 `0001`）
+- [`docs/decisions/README.md`](docs/decisions/README.md) — 后端模块技术决策索引（`0001`–`0004`）

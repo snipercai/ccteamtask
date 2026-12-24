@@ -38,6 +38,7 @@ backup.db
 *.log
 
 # IDE / 操作系统
+.trae/
 .idea/
 .DS_Store
 Thumbs.db

@@ -206,4 +206,5 @@ flowchart TB
 - [`development-guide.md`](development-guide.md) — 前端开发指南
 - [`test-plan.md`](test-plan.md) — 前端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
+- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0005`）
 - [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览

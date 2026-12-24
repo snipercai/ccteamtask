@@ -2,6 +2,17 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（补充公共与模块技术决策记录）
+
+### 文档与决策记录
+
+- 新增公共决策 `docs/decisions/0001-unified-task-ids.md`（统一任务内部 ID 与存量迁移）、`0002-gitlab-team-data-migration.md`（GitLab 团队数据迁移备份/恢复）。
+- 新增后端模块决策 `ccteamtask/docs/decisions/0002-online-backup-restore.md`（在线备份/恢复与自动备份运维）、`0003-global-task-types.md`（全局任务类型元数据）、`0004-client-generated-task-code.md`（展示用任务编号由客户端生成）。
+- 新增前端模块决策 `dsh-ccteamtask/docs/decisions/0002-reminder-dual-ledger-edit.md`（待办提醒聚合双台账并复用团队编辑）、`0003-gitlab-per-ledger-sync.md`（GitLab 分台账同步与团队单向备份）、`0004-reminder-category-config.md`（待办提醒分类本地配置）、`0005-topbar-config.md`（顶部统计与提醒栏本地配置，按实际实现记录 16 项统计）。
+- 同步更新根目录、后端、前端 `docs/decisions/README.md` 索引，以及各模块 `docs/README.md`、设计概览、架构/安全/部署参考资料与根 README；前端打包清单按 `npm pack --dry-run` 实测更新为 22 个文件（`docs/` 下 14 篇）。
+- `.gitignore` 新增 `.trae/` 忽略规则（本地计划目录不纳入版本控制）。
+- 本次仅文档与忽略规则变更，未修改业务代码；Markdown 相对链接校验通过。
+
 ## 2026-12-24（统一团队与个人台账任务内部 ID 格式）
 
 ### 后端（ccteamtask）

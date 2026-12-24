@@ -58,7 +58,7 @@
 
 - 数据模型、API、权限矩阵、同步、归档恢复、审计、安全等详细规则以设计方案第四、六、七、八、九、十、十二、十三章及附录 A（D01–D27）为准；模块实现细节分别见 `database-design.md`、`api-design.md`、`architecture.md`、`security.md`。
 - 关键决策：D02/D13（服务端唯一权威）、D03/D25/D27（前端本地库与旧库保护，后端不接触个人数据）、D16（独立插件安装）等，详见设计方案附录 A。
-- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；模块专属决策见 [`decisions/README.md`](decisions/README.md)（已记录 `0001` 部署载体与离线生产发布）。
+- 新增或变更技术决策按 [`../../docs/decisions/README.md`](../../docs/decisions/README.md) 记录；公共决策见根目录 `docs/decisions/`（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移），模块专属决策见 [`decisions/README.md`](decisions/README.md)（`0001` 部署、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号）。
 
 ## 6. 当前限制与待确认事项
 
@@ -83,6 +83,9 @@
 - [`test-plan.md`](test-plan.md) — 后端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 后端部署指南（离线打包与本地/Docker/K8s 部署）
 - [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) — 部署载体与离线生产发布决策
+- [`decisions/0002-online-backup-restore.md`](decisions/0002-online-backup-restore.md) — 在线备份/恢复与自动备份运维模型
+- [`decisions/0003-global-task-types.md`](decisions/0003-global-task-types.md) — 团队任务类型全局元数据
+- [`decisions/0004-client-generated-task-code.md`](decisions/0004-client-generated-task-code.md) — 展示用任务编号由客户端生成
 - [`../../dsh-ccteamtask/docs/design-overview.md`](../../dsh-ccteamtask/docs/design-overview.md) — 前端模块设计概览
 - [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md) — 编码规范
 - [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md) — 安全规范

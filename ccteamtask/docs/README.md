@@ -18,7 +18,7 @@
 | [`development-guide.md`](development-guide.md) | 后端开发指南：开发环境、实际结构、已验证命令、API 速查与调试约定 |
 | [`test-plan.md`](test-plan.md) | 后端测试计划与执行情况（认证、权限、指派、审计、归档恢复、并发与事务） |
 | [`deployment-guide.md`](deployment-guide.md) | 后端部署指南：离线生产发布打包、本地（Linux/Windows）/Docker/K8s 部署、配置、验证、备份、升级回滚与运维 |
-| [`decisions/README.md`](decisions/README.md) | 后端模块技术决策目录说明（含 `0001` 部署载体与离线生产发布决策） |
+| [`decisions/README.md`](decisions/README.md) | 后端模块技术决策目录说明（含 `0001` 部署、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号） |
 
 ## 3. 权威依据与不重复维护原则
 

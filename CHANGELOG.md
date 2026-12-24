@@ -2,6 +2,20 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（台账助手对齐 DSH 宿主工具与审批）
+
+### 前端（dsh-ccteamtask）
+
+- `chat/context.ts` 调整台账助手提示词：移除“不要调用任何宿主工具”，允许调用 `web_search`/`web_fetch`/`pwsh` 等当前会话提供的工具查询外部网页、GitHub 等信息；台账修改仍仅通过最终回答末尾的 `ledger-actions` 动作块并经人工确认写入，禁止用工具直接修改台账数据；需要澄清时改用自然语言反问（不调用 `ask_user_question`）。
+- `index.ts` / `WorkbenchRoot.tsx` / `LedgerChatPanel.tsx` 桥接并透传可选 `uiSession`：订阅当前台账会话的 `pendingInteractions`，在对话区显示工具审批条（含工具名、原因及“允许一次/拒绝”按钮，失败时显示错误提示）；运行态根据当前 turn 的 `tool/call`/`tool/result` 事件显示活跃工具名。
+- 中英文词典新增 `chat.thinkingTool` 与 `chat.approval.*` 文案，`styles.ts` 新增审批条样式（仅使用宿主语义 token）。
+- 新增模块决策 `dsh-ccteamtask-0006`，同步更新模块功能需求、架构、开发指南、测试计划（新增 `TC-UI-CHAT-01`～`04`，状态未执行）、插件 README 与决策索引。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 未执行：DSH 宿主内界面手工验收（外部网页/GitHub 工具调用、审批条允许/拒绝、台账确认弹窗、自然语言反问）、前端自动化测试（项目无测试框架）；后端无改动。
+
 ## 2026-12-24（归档页支持个人台账与已归档任务彻底删除）
 
 ### 后端（ccteamtask）

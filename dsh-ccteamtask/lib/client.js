@@ -384,6 +384,11 @@ var zh_default = {
   "chat.expand": "\u5C55\u5F00",
   "chat.empty": "\u53EF\u4EE5\u95EE\uFF1A\u672C\u5468\u6709\u54EA\u4E9B\u5EF6\u671F\u4EFB\u52A1\uFF1F\u6216\uFF1A\u628A SP-02 \u6807\u8BB0\u4E3A\u5DF2\u5B8C\u6210\uFF0C\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u4ECA\u5929\uFF0C\u5DE5\u4F5C\u91CF 6 \u5C0F\u65F6\u3002",
   "chat.thinking": "\u6B63\u5728\u56DE\u590D\u2026",
+  "chat.thinkingTool": "\u6B63\u5728\u4F7F\u7528\u5DE5\u5177\uFF1A{name}\u2026",
+  "chat.approval.title": "\u52A9\u624B\u8BF7\u6C42\u6388\u6743\u4F7F\u7528\u5DE5\u5177\uFF1A{tool}",
+  "chat.approval.allow": "\u5141\u8BB8\u4E00\u6B21",
+  "chat.approval.reject": "\u62D2\u7EDD",
+  "chat.approval.failed": "\u5904\u7406\u6388\u6743\u8BF7\u6C42\u5931\u8D25",
   "chat.unavailable": "\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u4F1A\u8BDD\u80FD\u529B\uFF0C\u5BF9\u8BDD\u529F\u80FD\u6682\u4E0D\u53EF\u7528\u3002",
   "chat.sendFailed": "\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5",
   "chat.parseFailed": "\u65E0\u6CD5\u89E3\u6790\u64CD\u4F5C\u6307\u4EE4\uFF0C\u672C\u6B21\u672A\u4FEE\u6539\u53F0\u8D26",
@@ -989,6 +994,11 @@ var en_default = {
   "chat.expand": "Expand",
   "chat.empty": "Try: which tasks are delayed this week? Or: mark SP-02 as done with today's actual date and 6 hours workload.",
   "chat.thinking": "Replying\u2026",
+  "chat.thinkingTool": "Using tool: {name}\u2026",
+  "chat.approval.title": "Assistant requests approval for tool: {tool}",
+  "chat.approval.allow": "Allow once",
+  "chat.approval.reject": "Reject",
+  "chat.approval.failed": "Failed to handle approval request",
   "chat.unavailable": "This host does not expose session capability; the chat assistant is unavailable.",
   "chat.sendFailed": "Failed to send; please retry",
   "chat.parseFailed": "Could not parse the operation instructions; nothing was changed",
@@ -31067,6 +31077,10 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-msg--system { align-self: center; max-width: 90%; padding: 2px 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); background: transparent; }
 .tl-msg--error { color: var(--dsw-alias-state-error-primary); }
 .tl-msg--pending { color: var(--dsw-alias-label-secondary); font-style: italic; }
+.tl-approval { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-bg-layer-2); font-size: 12px; }
+.tl-approval-title { font-weight: 600; color: var(--dsw-alias-label-primary); }
+.tl-approval-reason { color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+.tl-approval-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .tl-chat-input { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
 .tl-chat-input textarea {
   width: 100%; height: 48px; box-sizing: border-box; resize: none; padding: 6px 8px;
@@ -122345,7 +122359,9 @@ function buildChatPrompt(userText, snapshot, today) {
     '- {"op":"batchUpdate","targets":[{id|taskId|name}],"patch":{\u5B57\u6BB5:\u65B0\u503C}}',
     '- {"op":"delete","targets":[{id|taskId|name}]}',
     "\u89C4\u5219\uFF1A",
-    "- \u53EA\u8F93\u51FA\u4E00\u4E2A\u52A8\u4F5C\u5757\uFF0C\u5355\u6B21\u6700\u591A 50 \u6761\u52A8\u4F5C\uFF1B\u4E0D\u8981\u8C03\u7528\u4EFB\u4F55\u5BBF\u4E3B\u5DE5\u5177\uFF0C\u4E0D\u8981\u7F16\u9020\u4EFB\u52A1 ID\u3002",
+    "- \u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u53EA\u5728\u6700\u7EC8\u56DE\u7B54\u672B\u5C3E\u8F93\u51FA\u4E00\u4E2A ```ledger-actions \u52A8\u4F5C\u5757\uFF08\u5355\u6B21\u6700\u591A 50 \u6761\u52A8\u4F5C\uFF09\uFF1B\u6CA1\u6709\u4FEE\u6539\u65F6\u4E0D\u8F93\u51FA\u52A8\u4F5C\u5757\uFF1B\u4E0D\u8981\u7F16\u9020\u4EFB\u52A1 ID\u3002",
+    "- \u9700\u8981\u67E5\u8BE2\u5916\u90E8\u7F51\u9875\u3001GitHub\u3001\u672C\u673A\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u65F6\uFF0C\u53EF\u6B63\u5E38\u8C03\u7528\u5F53\u524D\u4F1A\u8BDD\u63D0\u4F9B\u7684\u5DE5\u5177\uFF08\u5982 web_search\u3001web_fetch\u3001pwsh \u7B49\uFF09\uFF1B\u4E0D\u8981\u4F7F\u7528\u5DE5\u5177\u76F4\u63A5\u4FEE\u6539\u53F0\u8D26\u6570\u636E\uFF08\u672C\u5730\u5E93\u6587\u4EF6\u6216\u5E94\u7528\u72B6\u6001\uFF09\u3002",
+    "- \u9700\u8981\u5411\u7528\u6237\u8865\u5145\u786E\u8BA4\u65F6\u76F4\u63A5\u7528\u81EA\u7136\u8BED\u8A00\u63D0\u95EE\uFF0C\u4E0D\u8981\u8C03\u7528 ask_user_question\u3002",
     "- \u72B6\u6001\u53EA\u80FD\u662F \u5F85\u542F\u52A8 / \u8FDB\u884C\u4E2D / \u5DF2\u5B8C\u6210 / \u6682\u505C / \u53D6\u6D88\uFF1B\u65E5\u671F\u683C\u5F0F YYYY-MM-DD\u3002",
     "- \u6807\u8BB0\u4E3A\u300C\u5DF2\u5B8C\u6210\u300D\u65F6\u5FC5\u987B\u540C\u65F6\u7ED9\u51FA actualDate \u4E0E workload\uFF08\u5C0F\u65F6\uFF09\u3002",
     "- \u5220\u9664\u7236\u4EFB\u52A1\u4F1A\u9012\u5F52\u5220\u9664\u540E\u4EE3\uFF0C\u6267\u884C\u524D\u4F1A\u7531\u7528\u6237\u786E\u8BA4\u3002",
@@ -122736,6 +122752,10 @@ var VoiceRecording = class {
 var SESSION_KEY = "dsh-ccteamtask:chat-session-id";
 var COLLAPSED_KEY = "dsh-ccteamtask:chat-collapsed";
 var HINT_KEY = "dsh-ccteamtask:chat-hint-dismissed";
+function isApprovalInteraction(value) {
+  if (!value || typeof value.answer !== "function") return false;
+  return value.kind === "approval" || typeof value.toolName === "string";
+}
 function readFlag(key) {
   return scopedGetItem(key) === "1";
 }
@@ -122844,6 +122864,7 @@ function LedgerChatPanel({
   sessions,
   fileUpload,
   modelDirectories,
+  uiSession,
   speech,
   skills,
   sessionHome
@@ -122857,6 +122878,8 @@ function LedgerChatPanel({
   const [notice, setNotice] = (0, import_react31.useState)(null);
   const [systemMessages, setSystemMessages] = (0, import_react31.useState)([]);
   const [plan, setPlan] = (0, import_react31.useState)(null);
+  const [pendingApproval, setPendingApproval] = (0, import_react31.useState)(null);
+  const [activeSessionId, setActiveSessionId] = (0, import_react31.useState)(null);
   const [collapsed, setCollapsed] = (0, import_react31.useState)(() => readFlag(COLLAPSED_KEY));
   const [hintOpen, setHintOpen] = (0, import_react31.useState)(() => !readFlag(HINT_KEY));
   const [attachments, setAttachments] = (0, import_react31.useState)([]);
@@ -122970,6 +122993,7 @@ function LedgerChatPanel({
     releaseRef.current?.();
     bindingRef.current = reference.binding;
     const binding = reference.binding;
+    setActiveSessionId(String(binding.session.sessionId));
     bindModelDirectory(binding);
     const publishEntries = () => setEntries([...binding.eventSource.getSnapshot().entries]);
     const publishRunning = () => setRunning(Boolean(binding.session.getSnapshot().running));
@@ -123028,10 +123052,24 @@ function LedgerChatPanel({
     releaseRef.current?.();
     releaseRef.current = null;
     bindingRef.current = null;
+    setActiveSessionId(null);
     clearModelDirectory();
     setEntries([]);
     setRunning(false);
   }, [clearModelDirectory]);
+  (0, import_react31.useEffect)(() => {
+    const store = uiSession?.pendingInteractions;
+    if (!store || typeof store.getSnapshot !== "function" || typeof store.subscribe !== "function" || !activeSessionId) {
+      setPendingApproval(null);
+      return void 0;
+    }
+    const publish = () => {
+      const interaction = store.getSnapshot().get(activeSessionId);
+      setPendingApproval(isApprovalInteraction(interaction) ? interaction : null);
+    };
+    publish();
+    return store.subscribe(publish);
+  }, [uiSession, activeSessionId]);
   (0, import_react31.useEffect)(() => {
     aliveRef.current = true;
     return () => {
@@ -123494,6 +123532,65 @@ function LedgerChatPanel({
       appendSystem(t2(result.messageKey ?? "chat.rejected"), true);
     }
   };
+  const answerApproval = async (decision) => {
+    const pending = pendingApproval;
+    if (!pending) return;
+    try {
+      await pending.answer(decision);
+      setPendingApproval((prev) => prev === pending ? null : prev);
+    } catch (error2) {
+      setNotice({ key: "chat.approval.failed", error: true, detail: error2 instanceof Error ? error2.message : void 0 });
+    }
+  };
+  let activeToolName = null;
+  let turnStart = 0;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const entry = entries[i];
+    if (entry?.type === "event" && entry.event?.type === "turn/start") {
+      turnStart = i + 1;
+      break;
+    }
+  }
+  const pendingTools = /* @__PURE__ */ new Map();
+  for (let i = turnStart; i < entries.length; i++) {
+    const entry = entries[i];
+    if (entry?.type !== "event") continue;
+    const event = entry.event;
+    if (event?.type === "tool/call") {
+      const callId = String(event.data?.callId ?? event.seq);
+      pendingTools.set(callId, String(event.data?.name ?? "tool"));
+    } else if (event?.type === "tool/result") {
+      const callId = String(event.data?.message?.toolCallId ?? event.data?.toolCallId ?? event.data?.callId ?? "");
+      if (callId) pendingTools.delete(callId);
+    }
+  }
+  const toolNames = [...pendingTools.values()];
+  activeToolName = toolNames.length > 0 ? toolNames[toolNames.length - 1] : null;
+  const approvalReason = pendingApproval ? pendingApproval.displayReason?.["zh"] ?? pendingApproval.displayReason?.en ?? pendingApproval.reason ?? "" : "";
+  const approvalBar = pendingApproval && import_react31.default.createElement(
+    "div",
+    { className: "tl-approval" },
+    import_react31.default.createElement(
+      "div",
+      { className: "tl-approval-title" },
+      t2("chat.approval.title", { tool: pendingApproval.toolName ?? "" })
+    ),
+    Boolean(approvalReason) && import_react31.default.createElement("div", { className: "tl-approval-reason" }, String(approvalReason)),
+    import_react31.default.createElement(
+      "div",
+      { className: "tl-approval-actions" },
+      import_react31.default.createElement("button", {
+        className: "tl-btn",
+        disabled: pendingApproval.answerable === false,
+        onClick: () => void answerApproval("rejected")
+      }, t2("chat.approval.reject")),
+      import_react31.default.createElement("button", {
+        className: "tl-btn tl-btn--primary",
+        disabled: pendingApproval.answerable === false,
+        onClick: () => void answerApproval("allowed-once")
+      }, t2("chat.approval.allow"))
+    )
+  );
   const issueCount = plan ? plan.rows.reduce((sum3, row) => sum3 + row.issues.length, 0) : 0;
   const options = modelOptions(modelState);
   const modelValue = currentModelValue(modelState);
@@ -123538,6 +123635,7 @@ function LedgerChatPanel({
       className: "tl-notice" + (notice.error ? " tl-notice--error" : ""),
       onClick: () => setNotice(null)
     }, t2(notice.key) + (notice.detail ? `: ${notice.detail}` : "")),
+    approvalBar,
     !sessions && import_react31.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
     messages.length === 0 && import_react31.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
     messages.map((message) => import_react31.default.createElement(
@@ -123557,7 +123655,11 @@ function LedgerChatPanel({
       ),
       message.text
     )),
-    running2 && import_react31.default.createElement("div", { className: "tl-msg tl-msg--assistant tl-msg--pending" }, t2("chat.thinking"))
+    running2 && import_react31.default.createElement(
+      "div",
+      { className: "tl-msg tl-msg--assistant tl-msg--pending" },
+      activeToolName ? t2("chat.thinkingTool", { name: activeToolName }) : t2("chat.thinking")
+    )
   );
   const attachmentBar = attachments.length > 0 && import_react31.default.createElement(
     "div",
@@ -124087,6 +124189,7 @@ function WorkbenchRoot(props) {
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
         modelDirectories: aiServices?.modelDirectories,
+        uiSession: aiServices?.uiSession,
         speech: aiServices?.speech,
         skills: aiServices?.skills,
         sessionHome: aiServices?.sessionHome
@@ -124447,7 +124550,8 @@ function apply(ctx) {
   const sessionHome = createSessionHomeResolver(ctx, uiWorkspace);
   const fileUpload = ctx.get?.("fileUpload");
   const modelDirectories = ctx.get?.("modelDirectories");
-  log("info", "apply", `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)}`);
+  const uiSession = ctx.get?.("uiSession");
+  log("info", "apply", `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)} uiSession=${Boolean(uiSession)}`);
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();
     return () => stopScheduler();
@@ -124471,6 +124575,7 @@ function apply(ctx) {
           skills,
           fileUpload,
           modelDirectories,
+          uiSession: uiSession ?? ctx.get?.("uiSession"),
           sessionHome
         }
       })

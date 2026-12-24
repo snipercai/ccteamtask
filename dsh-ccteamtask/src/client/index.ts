@@ -60,6 +60,13 @@ function createSessionHomeResolver(
     const items = workspaces.list.getSnapshot().items ?? [];
     const existing = items.find((item: any) => typeof item.path === 'string' && normalize(item.path) === normalize(path));
     if (existing) {
+      if (title && existing.title !== title && typeof workspaces.rename === 'function') {
+        try {
+          await workspaces.rename(existing.workspaceId, title);
+        } catch {
+          // 重命名失败不影响归属。
+        }
+      }
       log('info', 'workspace', `reuse ledger workspace: ${String(existing.workspaceId)}`);
       return { workspaceId: existing.workspaceId, cwd: existing.path };
     }

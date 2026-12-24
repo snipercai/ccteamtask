@@ -14,6 +14,8 @@ export const TEAM_CSS = `
 .tm-table th { background: var(--dsw-alias-bg-layer-1); position: sticky; top: 0; z-index: 1; font-weight: 600; }
 .tm-cell-wrap { white-space: pre-wrap; word-break: break-word; max-width: 260px; }
 .tm-row-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+.tm-actions-grid { display: flex; flex-wrap: nowrap; gap: 4px; }
+.tm-actions-grid .tl-btn { padding: 2px 5px; white-space: nowrap; }
 .tm-modal-mask { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
   padding: 24px; background: rgba(0, 0, 0, 0.35); }
 .tm-login-card { width: 420px; max-width: 100%; padding: 20px; border: 1px solid var(--dsw-alias-border-l1);

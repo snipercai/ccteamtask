@@ -34,6 +34,7 @@ import {
   type TaskTypeOption,
 } from '../../types';
 import { CompleteTaskDialog } from '../../views/CompleteTaskDialog';
+import { CompactHScroll } from '../../views/CompactHScroll';
 import { EditableCell, type EditableKind, type SelectOption } from '../../views/EditableCell';
 import { FilterPanel } from '../../views/FilterPanel';
 import { ImportDialog, type ImportAnalyzer } from '../../views/ImportDialog';
@@ -193,6 +194,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const [exportOpen, setExportOpen] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshMsg, setRefreshMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTeamTaskEdit({ t, online, setNotice });
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
   const [showFilter, setShowFilter] = useState(false);
@@ -398,6 +400,20 @@ export function TeamLedgerView({ t, identity, online }: Props) {
     }).map(r => r.id);
   }, [rows, visibleIds, hitSet, selectableSet]);
 
+  // 勾选/取消父任务时级联其后代任务。
+  const descendantIds = useCallback((id: string) => {
+    const out: string[] = [];
+    const stack = [id];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      for (const child of childrenMap.get(cur) ?? []) {
+        out.push(child.id);
+        stack.push(child.id);
+      }
+    }
+    return out;
+  }, [childrenMap]);
+
   const depthMap = useMemo(() => {
     const depths = new Map<string, number>();
     for (const r of rows) {
@@ -466,12 +482,13 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const refresh = async () => {
     setRefreshing(true);
     setNotice(null);
+    setRefreshMsg(null);
     try {
       await syncNow();
-      setNotice({ text: t('team.synced') });
+      setRefreshMsg({ text: t('team.synced') });
     } catch (err) {
-      if (err instanceof ApiRequestError && err.status !== 401) setNotice({ text: err.message, error: true });
-      else if (!(err instanceof ApiRequestError)) setNotice({ text: '同步失败', error: true });
+      if (err instanceof ApiRequestError && err.status !== 401) setRefreshMsg({ text: err.message, error: true });
+      else if (!(err instanceof ApiRequestError)) setRefreshMsg({ text: '同步失败', error: true });
     } finally {
       setRefreshing(false);
     }
@@ -513,10 +530,16 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             disabled={disabled}
             checked={selected.has(row.id)}
             onChange={e => {
+              const cascade = [row.id, ...descendantIds(row.id)];
               setSelected(prev => {
                 const n = new Set(prev);
-                if (e.target.checked) n.add(row.id);
-                else n.delete(row.id);
+                for (const target of cascade) {
+                  if (e.target.checked) {
+                    if (selectableSet.has(target) && !(hitSet && !hitSet.has(target))) n.add(target);
+                  } else {
+                    n.delete(target);
+                  }
+                }
                 return n;
               });
             }}
@@ -734,7 +757,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   }, [
     t, selected, idSet, filteredChildren, today, records, selectableIds, selectableSet, hitSet,
     taskTypeOptions, tagOptions, headerMinSize, depthMap, sort, beginResizeGuide,
-    online, identity, patchCell,
+    online, identity, patchCell, descendantIds,
   ]);
 
   const table = useReactTable({
@@ -860,6 +883,11 @@ export function TeamLedgerView({ t, identity, online }: Props) {
           <button className="tl-btn" onClick={() => void refresh()} disabled={refreshing || !online}>
             {refreshing ? '同步中…' : '刷新'}
           </button>
+          {refreshMsg && (
+            <span style={{ fontSize: 12, color: refreshMsg.error ? 'var(--dsw-alias-state-error-primary)' : 'var(--dsw-alias-label-secondary)' }}>
+              {refreshMsg.text}
+            </span>
+          )}
           <div className="tl-grow" />
           <span className="tm-muted">共 {records.length} 个任务 · 当前用户 {identity.name}</span>
           <button
@@ -905,8 +933,8 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             {notice.text}
           </div>
         )}
-        <div className="tl-table-wrap tl-table-wrap--scroll-x" ref={parentRef}>
-          <div style={{ height: totalSize, position: 'relative', width: tableWidth + 240, minWidth: '100%' }}>
+        <CompactHScroll fill scrollRef={parentRef} contentWidth={tableWidth}>
+          <div style={{ height: totalSize, position: 'relative', width: tableWidth, minWidth: '100%' }}>
             <table className="tl-table" style={{ width: tableWidth }}>
               <thead>
                 {table.getHeaderGroups().map(hg => (
@@ -956,7 +984,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             </table>
           </div>
           {tableRows.length === 0 && <div className="tl-empty">{t('common.empty')}</div>}
-        </div>
+        </CompactHScroll>
       </div>
 
       {showPageSettings && (

@@ -43,11 +43,7 @@ export const CSS = `
 }
 .tl-page { display: flex; flex-direction: column; overflow: hidden; }
 .tl-table-wrap { flex: 1; overflow: auto; position: relative; }
-.tl-table-wrap.tl-table-wrap--scroll-x { overflow-x: scroll; scrollbar-color: var(--dsw-alias-border-l2) var(--dsw-alias-bg-layer-1); }
-.tl-table-wrap--scroll-x::-webkit-scrollbar { width: 10px; height: 10px; }
-.tl-table-wrap--scroll-x::-webkit-scrollbar-track { background: var(--dsw-alias-bg-layer-1); border-top: 1px solid var(--dsw-alias-border-l1); }
-.tl-table-wrap--scroll-x::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l2); border-radius: 5px; border: 2px solid var(--dsw-alias-bg-layer-1); }
-.tl-table-wrap--scroll-x::-webkit-scrollbar-thumb:hover { background: var(--dsw-alias-label-secondary); }
+
 .tl-resize-guide { position: fixed; width: 0; border-left: 1px solid var(--dsw-alias-brand-primary); pointer-events: none; z-index: 100; }
 table.tl-table { border-collapse: separate; border-spacing: 0; font-size: var(--tl-font-size, 12px); table-layout: fixed; }
 .tl-table .tl-select, .tl-table .tl-input, .tl-table .tl-cell-input { font-size: var(--tl-font-size, 12px); }
@@ -468,6 +464,30 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-cat-editor .tl-filter-panel { margin: 0; }
 .tl-reminder-scroll { flex: 1; overflow: auto; }
 .tl-reminder-section { border-bottom: 1px solid var(--dsw-alias-border-l1); }
+.tl-xwrap { position: relative; min-width: 0; }
+.tl-xwrap--fill { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tl-xwrap--fill > .tl-table-wrap { flex: 1; min-height: 0; }
+.tl-xscroll-h { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -ms-overflow-style: none; }
+.tl-xscroll-h::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.tl-xscroll-v { overflow: auto; }
+.tl-xscroll-v::-webkit-scrollbar { width: 10px; height: 10px; }
+.tl-xscroll-v::-webkit-scrollbar:horizontal { display: none; width: 0; height: 0; }
+.tl-xscroll-v::-webkit-scrollbar-track { background: var(--dsw-alias-bg-layer-1); }
+.tl-xscroll-v::-webkit-scrollbar-thumb { background: var(--dsw-alias-border-l2); border-radius: 5px; border: 2px solid var(--dsw-alias-bg-layer-1); }
+.tl-xscroll-v::-webkit-scrollbar-thumb:hover { background: var(--dsw-alias-label-secondary); }
+.tl-xbar {
+  width: min(180px, 32%); height: 6px; margin: 2px 12px 5px auto;
+  position: relative; border-radius: 999px; cursor: pointer; touch-action: none; flex: none;
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 3%, transparent);
+}
+.tl-xthumb {
+  position: absolute; top: 0; bottom: 0; border-radius: 999px; cursor: grab; touch-action: none;
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+  transition: background-color .12s ease;
+}
+.tl-xthumb:hover, .tl-xthumb:active {
+  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 18%, transparent);
+}
 .tl-reminder-title {
   display: flex; align-items: baseline; gap: 8px;
   padding: 10px 12px 6px; font-size: 13px; font-weight: 600;

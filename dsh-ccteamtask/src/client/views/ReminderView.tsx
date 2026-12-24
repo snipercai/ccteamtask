@@ -1,11 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { db } from '../db';
+import type { Identity } from '../auth/tokenStore';
+import { db, getTeamDb } from '../db';
 import { deriveAll, parseDate } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
 import { allTaskTags, allTaskTypes, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../options';
 import { useTablePrefs } from '../store';
-import { statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type TaskDerived } from '../types';
+import type { TaskTypeSummary, UserSummary } from '../teamStore';
+import { canCreateChildHint, canModifyHint } from '../team/perm';
+import { useTeamTaskEdit, type TeamEditableRow } from '../team/useTeamTaskEdit';
+import { buildTeamRows } from '../team/views/TeamLedgerView';
+import { TaskDrawer } from '../team/views/TaskDrawer';
+import { splitTaskTags, statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type TaskDerived, type TaskTypeOption } from '../types';
 import { PageSettingsModal } from './PageSettingsModal';
 import { TagSelect } from './TagSelect';
 import { ResizeGuide, useResizeGuide } from './ResizeGuide';
@@ -14,19 +20,28 @@ import { CompleteTaskDialog } from './CompleteTaskDialog';
 import { useTaskInlineEdit } from './useTaskInlineEdit';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
 
-interface Props { t: Translate }
+interface Props {
+  t: Translate;
+  identity: Identity | null;
+  online: boolean;
+}
 
 const UNFINISHED = ['进行中', '待启动', '暂停'];
 
-/** 列顺序与个人台账 COLUMN_IDS 保持一致。 */
+type ReminderRow =
+  | (TaskDerived & { source: 'personal' })
+  | (TeamEditableRow & { source: 'team' });
+
+/** 列顺序与个人台账 COLUMN_IDS 保持一致，并在首列标明任务来源。 */
 const COLUMNS = [
-  'parentId', 'taskType', 'taskId', 'name', 'owner', 'status', 'plannedDate', 'actualDate',
+  'source', 'parentId', 'taskType', 'taskId', 'name', 'owner', 'status', 'plannedDate', 'actualDate',
   'delayDays', 'workload', 'progress', 'riskNext', 'deliverable', 'taskTag', 'lastUpdated',
 ] as const;
 
 type ReminderColumnId = (typeof COLUMNS)[number];
 
 const DEFAULT_WIDTHS: Record<ReminderColumnId, number> = {
+  source: 96,
   parentId: 160,
   taskType: 100,
   taskId: 100,
@@ -67,15 +82,40 @@ function shiftDay(base: Date, days: number): Date {
 }
 
 export function ReminderView(props: Props) {
-  const { t } = props;
+  const { t, identity, online } = props;
   const today = useToday();
-  const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const derived = useMemo(() => deriveAll(records, today), [records, today]);
+  const personalRecords = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers =
+    useLiveQuery(async () => {
+      const row = await getTeamDb().kv.get('users');
+      return (row?.value as UserSummary[]) ?? [];
+    }, []) ?? [];
+  const teamTaskTypes =
+    useLiveQuery(async () => {
+      const row = await getTeamDb().kv.get('taskTypes');
+      return (row?.value as TaskTypeSummary[]) ?? [];
+    }, []) ?? [];
+  const teamTypeOptions = useMemo<TaskTypeOption[]>(
+    () => teamTaskTypes.map(item => ({ code: item.code, name: item.name })),
+    [teamTaskTypes],
+  );
+  const personalDerived = useMemo(() => deriveAll(personalRecords, today), [personalRecords, today]);
+  const teamRows = useMemo(() => buildTeamRows(teamTasks, teamUsers, today), [teamTasks, teamUsers, today]);
+  const rows = useMemo<ReminderRow[]>(() => [
+    ...personalDerived.map(r => ({ ...r, source: 'personal' as const })),
+    ...teamRows.map(r => ({ ...r, source: 'team' as const })),
+  ], [personalDerived, teamRows]);
+  const teamEditableSet = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of teamRows) if (canModifyHint(identity, r.teamTask, teamTasks)) set.add(r.id);
+    return set;
+  }, [teamRows, identity, teamTasks]);
 
   // 与个人台账一致：任务类型顺序 → 任务ID 自然升序。
   const [typeOrder, setTypeOrder] = useState<string[]>(() => getTaskTypeOrder());
   const optionsVersion = useOptionsVersion();
-  const typeOptions = useMemo(() => orderTaskTypes(allTaskTypes(records), typeOrder), [records, typeOrder, optionsVersion]);
+  const typeOptions = useMemo(() => orderTaskTypes(allTaskTypes(rows), typeOrder), [rows, typeOrder, optionsVersion]);
   const moveType = (code: string, delta: number) => {
     const list = typeOptions.map(option => option.code);
     const at = list.indexOf(code);
@@ -89,7 +129,8 @@ export function ReminderView(props: Props) {
     saveTaskTypeOrder([]);
     setTypeOrder([]);
   };
-  const tagOptions = useMemo(() => allTaskTags(records), [records]);
+  const tagOptions = useMemo(() => allTaskTags(rows), [rows]);
+  const teamTagOptions = useMemo(() => allTaskTags(teamRows), [teamRows]);
   const typeRank = useMemo(() => {
     const rank = new Map<string, number>();
     typeOptions.forEach((option, index) => rank.set(option.code, index));
@@ -120,8 +161,8 @@ export function ReminderView(props: Props) {
 
   const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = useMemo(() => {
     const empty = {
-      thisWeekRows: [] as TaskDerived[], nextWeekRows: [] as TaskDerived[],
-      delayedRows: [] as TaskDerived[], doneRows: [] as TaskDerived[],
+      thisWeekRows: [] as ReminderRow[], nextWeekRows: [] as ReminderRow[],
+      delayedRows: [] as ReminderRow[], doneRows: [] as ReminderRow[],
     };
     const base = parseDate(today);
     if (!base) return empty;
@@ -133,7 +174,7 @@ export function ReminderView(props: Props) {
     const nextEnd = formatDate(shiftDay(nextMonday, 6));
     const inRange = (value: string | null, start: string, end: string) =>
       !!value && value >= start && value <= end;
-    const leaves = derived.filter(r => r.isLeaf);
+    const leaves = rows.filter(r => r.isLeaf);
     const unfinished = leaves.filter(r => UNFINISHED.includes(r.status));
     return {
       thisWeekRows: unfinished
@@ -148,9 +189,9 @@ export function ReminderView(props: Props) {
         .sort(compareTasks(sectionSort.doneThisWeek)),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [derived, today, typeRank, sectionSort]);
+  }, [rows, today, typeRank, sectionSort]);
 
-  const byId = useMemo(() => new Map(records.map(r => [r.id, r])), [records]);
+  const byId = useMemo(() => new Map(rows.map(r => [r.id, r])), [rows]);
   const parentPath = (record: TaskDerived): string => {
     const names: string[] = [];
     let cur = record.parentId;
@@ -176,9 +217,17 @@ export function ReminderView(props: Props) {
   const pageZoom = useTablePrefs(s => s.pageZoom);
   const [showPageSettings, setShowPageSettings] = useState(false);
   const [drawer, setDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: string | null; presetTaskType?: string | null; initial?: TaskDerived | null } | null>(null);
+  const [teamDrawer, setTeamDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: number | null; taskId?: number; presetTaskType?: string | null } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
-  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records, derived, setNotice });
+  const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records: personalRecords, derived: personalDerived, setNotice });
+  const {
+    patchCell: patchTeamCell,
+    completeDialog: teamCompleteDialog,
+    setCompleteDialog: setTeamCompleteDialog,
+    openCompleteDialog: openTeamCompleteDialog,
+    confirmComplete: confirmTeamComplete,
+  } = useTeamTaskEdit({ t, online, setNotice });
 
   const widthOf = (id: ReminderColumnId): number => columnSizing[PREF_PREFIX + id] ?? DEFAULT_WIDTHS[id];
   const isVisible = (id: ReminderColumnId): boolean =>
@@ -226,7 +275,185 @@ export function ReminderView(props: Props) {
     [typeOptions],
   );
 
-  const renderCell = (r: TaskDerived, id: ReminderColumnId): React.ReactElement<React.TdHTMLAttributes<HTMLTableCellElement>> => {
+  const teamTypeLabel = (value: string): string => {
+    const code = taskTypeCode(value) || value;
+    const hit = teamTypeOptions.find(o => o.code === code);
+    if (!hit) return value;
+    return hit.name === hit.code ? hit.code : `${hit.name}（${hit.code}）`;
+  };
+  const teamTypeSelectOptions = (current: string): SelectOption[] => {
+    const code = taskTypeCode(current) || current;
+    const options = code && !teamTypeOptions.some(o => o.code === code)
+      ? [...teamTypeOptions, { code, name: code }]
+      : teamTypeOptions;
+    return options.map(o => ({ label: o.name === o.code ? o.code : `${o.name}（${o.code}）`, value: o.code }));
+  };
+
+  /** 团队任务编辑复刻团队台账页：权限提示只控制可编辑态，真实校验以服务端为准。 */
+  const renderTeamCell = (
+    r: TeamEditableRow & { source: 'team' },
+    id: ReminderColumnId,
+    canEdit: boolean,
+  ): React.ReactElement<React.TdHTMLAttributes<HTMLTableCellElement>> => {
+    const textTd = (value: string | number | null | undefined, className = 'tl-td') => {
+      const text = value === null || value === undefined ? '' : String(value);
+      return React.createElement('td', { className, title: text }, text || '\u00A0');
+    };
+    const task = r.teamTask;
+    if (id === 'name') {
+      return React.createElement('td', { className: 'tl-td' },
+        React.createElement('div', { style: { display: 'flex', alignItems: 'center', width: '100%', boxSizing: 'border-box' } },
+          canEdit
+            ? React.createElement(EditableCell, {
+                value: r.name, kind: 'text', plain: true, flex: true, title: r.name,
+                onCommit: raw => { void patchTeamCell(r, 'name', raw); },
+              })
+            : React.createElement('span', { title: r.name, style: { flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' } }, r.name || '\u00A0'),
+          canCreateChildHint(identity, task, teamTasks) && React.createElement('button', {
+            className: 'tl-btn', title: t('actions.addChild'),
+            style: { padding: '0 6px', fontSize: 11 },
+            disabled: !online,
+            onClick: (e: React.MouseEvent) => {
+              e.stopPropagation();
+              setTeamDrawer({ mode: 'create', parentId: task.id, presetTaskType: r.taskType });
+            },
+          }, '＋'),
+          React.createElement('button', {
+            className: 'tl-btn', title: t('actions.edit'),
+            style: { padding: '0 6px', fontSize: 11, marginLeft: 4 },
+            onClick: (e: React.MouseEvent) => {
+              e.stopPropagation();
+              setTeamDrawer({ mode: 'edit', taskId: task.id });
+            },
+          }, '✎')));
+    }
+    if (canEdit) {
+      switch (id) {
+        case 'taskType':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.taskType, kind: 'select', options: teamTypeSelectOptions(r.taskType),
+              title: teamTypeLabel(r.taskType),
+              onCommit: raw => { void patchTeamCell(r, 'taskType', raw); },
+            }));
+        case 'taskId':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.taskId, kind: 'text', plain: true, title: r.taskId,
+              onCommit: raw => { void patchTeamCell(r, 'taskId', raw); },
+            }));
+        case 'status':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.status, kind: 'select', options: statusOptions,
+              title: t(`status.${r.status}`),
+              selectClass: draft => `tl-select--pill tl-tone--${statusTone(draft)}`,
+              onCommit: raw => {
+                if (raw === '已完成') {
+                  openTeamCompleteDialog(r);
+                  return;
+                }
+                void patchTeamCell(r, 'status', raw);
+              },
+            }));
+        case 'plannedDate':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.plannedDate, kind: 'date', title: r.plannedDate ?? '',
+              onCommit: raw => { void patchTeamCell(r, 'plannedDate', raw); },
+            }));
+        case 'actualDate':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.actualDate, kind: 'date', title: r.actualDate ?? '',
+              onCommit: raw => { void patchTeamCell(r, 'actualDate', raw); },
+            }));
+        case 'workload':
+          return React.createElement('td', { className: 'tl-td tl-td--center' },
+            React.createElement(EditableCell, {
+              value: r.workload, kind: 'number', title: String(r.workload ?? ''),
+              onCommit: raw => { void patchTeamCell(r, 'workload', raw); },
+            }));
+        case 'progress':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.progress, kind: 'longtext', title: r.progress ?? '',
+              onCommit: raw => { void patchTeamCell(r, 'progress', raw); },
+            }));
+        case 'riskNext':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.riskNext, kind: 'longtext', title: r.riskNext ?? '',
+              onCommit: raw => { void patchTeamCell(r, 'riskNext', raw); },
+            }));
+        case 'deliverable':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(EditableCell, {
+              value: r.deliverable, kind: 'longtext', title: r.deliverable ?? '',
+              onCommit: raw => { void patchTeamCell(r, 'deliverable', raw); },
+            }));
+        case 'taskTag':
+          return React.createElement('td', { className: 'tl-td' },
+            React.createElement(TagSelect, {
+              value: r.taskTag ?? '',
+              options: teamTagOptions,
+              onChange: next => { if (next !== r.taskTag) void patchTeamCell(r, 'taskTag', next); },
+            }));
+        default:
+          break;
+      }
+    }
+    switch (id) {
+      case 'taskType':
+        return React.createElement('td', { className: 'tl-td', title: teamTypeLabel(r.taskType) }, teamTypeLabel(r.taskType) || '\u00A0');
+      case 'status':
+        return React.createElement('td', { className: 'tl-td' },
+          React.createElement('span', {
+            className: `tl-select--pill tl-tone--${statusTone(r.status)}`,
+            title: t(`status.${r.status}`),
+          }, t(`status.${r.status}`)));
+      case 'workload':
+        return textTd(r.workload, 'tl-td tl-td--center');
+      case 'taskTag': {
+        const tags = splitTaskTags(r.taskTag);
+        return React.createElement('td', { className: 'tl-td' },
+          tags.length
+            ? React.createElement('span', {
+                style: { display: 'inline-flex', alignItems: 'center', gap: 4, maxWidth: '100%', overflow: 'hidden' },
+              }, tags.map(tag => React.createElement('span', { key: tag, className: 'tl-chip' }, tag)))
+            : '\u00A0');
+      }
+      case 'taskId':
+        return textTd(r.taskId);
+      case 'owner':
+        return textTd(r.owner);
+      case 'plannedDate':
+        return textTd(r.plannedDate);
+      case 'actualDate':
+        return textTd(r.actualDate);
+      case 'progress':
+        return textTd(r.progress);
+      case 'riskNext':
+        return textTd(r.riskNext);
+      case 'deliverable':
+        return textTd(r.deliverable);
+      case 'lastUpdated':
+        return textTd(r.lastUpdated);
+      default:
+        return React.createElement('td', { className: 'tl-td' });
+    }
+  };
+
+  const renderCell = (r: ReminderRow, id: ReminderColumnId): React.ReactElement<React.TdHTMLAttributes<HTMLTableCellElement>> => {
+    if (id === 'source') {
+      return React.createElement('td', { className: 'tl-td' },
+        React.createElement('span', {
+          className: `tl-chip tl-tone--${r.source === 'team' ? 'brand' : 'neutral'}`,
+        }, t(`reminder.source.${r.source}`)));
+    }
+    if (r.source === 'team' && id !== 'parentId' && id !== 'delayDays') {
+      return renderTeamCell(r, id, online && teamEditableSet.has(r.id));
+    }
     switch (id) {
       case 'parentId': {
         const path = parentPath(r);
@@ -341,7 +568,7 @@ export function ReminderView(props: Props) {
 
   const totalWidth = visibleColumns.reduce((sum, id) => sum + widthOf(id), 0);
 
-  const renderSection = (titleKey: string, sectionKey: SectionKey, rows: TaskDerived[], variant?: 'delayed') => {
+  const renderSection = (titleKey: string, sectionKey: SectionKey, rows: ReminderRow[], variant?: 'delayed') => {
     const sort = sectionSort[sectionKey];
     const totalWorkload = rows.reduce((sum, r) => sum + (r.workload ?? 0), 0);
     return React.createElement('div', { className: 'tl-reminder-section', key: titleKey },
@@ -414,6 +641,8 @@ export function ReminderView(props: Props) {
   } as React.CSSProperties;
 
   return React.createElement('div', { className: 'tl-root' },
+    !online && React.createElement('div', { className: 'tm-banner tm-banner--warn' },
+      '服务不可用，当前为团队缓存只读视图，数据可能过期；写操作需在线。'),
     React.createElement('div', { className: 'tl-page', style: pageStyle },
       React.createElement('div', { className: 'tl-toolbar' },
         React.createElement('div', { className: 'tl-grow' }),
@@ -452,12 +681,26 @@ export function ReminderView(props: Props) {
       parentId: drawer.parentId,
       presetTaskType: drawer.presetTaskType,
       initial: (drawer.initial ?? null) as any,
-      existing: records,
+      existing: personalRecords,
       onClose: () => setDrawer(null),
       onSave: async (record, isNew) => {
         if (isNew) await db.tasks.add(record);
         else await db.tasks.update(record.id, record);
       },
+    }),
+    teamDrawer && identity && React.createElement(TaskDrawer, {
+      mode: teamDrawer.mode,
+      task: teamDrawer.mode === 'edit' && teamDrawer.taskId != null
+        ? teamTasks.find(task => task.id === teamDrawer.taskId) ?? null
+        : null,
+      parentId: teamDrawer.parentId ?? null,
+      presetTaskType: teamDrawer.presetTaskType ?? null,
+      taskTypes: teamTypeOptions,
+      tasks: teamTasks,
+      users: teamUsers,
+      identity,
+      online,
+      onClose: () => setTeamDrawer(null),
     }),
     completeDialog && React.createElement(CompleteTaskDialog, {
       t,
@@ -465,6 +708,13 @@ export function ReminderView(props: Props) {
       onChange: next => setCompleteDialog(next),
       onCancel: () => setCompleteDialog(null),
       onConfirm: confirmComplete,
+    }),
+    teamCompleteDialog && React.createElement(CompleteTaskDialog, {
+      t,
+      dialog: teamCompleteDialog,
+      onChange: next => setTeamCompleteDialog(next),
+      onCancel: () => setTeamCompleteDialog(null),
+      onConfirm: () => void confirmTeamComplete(),
     }),
     React.createElement(ResizeGuide, { guide: resizeGuide }),
   );

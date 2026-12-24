@@ -128,6 +128,7 @@ flowchart TB
 | `src/client/taskHistory.ts` | 个人任务历史信息：按 `FIELD_ORDER`（除 `id/history`）对比字段差异、生成精简文案（`时间 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析（历史行/最新一条）；供行内编辑、抽屉、删除标签与对话助手复用 | types、import（`FIELD_ORDER`）、i18n |
 | `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
+| `src/client/chat/context.ts` | 台账快照与提示词组装：全量摘要常驻（含今天/本周/下周计划完成口径与未完成数）、意图识别（字段/状态/延期/日期/列表/统计/修改）、相关任务详细行（≤3000 字符/20 行）、核心字段清单（≤3500 字符/60 行）、最近更新兜底（8 行）、条件匹配摘要、增量变化字段级（`new` 核心行 / `changed` 仅 `chg` / `deleted`，≤2000 字符）与缓存 `v2`（保存上次发送行用于计算变化字段；增量截断时未发送的新任务下一轮继续提示） | compute、dashboard、types、userStorage |
 | `src/client/views/ModelMenu.tsx` | 个人台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
 | `src/client/views/MarkdownText.tsx` | 助手回复轻量安全 Markdown 渲染（标题、列表、引用、代码块、行内代码、表格、链接、分隔线），React 节点输出不使用 HTML 注入 | react |
 | `src/client/views/ChatIcons.tsx` | 助手输入卡片图标（附件加号、发送箭头、停止方块、麦克风） | react |

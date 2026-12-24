@@ -98,7 +98,7 @@
 | [`dsh-ccteamtask/docs/development-guide.md`](../dsh-ccteamtask/docs/development-guide.md) | 前端开发指南：结构、构建与打包校验、启动/同步行为、开发约束与常见问题 |
 | [`dsh-ccteamtask/docs/test-plan.md`](../dsh-ccteamtask/docs/test-plan.md) | 前端测试计划（构建/打包校验已通过，界面手工验收待执行） |
 | [`dsh-ccteamtask/docs/deployment-guide.md`](../dsh-ccteamtask/docs/deployment-guide.md) | 前端插件部署与 npm 发布指南（含安装、升级回滚） |
-| [`dsh-ccteamtask/docs/decisions/README.md`](../dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004/0005` 提醒分类与顶部栏本地配置、`0006` 台账助手宿主工具、`0007` 备份恢复页离线上传与缓存同步、`0008` 助手原生对话框与模型选择修复） |
+| [`dsh-ccteamtask/docs/decisions/README.md`](../dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004/0005` 提醒分类与顶部栏本地配置、`0006` 台账助手宿主工具、`0007` 备份恢复页离线上传与缓存同步、`0008` 助手原生对话框与模型选择修复、`0009` 助手提示词与快照按需裁剪） |
 
 ## 8. 维护规则
 

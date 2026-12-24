@@ -147,3 +147,4 @@
 | 2026-12-24 | GitLab 同步支持按台账独立配置：同步页新增同步台账多选（个人台账/团队台账，默认仅个人台账），每个台账独立的连接/文件路径/范围/自动同步周期/状态与结果；个人台账保留拉取、三向合并、历史与清理；团队台账仅单向推送备份（`sync.ts` 新增 `getTeamLedgerSyncSnapshot` / `mapTeamTasksToRecords` / `pushTeamBackup`，映射任务记录格式写入默认 `data/ccteamtask-team.json`，未登录或缓存为空跳过），自动调度按已启用台账逐个执行 |
 | 2026-12-24 | 个人台账任务新增持久化字段 `history`（历史信息）：新增 `taskHistory.ts` 统一生成精简修改记录（`时间 修改 字段：旧→新`）；接入行内编辑、完成弹窗、抽屉保存、删除标签联动与对话助手修改；个人台账新增只读「历史信息」列（显示最新一条、悬停看全部）与抽屉完整历史区；`history` 纳入导入导出与个人 GitLab 同步，旧文件缺失按空串兼容；团队台账与待办提醒列不变 |
 | 2026-12-24 | 统一任务内部 ID：`nextTaskId` 改为 `T-YYYYMMDD-XXXXXXXX`（`crypto.getRandomValues`，避让已有 ID），导入自动生成复用；`validateTask` 接受新格式与个人历史 `T-YYYYMMDD-NNN`；团队任务 DTO/缓存/API 全链路改字符串 ID，新增 `kv.taskCacheVersion=2` 触发旧缓存全量刷新，`api-types.ts` 同步字符串 `task_id`/`parent_id` |
+| 2026-12-24 | 备份恢复页交互修复：补全危险按钮悬停样式避免恢复按钮悬停“消失”；快照详情“恢复模式”移除 `.tl-field` 错位样式并约束单选按钮宽度；页面挂载时始终发起真实请求并以结果维护可达状态，不再被过期 `online` 标记阻断，刷新按钮仅在加载中禁用 |

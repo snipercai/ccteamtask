@@ -31046,6 +31046,7 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-file-action:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
 .tl-btn--recording { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .tl-btn--danger { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-label-primary-foreground); border-color: transparent; }
+.tl-btn--danger:not(:disabled):hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 85%, var(--dsw-alias-bg-overlay)); }
 .tl-msg-files { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
 .tl-msg-file {
   max-width: 100%; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1);
@@ -43074,6 +43075,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
   const [schedule, setSchedule] = (0, import_react20.useState)(null);
   const [operations, setOperations] = (0, import_react20.useState)([]);
   const [loading, setLoading] = (0, import_react20.useState)(true);
+  const [reachable, setReachable] = (0, import_react20.useState)(online);
   const [error2, setError] = (0, import_react20.useState)("");
   const [notice, setNotice] = (0, import_react20.useState)(null);
   const [busy, setBusy] = (0, import_react20.useState)(null);
@@ -43092,11 +43094,6 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
   const [gitlabNotice, setGitlabNotice] = (0, import_react20.useState)(null);
   const [gitlabResult, setGitlabResult] = (0, import_react20.useState)(null);
   const load = (0, import_react20.useCallback)(async () => {
-    if (!online) {
-      setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5907\u4EFD\u6062\u590D\u9700\u8981\u5728\u7EBF\u64CD\u4F5C");
-      setLoading(false);
-      return;
-    }
     setError("");
     try {
       const [backupData, operationData] = await Promise.all([
@@ -43106,15 +43103,19 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
       setBackups(backupData.backups);
       setSchedule(backupData.schedule);
       setOperations(operationData.operations);
+      setReachable(true);
     } catch (err) {
-      if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
+      if (err instanceof ApiRequestError) {
+        setReachable(err.status > 0);
+        if (err.status !== 401) setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
-  }, [online]);
+  }, []);
   (0, import_react20.useEffect)(() => {
     void load();
-  }, [load]);
+  }, [load, online]);
   const runBackup = async () => {
     setBusy("backup");
     setError("");
@@ -43306,13 +43307,14 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
     return /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tl-empty", children: "\u4EC5\u7CFB\u7EDF\u7BA1\u7406\u5458\u53EF\u8BBF\u95EE\u5907\u4EFD\u6062\u590D" });
   }
   const configReady = validateMigrationConfig(config).length === 0;
+  const canOperate = reachable;
   return /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-page", children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5907\u4EFD\u6062\u590D\u9700\u8981\u5728\u7EBF\u64CD\u4F5C\u3002" }),
+    !canOperate && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5907\u4EFD\u6062\u590D\u9700\u8981\u5728\u7EBF\u64CD\u4F5C\u3002" }),
     /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-toolbar", children: [
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("strong", { children: "\u6570\u636E\u5E93\u5907\u4EFD\u4E0E\u6062\u590D" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: !online || busy === "backup", onClick: () => void runBackup(), children: busy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u7ACB\u5373\u5907\u4EFD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: !online || loading, onClick: () => void load(), children: "\u5237\u65B0" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: !canOperate || busy === "backup", onClick: () => void runBackup(), children: busy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u7ACB\u5373\u5907\u4EFD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: loading, onClick: () => void load(), children: "\u5237\u65B0" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tl-grow" }),
         /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("span", { className: "tm-muted", children: [
           "\u5F53\u524D\u7BA1\u7406\u5458 ",
@@ -43365,7 +43367,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
             "button",
             {
               className: "tl-btn tl-btn--danger",
-              disabled: !online || busy === "restore",
+              disabled: !canOperate || busy === "restore",
               onClick: () => setRestoreTarget(backup),
               children: "\u6062\u590D"
             }
@@ -43492,7 +43494,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: saveConfig, children: "\u4FDD\u5B58\u914D\u7F6E" }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void testConfig(), children: gitlabBusy === "test" ? "\u6D4B\u8BD5\u4E2D\u2026" : "\u6D4B\u8BD5\u8FDE\u63A5" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(gitlabBusy) || !online, onClick: () => void backupToGitlab(), children: gitlabBusy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u5907\u4EFD\u5230 GitLab" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--primary", disabled: Boolean(gitlabBusy) || !canOperate, onClick: () => void backupToGitlab(), children: gitlabBusy === "backup" ? "\u5907\u4EFD\u4E2D\u2026" : "\u5907\u4EFD\u5230 GitLab" }),
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy) || !configReady, onClick: () => void refreshHistory(), children: gitlabBusy === "history" ? "\u8BFB\u53D6\u4E2D\u2026" : "\u5237\u65B0\u5386\u53F2" })
           ] })
         ] }),
@@ -43542,13 +43544,14 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
             "SHA-256\uFF1A",
             meta.checksum
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-field", style: { marginTop: 10 }, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("label", { children: "\u6062\u590D\u6A21\u5F0F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: 4 }, children: ["overwrite", "merge", "selective"].map((value) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "center", gap: 6, fontSize: 12 }, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginTop: 10 }, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { fontSize: 12, color: "var(--dsw-alias-label-secondary)", marginBottom: 4 }, children: "\u6062\u590D\u6A21\u5F0F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("div", { style: { display: "flex", flexDirection: "column", gap: 6 }, children: ["overwrite", "merge", "selective"].map((value) => /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("label", { style: { display: "flex", alignItems: "flex-start", gap: 6, fontSize: 12, color: "var(--dsw-alias-label-primary)" }, children: [
               /* @__PURE__ */ (0, import_jsx_runtime12.jsx)(
                 "input",
                 {
                   type: "radio",
+                  style: { width: "auto", flex: "none", margin: "2px 0 0" },
                   checked: mode === value,
                   onChange: () => {
                     setMode(value);
@@ -43556,7 +43559,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
                   }
                 }
               ),
-              MODE_LABELS[value],
+              /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { children: MODE_LABELS[value] }),
               value === "overwrite" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-muted", children: "\uFF08\u7528\u6237\u3001\u4EFB\u52A1\u4E0E\u7C7B\u578B\u3001\u5BA1\u8BA1\u5168\u90E8\u6309\u5FEB\u7167\u8986\u76D6\uFF0C\u5FEB\u7167\u5916\u4EFB\u52A1\u5F52\u6863\u3001\u7528\u6237\u8F6F\u5220\u9664\uFF09" }),
               value === "merge" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-muted", children: "\uFF08\u5DF2\u5B58\u5728\u8DF3\u8FC7\uFF0C\u7F3A\u5931\u65B0\u589E\uFF0C\u5BA1\u8BA1\u53BB\u91CD\u8FFD\u52A0\uFF0C\u4E0D\u5220\u9664\u672C\u673A\u6570\u636E\uFF09" }),
               value === "selective" && /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("span", { className: "tm-muted", children: "\uFF08\u4EC5\u8986\u76D6\u52FE\u9009\u7684\u6570\u636E\u57DF\uFF09" })
@@ -43585,7 +43588,7 @@ function BackupAdminView({ identity: identity3, online, onLogout }) {
           ] }),
           /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tm-inline", style: { marginTop: 8 }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn", disabled: Boolean(gitlabBusy), onClick: () => void runPreview(), children: gitlabBusy === "preview" ? "\u6821\u9A8C\u4E2D\u2026" : "\u6821\u9A8C\u9884\u89C8" }),
-            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: Boolean(gitlabBusy) || !online, onClick: () => setConfirmRestore(true), children: "\u4ECE\u8BE5\u5FEB\u7167\u6062\u590D" })
+            /* @__PURE__ */ (0, import_jsx_runtime12.jsx)("button", { className: "tl-btn tl-btn--danger", disabled: Boolean(gitlabBusy) || !canOperate, onClick: () => setConfirmRestore(true), children: "\u4ECE\u8BE5\u5FEB\u7167\u6062\u590D" })
           ] }),
           preview && /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { className: "tl-notice", style: { marginTop: 10 }, children: [
             /* @__PURE__ */ (0, import_jsx_runtime12.jsxs)("div", { style: { marginBottom: 4 }, children: [

@@ -182,6 +182,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   const [schedule, setSchedule] = useState<BackupSchedule | null>(null);
   const [operations, setOperations] = useState<OperationItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [reachable, setReachable] = useState(online);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; error?: boolean; inactive?: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -201,12 +202,8 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   const [gitlabNotice, setGitlabNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [gitlabResult, setGitlabResult] = useState<any>(null);
 
+  // 不信任可能过期的 online 标记：切换标签页时始终尝试真实请求，并以请求结果判断服务可用性。
   const load = useCallback(async () => {
-    if (!online) {
-      setError('服务不可用，备份恢复需要在线操作');
-      setLoading(false);
-      return;
-    }
     setError('');
     try {
       const [backupData, operationData] = await Promise.all([
@@ -216,16 +213,20 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
       setBackups(backupData.backups);
       setSchedule(backupData.schedule);
       setOperations(operationData.operations);
+      setReachable(true);
     } catch (err) {
-      if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
+      if (err instanceof ApiRequestError) {
+        setReachable(err.status > 0);
+        if (err.status !== 401) setError(err.message);
+      }
     } finally {
       setLoading(false);
     }
-  }, [online]);
+  }, []);
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, online]);
 
   const runBackup = async () => {
     setBusy('backup');
@@ -437,17 +438,18 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   }
 
   const configReady = validateMigrationConfig(config).length === 0;
+  const canOperate = reachable;
 
   return (
     <div className="tm-page">
-      {!online && <div className="tm-banner tm-banner--warn">服务不可用，备份恢复需要在线操作。</div>}
+      {!canOperate && <div className="tm-banner tm-banner--warn">服务不可用，备份恢复需要在线操作。</div>}
       <div className="tm-scroll" style={{ paddingTop: 8 }}>
         <div className="tl-toolbar">
           <strong>数据库备份与恢复</strong>
-          <button className="tl-btn tl-btn--primary" disabled={!online || busy === 'backup'} onClick={() => void runBackup()}>
+          <button className="tl-btn tl-btn--primary" disabled={!canOperate || busy === 'backup'} onClick={() => void runBackup()}>
             {busy === 'backup' ? '备份中…' : '立即备份'}
           </button>
-          <button className="tl-btn" disabled={!online || loading} onClick={() => void load()}>
+          <button className="tl-btn" disabled={loading} onClick={() => void load()}>
             刷新
           </button>
           <span className="tl-grow" />
@@ -503,7 +505,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
                   <td>
                     <button
                       className="tl-btn tl-btn--danger"
-                      disabled={!online || busy === 'restore'}
+                      disabled={!canOperate || busy === 'restore'}
                       onClick={() => setRestoreTarget(backup)}
                     >
                       恢复
@@ -627,7 +629,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
               <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => void testConfig()}>
                 {gitlabBusy === 'test' ? '测试中…' : '测试连接'}
               </button>
-              <button className="tl-btn tl-btn--primary" disabled={Boolean(gitlabBusy) || !online} onClick={() => void backupToGitlab()}>
+              <button className="tl-btn tl-btn--primary" disabled={Boolean(gitlabBusy) || !canOperate} onClick={() => void backupToGitlab()}>
                 {gitlabBusy === 'backup' ? '备份中…' : '备份到 GitLab'}
               </button>
               <button className="tl-btn" disabled={Boolean(gitlabBusy) || !configReady} onClick={() => void refreshHistory()}>
@@ -680,20 +682,21 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
               </div>
               <div className="tl-hint" style={{ padding: '2px 0 0' }}>数据量：{meta.counts}</div>
               <div className="tl-hint" style={{ padding: '2px 0 0' }}>SHA-256：{meta.checksum}</div>
-              <div className="tl-field" style={{ marginTop: 10 }}>
-                <label>恢复模式</label>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ marginTop: 10 }}>
+                <div style={{ fontSize: 12, color: 'var(--dsw-alias-label-secondary)', marginBottom: 4 }}>恢复模式</div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {(['overwrite', 'merge', 'selective'] as RestoreMode[]).map(value => (
-                    <label key={value} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
+                    <label key={value} style={{ display: 'flex', alignItems: 'flex-start', gap: 6, fontSize: 12, color: 'var(--dsw-alias-label-primary)' }}>
                       <input
                         type="radio"
+                        style={{ width: 'auto', flex: 'none', margin: '2px 0 0' }}
                         checked={mode === value}
                         onChange={() => {
                           setMode(value);
                           setPreview(null);
                         }}
                       />
-                      {MODE_LABELS[value]}
+                      <span>{MODE_LABELS[value]}</span>
                       {value === 'overwrite' && <span className="tm-muted">（用户、任务与类型、审计全部按快照覆盖，快照外任务归档、用户软删除）</span>}
                       {value === 'merge' && <span className="tm-muted">（已存在跳过，缺失新增，审计去重追加，不删除本机数据）</span>}
                       {value === 'selective' && <span className="tm-muted">（仅覆盖勾选的数据域）</span>}
@@ -731,7 +734,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
                 <button className="tl-btn" disabled={Boolean(gitlabBusy)} onClick={() => void runPreview()}>
                   {gitlabBusy === 'preview' ? '校验中…' : '校验预览'}
                 </button>
-                <button className="tl-btn tl-btn--danger" disabled={Boolean(gitlabBusy) || !online} onClick={() => setConfirmRestore(true)}>
+                <button className="tl-btn tl-btn--danger" disabled={Boolean(gitlabBusy) || !canOperate} onClick={() => setConfirmRestore(true)}>
                   从该快照恢复
                 </button>
               </div>

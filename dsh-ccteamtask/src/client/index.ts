@@ -153,6 +153,41 @@ function createSessionHomeResolver(
   };
 }
 
+/**
+ * 模型目录服务由 model-selection 插件异步挂载，apply 时 ctx.get('modelDirectories')
+ * 可能尚未就绪；这里用注入作用域桥接，并允许界面订阅其就绪变化。
+ */
+function createModelDirectoriesBridge(ctx: any) {
+  let service: any = ctx.get?.('modelDirectories') ?? null;
+  const listeners = new Set<() => void>();
+  const publish = (next: any) => {
+    if (service === next) return;
+    service = next;
+    for (const listener of [...listeners]) listener();
+  };
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['modelDirectories'], (child: any) => {
+      publish(child.modelDirectories);
+      child.effect(() => () => {
+        if (service === child.modelDirectories) publish(null);
+      }, 'ccteamtask: model directories');
+    });
+  }
+  return {
+    getSnapshot: () => service,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    directoryFor: (sessionId: string) => {
+      if (!service) throw new Error('model directories unavailable');
+      return service.directoryFor(sessionId);
+    },
+  };
+}
+
 interface SpeechReadinessLike {
   catalog: any;
   connected: boolean;
@@ -307,9 +342,9 @@ export function apply(ctx: any): void {
   const skills = createSkillsBridge(ctx);
   const sessionHome = createSessionHomeResolver(ctx, uiWorkspace);
   const fileUpload = ctx.get?.('fileUpload');
-  const modelDirectories = ctx.get?.('modelDirectories');
+  const modelDirectories = createModelDirectoriesBridge(ctx);
   const uiSession = ctx.get?.('uiSession');
-  log('info', 'apply', `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)} uiSession=${Boolean(uiSession)}`);
+  log('info', 'apply', `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories.getSnapshot())} uiSession=${Boolean(uiSession)}`);
 
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();

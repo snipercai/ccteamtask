@@ -2,6 +2,20 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（个人台账助手原生对话框与模型选择修复）
+
+### 前端（dsh-ccteamtask）
+
+- 修复无法选择模型：日志确认插件 `apply` 时 `ctx.get('modelDirectories')` 为 `undefined`（模型目录服务由 `dsh-client-ui-model-selection` 异步挂载）。`src/client/index.ts` 新增 `createModelDirectoriesBridge(ctx)`，通过 `ctx.inject(['modelDirectories'], ...)` 获取并订阅服务释放，向界面暴露 `getSnapshot`、`subscribe`、`directoryFor`；`LedgerChatPanel.tsx` 订阅服务就绪状态，服务晚就绪时自动补绑已恢复会话，无历史会话时首次点击模型选择器按需创建/恢复会话。
+- 原生样式模型选择器：新增 `src/client/views/ModelMenu.tsx`，对齐 DSH 原生 `ModelSelect`（根菜单模型/推理等级、提供方分组排序、模型数 > 4 时搜索与清除、推理档位过滤、打开时刷新目录、加载/错误/失败提供方重试、选中/等待态、失败提示不关闭菜单、键盘上下移动与 Esc、点击外部关闭、窄容器退化为图标）；`src/client/chat/model.ts` 扩展提供方排序、当前模型/推理等级解析、档位过滤与有序子序列搜索等辅助函数；中英文词典补充模型菜单文案。
+- 原生对话框样式与功能：`LedgerChatPanel.tsx` 与 `styles.ts` 改为原生输入卡片（圆角面板、附件“+”圆按钮、语音 chip、模型选择器、圆形发送/停止按钮、输入框自适应高度）、用户右对齐气泡与独立附件标签、运行态 spinner、原生审批卡片（固定在输入卡片上方）与原生菜单材质技能菜单；新增 `src/client/views/MarkdownText.tsx` 安全渲染助手回复（标题、列表、表格、代码块、行内代码、引用、链接、分隔线，不使用 HTML 注入）与 `src/client/views/ChatIcons.tsx` 图标组件。
+- 文档同步：更新前端功能需求 §7.3、架构、开发指南、测试计划（新增 `TC-UI-CHAT-06/07`）、设计方案 §11.1、前端 README、前端决策索引并新增 `dsh-ccteamtask-0008`；更新根 `docs/README.md` 决策索引。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）；模型分组/搜索/推理档位与 Markdown 安全渲染临时断言自检通过（自检文件已清理）。
+- 未执行：DSH 宿主内界面手工验收（需重新加载/重启 DSH 后按 `TC-UI-CHAT-06/07` 验证）、前端自动化测试（项目无测试框架）。后端无改动。
+
 ## 2026-12-24（团队/个人台账勾选级联、助手工作区、提醒提示与用户管理样式优化）
 
 ### 前端（dsh-ccteamtask）

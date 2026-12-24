@@ -98,7 +98,7 @@ flowchart TB
 |---|---|---|
 | `index.js`、`cordis.patch.yml` | Host 半边入口、插件声明与宿主文件存储路由（`$DSH_HOME/storages/dsh-ccteamtask/`） | 宿主加载、connection |
 | `build.mjs`、`lib/client.js` | 构建脚本与单 chunk 产物 | esbuild |
-| `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接（含语音、技能、模型目录与 `uiSession` 审批交互） | 视图、i18n、logger |
+| `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接（含语音、技能、模型目录注入桥接与就绪订阅、`uiSession` 审批交互） | 视图、i18n、logger |
 | `src/client/team/TeamRoot.tsx` | 启动加载（boot/app）、未登录打开本地 `u0` 库并进入工作台、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、WorkbenchRoot |
 | `src/client/team/views/LoginView.tsx` | 登录弹窗表单：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
 | `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区（透传 `sessions`/`fileUpload`/`modelDirectories`/`uiSession`/`speech`/`skills`/`sessionHome` 到 `LedgerChatPanel`）；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签、用户管理与备份恢复，点击登录按钮才弹出 `LoginView` 弹窗；`system_admin` 在“用户管理”后看到“备份恢复” | 各视图、LoginView、ReminderBar、LedgerChatPanel |
@@ -128,6 +128,9 @@ flowchart TB
 | `src/client/taskHistory.ts` | 个人任务历史信息：按 `FIELD_ORDER`（除 `id/history`）对比字段差异、生成精简文案（`时间 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析（历史行/最新一条）；供行内编辑、抽屉、删除标签与对话助手复用 | types、import（`FIELD_ORDER`）、i18n |
 | `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
+| `src/client/views/ModelMenu.tsx` | 个人台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
+| `src/client/views/MarkdownText.tsx` | 助手回复轻量安全 Markdown 渲染（标题、列表、引用、代码块、行内代码、表格、链接、分隔线），React 节点输出不使用 HTML 注入 | react |
+| `src/client/views/ChatIcons.tsx` | 助手输入卡片图标（附件加号、发送箭头、停止方块、麦克风） | react |
 | `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步（按台账独立配置：个人双向同步；团队台账只读缓存映射后单向推送备份）、对话助手（提示词允许宿主工具查询外部信息、台账写入仍需动作块确认、订阅 `uiSession` 审批交互并显示活跃工具名）、日志等（保留） | 个人库、团队缓存库、宿主能力 |
 
 依赖原则：

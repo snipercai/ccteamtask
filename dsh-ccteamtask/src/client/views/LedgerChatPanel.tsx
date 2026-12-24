@@ -8,12 +8,10 @@ import {
 } from '../chat/attachments';
 import { buildChatPrompt, buildLedgerSnapshot, clearSnapshotCache, USER_QUESTION_MARKER } from '../chat/context';
 import {
-  currentModelLabel,
-  currentModelValue,
-  modelOptions,
   type ModelDirectoryLike,
+  type ModelDirectoryServiceLike,
   type ModelDirectoryStateLike,
-  type ModelOption,
+  type ModelSelectionLike,
 } from '../chat/model';
 import { parseActionBlock, stripActionBlocks } from '../chat/protocol';
 import { log } from '../logger';
@@ -33,6 +31,9 @@ import { db } from '../db';
 import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
 import type { TaskRecord } from '../types';
+import { ArrowUpIcon, MicIcon, PlusIcon, StopIcon } from './ChatIcons';
+import { MarkdownText } from './MarkdownText';
+import { ModelMenu } from './ModelMenu';
 
 const SESSION_KEY = 'dsh-ccteamtask:chat-session-id';
 const COLLAPSED_KEY = 'dsh-ccteamtask:chat-collapsed';
@@ -93,7 +94,7 @@ interface Props {
   t: Translate;
   sessions?: any;
   fileUpload?: any;
-  modelDirectories?: any;
+  modelDirectories?: ModelDirectoryServiceLike;
   uiSession?: any;
   speech?: SpeechBridge;
   skills?: SkillsBridge;
@@ -231,7 +232,7 @@ export function LedgerChatPanel({
   const [hintOpen, setHintOpen] = useState(() => !readFlag(HINT_KEY));
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [modelState, setModelState] = useState<ModelDirectoryStateLike | null>(null);
-  const [modelError, setModelError] = useState<string | null>(null);
+  const [modelServiceReady, setModelServiceReady] = useState(false);
   const [voice, setVoice] = useState<VoiceReadiness>(() => speech?.getReadiness() ?? {
     catalog: null,
     connected: false,
@@ -288,7 +289,6 @@ export function LedgerChatPanel({
     modelUnsubRef.current = null;
     modelDirRef.current = null;
     setModelState(null);
-    setModelError(null);
   }, []);
 
   const bindModelDirectory = useCallback((binding: any) => {
@@ -298,30 +298,48 @@ export function LedgerChatPanel({
       log('warn', 'model', `directory unavailable: session=${Boolean(sessionId)} service=${Boolean(modelDirectories)}`);
       return;
     }
+    if (typeof modelDirectories.getSnapshot === 'function' && !modelDirectories.getSnapshot()) {
+      log('info', 'model', 'directory deferred: service not ready');
+      return;
+    }
     try {
-      const directory = modelDirectories.directoryFor(sessionId) as ModelDirectoryLike;
+      const directory = modelDirectories.directoryFor(String(sessionId)) as ModelDirectoryLike;
       modelDirRef.current = directory;
       log('info', 'model', `directory bound: ${String(sessionId)}`);
-      const publish = () => {
-        const snapshot = directory.store.getSnapshot();
-        setModelState(snapshot);
-        if (snapshot.status === 'ready') setModelError(null);
-      };
+      const publish = () => setModelState(directory.store.getSnapshot());
       publish();
       modelUnsubRef.current = directory.store.subscribe(publish);
       void directory.load().then(() => {
         log('info', 'model', 'directory loaded');
       }).catch((error: unknown) => {
         log('warn', 'model', `directory load failed: ${error instanceof Error ? error.message : String(error)}`);
-        setModelError(error instanceof Error ? error.message : String(error));
       });
     } catch (error) {
       modelDirRef.current = null;
       setModelState(null);
-      setModelError(error instanceof Error ? error.message : String(error));
       log('warn', 'model', `directory bind failed: ${error instanceof Error ? error.message : String(error)}`);
     }
   }, [clearModelDirectory, modelDirectories]);
+
+  // 模型目录服务由宿主异步提供；就绪后订阅其状态变化，并把已恢复的会话补绑到目录。
+  useEffect(() => {
+    if (!modelDirectories) {
+      setModelServiceReady(false);
+      return undefined;
+    }
+    const available = () => (typeof modelDirectories.getSnapshot === 'function'
+      ? Boolean(modelDirectories.getSnapshot())
+      : typeof modelDirectories.directoryFor === 'function');
+    const update = () => setModelServiceReady(available());
+    update();
+    return modelDirectories.subscribe?.(update);
+  }, [modelDirectories]);
+
+  useEffect(() => {
+    if (!modelServiceReady) return;
+    const binding = bindingRef.current;
+    if (binding && !modelDirRef.current) bindModelDirectory(binding);
+  }, [bindModelDirectory, modelServiceReady]);
 
   const attach = useCallback(async (sessionId: string) => {
     if (!sessions?.retain) return null;
@@ -401,18 +419,52 @@ export function LedgerChatPanel({
     return attach(created);
   }, [attach, sessionHome, sessions, t]);
 
-  /** 模型选择无法脱离会话存在；首次点击选择器时按需建立/恢复会话。 */
+  /** 模型选择无法脱离会话存在；首次点击选择器时按需建立/恢复会话，打开菜单时刷新目录。 */
   const ensureModelBinding = useCallback(async () => {
-    if (!modelDirectories) return;
+    if (!modelDirectories || !modelServiceReady) return;
     if (modelDirRef.current) {
-      if (modelState?.status === 'error' || modelError) {
-        await modelDirRef.current.load().catch(() => undefined);
-      }
+      await modelDirRef.current.load().catch((error: unknown) => {
+        log('warn', 'model', `directory load failed: ${error instanceof Error ? error.message : String(error)}`);
+      });
       return;
     }
     const binding = bindingRef.current ?? await ensureBinding();
     if (binding && !modelDirRef.current) bindModelDirectory(binding);
-  }, [bindModelDirectory, ensureBinding, modelDirectories, modelError, modelState]);
+  }, [bindModelDirectory, ensureBinding, modelDirectories, modelServiceReady]);
+
+  const openModelMenu = useCallback(() => {
+    void ensureModelBinding().catch((error: unknown) => {
+      const detail = error instanceof Error ? error.message : String(error);
+      log('warn', 'model', `model binding failed: ${detail}`);
+      setNotice({ key: 'chat.model.failed', error: true, detail });
+    });
+  }, [ensureModelBinding]);
+
+  const reloadModels = useCallback(() => {
+    const directory = modelDirRef.current;
+    if (!directory) {
+      openModelMenu();
+      return;
+    }
+    void directory.load().catch((error: unknown) => {
+      log('warn', 'model', `directory load failed: ${error instanceof Error ? error.message : String(error)}`);
+    });
+  }, [openModelMenu]);
+
+  const selectModel = useCallback(async (selection: ModelSelectionLike) => {
+    const directory = modelDirRef.current;
+    if (!directory) return { ok: false, error: { message: 'model directory unavailable' } };
+    try {
+      const result = await directory.select(selection);
+      if (!result.ok) log('warn', 'model', `select failed: ${result.error?.code ?? ''} ${result.error?.message ?? ''}`.trim());
+      return result;
+    } catch (error) {
+      return {
+        ok: false,
+        error: { message: error instanceof Error ? error.message : String(error) },
+      };
+    }
+  }, []);
 
   const detach = useCallback(() => {
     releaseRef.current?.();
@@ -515,6 +567,13 @@ export function LedgerChatPanel({
     const body = bodyRef.current;
     if (body) body.scrollTop = body.scrollHeight;
   }, [messages.length, running]);
+
+  useEffect(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    element.style.height = `${Math.min(element.scrollHeight, 140)}px`;
+  }, [input, collapsed]);
 
   const cancelRecording = useCallback(() => {
     if (recordTimerRef.current !== null) {
@@ -789,29 +848,6 @@ export function LedgerChatPanel({
     void loadSkillCatalog();
   }, [input, skillAll, skillLoaded, skillLoading, skillOpen]);
 
-  const changeModel = async (value: string) => {
-    const directory = modelDirRef.current;
-    if (!directory || !value) return;
-    const [provider, model] = value.split('\u0000');
-    if (!provider || !model) return;
-    try {
-      const result = await directory.select({ provider, model });
-      if (!result.ok) {
-        setNotice({
-          key: 'chat.model.switchFailed',
-          error: true,
-          detail: result.error?.message,
-        });
-      }
-    } catch (error) {
-      setNotice({
-        key: 'chat.model.switchFailed',
-        error: true,
-        detail: error instanceof Error ? error.message : undefined,
-      });
-    }
-  };
-
   const send = async () => {
     const text = input.trim();
     const pending = attachmentsRef.current;
@@ -979,38 +1015,32 @@ export function LedgerChatPanel({
     ? pendingApproval.displayReason?.['zh'] ?? pendingApproval.displayReason?.en ?? pendingApproval.reason ?? ''
     : '';
   const approvalBar = pendingApproval && React.createElement('div', { className: 'tl-approval' },
-    React.createElement('div', { className: 'tl-approval-title' },
-      t('chat.approval.title', { tool: pendingApproval.toolName ?? '' })),
-    Boolean(approvalReason) && React.createElement('div', { className: 'tl-approval-reason' }, String(approvalReason)),
-    React.createElement('div', { className: 'tl-approval-actions' },
-      React.createElement('button', {
-        className: 'tl-btn',
-        disabled: pendingApproval.answerable === false,
-        onClick: () => void answerApproval('rejected'),
-      }, t('chat.approval.reject')),
-      React.createElement('button', {
-        className: 'tl-btn tl-btn--primary',
-        disabled: pendingApproval.answerable === false,
-        onClick: () => void answerApproval('allowed-once'),
-      }, t('chat.approval.allow')),
+    React.createElement('div', { className: 'tl-approval-strip' },
+      React.createElement('span', { className: 'tl-approval-dot', 'aria-hidden': true }),
+      React.createElement('span', null, t('chat.approval.waiting')),
+    ),
+    React.createElement('div', { className: 'tl-approval-body' },
+      React.createElement('div', { className: 'tl-approval-title' },
+        t('chat.approval.title', { tool: pendingApproval.toolName ?? '' })),
+      Boolean(approvalReason) && React.createElement('div', { className: 'tl-approval-reason' }, String(approvalReason)),
+      React.createElement('div', { className: 'tl-approval-actions' },
+        React.createElement('button', {
+          type: 'button',
+          className: 'tl-btn',
+          disabled: pendingApproval.answerable === false,
+          onClick: () => void answerApproval('rejected'),
+        }, t('chat.approval.reject')),
+        React.createElement('button', {
+          type: 'button',
+          className: 'tl-btn tl-btn--primary',
+          disabled: pendingApproval.answerable === false,
+          onClick: () => void answerApproval('allowed-once'),
+        }, t('chat.approval.allow')),
+      ),
     ),
   );
 
   const issueCount = plan ? plan.rows.reduce((sum, row) => sum + row.issues.length, 0) : 0;
-  const options = modelOptions(modelState);
-  const modelValue = currentModelValue(modelState);
-  const modelFallback = modelValue && !options.some(option => option.value === modelValue)
-    ? currentModelLabel(modelState, modelValue)
-    : '';
-  const modelGroups: Array<{ id: string; name: string; options: ModelOption[] }> = [];
-  for (const option of options) {
-    let group = modelGroups.find(item => item.id === option.provider);
-    if (!group) {
-      group = { id: option.provider, name: option.providerName, options: [] };
-      modelGroups.push(group);
-    }
-    group.options.push(option);
-  }
   const showVoice = voicePhase !== 'idle' || Boolean(speechApi);
   const voiceLabel = voicePhase === 'recording'
     ? t('chat.voice.stop')
@@ -1036,30 +1066,40 @@ export function LedgerChatPanel({
   const body = collapsed ? null : React.createElement('div', { className: 'tl-chat-body', ref: bodyRef },
     hintOpen && React.createElement('div', { className: 'tl-chat-hint' },
       React.createElement('span', null, t('chat.privacyHint')),
-      React.createElement('button', { className: 'tl-btn', onClick: dismissHint }, t('common.close')),
+      React.createElement('button', { type: 'button', className: 'tl-btn', onClick: dismissHint }, t('common.close')),
     ),
     notice && React.createElement('div', {
       className: 'tl-notice' + (notice.error ? ' tl-notice--error' : ''),
       onClick: () => setNotice(null),
     }, t(notice.key) + (notice.detail ? `: ${notice.detail}` : '')),
-    approvalBar,
     !sessions && React.createElement('div', { className: 'tl-notice tl-notice--error' }, t('chat.unavailable')),
-    messages.length === 0 && React.createElement('div', { className: 'tl-chat-empty' }, t('chat.empty')),
-    messages.map(message => React.createElement('div', {
-      key: message.id,
-      className: `tl-msg tl-msg--${message.role}` + (message.error ? ' tl-msg--error' : ''),
-    },
-      (message.attachments?.length ?? 0) > 0 && React.createElement('div', { className: 'tl-msg-files' },
-        message.attachments!.map((file, index) => React.createElement('span', {
-          key: index,
-          className: 'tl-msg-file',
-          title: file.name,
-        }, file.name || t('chat.attachmentFallback'))),
-      ),
-      message.text,
-    )),
-    running && React.createElement('div', { className: 'tl-msg tl-msg--assistant tl-msg--pending' },
-      activeToolName ? t('chat.thinkingTool', { name: activeToolName }) : t('chat.thinking')),
+    messages.length === 0 && !running && React.createElement('div', { className: 'tl-chat-empty' }, t('chat.empty')),
+    messages.map(message => {
+      const className = `tl-msg tl-msg--${message.role}` + (message.error ? ' tl-msg--error' : '');
+      if (message.role === 'assistant') {
+        return React.createElement('div', { key: message.id, className },
+          React.createElement(MarkdownText, { text: message.text }));
+      }
+      if (message.role === 'user') {
+        return React.createElement('div', { key: message.id, className: 'tl-chat-user-turn' },
+          (message.attachments?.length ?? 0) > 0 && React.createElement('div', { className: 'tl-msg-files' },
+            message.attachments!.map((file, index) => React.createElement('span', {
+              key: index,
+              className: 'tl-msg-file',
+              title: file.name,
+            }, file.name || t('chat.attachmentFallback'))),
+          ),
+          (message.text || (message.attachments?.length ?? 0) === 0)
+            && React.createElement('div', { className }, message.text),
+        );
+      }
+      return React.createElement('div', { key: message.id, className }, message.text);
+    }),
+    running && React.createElement('div', { className: 'tl-chat-running' },
+      React.createElement('span', { className: 'tl-chat-spinner', 'aria-hidden': true }),
+      React.createElement('span', null,
+        activeToolName ? t('chat.thinkingTool', { name: activeToolName }) : t('chat.thinking')),
+    ),
   );
 
   const attachmentBar = attachments.length > 0 && React.createElement('div', { className: 'tl-chat-files' },
@@ -1089,36 +1129,14 @@ export function LedgerChatPanel({
     )),
   );
 
-  const modelStatus = modelError ? 'error' : modelState?.status;
-  const modelLabel = t(modelStatus === 'error'
-    ? 'chat.model.failed'
-    : modelStatus === 'loading'
-      ? 'chat.model.loading'
-      : 'chat.model.default');
-  const modelSelect = !modelDirectories ? null : modelDirRef.current
-    ? React.createElement('select', {
-      className: 'tl-model-select',
-      value: modelValue,
-      disabled: !sessions || modelState?.status === 'selecting',
-      title: modelError ?? t('chat.model.label'),
-      'aria-label': t('chat.model.label'),
-      onChange: (event: React.ChangeEvent<HTMLSelectElement>) => void changeModel(event.target.value),
-    },
-      !modelValue && React.createElement('option', { value: '' }, modelLabel),
-      modelFallback && React.createElement('option', { value: modelValue, disabled: true }, modelFallback),
-      modelGroups.map(group => React.createElement('optgroup', { key: group.id, label: group.name },
-        group.options.map(option => React.createElement('option', {
-          key: option.value,
-          value: option.value,
-        }, option.modelName)),
-      )),
-    )
-    : React.createElement('button', {
-      className: 'tl-model-select tl-model-select--button',
-      onClick: () => void ensureModelBinding(),
-      disabled: !sessions || modelStatus === 'loading',
-      title: modelError ?? t('chat.model.label'),
-    }, modelLabel);
+  const modelSelect = !modelServiceReady ? null : React.createElement(ModelMenu, {
+    t,
+    state: modelState,
+    disabled: !sessions,
+    onOpen: openModelMenu,
+    onReload: reloadModels,
+    onSelect: selectModel,
+  });
 
   const skillMenu = skillOpen && React.createElement('div', { className: 'tl-skill-menu' },
     skillLoading && React.createElement('div', { className: 'tl-skill-empty' }, t('chat.skill.loading')),
@@ -1139,80 +1157,101 @@ export function LedgerChatPanel({
     )),
   );
 
-  const inputBar = collapsed ? null : React.createElement('div', { className: 'tl-chat-input' },
-    attachmentBar,
-    skillMenu,
-    React.createElement('textarea', {
-      ref: textareaRef,
-      value: input,
-      placeholder: t('chat.placeholder'),
-      disabled: !sessions,
-      onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value),
-      onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-        if (skillOpen) {
-          if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            setSkillIndex(prev => (skillOptions.length > 0 ? (prev + 1) % skillOptions.length : 0));
-            return;
+  const inputBar = collapsed ? null : React.createElement('div', { className: 'tl-composer' },
+    approvalBar,
+    React.createElement('div', { className: 'tl-composer-card' },
+      attachmentBar,
+      React.createElement('textarea', {
+        ref: textareaRef,
+        className: 'tl-composer-input',
+        value: input,
+        placeholder: t('chat.placeholder'),
+        disabled: !sessions,
+        rows: 1,
+        onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setInput(event.target.value),
+        onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+          if (skillOpen) {
+            if (event.key === 'ArrowDown') {
+              event.preventDefault();
+              setSkillIndex(prev => (skillOptions.length > 0 ? (prev + 1) % skillOptions.length : 0));
+              return;
+            }
+            if (event.key === 'ArrowUp') {
+              event.preventDefault();
+              setSkillIndex(prev => (skillOptions.length > 0 ? (prev - 1 + skillOptions.length) % skillOptions.length : 0));
+              return;
+            }
+            if ((event.key === 'Enter' || event.key === 'Tab') && skillOptions.length > 0) {
+              event.preventDefault();
+              selectSkill(skillOptions[skillIndex] ?? skillOptions[0]);
+              return;
+            }
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              setSkillOpen(false);
+              return;
+            }
           }
-          if (event.key === 'ArrowUp') {
+          if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault();
-            setSkillIndex(prev => (skillOptions.length > 0 ? (prev - 1 + skillOptions.length) % skillOptions.length : 0));
-            return;
+            void send();
           }
-          if ((event.key === 'Enter' || event.key === 'Tab') && skillOptions.length > 0) {
-            event.preventDefault();
-            selectSkill(skillOptions[skillIndex] ?? skillOptions[0]);
-            return;
-          }
-          if (event.key === 'Escape') {
-            event.preventDefault();
-            setSkillOpen(false);
-            return;
-          }
-        }
-        if (event.key === 'Enter' && !event.shiftKey) {
-          event.preventDefault();
-          void send();
-        }
-      },
-    }),
-    React.createElement('div', { className: 'tl-chat-toolbar' },
-      React.createElement('input', {
-        ref: fileInputRef,
-        type: 'file',
-        multiple: true,
-        style: { display: 'none' },
-        onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-          addFiles(event.target.files);
-          event.target.value = '';
         },
       }),
-      React.createElement('button', {
-        className: 'tl-btn',
-        onClick: () => fileInputRef.current?.click(),
-        disabled: !sessions || busy || !fileUpload,
-        title: t('chat.attach'),
-      }, t('chat.attach')),
-      React.createElement('span', { className: 'tl-grow' }),
-      modelSelect,
-      showVoice && React.createElement('button', {
-        className: 'tl-btn' + (voicePhase === 'recording' ? ' tl-btn--recording' : ''),
-        onClick: () => {
-          if (voicePhase === 'recording') void stopRecording();
-          else void startRecording();
-        },
-        disabled: voicePhase === 'transcribing' || voicePhase === 'requesting' || !sessions,
-        title: voiceLabel,
-      }, voiceLabel),
-      running
-        ? React.createElement('button', { className: 'tl-btn', onClick: stop }, t('chat.stop'))
-        : React.createElement('button', {
-          className: 'tl-btn tl-btn--primary',
-          onClick: () => void send(),
-          disabled: busy || voicePhase !== 'idle' || !sessions || (!input.trim() && attachments.length === 0),
-        }, t('chat.send')),
+      React.createElement('div', { className: 'tl-composer-row' },
+        React.createElement('input', {
+          ref: fileInputRef,
+          type: 'file',
+          multiple: true,
+          style: { display: 'none' },
+          onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
+            addFiles(event.target.files);
+            event.target.value = '';
+          },
+        }),
+        React.createElement('div', { className: 'tl-composer-tools' },
+          React.createElement('button', {
+            type: 'button',
+            className: 'tl-composer-icon-btn',
+            onClick: () => fileInputRef.current?.click(),
+            disabled: !sessions || busy || !fileUpload,
+            title: t('chat.attach'),
+            'aria-label': t('chat.attach'),
+          }, React.createElement(PlusIcon)),
+          showVoice && React.createElement('button', {
+            type: 'button',
+            className: 'tl-composer-chip' + (voicePhase === 'recording' ? ' tl-composer-chip--recording' : ''),
+            onClick: () => {
+              if (voicePhase === 'recording') void stopRecording();
+              else void startRecording();
+            },
+            disabled: voicePhase === 'transcribing' || voicePhase === 'requesting' || !sessions,
+            title: voiceLabel,
+            'aria-label': voiceLabel,
+          }, React.createElement(MicIcon), React.createElement('span', null, voiceLabel)),
+        ),
+        React.createElement('div', { className: 'tl-composer-trailing' },
+          modelSelect,
+          running
+            ? React.createElement('button', {
+              type: 'button',
+              className: 'tl-composer-send tl-composer-send--stop',
+              onClick: stop,
+              title: t('chat.stop'),
+              'aria-label': t('chat.stop'),
+            }, React.createElement(StopIcon))
+            : React.createElement('button', {
+              type: 'button',
+              className: 'tl-composer-send',
+              onClick: () => void send(),
+              disabled: busy || voicePhase !== 'idle' || !sessions || (!input.trim() && attachments.length === 0),
+              title: t('chat.send'),
+              'aria-label': t('chat.send'),
+            }, React.createElement(ArrowUpIcon)),
+        ),
+      ),
     ),
+    skillMenu,
   );
 
   const planDialog = plan ? React.createElement('div', { className: 'tl-modal-overlay' },

@@ -389,6 +389,7 @@ var zh_default = {
   "chat.approval.allow": "\u5141\u8BB8\u4E00\u6B21",
   "chat.approval.reject": "\u62D2\u7EDD",
   "chat.approval.failed": "\u5904\u7406\u6388\u6743\u8BF7\u6C42\u5931\u8D25",
+  "chat.approval.waiting": "\u7B49\u5F85\u786E\u8BA4",
   "chat.unavailable": "\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301\u4F1A\u8BDD\u80FD\u529B\uFF0C\u5BF9\u8BDD\u529F\u80FD\u6682\u4E0D\u53EF\u7528\u3002",
   "chat.sendFailed": "\u53D1\u9001\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5",
   "chat.parseFailed": "\u65E0\u6CD5\u89E3\u6790\u64CD\u4F5C\u6307\u4EE4\uFF0C\u672C\u6B21\u672A\u4FEE\u6539\u53F0\u8D26",
@@ -419,9 +420,26 @@ var zh_default = {
   "chat.attachmentOnly": "\u8BF7\u9605\u8BFB\u9644\u4EF6\u5E76\u56DE\u7B54\u3002",
   "chat.model.label": "\u6A21\u578B",
   "chat.model.default": "\u9ED8\u8BA4\u6A21\u578B",
-  "chat.model.loading": "\u52A0\u8F7D\u6A21\u578B\u2026",
+  "chat.model.loading": "\u6B63\u5728\u52A0\u8F7D\u6A21\u578B\u2026",
   "chat.model.failed": "\u6A21\u578B\u5217\u8868\u52A0\u8F7D\u5931\u8D25",
   "chat.model.switchFailed": "\u5207\u6362\u6A21\u578B\u5931\u8D25",
+  "chat.model.select": "\u8BF7\u9009\u62E9\u6A21\u578B",
+  "chat.model.effort": "\u63A8\u7406\u7B49\u7EA7",
+  "chat.model.effortDefault": "\u9ED8\u8BA4",
+  "chat.model.menuAria": "\u9009\u62E9\u6A21\u578B",
+  "chat.model.triggerAria": "\u5F53\u524D\u6A21\u578B\uFF1A{model}",
+  "chat.model.triggerAriaEffort": "\u5F53\u524D\u6A21\u578B\uFF1A{model}\uFF0C\u63A8\u7406\u7B49\u7EA7\uFF1A{effort}",
+  "chat.model.providerAccount": "DeepSeek \u8D26\u53F7",
+  "chat.model.refreshing": "\u6B63\u5728\u5237\u65B0\u6A21\u578B\u5217\u8868\u2026",
+  "chat.model.actionFailed": "\u6A21\u578B\u64CD\u4F5C\u5931\u8D25\uFF1A{message}",
+  "chat.model.sessionInUse": "\u5F53\u524D\u4F1A\u8BDD\u5DF2\u88AB\u5360\u7528\uFF0C\u53EF\u80FD\u662F\u5176\u4ED6\u6B63\u5728\u8FD0\u884C\u7684 DSH \u5BFC\u81F4\u7684\uFF08\u5982\u5176\u4ED6 dsh web\u3001\u684C\u9762\u7AEF\uFF09\uFF0C\u8BF7\u9000\u51FA\u5176\u4ED6\u6B63\u5728\u8FD0\u884C\u7684 DSH \u540E\u91CD\u8BD5\u3002",
+  "chat.model.reload": "\u91CD\u65B0\u52A0\u8F7D",
+  "chat.model.groupLoadFailed": "{name} \u52A0\u8F7D\u5931\u8D25\uFF1A{message}",
+  "chat.model.searchPlaceholder": "\u641C\u7D22\u6A21\u578B\u2026",
+  "chat.model.searchClear": "\u6E05\u9664\u641C\u7D22",
+  "chat.model.searchEmpty": "\u6CA1\u6709\u5339\u914D\u7684\u6A21\u578B\u3002",
+  "chat.model.empty": "\u6682\u65E0\u53EF\u7528\u6A21\u578B",
+  "chat.model.emptyEfforts": "\u5F53\u524D\u6A21\u578B\u672A\u63D0\u4F9B\u63A8\u7406\u7B49\u7EA7\u3002",
   "chat.voice.start": "\u8BED\u97F3",
   "chat.voice.stop": "\u505C\u6B62\u5F55\u97F3",
   "chat.voice.transcribing": "\u8F6C\u5199\u4E2D\u2026",
@@ -999,6 +1017,7 @@ var en_default = {
   "chat.approval.allow": "Allow once",
   "chat.approval.reject": "Reject",
   "chat.approval.failed": "Failed to handle approval request",
+  "chat.approval.waiting": "Approval needed",
   "chat.unavailable": "This host does not expose session capability; the chat assistant is unavailable.",
   "chat.sendFailed": "Failed to send; please retry",
   "chat.parseFailed": "Could not parse the operation instructions; nothing was changed",
@@ -1032,6 +1051,23 @@ var en_default = {
   "chat.model.loading": "Loading models\u2026",
   "chat.model.failed": "Failed to load models",
   "chat.model.switchFailed": "Failed to switch model",
+  "chat.model.select": "Select model",
+  "chat.model.effort": "Effort",
+  "chat.model.effortDefault": "Default",
+  "chat.model.menuAria": "Select model",
+  "chat.model.triggerAria": "Current model: {model}",
+  "chat.model.triggerAriaEffort": "Current model: {model}, effort: {effort}",
+  "chat.model.providerAccount": "DeepSeek Account",
+  "chat.model.refreshing": "Refreshing models\u2026",
+  "chat.model.actionFailed": "Model action failed: {message}",
+  "chat.model.sessionInUse": "This session is in use, likely by another running DSH instance (such as another dsh web or desktop app). Exit the other DSH instance and retry.",
+  "chat.model.reload": "Reload",
+  "chat.model.groupLoadFailed": "Failed to load {name}: {message}",
+  "chat.model.searchPlaceholder": "Search models\u2026",
+  "chat.model.searchClear": "Clear search",
+  "chat.model.searchEmpty": "No matching models.",
+  "chat.model.empty": "No models available",
+  "chat.model.emptyEfforts": "No effort levels are offered for this model.",
   "chat.voice.start": "Voice",
   "chat.voice.stop": "Stop recording",
   "chat.voice.transcribing": "Transcribing\u2026",
@@ -1280,8 +1316,8 @@ function installI18n(ctx) {
     const bound = i18nCtx.locale.bind(I18N_NS);
     t = (key, params) => {
       const value = bound(key);
-      const base2 = value === key && zhDict[key] !== void 0 ? zhDict[key] : value;
-      return interpolate(base2, params);
+      const base3 = value === key && zhDict[key] !== void 0 ? zhDict[key] : value;
+      return interpolate(base3, params);
     };
     return () => {
       disposeEn();
@@ -3116,9 +3152,9 @@ function write_num_exp(fmt, val) {
 }
 var frac1 = /# (\?+)( ?)\/( ?)(\d+)/;
 function write_num_f1(r, aval, sign) {
-  var den = parseInt(r[4], 10), rr = Math.round(aval * den), base2 = Math.floor(rr / den);
-  var myn = rr - base2 * den, myd = den;
-  return sign + (base2 === 0 ? "" : "" + base2) + " " + (myn === 0 ? fill(" ", r[1].length + 1 + r[4].length) : pad_(myn, r[1].length) + r[2] + "/" + r[3] + pad0(myd, r[4].length));
+  var den = parseInt(r[4], 10), rr = Math.round(aval * den), base3 = Math.floor(rr / den);
+  var myn = rr - base3 * den, myd = den;
+  return sign + (base3 === 0 ? "" : "" + base3) + " " + (myn === 0 ? fill(" ", r[1].length + 1 + r[4].length) : pad_(myn, r[1].length) + r[2] + "/" + r[3] + pad0(myd, r[4].length));
 }
 function write_num_f2(r, aval, sign) {
   return sign + (aval === 0 ? "" : "" + aval) + fill(" ", r[1].length + 2 + r[4].length);
@@ -6052,10 +6088,10 @@ function zip_read(d, o) {
   }
   throw new Error("Unrecognized type " + o.type);
 }
-function resolve_path(path, base2) {
+function resolve_path(path, base3) {
   if (path.charAt(0) == "/") return path.slice(1);
-  var result = base2.split("/");
-  if (base2.slice(-1) != "/") result.pop();
+  var result = base3.split("/");
+  if (base3.slice(-1) != "/") result.pop();
   var target = path.split("/");
   while (target.length !== 0) {
     var step = target.shift();
@@ -14330,17 +14366,17 @@ var rc_to_a1 = /* @__PURE__ */ function() {
     else --R;
     return $1 + (cRel ? "" : "$") + encode_col(C) + (rRel ? "" : "$") + encode_row(R);
   }
-  return function rc_to_a12(fstr, base2) {
-    rcbase = base2;
+  return function rc_to_a12(fstr, base3) {
+    rcbase = base3;
     return fstr.replace(rcregex, rcfunc);
   };
 }();
 var crefregex = /(^|[^._A-Z0-9])([$]?)([A-Z]{1,2}|[A-W][A-Z]{2}|X[A-E][A-Z]|XF[A-D])([$]?)(10[0-3]\d{4}|104[0-7]\d{3}|1048[0-4]\d{2}|10485[0-6]\d|104857[0-6]|[1-9]\d{0,5})(?![_.\(A-Za-z0-9])/g;
 var a1_to_rc = /* @__PURE__ */ function() {
-  return function a1_to_rc2(fstr, base2) {
+  return function a1_to_rc2(fstr, base3) {
     return fstr.replace(crefregex, function($0, $1, $2, $3, $4, $5) {
-      var c = decode_col($3) - ($2 ? 0 : base2.c);
-      var r = decode_row($5) - ($4 ? 0 : base2.r);
+      var c = decode_col($3) - ($2 ? 0 : base3.c);
+      var r = decode_row($5) - ($4 ? 0 : base3.r);
       var R = r == 0 ? "" : !$4 ? "[" + r + "]" : r + 1;
       var C = c == 0 ? "" : !$2 ? "[" + c + "]" : c + 1;
       return $1 + "R" + R + "C" + C;
@@ -18571,7 +18607,7 @@ function process_style_xlml(styles, stag, opts) {
   }
   styles[stag.ID] = stag;
 }
-function parse_xlml_data(xml, ss, data, cell, base2, styles, csty, row, arrayf, o) {
+function parse_xlml_data(xml, ss, data, cell, base3, styles, csty, row, arrayf, o) {
   var nf = "General", sid = cell.StyleID, S = {};
   o = o || {};
   var interiors = [];
@@ -18624,17 +18660,17 @@ function parse_xlml_data(xml, ss, data, cell, base2, styles, csty, row, arrayf, 
     if (cell.Formula) {
       var fstr = unescapexml(cell.Formula);
       if (fstr.charCodeAt(0) == 61) fstr = fstr.slice(1);
-      cell.f = rc_to_a1(fstr, base2);
+      cell.f = rc_to_a1(fstr, base3);
       delete cell.Formula;
-      if (cell.ArrayRange == "RC") cell.F = rc_to_a1("RC:RC", base2);
+      if (cell.ArrayRange == "RC") cell.F = rc_to_a1("RC:RC", base3);
       else if (cell.ArrayRange) {
-        cell.F = rc_to_a1(cell.ArrayRange, base2);
+        cell.F = rc_to_a1(cell.ArrayRange, base3);
         arrayf.push([safe_decode_range(cell.F), cell.F]);
       }
     } else {
       for (i = 0; i < arrayf.length; ++i)
-        if (base2.r >= arrayf[i][0].s.r && base2.r <= arrayf[i][0].e.r) {
-          if (base2.c >= arrayf[i][0].s.c && base2.c <= arrayf[i][0].e.c)
+        if (base3.r >= arrayf[i][0].s.r && base3.r <= arrayf[i][0].e.r) {
+          if (base3.c >= arrayf[i][0].s.c && base3.c <= arrayf[i][0].e.c)
             cell.F = arrayf[i][1];
         }
     }
@@ -29495,10 +29531,10 @@ function assignTaskIds(records, existing) {
       const parent = r.parentId ? findRecord(r.parentId) : void 0;
       if (r.parentId && parent && !parent.taskId) continue;
       const abbr = taskTypeCode(r.taskType) || "X";
-      const base2 = r.parentId && parent && parent.taskId ? parent.taskId : abbr;
+      const base3 = r.parentId && parent && parent.taskId ? parent.taskId : abbr;
       let idx = 1;
-      while (used.has(`${base2}-${String(idx).padStart(2, "0")}`)) idx++;
-      r.taskId = `${base2}-${String(idx).padStart(2, "0")}`;
+      while (used.has(`${base3}-${String(idx).padStart(2, "0")}`)) idx++;
+      r.taskId = `${base3}-${String(idx).padStart(2, "0")}`;
       used.add(r.taskId);
       remaining.splice(i, 1);
       i--;
@@ -29595,19 +29631,19 @@ function asMap(rows) {
 function text(value) {
   return value === null || value === void 0 ? "" : String(value);
 }
-function mergeRecord(base2, local, remote) {
+function mergeRecord(base3, local, remote) {
   const out2 = { ...local };
   const conflicts = [];
   for (const f of FIELD_ORDER) {
     const lv = local[f];
     const rv = remote[f];
-    const bv = base2?.[f];
+    const bv = base3?.[f];
     if (lv === rv) continue;
-    if (base2 && lv === bv) {
+    if (base3 && lv === bv) {
       out2[f] = rv;
       continue;
     }
-    if (base2 && rv === bv) {
+    if (base3 && rv === bv) {
       out2[f] = lv;
       continue;
     }
@@ -29617,8 +29653,8 @@ function mergeRecord(base2, local, remote) {
   }
   return { record: out2, conflicts };
 }
-function mergeTasks(base2, local, remote) {
-  const baseMap = asMap(base2 ?? []);
+function mergeTasks(base3, local, remote) {
+  const baseMap = asMap(base3 ?? []);
   const localMap = asMap(local);
   const remoteMap = asMap(remote);
   const ids = /* @__PURE__ */ new Set([...baseMap.keys(), ...localMap.keys(), ...remoteMap.keys()]);
@@ -29809,9 +29845,9 @@ function stamp(date = /* @__PURE__ */ new Date()) {
 }
 function validateConnection(config) {
   const keys3 = [];
-  const base2 = config.baseUrl.trim();
-  if (!base2) keys3.push("sync.err.required");
-  else if (!/^https?:\/\//i.test(base2)) keys3.push("sync.err.baseUrl");
+  const base3 = config.baseUrl.trim();
+  if (!base3) keys3.push("sync.err.required");
+  else if (!/^https?:\/\//i.test(base3)) keys3.push("sync.err.baseUrl");
   if (!config.project.trim() || !config.branch.trim() || !config.filePath.trim()) keys3.push("sync.err.required");
   if (!config.token.trim()) keys3.push("sync.err.token");
   return [...new Set(keys3)];
@@ -29829,9 +29865,9 @@ function assertSync(config) {
   const keys3 = validateSyncConfig(config);
   if (keys3.length) throw new SyncError(keys3[0]);
 }
-function computeScope(local, remote, base2, config) {
+function computeScope(local, remote, base3, config) {
   const view = /* @__PURE__ */ new Map();
-  for (const r of base2) view.set(r.id, r);
+  for (const r of base3) view.set(r.id, r);
   for (const r of remote) view.set(r.id, r);
   for (const r of local) view.set(r.id, r);
   if (config.scopeAll || config.scopeTypes.length === 0) {
@@ -29840,7 +29876,7 @@ function computeScope(local, remote, base2, config) {
   }
   const selected = new Set(config.scopeTypes.map((c) => taskTypeCode(c)).filter(Boolean));
   const codesById = /* @__PURE__ */ new Map();
-  for (const list of [base2, remote, local]) {
+  for (const list of [base3, remote, local]) {
     for (const r of list) {
       const set3 = codesById.get(r.id) ?? /* @__PURE__ */ new Set();
       const code = taskTypeCode(r.taskType);
@@ -29964,9 +30000,9 @@ function maskUrl(url) {
   return url.replace(/private_token=[^&]*/i, "private_token=***");
 }
 async function request(config, path, init4) {
-  const base2 = config.baseUrl.trim().replace(/\/+$/, "");
+  const base3 = config.baseUrl.trim().replace(/\/+$/, "");
   const token = config.token.trim();
-  const url = config.queryToken ? `${base2}/api/v4${path}${path.includes("?") ? "&" : "?"}private_token=${encodeURIComponent(token)}` : `${base2}/api/v4${path}`;
+  const url = config.queryToken ? `${base3}/api/v4${path}${path.includes("?") ? "&" : "?"}private_token=${encodeURIComponent(token)}` : `${base3}/api/v4${path}`;
   const headers = {};
   if (!config.queryToken) headers.Authorization = `Bearer ${token}`;
   let body = init4?.body;
@@ -30227,12 +30263,12 @@ async function runSync(config, mode, options) {
     const remote = await readRemote(config);
     if (remote && remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
     const local = await db.tasks.toArray();
-    const base2 = await getSyncBase();
-    const scope = computeScope(local, remote?.tasks ?? [], base2?.tasks ?? [], config);
+    const base3 = await getSyncBase();
+    const scope = computeScope(local, remote?.tasks ?? [], base3?.tasks ?? [], config);
     const localScope = local.filter((r) => scope.ids.has(r.id));
     const remoteScope = (remote?.tasks ?? []).filter((r) => scope.ids.has(r.id));
-    const baseScope = (base2?.tasks ?? []).filter((r) => scope.ids.has(r.id));
-    if (!base2) {
+    const baseScope = (base3?.tasks ?? []).filter((r) => scope.ids.has(r.id));
+    if (!base3) {
       if (remote && localScope.length > 0 && options.firstMode !== "merge") {
         const state = getSyncState();
         state.needsInitialChoice = true;
@@ -30261,7 +30297,7 @@ async function runSync(config, mode, options) {
         return finish(mode, statsVsLocal(localScope, localScope), [], true, false);
       }
     }
-    if (remote && base2) {
+    if (remote && base3) {
       const localChanged = fingerprintTasks(localScope) !== fingerprintTasks(baseScope);
       const remoteChanged = fingerprintTasks(remoteScope) !== fingerprintTasks(baseScope);
       if (!localChanged && !remoteChanged) {
@@ -30271,14 +30307,14 @@ async function runSync(config, mode, options) {
     let merged;
     const conflicts = [];
     if (remote) {
-      const result = mergeTasks(base2 ? baseScope : null, localScope, remoteScope);
+      const result = mergeTasks(base3 ? baseScope : null, localScope, remoteScope);
       merged = result.tasks;
       conflicts.push(...result.conflicts);
     } else {
       merged = localScope;
     }
     const local2 = await db.tasks.toArray();
-    const scope2 = computeScope(local2, remote?.tasks ?? [], base2?.tasks ?? [], config);
+    const scope2 = computeScope(local2, remote?.tasks ?? [], base3?.tasks ?? [], config);
     const localScope2 = local2.filter((r) => scope2.ids.has(r.id));
     if (fingerprintTasks(localScope2) !== fingerprintTasks(localScope)) {
       if (attempt < 2) continue;
@@ -30412,8 +30448,8 @@ async function initializeSyncRemote(config) {
       if (!remote) throw new SyncError("sync.err.noFile");
       if (remote.taskTypes.length) mergeCustomTaskTypes(remote.taskTypes);
       const local = await db.tasks.toArray();
-      const base2 = await getSyncBase();
-      const scope = computeScope(local, remote.tasks, base2?.tasks ?? [], config);
+      const base3 = await getSyncBase();
+      const scope = computeScope(local, remote.tasks, base3?.tasks ?? [], config);
       const localScope = local.filter((r) => scope.ids.has(r.id));
       const remoteScope = remote.tasks.filter((r) => scope.ids.has(r.id));
       await db.transaction("rw", db.tasks, db.sync, async () => {
@@ -30476,8 +30512,8 @@ async function restoreVersion(config, commitId) {
         const target = await readRemoteAt(config, commitId);
         if (target.taskTypes.length) mergeCustomTaskTypes(target.taskTypes);
         const local = await db.tasks.toArray();
-        const base2 = await getSyncBase();
-        const currentScope = computeScope(local, current.tasks, base2?.tasks ?? [], config);
+        const base3 = await getSyncBase();
+        const currentScope = computeScope(local, current.tasks, base3?.tasks ?? [], config);
         const targetScope = computeScope(target.tasks, [], [], config);
         const targetTasks = target.tasks.filter((r) => targetScope.ids.has(r.id));
         const localScope = local.filter((r) => currentScope.ids.has(r.id));
@@ -30582,13 +30618,13 @@ async function cleanupTypes(config, codes) {
       if (!pushed && lastError) throw lastError;
       const local = await db.tasks.toArray();
       const localScope = computeScope(local, [], [], cleanupConfig);
-      const base2 = await getSyncBase();
+      const base3 = await getSyncBase();
       await db.transaction("rw", db.tasks, db.sync, async () => {
         const ids = [...localScope.ids];
         if (ids.length) await db.tasks.bulkDelete(ids);
-        if (base2) {
-          const remain = base2.tasks.filter((r) => !localScope.ids.has(r.id));
-          await db.sync.put({ ...base2, tasks: remain, syncedAt: (/* @__PURE__ */ new Date()).toISOString() });
+        if (base3) {
+          const remain = base3.tasks.filter((r) => !localScope.ids.has(r.id));
+          await db.sync.put({ ...base3, tasks: remain, syncedAt: (/* @__PURE__ */ new Date()).toISOString() });
         }
       });
       const stats = {
@@ -30683,7 +30719,7 @@ function PanelIcon({ size = 18, active }) {
 }
 
 // src/client/team/TeamRoot.tsx
-var import_react35 = require("react");
+var import_react37 = require("react");
 
 // src/client/auth/tokenStore.ts
 var AUTH_KEY = "dsh-ccteamtask:auth";
@@ -31060,79 +31096,329 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-viewport { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .tl-viewport > .tl-root { height: auto; flex: 1; min-height: 0; }
 .tl-chat {
-  flex: 0 0 auto; height: 280px; display: flex; flex-direction: column; min-height: 0;
-  border-top: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
+  flex: 0 0 auto; height: clamp(260px, 34vh, 360px); display: flex; flex-direction: column; min-height: 0;
+  background: var(--dsw-alias-bg-base);
 }
 .tl-chat--collapsed { height: 38px; }
-.tl-chat-head { display: flex; align-items: center; gap: 8px; padding: 5px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
-.tl-chat-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
-.tl-chat-badge { font-size: 11px; color: var(--dsw-alias-brand-primary); }
-.tl-chat-body { flex: 1; min-height: 0; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
-.tl-chat-empty { padding: 12px 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.tl-chat-head {
+  display: flex; align-items: center; gap: 8px; padding: 4px 16px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
+}
+.tl-chat-title { font-size: 13px; line-height: 20px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.tl-chat-badge {
+  padding: 1px 6px; border-radius: 999px; background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 16px;
+}
+.tl-chat-head .tl-btn {
+  height: 28px; padding: 0 8px; border: none; border-radius: var(--dsw-radius-sm);
+  background: transparent; color: var(--dsw-alias-label-secondary); font-size: 13px;
+}
+.tl-chat-head .tl-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.tl-chat-body {
+  flex: 1; min-height: 0; overflow: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 12px;
+  font-size: var(--dsh-content-font-size, 14px); line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+}
+.tl-chat-body .tl-notice {
+  padding: 4px 8px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px; cursor: pointer; word-break: break-word;
+}
+.tl-chat-body .tl-notice--error {
+  background: var(--dsw-alias-interactive-bg-hover-danger, color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent));
+  color: var(--dsw-alias-state-error-primary);
+}
+.tl-chat-empty { padding: 12px 0; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-tertiary); }
 .tl-chat-hint {
-  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px;
+  display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px;
 }
-.tl-chat-hint .tl-btn { padding: 2px 8px; margin-left: auto; }
-.tl-msg { max-width: 82%; padding: 6px 10px; border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-.tl-msg--user { align-self: flex-end; background: var(--dsw-alias-bg-layer-2); border: 1px solid var(--dsw-alias-border-l1); }
-.tl-msg--assistant { align-self: flex-start; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); }
-.tl-msg--system { align-self: center; max-width: 90%; padding: 2px 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); background: transparent; }
+.tl-chat-hint .tl-btn {
+  margin-left: auto; height: 22px; padding: 0 6px; border: none; border-radius: var(--dsw-radius-sm);
+  background: transparent; color: inherit; font-size: 12px;
+}
+.tl-chat-hint .tl-btn:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+.tl-msg {
+  min-width: 0; font-size: var(--dsh-content-font-size, 14px);
+  line-height: calc(24px + var(--dsh-content-font-delta, 0px)); word-break: break-word;
+}
+.tl-chat-user-turn { align-self: flex-end; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 82%; min-width: 0; }
+.tl-msg--user {
+  max-width: 100%; padding: 10px 16px; border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-specific-bubble); color: var(--dsw-alias-label-primary);
+  line-height: calc(22px + var(--dsh-content-font-delta, 0px)); white-space: pre-wrap;
+}
+.tl-msg--assistant { align-self: stretch; max-width: 100%; padding: 0; background: transparent; color: var(--dsw-alias-label-primary); }
+.tl-msg--system {
+  align-self: center; max-width: 90%; padding: 2px 8px; font-size: 12px; line-height: 18px;
+  color: var(--dsw-alias-label-tertiary); text-align: center;
+}
 .tl-msg--error { color: var(--dsw-alias-state-error-primary); }
-.tl-msg--pending { color: var(--dsw-alias-label-secondary); font-style: italic; }
-.tl-approval { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--dsw-alias-state-warn-primary); background: var(--dsw-alias-bg-layer-2); font-size: 12px; }
-.tl-approval-title { font-weight: 600; color: var(--dsw-alias-label-primary); }
-.tl-approval-reason { color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
-.tl-approval-actions { display: flex; gap: 6px; justify-content: flex-end; }
-.tl-chat-input { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
-.tl-chat-input textarea {
-  width: 100%; height: 48px; box-sizing: border-box; resize: none; padding: 6px 8px;
-  border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary);
-  font-size: 12px; font-family: inherit;
+.tl-chat-running {
+  display: flex; align-items: center; gap: 8px; min-height: 24px;
+  color: var(--dsw-alias-state-business-primary); font-size: 13px; line-height: 20px;
 }
-.tl-chat-input textarea:disabled { opacity: .6; }
-.tl-chat-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tl-chat-toolbar .tl-btn { padding: 3px 9px; }
-.tl-model-select {
-  max-width: 180px; padding: 3px 6px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); font-size: 11px;
+.tl-chat-spinner {
+  flex: none; width: 14px; height: 14px; border: 1.5px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: tl-chat-spin 700ms linear infinite;
 }
-.tl-model-select--button { cursor: pointer; font-family: inherit; }
-.tl-model-select--button:disabled { cursor: default; opacity: .6; }
-.tl-chat-files { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+@keyframes tl-chat-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .tl-chat-spinner, .tl-model-spinner { animation-duration: 2400ms; }
+}
+.tl-approval {
+  overflow: hidden; display: flex; flex-direction: column; width: 100%; box-sizing: border-box;
+  border: 1px solid var(--dsw-alias-state-warn-secondary); border-radius: var(--dsw-radius-xl);
+  background: var(--dsw-specific-input-major); box-shadow: var(--dsw-shadow-lv2);
+}
+.tl-approval-strip {
+  display: flex; align-items: center; gap: 8px; padding: 10px 16px;
+  background: var(--dsw-alias-state-warn-tertiary); color: var(--dsw-alias-state-warn-primary);
+  font-size: 13px; line-height: 18px;
+}
+.tl-approval-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tl-approval-body { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px 0; min-width: 0; }
+.tl-approval-title { font-size: 15px; line-height: 24px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+.tl-approval-reason {
+  color: var(--dsw-alias-label-secondary); font-size: 13px; line-height: 20px;
+  white-space: pre-wrap; word-break: break-word;
+}
+.tl-approval-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 14px 0; }
+.tl-composer {
+  position: relative; flex: 0 0 auto; display: flex; flex-direction: column; gap: 8px; padding: 0 16px 12px;
+  min-width: 0;
+}
+.tl-composer-card {
+  box-sizing: border-box; position: relative; display: flex; flex-direction: column; gap: 12px;
+  width: 100%; min-width: 0; padding-top: 8px; border: 0;
+  --dsw-elevation-stroke-color: var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-panel); background: var(--dsw-specific-input-major);
+  box-shadow: var(--dsw-elevation-soft);
+  font-size: var(--dsh-content-font-size, 14px); line-height: calc(24px + var(--dsh-content-font-delta, 0px));
+}
+.tl-composer-input {
+  box-sizing: border-box; display: block; width: 100%; min-height: 36px; max-height: 140px; margin: 0;
+  padding: 4px 8px 0 14px; border: none; outline: none; resize: none; background: transparent;
+  color: var(--dsw-alias-label-primary); caret-color: var(--dsw-alias-state-business-primary);
+  font-family: var(--dsw-font-family); font-size: inherit; line-height: inherit;
+  white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; overflow-y: auto;
+}
+.tl-composer-input::placeholder { color: var(--dsw-alias-label-caption); }
+.tl-composer-input:disabled { opacity: .6; cursor: not-allowed; }
+.tl-composer-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
+  min-width: 0; padding: 4px 8px 8px; container-type: inline-size;
+}
+.tl-composer-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tl-composer-trailing { display: flex; align-items: center; gap: 4px; flex: none; min-width: 0; }
+.tl-composer-icon-btn {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: none;
+  border-radius: 999px; background: var(--dsw-specific-selector); color: var(--dsw-alias-label-primary); cursor: pointer;
+}
+.tl-composer-icon-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-solid); }
+.tl-composer-icon-btn:disabled { opacity: .5; cursor: default; }
+.tl-composer-chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; border: none;
+  border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary);
+  font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer;
+}
+.tl-composer-chip:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-composer-chip:disabled { opacity: .5; cursor: default; }
+.tl-composer-chip--recording {
+  color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-interactive-bg-hover-danger, color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent));
+}
+.tl-composer-send {
+  display: grid; place-items: center; flex: none; width: 32px; height: 32px; padding: 0; border: none;
+  border-radius: 999px; background: var(--dsw-alias-button-info-fill); color: var(--dsw-alias-label-on-color);
+  cursor: pointer; transition: background-color 100ms ease;
+}
+.tl-composer-send:hover:not(:disabled) { background: var(--dsw-alias-button-info-hover); }
+.tl-composer-send:disabled { opacity: .4; cursor: default; }
+.tl-model { position: relative; display: flex; align-items: center; min-width: 0; }
+.tl-model-trigger {
+  display: flex; align-items: center; gap: 4px; min-width: 0; max-width: 240px; height: 28px;
+  padding: 0 4px 0 8px; border: none; border-radius: var(--dsw-radius-sm); outline: none;
+  background: transparent; color: var(--dsw-alias-label-secondary);
+  font-family: inherit; font-size: 13px; line-height: 20px; font-weight: 400; cursor: pointer;
+}
+.tl-model-trigger:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-model-trigger:focus-visible:not([data-selection-focus]) {
+  box-shadow: 0 0 0 2px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+}
+.tl-model-trigger:disabled { color: var(--dsw-alias-label-dimmed, var(--dsw-alias-label-tertiary)); cursor: default; }
+.tl-model-trigger-icon { display: none; flex: none; }
+.tl-model-trigger-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-model-trigger-effort {
+  flex-shrink: 1000; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--dsw-alias-label-caption);
+}
+@container (max-width: 520px) {
+  .tl-model-trigger-label, .tl-model-trigger-effort { display: none; }
+  .tl-model-trigger-icon { display: block; }
+}
+.tl-model-chevron { flex: none; color: var(--dsw-alias-label-caption); transition: transform 120ms ease; }
+.tl-model-chevron--open { transform: rotate(180deg); }
+.tl-model-spinner {
+  flex: none; width: 12px; height: 12px; border: 1.5px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: tl-chat-spin 700ms linear infinite;
+}
+.tl-model-menu {
+  box-sizing: border-box; position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 60;
+  display: flex; flex-direction: column; width: min(320px, calc(100vw - 48px)); min-width: 240px;
+  max-height: min(340px, calc(100vh - 180px)); overflow: hidden; padding: 4px;
+  border: 0; --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg); background: var(--dsw-menu-surface-fill);
+  box-shadow: var(--dsw-elevation-prominent); color: var(--dsw-alias-label-primary);
+  font-size: 13px; line-height: 20px;
+}
+.tl-model-menu--root { width: min(260px, calc(100vw - 48px)); min-width: 220px; }
+.tl-model-error, .tl-model-warning {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 6px;
+  margin-bottom: 3px; padding: 6px 7px; border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-interactive-bg-hover-danger, color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent));
+  color: var(--dsw-alias-state-error-primary); font-size: 11px; line-height: 16px;
+}
+.tl-model-warning {
+  background: var(--dsw-alias-bg-module-platform, var(--dsw-alias-bg-layer-2));
+  color: var(--dsw-alias-state-warn-label, var(--dsw-alias-state-warn-primary));
+}
+.tl-model-retry {
+  flex: none; padding: 0; border: none; background: transparent; color: inherit;
+  font: inherit; font-weight: 600; cursor: pointer;
+}
+.tl-model-status { padding: 8px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+.tl-model-search-row { position: relative; flex: none; margin: 2px 0 3px; }
+.tl-model-search {
+  box-sizing: border-box; width: 100%; height: 30px; padding: 5px 30px 5px 7px; border: 0;
+  border-radius: var(--dsw-radius-md); outline: none; background: transparent;
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 12px; line-height: normal;
+}
+.tl-model-search::placeholder { color: var(--dsw-alias-label-caption); }
+.tl-model-search:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-model-search-clear {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px;
+  padding: 0; border: none; border-radius: 50%; background: transparent;
+  color: var(--dsw-alias-label-secondary); cursor: pointer;
+}
+.tl-model-search-clear:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-model-groups:not([hidden]) { min-height: 0; overflow-x: hidden; overflow-y: auto; }
+.tl-model-group + .tl-model-group { margin-top: 3px; }
+.tl-model-group-title {
+  padding: 4px 8px 2px; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 16px;
+}
+.tl-model-option, .tl-model-cell {
+  box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: 100%;
+  border: none; border-radius: var(--dsw-radius-md); outline: none; background: transparent;
+  color: inherit; font-family: inherit; text-align: left; cursor: pointer;
+}
+.tl-model-option { min-height: 34px; padding: 5px 7px; font-size: 13px; line-height: 18px; }
+.tl-model-cell { height: 34px; padding: 0 8px; font-size: 13px; line-height: 20px; }
+.tl-model-option:hover:not(:disabled), .tl-model-option:focus-visible, .tl-model-option--active,
+.tl-model-cell:hover, .tl-model-cell:focus-visible { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-model-option:disabled { color: var(--dsw-alias-label-dimmed, var(--dsw-alias-label-tertiary)); cursor: default; }
+.tl-model-option-copy { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; }
+.tl-model-option-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 13px; line-height: 18px; font-weight: 400;
+}
+.tl-model-option-badge {
+  flex: none; padding: 0 4px; border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary);
+  font-size: 10px; line-height: 16px;
+}
+.tl-model-option-check { display: grid; place-items: center; flex: 0 0 14px; color: var(--dsw-alias-label-primary); }
+.tl-model-cell-label { flex: 0 0 auto; white-space: nowrap; }
+.tl-model-cell-value {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: right; color: var(--dsw-alias-label-tertiary);
+}
+.tl-model-cell-chevron { flex: none; color: var(--dsw-alias-label-caption); }
+.tl-chat-files { display: flex; gap: 6px; overflow-x: auto; padding: 2px 10px 0; margin-bottom: -6px; }
 .tl-file-chip {
   display: flex; align-items: center; gap: 6px; flex: 0 0 auto; max-width: 260px;
-  padding: 2px 6px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px;
-  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); font-size: 11px;
+  padding: 4px 8px; border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary);
+  font-size: 12px; line-height: 18px;
 }
 .tl-file-chip--error { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
-.tl-file-name { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary); }
+.tl-file-name { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary); }
 .tl-file-meta { flex: 0 0 auto; }
 .tl-chat--dragging { outline: 2px dashed var(--dsw-alias-brand-primary); outline-offset: -4px; }
 .tl-skill-menu {
-  position: absolute; left: 12px; right: 12px; bottom: calc(100% - 4px); z-index: 30;
-  max-height: 200px; overflow-y: auto; padding: 4px;
-  background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px;
-  box-shadow: 0 8px 28px color-mix(in srgb, var(--dsw-alias-bg-overlay) 35%, transparent);
+  position: absolute; left: 16px; right: 16px; bottom: calc(100% - 4px); z-index: 50;
+  max-height: 220px; overflow-y: auto; padding: 4px;
+  border: 0; --dsw-elevation-stroke-color: var(--dsw-alias-border-l1);
+  border-radius: var(--dsw-radius-lg); background: var(--dsw-menu-surface-fill);
+  box-shadow: var(--dsw-elevation-prominent);
 }
-.tl-skill-item { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border: none; border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; text-align: left; cursor: pointer; }
-.tl-skill-item--active, .tl-skill-item:hover { background: var(--dsw-alias-bg-layer-2); }
-.tl-skill-name { flex: 0 0 auto; color: var(--dsw-alias-brand-primary); }
-.tl-skill-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-secondary); font-size: 11px; }
-.tl-skill-badge { flex: 0 0 auto; padding: 0 4px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1); color: var(--dsw-alias-label-secondary); font-size: 10px; }
-.tl-skill-empty { padding: 6px 8px; color: var(--dsw-alias-label-secondary); font-size: 11px; }
-.tl-file-action { padding: 0 4px; border: none; background: transparent; color: inherit; font-size: 11px; cursor: pointer; }
-.tl-file-action:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+.tl-skill-item {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 5px 7px;
+  border: none; border-radius: var(--dsw-radius-md); background: transparent;
+  color: var(--dsw-alias-label-primary); font-family: inherit; font-size: 13px; line-height: 18px;
+  text-align: left; cursor: pointer;
+}
+.tl-skill-item--active, .tl-skill-item:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.tl-skill-name { flex: 0 0 auto; color: var(--dsw-alias-label-primary); }
+.tl-skill-desc {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 18px;
+}
+.tl-skill-badge {
+  flex: 0 0 auto; padding: 0 4px; border-radius: var(--dsw-radius-xs);
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary);
+  font-size: 10px; line-height: 16px;
+}
+.tl-skill-empty { padding: 8px; color: var(--dsw-alias-label-tertiary); font-size: 12px; line-height: 18px; }
+.tl-file-action {
+  height: 20px; padding: 0 4px; border: none; border-radius: var(--dsw-radius-sm);
+  background: transparent; color: inherit; font-family: inherit; font-size: 12px; cursor: pointer;
+}
+.tl-file-action:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover-solid); }
 .tl-btn--recording { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
 .tl-btn--danger { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-label-primary-foreground); border-color: transparent; }
 .tl-btn--danger:not(:disabled):hover { background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 85%, var(--dsw-alias-bg-overlay)); }
-.tl-msg-files { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+.tl-msg-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
 .tl-msg-file {
-  max-width: 100%; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary);
-  font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  max-width: 100%; padding: 1px 6px; border-radius: var(--dsw-radius-sm); border: 0.5px solid var(--dsw-alias-border-l2);
+  background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-secondary);
+  font-size: 11px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.tl-md { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tl-md-paragraph, .tl-md-heading, .tl-md-list, .tl-md-quote, .tl-md-code, .tl-md-table-wrap, .tl-md-hr { margin: 0; }
+.tl-md-heading { font-weight: 600; line-height: 1.4; color: var(--dsw-alias-label-primary); }
+.tl-md-heading--1 { font-size: 1.35em; }
+.tl-md-heading--2 { font-size: 1.25em; }
+.tl-md-heading--3 { font-size: 1.15em; }
+.tl-md-heading--4, .tl-md-heading--5, .tl-md-heading--6 { font-size: 1.05em; }
+.tl-md-list { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.tl-md-inline-code {
+  padding: 1px 4px; border-radius: var(--dsw-radius-xs); background: var(--dsw-alias-interactive-bg-hover);
+  font-family: var(--ds-font-family-code); font-size: 0.92em;
+}
+.tl-md-code {
+  overflow-x: auto; padding: 10px 12px; border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-markdown-code-block); font-family: var(--ds-font-family-code);
+  font-size: 12px; line-height: 18px;
+}
+.tl-md-code code { white-space: pre; }
+.tl-md-code-lang {
+  display: block; margin-bottom: 6px; color: var(--dsw-alias-label-tertiary);
+  font-size: 10px; line-height: 14px; text-transform: uppercase; letter-spacing: .04em;
+}
+.tl-md-quote {
+  padding: 2px 0 2px 10px; border-left: 2px solid var(--dsw-alias-border-l2);
+  color: var(--dsw-alias-label-secondary); display: flex; flex-direction: column; gap: 8px;
+}
+.tl-md-hr { width: 100%; border: none; border-top: 1px solid var(--dsw-alias-border-l1); }
+.tl-md-link { color: var(--dsw-alias-state-business-primary); text-decoration: none; }
+.tl-md-link:hover { text-decoration: underline; }
+.tl-md-table-wrap { overflow-x: auto; }
+.tl-md-table { border-collapse: collapse; width: auto; max-width: 100%; font-size: 13px; line-height: 20px; }
+.tl-md-table th, .tl-md-table td {
+  padding: 6px 10px; border: 0.5px solid var(--dsw-alias-border-l1);
+  text-align: left; vertical-align: top; white-space: normal;
+}
+.tl-md-table th { background: var(--dsw-alias-bg-layer-2); font-weight: 600; }
 .tl-plan-row { padding: 8px 0; border-bottom: 1px solid var(--dsw-alias-border-l1); }
 .tl-plan-row:last-child { border-bottom: none; }
 .tl-plan-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
@@ -31610,7 +31896,7 @@ async function fetchArchive() {
 }
 
 // src/client/views/WorkbenchRoot.tsx
-var import_react34 = __toESM(require("react"), 1);
+var import_react36 = __toESM(require("react"), 1);
 
 // src/client/team/teamStyles.ts
 var TEAM_CSS = `
@@ -37193,43 +37479,43 @@ function formatDate(d) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m2}-${day}`;
 }
-function shiftDate(base2, days2) {
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() + days2);
+function shiftDate(base3, days2) {
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() + days2);
 }
 function relativeRange(op, today) {
-  const base2 = parseDate(today);
-  if (!base2) return null;
+  const base3 = parseDate(today);
+  if (!base3) return null;
   switch (op) {
     case "today": {
-      const s = formatDate(base2);
+      const s = formatDate(base3);
       return { start: s, end: s };
     }
     case "yesterday": {
-      const s = formatDate(shiftDate(base2, -1));
+      const s = formatDate(shiftDate(base3, -1));
       return { start: s, end: s };
     }
     case "tomorrow": {
-      const s = formatDate(shiftDate(base2, 1));
+      const s = formatDate(shiftDate(base3, 1));
       return { start: s, end: s };
     }
     case "thisWeek": {
-      const offset = (base2.getDay() + 6) % 7;
-      const monday = shiftDate(base2, -offset);
+      const offset = (base3.getDay() + 6) % 7;
+      const monday = shiftDate(base3, -offset);
       return { start: formatDate(monday), end: formatDate(shiftDate(monday, 6)) };
     }
     case "lastWeek": {
-      const offset = (base2.getDay() + 6) % 7;
-      const monday = shiftDate(base2, -offset - 7);
+      const offset = (base3.getDay() + 6) % 7;
+      const monday = shiftDate(base3, -offset - 7);
       return { start: formatDate(monday), end: formatDate(shiftDate(monday, 6)) };
     }
     case "thisMonth": {
-      const first = new Date(base2.getFullYear(), base2.getMonth(), 1);
-      const last = new Date(base2.getFullYear(), base2.getMonth() + 1, 0);
+      const first = new Date(base3.getFullYear(), base3.getMonth(), 1);
+      const last = new Date(base3.getFullYear(), base3.getMonth() + 1, 0);
       return { start: formatDate(first), end: formatDate(last) };
     }
     case "lastMonth": {
-      const first = new Date(base2.getFullYear(), base2.getMonth() - 1, 1);
-      const last = new Date(base2.getFullYear(), base2.getMonth(), 0);
+      const first = new Date(base3.getFullYear(), base3.getMonth() - 1, 1);
+      const last = new Date(base3.getFullYear(), base3.getMonth(), 0);
       return { start: formatDate(first), end: formatDate(last) };
     }
     default:
@@ -39255,20 +39541,20 @@ function formatDate2(d) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m2}-${day}`;
 }
-function mondayOf(base2) {
-  const offset = (base2.getDay() + 6) % 7;
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() - offset);
+function mondayOf(base3) {
+  const offset = (base3.getDay() + 6) % 7;
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() - offset);
 }
 function periodKeyFor(cycle, today) {
-  const base2 = parseDate(today);
-  if (!base2) return "";
-  const year = base2.getFullYear();
-  const month = base2.getMonth() + 1;
+  const base3 = parseDate(today);
+  if (!base3) return "";
+  const year = base3.getFullYear();
+  const month = base3.getMonth() + 1;
   switch (cycle) {
     case "day":
       return today;
     case "week":
-      return formatDate2(mondayOf(base2));
+      return formatDate2(mondayOf(base3));
     case "month":
       return `${year}-${String(month).padStart(2, "0")}`;
     case "quarter":
@@ -39299,14 +39585,14 @@ var WORKLOAD_KEY = {
   quarter: "workloadQuarter",
   year: "workloadYear"
 };
-function periodRange(scope, base2) {
-  const year = base2.getFullYear();
-  const month = base2.getMonth();
+function periodRange(scope, base3) {
+  const year = base3.getFullYear();
+  const month = base3.getMonth();
   switch (scope) {
     case "day":
-      return { start: formatDate2(base2), end: formatDate2(base2) };
+      return { start: formatDate2(base3), end: formatDate2(base3) };
     case "week": {
-      const monday = mondayOf(base2);
+      const monday = mondayOf(base3);
       return { start: formatDate2(monday), end: formatDate2(new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)) };
     }
     case "month":
@@ -39343,11 +39629,11 @@ function computeTopBarStats(rows, today) {
   };
   const leafRows = rows.filter((r) => r.isLeaf);
   const unfinished = leafRows.filter((r) => UNFINISHED.includes(r.status));
-  const base2 = parseDate(today);
-  if (base2) {
+  const base3 = parseDate(today);
+  if (base3) {
     const scopes = ["day", "week", "month", "quarter", "year"];
     for (const scope of scopes) {
-      const { start: start2, end: end2 } = periodRange(scope, base2);
+      const { start: start2, end: end2 } = periodRange(scope, base3);
       const inRange = (value) => !!value && value >= start2 && value <= end2;
       const doneRows = leafRows.filter((r) => r.status === "\u5DF2\u5B8C\u6210" && inRange(r.actualDate));
       result[PENDING_KEY[scope]] = unfinished.filter((r) => r.isDelayed !== "\u662F" && inRange(r.plannedDate)).length;
@@ -40267,11 +40553,11 @@ function assignTeamTaskIds(records, existing) {
     return batchById.get(rec.parentId) ?? batchByTaskId.get(rec.parentId);
   };
   const fallbackBase = (rec) => taskTypeCode(rec.taskType) || "X";
-  const allocate = (base2) => {
+  const allocate = (base3) => {
     let idx = 1;
     let value = "";
     do {
-      value = `${base2}-${String(idx).padStart(2, "0")}`;
+      value = `${base3}-${String(idx).padStart(2, "0")}`;
       idx++;
     } while (used.has(value));
     used.add(value);
@@ -40283,20 +40569,20 @@ function assignTeamTaskIds(records, existing) {
     let progressed = false;
     for (let i = 0; i < remaining.length; i++) {
       const rec = remaining[i];
-      let base2;
+      let base3;
       if (!rec.parentId) {
-        base2 = fallbackBase(rec);
+        base3 = fallbackBase(rec);
       } else {
         const batchParent = parentOf(rec);
         if (batchParent) {
           if (batchParent !== rec && !batchParent.taskId) continue;
-          base2 = batchParent !== rec && batchParent.taskId ? batchParent.taskId : fallbackBase(rec);
+          base3 = batchParent !== rec && batchParent.taskId ? batchParent.taskId : fallbackBase(rec);
         } else {
           const existingParent = existingByKey.get(rec.parentId);
-          base2 = existingParent ? existingParent.code : fallbackBase(rec);
+          base3 = existingParent ? existingParent.code : fallbackBase(rec);
         }
       }
-      rec.taskId = allocate(base2);
+      rec.taskId = allocate(base3);
       remaining.splice(i, 1);
       i--;
       progressed = true;
@@ -40945,11 +41231,11 @@ function TaskDrawer(props) {
   const editableHint = mode === "edit" && task ? canModifyHint(identity3, task, tasks) : true;
   const currentTypeValue = taskTypeCode(form.taskType) || form.taskType.trim();
   const typeOptions = (0, import_react16.useMemo)(() => {
-    const base2 = [...taskTypes];
-    if (currentTypeValue && !base2.some((o) => o.code === currentTypeValue)) {
-      base2.push({ code: currentTypeValue, name: currentTypeValue });
+    const base3 = [...taskTypes];
+    if (currentTypeValue && !base3.some((o) => o.code === currentTypeValue)) {
+      base3.push({ code: currentTypeValue, name: currentTypeValue });
     }
-    return base2;
+    return base3;
   }, [taskTypes, currentTypeValue]);
   const tagOptions = (0, import_react16.useMemo)(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
   const parentOptions = (0, import_react16.useMemo)(
@@ -41574,7 +41860,7 @@ function buildTeamRows(tasks, users, today) {
     if (task.parentId != null) parentIds.add(task.parentId);
   }
   return tasks.map((task) => {
-    const base2 = {
+    const base3 = {
       id: task.id,
       parentId: task.parentId,
       taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
@@ -41593,9 +41879,9 @@ function buildTeamRows(tasks, users, today) {
       lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
       history: ""
     };
-    const delay = computeDelay(base2, today);
+    const delay = computeDelay(base3, today);
     return {
-      ...base2,
+      ...base3,
       isLeaf: !parentIds.has(task.id),
       isDelayed: delay.isDelayed,
       delayDays: delay.delayDays,
@@ -43160,9 +43446,9 @@ function saveMigrationConfig(config) {
 }
 function validateMigrationConfig(config) {
   const errors = [];
-  const base2 = config.baseUrl.trim();
-  if (!base2) errors.push("\u8BF7\u586B\u5199 GitLab \u670D\u52A1\u5730\u5740");
-  else if (!/^https?:\/\//i.test(base2)) errors.push("GitLab \u670D\u52A1\u5730\u5740\u5FC5\u987B\u4EE5 http:// \u6216 https:// \u5F00\u5934");
+  const base3 = config.baseUrl.trim();
+  if (!base3) errors.push("\u8BF7\u586B\u5199 GitLab \u670D\u52A1\u5730\u5740");
+  else if (!/^https?:\/\//i.test(base3)) errors.push("GitLab \u670D\u52A1\u5730\u5740\u5FC5\u987B\u4EE5 http:// \u6216 https:// \u5F00\u5934");
   if (!config.project.trim()) errors.push("\u8BF7\u586B\u5199 GitLab \u9879\u76EE");
   if (!config.branch.trim()) errors.push("\u8BF7\u586B\u5199\u5206\u652F");
   if (!config.filePath.trim()) errors.push("\u8BF7\u586B\u5199\u5FEB\u7167\u6587\u4EF6\u8DEF\u5F84");
@@ -43187,9 +43473,9 @@ function formEncode2(payload) {
   return form.toString();
 }
 async function request3(config, path, init4) {
-  const base2 = config.baseUrl.trim().replace(/\/+$/, "");
+  const base3 = config.baseUrl.trim().replace(/\/+$/, "");
   const token = config.token.trim();
-  const url = config.queryToken ? `${base2}/api/v4${path}${path.includes("?") ? "&" : "?"}private_token=${encodeURIComponent(token)}` : `${base2}/api/v4${path}`;
+  const url = config.queryToken ? `${base3}/api/v4${path}${path.includes("?") ? "&" : "?"}private_token=${encodeURIComponent(token)}` : `${base3}/api/v4${path}`;
   const headers = {};
   if (!config.queryToken) headers.Authorization = `Bearer ${token}`;
   let body;
@@ -45687,12 +45973,12 @@ function formatDate3(d) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m2}-${day}`;
 }
-function mondayOf2(base2) {
-  const offset = (base2.getDay() + 6) % 7;
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() - offset);
+function mondayOf2(base3) {
+  const offset = (base3.getDay() + 6) % 7;
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() - offset);
 }
-function shiftDay(base2, days2) {
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() + days2);
+function shiftDay(base3, days2) {
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() + days2);
 }
 function ReminderView(props) {
   const { t: t2, identity: identity3, online } = props;
@@ -45773,9 +46059,9 @@ function ReminderView(props) {
   };
   const visibleSections = (0, import_react26.useMemo)(() => {
     const sections = reminderCategories.filter((category) => category.visible);
-    const base2 = parseDate(today);
-    if (!base2) return sections.map((category) => ({ category, rows: [] }));
-    const monday = mondayOf2(base2);
+    const base3 = parseDate(today);
+    if (!base3) return sections.map((category) => ({ category, rows: [] }));
+    const monday = mondayOf2(base3);
     const thisStart = formatDate3(monday);
     const thisEnd = formatDate3(shiftDay(monday, 6));
     const nextMonday = shiftDay(monday, 7);
@@ -73672,16 +73958,16 @@ var LogScale = (
       }, this);
     };
     LogScale2.prototype.setExtent = function(start2, end2) {
-      var base2 = mathLog(this.base);
-      start2 = mathLog(Math.max(0, start2)) / base2;
-      end2 = mathLog(Math.max(0, end2)) / base2;
+      var base3 = mathLog(this.base);
+      start2 = mathLog(Math.max(0, start2)) / base3;
+      end2 = mathLog(Math.max(0, end2)) / base3;
       intervalScaleProto.setExtent.call(this, start2, end2);
     };
     LogScale2.prototype.getExtent = function() {
-      var base2 = this.base;
+      var base3 = this.base;
       var extent3 = scaleProto.getExtent.call(this);
-      extent3[0] = mathPow2(base2, extent3[0]);
-      extent3[1] = mathPow2(base2, extent3[1]);
+      extent3[0] = mathPow2(base3, extent3[0]);
+      extent3[1] = mathPow2(base3, extent3[1]);
       var originalScale = this._originalScale;
       var originalExtent = originalScale.getExtent();
       this._fixMin && (extent3[0] = fixRoundingError(extent3[0], originalExtent[0]));
@@ -73690,9 +73976,9 @@ var LogScale = (
     };
     LogScale2.prototype.unionExtent = function(extent3) {
       this._originalScale.unionExtent(extent3);
-      var base2 = this.base;
-      extent3[0] = mathLog(extent3[0]) / mathLog(base2);
-      extent3[1] = mathLog(extent3[1]) / mathLog(base2);
+      var base3 = this.base;
+      extent3[0] = mathLog(extent3[0]) / mathLog(base3);
+      extent3[1] = mathLog(extent3[1]) / mathLog(base3);
       scaleProto.unionExtent.call(this, extent3);
     };
     LogScale2.prototype.unionExtentFromData = function(data, dim) {
@@ -97470,8 +97756,8 @@ function makeLinearBrushOtherExtent(rect, specifiedXYIndex) {
   return function(xyIndex) {
     var idx = specifiedXYIndex != null ? specifiedXYIndex : xyIndex;
     var brushWidth = idx ? rect.width : rect.height;
-    var base2 = idx ? rect.x : rect.y;
-    return [base2, base2 + (brushWidth || 0)];
+    var base3 = idx ? rect.x : rect.y;
+    return [base3, base3 + (brushWidth || 0)];
   };
 }
 function makeRectIsTargetByCursor(rect, api2, targetModel) {
@@ -98877,10 +99163,10 @@ function calculateBase(groupItem) {
   var availableWidth = bandWidth * 0.8 - 2;
   var boxGap = availableWidth / seriesCount * 0.3;
   var boxWidth = (availableWidth - boxGap * (seriesCount - 1)) / seriesCount;
-  var base2 = boxWidth / 2 - availableWidth / 2;
+  var base3 = boxWidth / 2 - availableWidth / 2;
   each7(seriesModels, function(seriesModel, idx) {
-    boxOffsetList.push(base2);
-    base2 += boxGap + boxWidth;
+    boxOffsetList.push(base3);
+    base3 += boxGap + boxWidth;
     boxWidthList.push(Math.min(Math.max(boxWidth, boundList[idx][0]), boundList[idx][1]));
   });
 }
@@ -102236,9 +102522,9 @@ function doThemeRiverLayout(data, seriesModel, height) {
       return pt;
     });
   });
-  var base2 = computeBaseline(layerPoints);
-  var baseLine = base2.y0;
-  var ky = height / base2.max;
+  var base3 = computeBaseline(layerPoints);
+  var baseLine = base3.y0;
+  var ky = height / base3.max;
   var n = layerSeries.length;
   var m2 = layerSeries[0].indices.length;
   var baseY0;
@@ -117209,34 +117495,34 @@ var VisualMapModel = (
     VisualMapModel2.prototype.completeVisualOption = function() {
       var ecModel = this.ecModel;
       var thisOption = this.option;
-      var base2 = {
+      var base3 = {
         inRange: thisOption.inRange,
         outOfRange: thisOption.outOfRange
       };
       var target = thisOption.target || (thisOption.target = {});
       var controller = thisOption.controller || (thisOption.controller = {});
-      merge(target, base2);
-      merge(controller, base2);
+      merge(target, base3);
+      merge(controller, base3);
       var isCategory2 = this.isCategory();
       completeSingle.call(this, target);
       completeSingle.call(this, controller);
       completeInactive.call(this, target, "inRange", "outOfRange");
       completeController.call(this, controller);
-      function completeSingle(base3) {
-        if (isArray2(thisOption.color) && !base3.inRange) {
-          base3.inRange = {
+      function completeSingle(base4) {
+        if (isArray2(thisOption.color) && !base4.inRange) {
+          base4.inRange = {
             color: thisOption.color.slice().reverse()
           };
         }
-        base3.inRange = base3.inRange || {
+        base4.inRange = base4.inRange || {
           color: ecModel.get("gradientColor")
         };
       }
-      function completeInactive(base3, stateExist, stateAbsent) {
-        var optExist = base3[stateExist];
-        var optAbsent = base3[stateAbsent];
+      function completeInactive(base4, stateExist, stateAbsent) {
+        var optExist = base4[stateExist];
+        var optAbsent = base4[stateAbsent];
         if (optExist && !optAbsent) {
-          optAbsent = base3[stateAbsent] = {};
+          optAbsent = base4[stateAbsent] = {};
           each14(optExist, function(visualData, visualType) {
             if (!VisualMapping_default.isValidType(visualType)) {
               return;
@@ -121778,7 +122064,7 @@ function SyncView(props) {
     personal: getSyncState("personal"),
     team: getSyncState("team")
   }));
-  const [base2, setBase] = (0, import_react30.useState)(void 0);
+  const [base3, setBase] = (0, import_react30.useState)(void 0);
   const [teamSnapshot, setTeamSnapshot] = (0, import_react30.useState)(EMPTY_SNAPSHOT);
   const [busy, setBusy] = (0, import_react30.useState)(null);
   const [notice, setNotice] = (0, import_react30.useState)(null);
@@ -121816,15 +122102,15 @@ function SyncView(props) {
   }, [activeLedger, teamSnapshot.taskTypes, personalRecords, config.scopeTypes, optionsVersion]);
   const preview = (0, import_react30.useMemo)(() => computeScopePreview(records, config), [records, config]);
   const localScope = (0, import_react30.useMemo)(
-    () => computeScope(personalRecords, [], base2?.tasks ?? [], configs.personal).ids,
-    [personalRecords, base2, configs.personal]
+    () => computeScope(personalRecords, [], base3?.tasks ?? [], configs.personal).ids,
+    [personalRecords, base3, configs.personal]
   );
   const dirty = (0, import_react30.useMemo)(() => {
-    if (activeLedger !== "personal" || !base2) return false;
+    if (activeLedger !== "personal" || !base3) return false;
     const local = personalRecords.filter((r) => localScope.has(r.id));
-    const before = (base2.tasks ?? []).filter((r) => localScope.has(r.id));
+    const before = (base3.tasks ?? []).filter((r) => localScope.has(r.id));
     return fingerprintTasks(local) !== fingerprintTasks(before);
-  }, [activeLedger, personalRecords, base2, localScope]);
+  }, [activeLedger, personalRecords, base3, localScope]);
   const nextAt = getNextSyncTime(config, state);
   const errors = validateSyncConfig(config);
   const update = (key, value) => {
@@ -121989,7 +122275,7 @@ function SyncView(props) {
         t2("sync.taskCount", { total: records.length, scoped: preview.ids.size }),
         activeLedger === "personal" && /* @__PURE__ */ (0, import_jsx_runtime17.jsxs)(import_jsx_runtime17.Fragment, { children: [
           " \xB7 ",
-          base2 ? dirty ? t2("sync.localDirty") : t2("sync.localClean") : t2("sync.baseMissing")
+          base3 ? dirty ? t2("sync.localDirty") : t2("sync.localClean") : t2("sync.baseMissing")
         ] })
       ] })
     ] }),
@@ -122253,7 +122539,7 @@ ${this.state.info}`),
 };
 
 // src/client/views/LedgerChatPanel.tsx
-var import_react32 = __toESM(require("react"), 1);
+var import_react34 = __toESM(require("react"), 1);
 
 // src/client/chat/actions.ts
 function toPlanIssue(issue) {
@@ -122798,43 +123084,6 @@ function buildChatPrompt(userText, snapshot, today) {
   return lines.join("\n");
 }
 
-// src/client/chat/model.ts
-function modelKey(provider, model) {
-  return `${provider}\0${model}`;
-}
-function modelOptions(state) {
-  if (!state || !Array.isArray(state.groups)) return [];
-  const out2 = [];
-  for (const group of state.groups) {
-    const provider = String(group?.id ?? "");
-    if (!provider) continue;
-    const providerName = String(group?.name ?? provider);
-    const models = Array.isArray(group?.models) ? group.models : [];
-    for (const model of models) {
-      const id = String(model?.id ?? "");
-      if (!id) continue;
-      out2.push({
-        provider,
-        providerName,
-        model: id,
-        modelName: String(model?.name ?? id),
-        value: modelKey(provider, id)
-      });
-    }
-  }
-  return out2;
-}
-function currentModelLabel(state, fallback) {
-  const current = state?.current;
-  if (!current) return fallback;
-  const option = modelOptions(state).find((item) => item.value === modelKey(current.provider, current.model));
-  return option?.modelName ?? current.model;
-}
-function currentModelValue(state) {
-  const current = state?.current;
-  return current ? modelKey(current.provider, current.model) : "";
-}
-
 // src/client/chat/protocol.ts
 var MAX_ACTIONS = 50;
 var PATCH_KEYS = [
@@ -123158,6 +123407,762 @@ var VoiceRecording = class {
   }
 };
 
+// src/client/views/ChatIcons.tsx
+var import_jsx_runtime18 = require("react/jsx-runtime");
+var base2 = {
+  viewBox: "0 0 16 16",
+  width: 16,
+  height: 16,
+  "aria-hidden": true,
+  focusable: "false"
+};
+function PlusIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { ...base2, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("path", { d: "M8 3.25v9.5M3.25 8h9.5", fill: "none", stroke: "currentColor", strokeWidth: "1.5", strokeLinecap: "round" }) });
+}
+function ArrowUpIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { ...base2, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+    "path",
+    {
+      d: "M8 12.5V3.75M4.25 7.5L8 3.75l3.75 3.75",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.7",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }
+  ) });
+}
+function StopIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("svg", { ...base2, children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("rect", { x: "4.25", y: "4.25", width: "7.5", height: "7.5", rx: "1.4", fill: "currentColor" }) });
+}
+function MicIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)("svg", { ...base2, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("rect", { x: "6", y: "2.25", width: "4", height: "7.25", rx: "2", fill: "none", stroke: "currentColor", strokeWidth: "1.4" }),
+    /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+      "path",
+      {
+        d: "M3.75 7.5a4.25 4.25 0 0 0 8.5 0M8 11.9v1.85",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: "1.4",
+        strokeLinecap: "round"
+      }
+    )
+  ] });
+}
+
+// src/client/views/MarkdownText.tsx
+var import_react32 = __toESM(require("react"), 1);
+var import_jsx_runtime19 = require("react/jsx-runtime");
+var INLINE_RE = /(`+)([\s\S]*?)\1|\*\*([\s\S]+?)\*\*|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+var UNORDERED_RE = /^\s*[-*+]\s+(.*)$/;
+var ORDERED_RE = /^\s*(\d+)[.)]\s+(.*)$/;
+var HEADING_RE = /^(#{1,6})\s+(.*)$/;
+var HR_RE = /^\s*(?:---+|\*\*\*+|___+)\s*$/;
+var TABLE_SEPARATOR_RE = /^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/;
+function renderInline(text3, keyPrefix) {
+  const nodes = [];
+  const pattern = new RegExp(INLINE_RE.source, "g");
+  let last = 0;
+  let match;
+  let index = 0;
+  while ((match = pattern.exec(text3)) !== null) {
+    if (match.index > last) nodes.push(text3.slice(last, match.index));
+    const key = `${keyPrefix}-i${index++}`;
+    if (match[1] !== void 0) {
+      nodes.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("code", { className: "tl-md-inline-code", children: match[2] }, key));
+    } else if (match[3] !== void 0) {
+      nodes.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: renderInline(match[3], key) }, key));
+    } else if (match[4] !== void 0 && match[5] !== void 0) {
+      const url = match[5];
+      if (/^https?:\/\//i.test(url)) {
+        nodes.push(
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("a", { className: "tl-md-link", href: url, target: "_blank", rel: "noopener noreferrer", children: renderInline(match[4], key) }, key)
+        );
+      } else {
+        nodes.push(match[0]);
+      }
+    }
+    last = pattern.lastIndex;
+  }
+  if (last < text3.length) nodes.push(text3.slice(last));
+  return nodes;
+}
+function splitTableRow(line) {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+}
+function isBlockStart(lines, index) {
+  const line = lines[index] ?? "";
+  if (/^\s*(```|~~~)/.test(line)) return true;
+  if (HEADING_RE.test(line) || HR_RE.test(line)) return true;
+  if (UNORDERED_RE.test(line) || ORDERED_RE.test(line)) return true;
+  if (/^\s*>\s?/.test(line)) return true;
+  if (line.includes("|") && TABLE_SEPARATOR_RE.test(lines[index + 1] ?? "")) return true;
+  return false;
+}
+function parseBlocks(text3) {
+  const lines = text3.replace(/\r\n?/g, "\n").split("\n");
+  const blocks = [];
+  let i = 0;
+  let blockIndex = 0;
+  while (i < lines.length) {
+    const line = lines[i] ?? "";
+    const key = `b${blockIndex++}`;
+    if (line.trim() === "") {
+      i += 1;
+      continue;
+    }
+    const fence = line.match(/^\s*(```|~~~)\s*([^\s`]*)\s*$/);
+    if (fence) {
+      const marker = fence[1];
+      const language = fence[2] ?? "";
+      const code = [];
+      i += 1;
+      while (i < lines.length && !lines[i].trim().startsWith(marker)) {
+        code.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length) i += 1;
+      blocks.push(
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("pre", { className: "tl-md-code", "data-lang": language || void 0, children: [
+          language !== "" && /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "tl-md-code-lang", children: language }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("code", { children: code.join("\n") })
+        ] }, key)
+      );
+      continue;
+    }
+    const heading = line.match(HEADING_RE);
+    if (heading) {
+      const level = Math.min(6, heading[1].length);
+      blocks.push(import_react32.default.createElement(
+        `h${level}`,
+        { className: `tl-md-heading tl-md-heading--${level}`, key },
+        renderInline(heading[2], key)
+      ));
+      i += 1;
+      continue;
+    }
+    if (HR_RE.test(line)) {
+      blocks.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("hr", { className: "tl-md-hr" }, key));
+      i += 1;
+      continue;
+    }
+    if (/^\s*>\s?/.test(line)) {
+      const quoted = [];
+      while (i < lines.length && /^\s*>\s?/.test(lines[i] ?? "")) {
+        quoted.push((lines[i] ?? "").replace(/^\s*>\s?/, ""));
+        i += 1;
+      }
+      blocks.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("blockquote", { className: "tl-md-quote", children: parseBlocks(quoted.join("\n")) }, key));
+      continue;
+    }
+    if (UNORDERED_RE.test(line)) {
+      const items = [];
+      let itemIndex = 0;
+      while (i < lines.length && UNORDERED_RE.test(lines[i] ?? "")) {
+        const itemKey = `${key}-li${itemIndex++}`;
+        const content = (lines[i] ?? "").match(UNORDERED_RE)?.[1] ?? "";
+        items.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("li", { children: renderInline(content, itemKey) }, itemKey));
+        i += 1;
+      }
+      blocks.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("ul", { className: "tl-md-list", children: items }, key));
+      continue;
+    }
+    if (ORDERED_RE.test(line)) {
+      const items = [];
+      let itemIndex = 0;
+      const start2 = Number(line.match(ORDERED_RE)?.[1] ?? "1");
+      while (i < lines.length && ORDERED_RE.test(lines[i] ?? "")) {
+        const itemKey = `${key}-oli${itemIndex++}`;
+        const content = (lines[i] ?? "").match(ORDERED_RE)?.[2] ?? "";
+        items.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("li", { children: renderInline(content, itemKey) }, itemKey));
+        i += 1;
+      }
+      blocks.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("ol", { className: "tl-md-list", start: start2 !== 1 ? start2 : void 0, children: items }, key));
+      continue;
+    }
+    if (line.includes("|") && TABLE_SEPARATOR_RE.test(lines[i + 1] ?? "")) {
+      const header = splitTableRow(line);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && (lines[i] ?? "").trim() !== "" && (lines[i] ?? "").includes("|")) {
+        rows.push(splitTableRow(lines[i] ?? ""));
+        i += 1;
+      }
+      blocks.push(
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "tl-md-table-wrap", children: /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("table", { className: "tl-md-table", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("tr", { children: header.map((cell, cellIndex) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("th", { children: renderInline(cell, `${key}-th${cellIndex}`) }, `${key}-th${cellIndex}`)) }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("tbody", { children: rows.map((row, rowIndex) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("tr", { children: header.map((_, cellIndex) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("td", { children: renderInline(row[cellIndex] ?? "", `${key}-td${rowIndex}-${cellIndex}`) }, `${key}-td${rowIndex}-${cellIndex}`)) }, `${key}-tr${rowIndex}`)) })
+        ] }) }, key)
+      );
+      continue;
+    }
+    const paragraphLines = [];
+    while (i < lines.length && (lines[i] ?? "").trim() !== "" && !isBlockStart(lines, i)) {
+      paragraphLines.push(lines[i] ?? "");
+      i += 1;
+    }
+    const paragraphNodes = [];
+    paragraphLines.forEach((paragraphLine, lineIndex) => {
+      if (lineIndex > 0) paragraphNodes.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("br", {}, `${key}-br${lineIndex}`));
+      paragraphNodes.push(...renderInline(paragraphLine, `${key}-l${lineIndex}`));
+    });
+    blocks.push(/* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "tl-md-paragraph", children: paragraphNodes }, key));
+  }
+  return blocks;
+}
+function MarkdownText({ text: text3, className }) {
+  const blocks = (0, import_react32.useMemo)(() => parseBlocks(text3), [text3]);
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: className ? `tl-md ${className}` : "tl-md", children: blocks });
+}
+
+// src/client/views/ModelMenu.tsx
+var import_react33 = require("react");
+
+// src/client/chat/model.ts
+var OFF_HIDDEN_PROVIDERS = /* @__PURE__ */ new Set(["deepseek-account", "deepseek-official"]);
+function isAccountProvider(provider) {
+  return provider === "deepseek-account";
+}
+function modelNameOf(model) {
+  return model.name || model.id;
+}
+function badgeTextOf(badge) {
+  if (!badge || badge.text === void 0) return void 0;
+  if (typeof badge.text === "string") return badge.text;
+  if (badge.text && typeof badge.text === "object") {
+    return badge.text.zh ?? badge.text.en ?? Object.values(badge.text)[0];
+  }
+  return void 0;
+}
+function orderedProviderGroups(state) {
+  if (!state || !Array.isArray(state.groups)) return [];
+  const rank = (id) => id === "deepseek-account" ? 0 : id === "deepseek-official" ? 1 : 2;
+  return [...state.groups].filter((group) => Boolean(group?.id)).sort((left, right) => rank(left.id) - rank(right.id)).map((group) => ({
+    id: group.id,
+    name: group.name || group.id,
+    models: Array.isArray(group.models) ? group.models.filter((model) => Boolean(model?.id)) : []
+  }));
+}
+function findModelChoice(state, provider, model) {
+  if (!state || !provider || !model) return null;
+  for (const group of orderedProviderGroups(state)) {
+    if (group.id !== provider) continue;
+    const found = group.models.find((item) => item.id === model);
+    if (found) return { provider: group.id, providerName: group.name, model: found, reasoning: found.reasoning };
+  }
+  return null;
+}
+function currentModelChoice(state) {
+  const current = state?.current;
+  if (!current) return null;
+  return findModelChoice(state, current.provider, current.model);
+}
+function effectiveEffort(state) {
+  const choice = currentModelChoice(state);
+  if (!choice) return void 0;
+  return state?.current?.reasoningEffort ?? choice.reasoning?.defaultEffort;
+}
+function effectiveEffortLabel(state, defaultEffortLabel) {
+  const choice = currentModelChoice(state);
+  if (!choice) return void 0;
+  const reasoning = choice.reasoning;
+  if (!reasoning) return state?.retainedEffort;
+  const effort = effectiveEffort(state);
+  if (effort === void 0) return defaultEffortLabel;
+  return reasoning.efforts?.find((level) => level.id === effort)?.name ?? effort;
+}
+function effortChoices(state, defaultEffortLabel) {
+  const choice = currentModelChoice(state);
+  const reasoning = choice?.reasoning;
+  if (!choice || !reasoning) return [];
+  const hidesOff = OFF_HIDDEN_PROVIDERS.has(choice.provider);
+  const offered = (reasoning.efforts ?? []).filter((effort) => !hidesOff || effort.id !== "off" || effort.id === reasoning.defaultEffort);
+  const out2 = [];
+  if (reasoning.defaultEffort === void 0) {
+    out2.push({ key: "provider-default", effort: void 0, label: defaultEffortLabel });
+  }
+  for (const effort of offered) {
+    out2.push({ key: `effort:${effort.id}`, effort: effort.id, label: effort.name || effort.id });
+  }
+  return out2;
+}
+function scoreMatch(text3, query) {
+  const haystack = text3.toLowerCase();
+  let cursor = 0;
+  let first = -1;
+  let gaps = 0;
+  for (const char of query) {
+    const found = haystack.indexOf(char, cursor);
+    if (found < 0) return null;
+    if (first < 0) first = found;
+    gaps += found - cursor;
+    cursor = found + 1;
+  }
+  const prefix = first === 0 ? 0 : 1;
+  return prefix * 1e3 + gaps;
+}
+function filterModelGroups(groups, query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [...groups];
+  const out2 = [];
+  for (const group of groups) {
+    const ranked = group.models.map((model, index) => {
+      const nameScore = scoreMatch(modelNameOf(model), needle);
+      const idScore = scoreMatch(model.id, needle);
+      const scores = [nameScore, idScore].filter((value) => value !== null);
+      return { model, index, score: scores.length > 0 ? Math.min(...scores) : null };
+    }).filter((item) => item.score !== null).sort((left, right) => left.score - right.score || left.index - right.index).map((item) => item.model);
+    if (ranked.length > 0) out2.push({ ...group, models: ranked });
+  }
+  return out2;
+}
+
+// src/client/views/ModelMenu.tsx
+var import_jsx_runtime20 = require("react/jsx-runtime");
+function ModelIcon({ className }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { className, viewBox: "0 0 16 16", width: "16", height: "16", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    "path",
+    {
+      d: "M3 4.5h10M3 8h10M3 11.5h6",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.4",
+      strokeLinecap: "round"
+    }
+  ) });
+}
+function ChevronDown({ className }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { className, viewBox: "0 0 12 12", width: "12", height: "12", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    "path",
+    {
+      d: "M3 4.5L6 7.5L9 4.5",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }
+  ) });
+}
+function ChevronRight({ className }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { className, viewBox: "0 0 12 12", width: "12", height: "12", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    "path",
+    {
+      d: "M4.5 3L7.5 6L4.5 9",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.5",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }
+  ) });
+}
+function CheckIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 14 14", width: "14", height: "14", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    "path",
+    {
+      d: "M2.5 7.2L5.6 10.3L11.5 4",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.6",
+      strokeLinecap: "round",
+      strokeLinejoin: "round"
+    }
+  ) });
+}
+function CloseIcon() {
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("svg", { viewBox: "0 0 16 16", width: "14", height: "14", "aria-hidden": "true", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+    "path",
+    {
+      d: "M4 4l8 8M12 4l-8 8",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: "1.5",
+      strokeLinecap: "round"
+    }
+  ) });
+}
+function ModelMenu({ t: t2, state, disabled, onOpen, onReload, onSelect }) {
+  const [open, setOpen] = (0, import_react33.useState)(false);
+  const [pane, setPane] = (0, import_react33.useState)("root");
+  const [query, setQuery] = (0, import_react33.useState)("");
+  const [highlighted, setHighlighted] = (0, import_react33.useState)(null);
+  const [selectError, setSelectError] = (0, import_react33.useState)(null);
+  const [selectionFocus, setSelectionFocus] = (0, import_react33.useState)(false);
+  const rootRef = (0, import_react33.useRef)(null);
+  const triggerRef = (0, import_react33.useRef)(null);
+  const menuRef = (0, import_react33.useRef)(null);
+  const searchRef = (0, import_react33.useRef)(null);
+  const itemRefs = (0, import_react33.useRef)([]);
+  const groups = (0, import_react33.useMemo)(() => orderedProviderGroups(state), [state]);
+  const choiceCount = (0, import_react33.useMemo)(() => groups.reduce((sum3, group) => sum3 + group.models.length, 0), [groups]);
+  const showSearch = choiceCount > 4;
+  const filteredGroups = (0, import_react33.useMemo)(() => filterModelGroups(groups, showSearch ? query : ""), [groups, query, showSearch]);
+  const visibleModels = (0, import_react33.useMemo)(
+    () => filteredGroups.flatMap((group) => group.models.map((model) => ({ provider: group.id, model }))),
+    [filteredGroups]
+  );
+  const current = state?.current ?? null;
+  const currentChoice = currentModelChoice(state);
+  const reasoning = currentChoice?.reasoning;
+  const pending = state?.pending ?? null;
+  const busy = pending !== null || state?.status === "selecting";
+  const loading = !state || state.status === "idle" || state.status === "loading";
+  const effortValue = effectiveEffort(state);
+  const effortLabel = effectiveEffortLabel(state, t2("chat.model.effortDefault"));
+  const currentVisibleIndex = visibleModels.findIndex((item) => item.provider === current?.provider && item.model.id === current?.model);
+  const activeIndex = Math.min(
+    highlighted ?? Math.max(0, currentVisibleIndex),
+    Math.max(0, visibleModels.length - 1)
+  );
+  const providerLabel = (0, import_react33.useCallback)(
+    (id, fallback) => isAccountProvider(id) ? t2("chat.model.providerAccount") : fallback || id,
+    [t2]
+  );
+  const triggerModelLabel = currentChoice ? modelNameOf(currentChoice.model) : loading ? t2("chat.model.loading") : t2("chat.model.select");
+  const triggerLabel = effortLabel === void 0 ? triggerModelLabel : `${triggerModelLabel} \xB7 ${effortLabel}`;
+  const triggerAria = loading && !currentChoice ? t2("chat.model.loading") : currentChoice ? triggerAriaLabel(t2, triggerModelLabel, effortLabel) : t2("chat.model.select");
+  const close = (0, import_react33.useCallback)((restoreFocus = false) => {
+    setOpen(false);
+    setPane("root");
+    setQuery("");
+    setHighlighted(null);
+    setSelectError(null);
+    if (restoreFocus) queueMicrotask(() => triggerRef.current?.focus());
+  }, []);
+  const show = (0, import_react33.useCallback)(() => {
+    setSelectionFocus(false);
+    setSelectError(null);
+    setQuery("");
+    setHighlighted(null);
+    triggerRef.current?.focus();
+    setPane(currentChoice ? "root" : "model");
+    setOpen(true);
+    onOpen();
+  }, [currentChoice, onOpen]);
+  (0, import_react33.useEffect)(() => {
+    if (!open) return void 0;
+    const closeOutside = (event) => {
+      if (rootRef.current?.contains(event.target) === true) return;
+      close();
+    };
+    document.addEventListener("mousedown", closeOutside);
+    document.addEventListener("pointerdown", closeOutside);
+    return () => {
+      document.removeEventListener("mousedown", closeOutside);
+      document.removeEventListener("pointerdown", closeOutside);
+    };
+  }, [open, close]);
+  (0, import_react33.useEffect)(() => {
+    if (!open || pane !== "model" || !showSearch) return;
+    searchRef.current?.focus();
+  }, [open, pane, showSearch]);
+  (0, import_react33.useEffect)(() => {
+    if (!open || pane !== "model" || activeIndex < 0) return;
+    itemRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [open, pane, activeIndex]);
+  (0, import_react33.useEffect)(() => {
+    if (!showSearch) {
+      setQuery("");
+      setHighlighted(null);
+    }
+  }, [showSearch]);
+  const failureText = (error2) => {
+    if (error2?.code === "session/writer-held") return t2("chat.model.sessionInUse");
+    const message = `${error2?.code ?? ""}${error2?.code && error2?.message ? ": " : ""}${error2?.message ?? ""}`;
+    return t2("chat.model.actionFailed", { message: message || "unknown error" });
+  };
+  const submit = async (selection) => {
+    if (busy) return;
+    setSelectError(null);
+    setSelectionFocus(true);
+    triggerRef.current?.focus();
+    try {
+      const result = await onSelect(selection);
+      if (result && result.ok === false) {
+        setSelectError(failureText(result.error));
+        return;
+      }
+      setOpen(false);
+      setPane("root");
+      setQuery("");
+      setHighlighted(null);
+      queueMicrotask(() => triggerRef.current?.focus());
+    } catch (error2) {
+      setSelectError(failureText({
+        message: error2 instanceof Error ? error2.message : String(error2)
+      }));
+    }
+  };
+  const closeAfterSelection = () => {
+    setSelectionFocus(true);
+    close(true);
+  };
+  const chooseModel = (provider, model) => {
+    if (current?.provider === provider && current.model === model.id) {
+      closeAfterSelection();
+      return;
+    }
+    void submit({ provider, model: model.id });
+  };
+  const chooseEffort = (effort) => {
+    if (!current) return;
+    if (effortValue === effort) {
+      closeAfterSelection();
+      return;
+    }
+    void submit({
+      provider: current.provider,
+      model: current.model,
+      ...effort === void 0 ? {} : { reasoningEffort: effort }
+    });
+  };
+  const drill = (next) => {
+    setQuery("");
+    setHighlighted(null);
+    setSelectError(null);
+    setPane(next);
+  };
+  const moveFocus = (offset) => {
+    const items = Array.from(menuRef.current?.querySelectorAll(
+      'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled])'
+    ) ?? []);
+    if (items.length === 0) return;
+    const active = items.findIndex((item) => item === document.activeElement);
+    const next = active === -1 ? offset > 0 ? 0 : items.length - 1 : (active + offset + items.length) % items.length;
+    items[next]?.focus();
+  };
+  const onKeyDown = (event) => {
+    if (event.nativeEvent.isComposing) return;
+    if (event.key === "Escape" && open) {
+      event.preventDefault();
+      if (pane !== "root" && currentChoice) {
+        setPane("root");
+        setSelectError(null);
+      } else {
+        close(true);
+      }
+      return;
+    }
+    if (!open) return;
+    if (pane === "model" && showSearch && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      if (!busy && visibleModels.length > 0) {
+        const direction = event.key === "ArrowDown" ? 1 : -1;
+        setHighlighted((activeIndex + direction + visibleModels.length) % visibleModels.length);
+        searchRef.current?.focus();
+      }
+      return;
+    }
+    if (pane === "model" && showSearch && event.target === searchRef.current && (event.key === "Enter" || event.key === "Tab")) {
+      if (event.key === "Tab" && event.shiftKey) return;
+      if (event.key === "Tab" && visibleModels.length === 0) return;
+      event.preventDefault();
+      const highlightedModel = visibleModels[activeIndex];
+      if (!busy && highlightedModel) chooseModel(highlightedModel.provider, highlightedModel.model);
+      return;
+    }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      moveFocus(event.key === "ArrowDown" ? 1 : -1);
+    }
+  };
+  const onBlur = (event) => {
+    const next = event.relatedTarget;
+    if (next && rootRef.current?.contains(next)) return;
+    if (open) close();
+  };
+  let flatIndex = -1;
+  const nextIndex = (provider, modelId) => visibleModels.findIndex((item) => item.provider === provider && item.model.id === modelId);
+  let itemIndex = 0;
+  const itemRef = () => {
+    const at = itemIndex++;
+    return (node) => {
+      itemRefs.current[at] = node;
+    };
+  };
+  const errorStrip = selectError && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-error", role: "alert", children: selectError });
+  const catalogError = state?.status === "error" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "tl-model-error", role: "alert", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t2("chat.model.actionFailed", { message: state.error || t2("chat.model.failed") }) }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "tl-model-retry", onClick: onReload, children: t2("chat.model.reload") })
+  ] }) : null;
+  const failures = state?.failures ?? [];
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+    "div",
+    {
+      ref: rootRef,
+      className: "tl-model",
+      onKeyDown,
+      onBlur,
+      onMouseDown: (event) => {
+        const target = event.target;
+        if (target.closest?.("button") != null || menuRef.current?.contains(event.target) === true && target.closest?.('a[href], input, select, textarea, [role="button"], [contenteditable], [tabindex]') === null) event.preventDefault();
+      },
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+          "button",
+          {
+            ref: triggerRef,
+            type: "button",
+            className: "tl-model-trigger",
+            "aria-label": triggerAria,
+            "aria-haspopup": "menu",
+            "aria-expanded": open,
+            title: triggerLabel,
+            "aria-busy": busy,
+            "data-selection-focus": selectionFocus ? "" : void 0,
+            onBlur: () => setSelectionFocus(false),
+            disabled,
+            onClick: () => {
+              if (open) close(true);
+              else show();
+            },
+            children: [
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ModelIcon, { className: "tl-model-trigger-icon" }),
+              /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-trigger-label", children: triggerModelLabel }),
+              effortLabel !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-trigger-effort", children: effortLabel }),
+              busy ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-spinner", "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ChevronDown, { className: "tl-model-chevron" + (open ? " tl-model-chevron--open" : "") })
+            ]
+          }
+        ),
+        open && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+          "div",
+          {
+            ref: menuRef,
+            className: "tl-model-menu" + (pane !== "model" ? " tl-model-menu--root" : ""),
+            role: pane === "model" ? "group" : "menu",
+            "aria-label": t2("chat.model.menuAria"),
+            "aria-busy": loading || busy,
+            children: [
+              errorStrip,
+              pane === "root" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { ref: itemRef(), type: "button", role: "menuitem", className: "tl-model-cell", onClick: () => drill("model"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-cell-label", children: t2("chat.model.label") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-cell-value", children: currentChoice ? modelNameOf(currentChoice.model) : triggerModelLabel }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ChevronRight, { className: "tl-model-cell-chevron" })
+                ] }),
+                reasoning !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("button", { ref: itemRef(), type: "button", role: "menuitem", className: "tl-model-cell", onClick: () => drill("effort"), children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-cell-label", children: t2("chat.model.effort") }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-cell-value", children: effortLabel }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ChevronRight, { className: "tl-model-cell-chevron" })
+                ] })
+              ] }),
+              pane === "model" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+                showSearch && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "tl-model-search-row", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    "input",
+                    {
+                      ref: searchRef,
+                      className: "tl-model-search",
+                      type: "text",
+                      role: "searchbox",
+                      "aria-label": t2("chat.model.searchPlaceholder"),
+                      placeholder: t2("chat.model.searchPlaceholder"),
+                      value: query,
+                      readOnly: busy,
+                      onChange: (event) => {
+                        setQuery(event.target.value);
+                        setHighlighted(0);
+                      }
+                    }
+                  ),
+                  query !== "" && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(
+                    "button",
+                    {
+                      type: "button",
+                      className: "tl-model-search-clear",
+                      "aria-label": t2("chat.model.searchClear"),
+                      disabled: busy,
+                      onClick: () => {
+                        setQuery("");
+                        setHighlighted(0);
+                        searchRef.current?.focus();
+                      },
+                      children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CloseIcon, {})
+                    }
+                  )
+                ] }),
+                loading && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-status", children: t2("chat.model.refreshing") }),
+                catalogError,
+                failures.map((failure) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "tl-model-warning", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { children: t2("chat.model.groupLoadFailed", {
+                    name: providerLabel(failure.id, failure.name),
+                    message: failure.message ?? ""
+                  }) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "tl-model-retry", onClick: onReload, children: t2("chat.model.reload") })
+                ] }, failure.id)),
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-groups", role: "menu", "aria-label": t2("chat.model.label"), hidden: filteredGroups.length === 0, children: filteredGroups.map((group) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("section", { className: "tl-model-group", role: "group", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-group-title", children: providerLabel(group.id, group.name) }),
+                  group.models.map((model) => {
+                    flatIndex = nextIndex(group.id, model.id);
+                    const selected = current?.provider === group.id && current.model === model.id;
+                    const pendingRow = pending?.provider === group.id && pending.model === model.id;
+                    const badge = badgeTextOf(model.badge);
+                    return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                      "button",
+                      {
+                        ref: itemRef(),
+                        type: "button",
+                        role: "menuitemradio",
+                        "aria-checked": selected,
+                        "data-highlighted": flatIndex === activeIndex ? "" : void 0,
+                        className: "tl-model-option" + (selected ? " tl-model-option--selected" : "") + (flatIndex === activeIndex ? " tl-model-option--active" : ""),
+                        title: modelNameOf(model),
+                        disabled: busy,
+                        onMouseMove: () => {
+                          if (showSearch && flatIndex !== activeIndex) setHighlighted(flatIndex);
+                        },
+                        onClick: () => chooseModel(group.id, model),
+                        children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "tl-model-option-copy", children: [
+                            /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-name", children: modelNameOf(model) }),
+                            badge && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-badge", children: badge })
+                          ] }),
+                          /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-check", children: pendingRow ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-spinner", "aria-hidden": "true" }) : selected ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CheckIcon, {}) : null })
+                        ]
+                      },
+                      model.id
+                    );
+                  })
+                ] }, group.id)) }),
+                !loading && state?.status === "ready" && filteredGroups.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-status", role: "status", children: choiceCount === 0 ? t2("chat.model.empty") : t2("chat.model.searchEmpty") })
+              ] }),
+              pane === "effort" && /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(import_jsx_runtime20.Fragment, { children: [
+                catalogError,
+                /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-groups", role: "menu", "aria-label": t2("chat.model.effort"), children: effortChoices(state, t2("chat.model.effortDefault")).length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "tl-model-status", children: t2("chat.model.emptyEfforts") }) : effortChoices(state, t2("chat.model.effortDefault")).map((level) => {
+                  const selected = effortValue === level.effort;
+                  const pendingRow = pending !== null && current !== null && pending.provider === current.provider && pending.model === current.model && pending.reasoningEffort === level.effort;
+                  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(
+                    "button",
+                    {
+                      ref: itemRef(),
+                      type: "button",
+                      role: "menuitemradio",
+                      "aria-checked": selected,
+                      className: "tl-model-option" + (selected ? " tl-model-option--selected" : ""),
+                      disabled: busy,
+                      onClick: () => chooseEffort(level.effort),
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-copy", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-name", children: level.label }) }),
+                        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-option-check", children: pendingRow ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "tl-model-spinner", "aria-hidden": "true" }) : selected ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(CheckIcon, {}) : null })
+                      ]
+                    },
+                    level.key
+                  );
+                }) })
+              ] })
+            ]
+          }
+        )
+      ]
+    }
+  );
+}
+function triggerAriaLabel(t2, model, effort) {
+  return effort === void 0 ? t2("chat.model.triggerAria", { model }) : t2("chat.model.triggerAriaEffort", { model, effort });
+}
+
 // src/client/views/LedgerChatPanel.tsx
 var SESSION_KEY = "dsh-ccteamtask:chat-session-id";
 var COLLAPSED_KEY = "dsh-ccteamtask:chat-collapsed";
@@ -123281,107 +124286,119 @@ function LedgerChatPanel({
 }) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
-  const [entries, setEntries] = (0, import_react32.useState)([]);
-  const [running2, setRunning] = (0, import_react32.useState)(false);
-  const [busy, setBusy] = (0, import_react32.useState)(false);
-  const [input, setInput] = (0, import_react32.useState)("");
-  const [notice, setNotice] = (0, import_react32.useState)(null);
-  const [systemMessages, setSystemMessages] = (0, import_react32.useState)([]);
-  const [plan, setPlan] = (0, import_react32.useState)(null);
-  const [pendingApproval, setPendingApproval] = (0, import_react32.useState)(null);
-  const [activeSessionId, setActiveSessionId] = (0, import_react32.useState)(null);
-  const [collapsed, setCollapsed] = (0, import_react32.useState)(() => readFlag(COLLAPSED_KEY));
-  const [hintOpen, setHintOpen] = (0, import_react32.useState)(() => !readFlag(HINT_KEY));
-  const [attachments, setAttachments] = (0, import_react32.useState)([]);
-  const [modelState, setModelState] = (0, import_react32.useState)(null);
-  const [modelError, setModelError] = (0, import_react32.useState)(null);
-  const [voice, setVoice] = (0, import_react32.useState)(() => speech?.getReadiness() ?? {
+  const [entries, setEntries] = (0, import_react34.useState)([]);
+  const [running2, setRunning] = (0, import_react34.useState)(false);
+  const [busy, setBusy] = (0, import_react34.useState)(false);
+  const [input, setInput] = (0, import_react34.useState)("");
+  const [notice, setNotice] = (0, import_react34.useState)(null);
+  const [systemMessages, setSystemMessages] = (0, import_react34.useState)([]);
+  const [plan, setPlan] = (0, import_react34.useState)(null);
+  const [pendingApproval, setPendingApproval] = (0, import_react34.useState)(null);
+  const [activeSessionId, setActiveSessionId] = (0, import_react34.useState)(null);
+  const [collapsed, setCollapsed] = (0, import_react34.useState)(() => readFlag(COLLAPSED_KEY));
+  const [hintOpen, setHintOpen] = (0, import_react34.useState)(() => !readFlag(HINT_KEY));
+  const [attachments, setAttachments] = (0, import_react34.useState)([]);
+  const [modelState, setModelState] = (0, import_react34.useState)(null);
+  const [modelServiceReady, setModelServiceReady] = (0, import_react34.useState)(false);
+  const [voice, setVoice] = (0, import_react34.useState)(() => speech?.getReadiness() ?? {
     catalog: null,
     connected: false,
     error: null
   });
-  const [voicePhase, setVoicePhase] = (0, import_react32.useState)("idle");
-  const [speechApi, setSpeechApi] = (0, import_react32.useState)(() => speech?.get() ?? null);
-  const [dragging, setDragging] = (0, import_react32.useState)(false);
-  const [skillOpen, setSkillOpen] = (0, import_react32.useState)(false);
-  const [skillLoading, setSkillLoading] = (0, import_react32.useState)(false);
-  const [skillLoaded, setSkillLoaded] = (0, import_react32.useState)(false);
-  const [skillAll, setSkillAll] = (0, import_react32.useState)([]);
-  const [skillOptions, setSkillOptions] = (0, import_react32.useState)([]);
-  const [skillIndex, setSkillIndex] = (0, import_react32.useState)(0);
-  const bindingRef = (0, import_react32.useRef)(null);
-  const releaseRef = (0, import_react32.useRef)(null);
-  const mountedAttachRef = (0, import_react32.useRef)(false);
-  const handledTurnRef = (0, import_react32.useRef)(0);
-  const sentRef = (0, import_react32.useRef)(false);
-  const aliveRef = (0, import_react32.useRef)(true);
-  const bodyRef = (0, import_react32.useRef)(null);
-  const textareaRef = (0, import_react32.useRef)(null);
-  const fileInputRef = (0, import_react32.useRef)(null);
-  const modelDirRef = (0, import_react32.useRef)(null);
-  const modelUnsubRef = (0, import_react32.useRef)(null);
-  const recordingRef = (0, import_react32.useRef)(null);
-  const recordTimerRef = (0, import_react32.useRef)(null);
-  const recordAnchorRef = (0, import_react32.useRef)(null);
-  const voiceAbortRef = (0, import_react32.useRef)(null);
-  const recordsRef = (0, import_react32.useRef)([]);
+  const [voicePhase, setVoicePhase] = (0, import_react34.useState)("idle");
+  const [speechApi, setSpeechApi] = (0, import_react34.useState)(() => speech?.get() ?? null);
+  const [dragging, setDragging] = (0, import_react34.useState)(false);
+  const [skillOpen, setSkillOpen] = (0, import_react34.useState)(false);
+  const [skillLoading, setSkillLoading] = (0, import_react34.useState)(false);
+  const [skillLoaded, setSkillLoaded] = (0, import_react34.useState)(false);
+  const [skillAll, setSkillAll] = (0, import_react34.useState)([]);
+  const [skillOptions, setSkillOptions] = (0, import_react34.useState)([]);
+  const [skillIndex, setSkillIndex] = (0, import_react34.useState)(0);
+  const bindingRef = (0, import_react34.useRef)(null);
+  const releaseRef = (0, import_react34.useRef)(null);
+  const mountedAttachRef = (0, import_react34.useRef)(false);
+  const handledTurnRef = (0, import_react34.useRef)(0);
+  const sentRef = (0, import_react34.useRef)(false);
+  const aliveRef = (0, import_react34.useRef)(true);
+  const bodyRef = (0, import_react34.useRef)(null);
+  const textareaRef = (0, import_react34.useRef)(null);
+  const fileInputRef = (0, import_react34.useRef)(null);
+  const modelDirRef = (0, import_react34.useRef)(null);
+  const modelUnsubRef = (0, import_react34.useRef)(null);
+  const recordingRef = (0, import_react34.useRef)(null);
+  const recordTimerRef = (0, import_react34.useRef)(null);
+  const recordAnchorRef = (0, import_react34.useRef)(null);
+  const voiceAbortRef = (0, import_react34.useRef)(null);
+  const recordsRef = (0, import_react34.useRef)([]);
   recordsRef.current = records;
-  const todayRef = (0, import_react32.useRef)(today);
+  const todayRef = (0, import_react34.useRef)(today);
   todayRef.current = today;
-  const inputRef = (0, import_react32.useRef)(input);
+  const inputRef = (0, import_react34.useRef)(input);
   inputRef.current = input;
-  const attachmentsRef = (0, import_react32.useRef)(attachments);
+  const attachmentsRef = (0, import_react34.useRef)(attachments);
   attachmentsRef.current = attachments;
-  const voicePhaseRef = (0, import_react32.useRef)(voicePhase);
+  const voicePhaseRef = (0, import_react34.useRef)(voicePhase);
   voicePhaseRef.current = voicePhase;
-  const voiceRef = (0, import_react32.useRef)(voice);
+  const voiceRef = (0, import_react34.useRef)(voice);
   voiceRef.current = voice;
-  const speechRef = (0, import_react32.useRef)(speech);
+  const speechRef = (0, import_react34.useRef)(speech);
   speechRef.current = speech;
-  const dragDepthRef = (0, import_react32.useRef)(0);
-  const skillSessionRef = (0, import_react32.useRef)(null);
-  const appendSystem = (0, import_react32.useCallback)((text3, error2) => {
+  const dragDepthRef = (0, import_react34.useRef)(0);
+  const skillSessionRef = (0, import_react34.useRef)(null);
+  const appendSystem = (0, import_react34.useCallback)((text3, error2) => {
     setSystemMessages((prev) => [...prev, { id: `s-${Date.now()}-${prev.length}`, role: "system", text: text3, error: error2 }]);
   }, []);
-  const clearModelDirectory = (0, import_react32.useCallback)(() => {
+  const clearModelDirectory = (0, import_react34.useCallback)(() => {
     modelUnsubRef.current?.();
     modelUnsubRef.current = null;
     modelDirRef.current = null;
     setModelState(null);
-    setModelError(null);
   }, []);
-  const bindModelDirectory = (0, import_react32.useCallback)((binding) => {
+  const bindModelDirectory = (0, import_react34.useCallback)((binding) => {
     clearModelDirectory();
     const sessionId = binding?.session?.sessionId;
     if (!sessionId || !modelDirectories?.directoryFor) {
       log("warn", "model", `directory unavailable: session=${Boolean(sessionId)} service=${Boolean(modelDirectories)}`);
       return;
     }
+    if (typeof modelDirectories.getSnapshot === "function" && !modelDirectories.getSnapshot()) {
+      log("info", "model", "directory deferred: service not ready");
+      return;
+    }
     try {
-      const directory = modelDirectories.directoryFor(sessionId);
+      const directory = modelDirectories.directoryFor(String(sessionId));
       modelDirRef.current = directory;
       log("info", "model", `directory bound: ${String(sessionId)}`);
-      const publish = () => {
-        const snapshot = directory.store.getSnapshot();
-        setModelState(snapshot);
-        if (snapshot.status === "ready") setModelError(null);
-      };
+      const publish = () => setModelState(directory.store.getSnapshot());
       publish();
       modelUnsubRef.current = directory.store.subscribe(publish);
       void directory.load().then(() => {
         log("info", "model", "directory loaded");
       }).catch((error2) => {
         log("warn", "model", `directory load failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
-        setModelError(error2 instanceof Error ? error2.message : String(error2));
       });
     } catch (error2) {
       modelDirRef.current = null;
       setModelState(null);
-      setModelError(error2 instanceof Error ? error2.message : String(error2));
       log("warn", "model", `directory bind failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
     }
   }, [clearModelDirectory, modelDirectories]);
-  const attach = (0, import_react32.useCallback)(async (sessionId) => {
+  (0, import_react34.useEffect)(() => {
+    if (!modelDirectories) {
+      setModelServiceReady(false);
+      return void 0;
+    }
+    const available = () => typeof modelDirectories.getSnapshot === "function" ? Boolean(modelDirectories.getSnapshot()) : typeof modelDirectories.directoryFor === "function";
+    const update = () => setModelServiceReady(available());
+    update();
+    return modelDirectories.subscribe?.(update);
+  }, [modelDirectories]);
+  (0, import_react34.useEffect)(() => {
+    if (!modelServiceReady) return;
+    const binding = bindingRef.current;
+    if (binding && !modelDirRef.current) bindModelDirectory(binding);
+  }, [bindModelDirectory, modelServiceReady]);
+  const attach = (0, import_react34.useCallback)(async (sessionId) => {
     if (!sessions?.retain) return null;
     const reference = sessions.retain(sessionId, { source: "taskLedgerChat" });
     try {
@@ -123421,7 +124438,7 @@ function LedgerChatPanel({
     };
     return binding;
   }, [bindModelDirectory, sessions]);
-  const ensureBinding = (0, import_react32.useCallback)(async () => {
+  const ensureBinding = (0, import_react34.useCallback)(async () => {
     if (bindingRef.current) return bindingRef.current;
     let sessionId = null;
     try {
@@ -123447,18 +124464,49 @@ function LedgerChatPanel({
     scopedSetItem(SESSION_KEY, created);
     return attach(created);
   }, [attach, sessionHome, sessions, t2]);
-  const ensureModelBinding = (0, import_react32.useCallback)(async () => {
-    if (!modelDirectories) return;
+  const ensureModelBinding = (0, import_react34.useCallback)(async () => {
+    if (!modelDirectories || !modelServiceReady) return;
     if (modelDirRef.current) {
-      if (modelState?.status === "error" || modelError) {
-        await modelDirRef.current.load().catch(() => void 0);
-      }
+      await modelDirRef.current.load().catch((error2) => {
+        log("warn", "model", `directory load failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
+      });
       return;
     }
     const binding = bindingRef.current ?? await ensureBinding();
     if (binding && !modelDirRef.current) bindModelDirectory(binding);
-  }, [bindModelDirectory, ensureBinding, modelDirectories, modelError, modelState]);
-  const detach = (0, import_react32.useCallback)(() => {
+  }, [bindModelDirectory, ensureBinding, modelDirectories, modelServiceReady]);
+  const openModelMenu = (0, import_react34.useCallback)(() => {
+    void ensureModelBinding().catch((error2) => {
+      const detail = error2 instanceof Error ? error2.message : String(error2);
+      log("warn", "model", `model binding failed: ${detail}`);
+      setNotice({ key: "chat.model.failed", error: true, detail });
+    });
+  }, [ensureModelBinding]);
+  const reloadModels = (0, import_react34.useCallback)(() => {
+    const directory = modelDirRef.current;
+    if (!directory) {
+      openModelMenu();
+      return;
+    }
+    void directory.load().catch((error2) => {
+      log("warn", "model", `directory load failed: ${error2 instanceof Error ? error2.message : String(error2)}`);
+    });
+  }, [openModelMenu]);
+  const selectModel = (0, import_react34.useCallback)(async (selection) => {
+    const directory = modelDirRef.current;
+    if (!directory) return { ok: false, error: { message: "model directory unavailable" } };
+    try {
+      const result = await directory.select(selection);
+      if (!result.ok) log("warn", "model", `select failed: ${result.error?.code ?? ""} ${result.error?.message ?? ""}`.trim());
+      return result;
+    } catch (error2) {
+      return {
+        ok: false,
+        error: { message: error2 instanceof Error ? error2.message : String(error2) }
+      };
+    }
+  }, []);
+  const detach = (0, import_react34.useCallback)(() => {
     releaseRef.current?.();
     releaseRef.current = null;
     bindingRef.current = null;
@@ -123467,7 +124515,7 @@ function LedgerChatPanel({
     setEntries([]);
     setRunning(false);
   }, [clearModelDirectory]);
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     const store = uiSession?.pendingInteractions;
     if (!store || typeof store.getSnapshot !== "function" || typeof store.subscribe !== "function" || !activeSessionId) {
       setPendingApproval(null);
@@ -123480,7 +124528,7 @@ function LedgerChatPanel({
     publish();
     return store.subscribe(publish);
   }, [uiSession, activeSessionId]);
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
@@ -123500,7 +124548,7 @@ function LedgerChatPanel({
       recordingRef.current = null;
     };
   }, []);
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     if (mountedAttachRef.current) return;
     mountedAttachRef.current = true;
     if (!sessions?.retain) return;
@@ -123514,7 +124562,7 @@ function LedgerChatPanel({
       scopedRemoveItem(SESSION_KEY);
     });
   }, [attach, sessions]);
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     if (!speech) return void 0;
     const update = () => {
       setSpeechApi(speech.get() ?? null);
@@ -123523,7 +124571,7 @@ function LedgerChatPanel({
     update();
     return speech.subscribe(update);
   }, [speech]);
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     if (!sentRef.current) return;
     let lastEnd = null;
     for (const entry of entries) {
@@ -123543,12 +124591,18 @@ function LedgerChatPanel({
     if (parsed.actions.length === 0) return;
     setPlan(planActions(parsed.actions, recordsRef.current, todayRef.current));
   }, [entries, running2, t2, appendSystem]);
-  const messages = (0, import_react32.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
-  (0, import_react32.useEffect)(() => {
+  const messages = (0, import_react34.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
+  (0, import_react34.useEffect)(() => {
     const body2 = bodyRef.current;
     if (body2) body2.scrollTop = body2.scrollHeight;
   }, [messages.length, running2]);
-  const cancelRecording = (0, import_react32.useCallback)(() => {
+  (0, import_react34.useEffect)(() => {
+    const element = textareaRef.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 140)}px`;
+  }, [input, collapsed]);
+  const cancelRecording = (0, import_react34.useCallback)(() => {
     if (recordTimerRef.current !== null) {
       window.clearTimeout(recordTimerRef.current);
       recordTimerRef.current = null;
@@ -123688,7 +124742,7 @@ function LedgerChatPanel({
       }
     }
   };
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     const onBlur = () => cancelRecording();
     const onVisibility = () => {
       if (document.visibilityState === "hidden") cancelRecording();
@@ -123784,7 +124838,7 @@ function LedgerChatPanel({
       setSkillLoaded(true);
     }
   };
-  (0, import_react32.useEffect)(() => {
+  (0, import_react34.useEffect)(() => {
     const match = /^\/([^\s]*)$/.exec(input);
     if (!match) {
       if (skillOpen) {
@@ -123803,28 +124857,6 @@ function LedgerChatPanel({
     }
     void loadSkillCatalog();
   }, [input, skillAll, skillLoaded, skillLoading, skillOpen]);
-  const changeModel = async (value) => {
-    const directory = modelDirRef.current;
-    if (!directory || !value) return;
-    const [provider, model] = value.split("\0");
-    if (!provider || !model) return;
-    try {
-      const result = await directory.select({ provider, model });
-      if (!result.ok) {
-        setNotice({
-          key: "chat.model.switchFailed",
-          error: true,
-          detail: result.error?.message
-        });
-      }
-    } catch (error2) {
-      setNotice({
-        key: "chat.model.switchFailed",
-        error: true,
-        detail: error2 instanceof Error ? error2.message : void 0
-      });
-    }
-  };
   const send = async () => {
     const text3 = input.trim();
     const pending = attachmentsRef.current;
@@ -123977,122 +125009,136 @@ function LedgerChatPanel({
   const toolNames = [...pendingTools.values()];
   activeToolName = toolNames.length > 0 ? toolNames[toolNames.length - 1] : null;
   const approvalReason = pendingApproval ? pendingApproval.displayReason?.["zh"] ?? pendingApproval.displayReason?.en ?? pendingApproval.reason ?? "" : "";
-  const approvalBar = pendingApproval && import_react32.default.createElement(
+  const approvalBar = pendingApproval && import_react34.default.createElement(
     "div",
     { className: "tl-approval" },
-    import_react32.default.createElement(
+    import_react34.default.createElement(
       "div",
-      { className: "tl-approval-title" },
-      t2("chat.approval.title", { tool: pendingApproval.toolName ?? "" })
+      { className: "tl-approval-strip" },
+      import_react34.default.createElement("span", { className: "tl-approval-dot", "aria-hidden": true }),
+      import_react34.default.createElement("span", null, t2("chat.approval.waiting"))
     ),
-    Boolean(approvalReason) && import_react32.default.createElement("div", { className: "tl-approval-reason" }, String(approvalReason)),
-    import_react32.default.createElement(
+    import_react34.default.createElement(
       "div",
-      { className: "tl-approval-actions" },
-      import_react32.default.createElement("button", {
-        className: "tl-btn",
-        disabled: pendingApproval.answerable === false,
-        onClick: () => void answerApproval("rejected")
-      }, t2("chat.approval.reject")),
-      import_react32.default.createElement("button", {
-        className: "tl-btn tl-btn--primary",
-        disabled: pendingApproval.answerable === false,
-        onClick: () => void answerApproval("allowed-once")
-      }, t2("chat.approval.allow"))
+      { className: "tl-approval-body" },
+      import_react34.default.createElement(
+        "div",
+        { className: "tl-approval-title" },
+        t2("chat.approval.title", { tool: pendingApproval.toolName ?? "" })
+      ),
+      Boolean(approvalReason) && import_react34.default.createElement("div", { className: "tl-approval-reason" }, String(approvalReason)),
+      import_react34.default.createElement(
+        "div",
+        { className: "tl-approval-actions" },
+        import_react34.default.createElement("button", {
+          type: "button",
+          className: "tl-btn",
+          disabled: pendingApproval.answerable === false,
+          onClick: () => void answerApproval("rejected")
+        }, t2("chat.approval.reject")),
+        import_react34.default.createElement("button", {
+          type: "button",
+          className: "tl-btn tl-btn--primary",
+          disabled: pendingApproval.answerable === false,
+          onClick: () => void answerApproval("allowed-once")
+        }, t2("chat.approval.allow"))
+      )
     )
   );
   const issueCount = plan ? plan.rows.reduce((sum3, row) => sum3 + row.issues.length, 0) : 0;
-  const options = modelOptions(modelState);
-  const modelValue = currentModelValue(modelState);
-  const modelFallback = modelValue && !options.some((option) => option.value === modelValue) ? currentModelLabel(modelState, modelValue) : "";
-  const modelGroups = [];
-  for (const option of options) {
-    let group = modelGroups.find((item) => item.id === option.provider);
-    if (!group) {
-      group = { id: option.provider, name: option.providerName, options: [] };
-      modelGroups.push(group);
-    }
-    group.options.push(option);
-  }
   const showVoice = voicePhase !== "idle" || Boolean(speechApi);
   const voiceLabel = voicePhase === "recording" ? t2("chat.voice.stop") : voicePhase === "transcribing" ? t2("chat.voice.transcribing") : t2("chat.voice.start");
-  const head = import_react32.default.createElement(
+  const head = import_react34.default.createElement(
     "div",
     { className: "tl-chat-head" },
-    import_react32.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
-    running2 && import_react32.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
-    import_react32.default.createElement("span", { className: "tl-grow" }),
-    !collapsed && import_react32.default.createElement("button", {
+    import_react34.default.createElement("span", { className: "tl-chat-title" }, t2("chat.title")),
+    running2 && import_react34.default.createElement("span", { className: "tl-chat-badge" }, t2("chat.thinking")),
+    import_react34.default.createElement("span", { className: "tl-grow" }),
+    !collapsed && import_react34.default.createElement("button", {
       className: "tl-btn",
       onClick: () => void newSession(),
       disabled: busy || running2 || voicePhase !== "idle"
     }, t2("chat.newSession")),
-    import_react32.default.createElement("button", {
+    import_react34.default.createElement("button", {
       className: "tl-btn",
       onClick: toggleCollapsed
     }, collapsed ? t2("chat.expand") : t2("chat.collapse"))
   );
-  const body = collapsed ? null : import_react32.default.createElement(
+  const body = collapsed ? null : import_react34.default.createElement(
     "div",
     { className: "tl-chat-body", ref: bodyRef },
-    hintOpen && import_react32.default.createElement(
+    hintOpen && import_react34.default.createElement(
       "div",
       { className: "tl-chat-hint" },
-      import_react32.default.createElement("span", null, t2("chat.privacyHint")),
-      import_react32.default.createElement("button", { className: "tl-btn", onClick: dismissHint }, t2("common.close"))
+      import_react34.default.createElement("span", null, t2("chat.privacyHint")),
+      import_react34.default.createElement("button", { type: "button", className: "tl-btn", onClick: dismissHint }, t2("common.close"))
     ),
-    notice && import_react32.default.createElement("div", {
+    notice && import_react34.default.createElement("div", {
       className: "tl-notice" + (notice.error ? " tl-notice--error" : ""),
       onClick: () => setNotice(null)
     }, t2(notice.key) + (notice.detail ? `: ${notice.detail}` : "")),
-    approvalBar,
-    !sessions && import_react32.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
-    messages.length === 0 && import_react32.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
-    messages.map((message) => import_react32.default.createElement(
+    !sessions && import_react34.default.createElement("div", { className: "tl-notice tl-notice--error" }, t2("chat.unavailable")),
+    messages.length === 0 && !running2 && import_react34.default.createElement("div", { className: "tl-chat-empty" }, t2("chat.empty")),
+    messages.map((message) => {
+      const className = `tl-msg tl-msg--${message.role}` + (message.error ? " tl-msg--error" : "");
+      if (message.role === "assistant") {
+        return import_react34.default.createElement(
+          "div",
+          { key: message.id, className },
+          import_react34.default.createElement(MarkdownText, { text: message.text })
+        );
+      }
+      if (message.role === "user") {
+        return import_react34.default.createElement(
+          "div",
+          { key: message.id, className: "tl-chat-user-turn" },
+          (message.attachments?.length ?? 0) > 0 && import_react34.default.createElement(
+            "div",
+            { className: "tl-msg-files" },
+            message.attachments.map((file, index) => import_react34.default.createElement("span", {
+              key: index,
+              className: "tl-msg-file",
+              title: file.name
+            }, file.name || t2("chat.attachmentFallback")))
+          ),
+          (message.text || (message.attachments?.length ?? 0) === 0) && import_react34.default.createElement("div", { className }, message.text)
+        );
+      }
+      return import_react34.default.createElement("div", { key: message.id, className }, message.text);
+    }),
+    running2 && import_react34.default.createElement(
       "div",
-      {
-        key: message.id,
-        className: `tl-msg tl-msg--${message.role}` + (message.error ? " tl-msg--error" : "")
-      },
-      (message.attachments?.length ?? 0) > 0 && import_react32.default.createElement(
-        "div",
-        { className: "tl-msg-files" },
-        message.attachments.map((file, index) => import_react32.default.createElement("span", {
-          key: index,
-          className: "tl-msg-file",
-          title: file.name
-        }, file.name || t2("chat.attachmentFallback")))
-      ),
-      message.text
-    )),
-    running2 && import_react32.default.createElement(
-      "div",
-      { className: "tl-msg tl-msg--assistant tl-msg--pending" },
-      activeToolName ? t2("chat.thinkingTool", { name: activeToolName }) : t2("chat.thinking")
+      { className: "tl-chat-running" },
+      import_react34.default.createElement("span", { className: "tl-chat-spinner", "aria-hidden": true }),
+      import_react34.default.createElement(
+        "span",
+        null,
+        activeToolName ? t2("chat.thinkingTool", { name: activeToolName }) : t2("chat.thinking")
+      )
     )
   );
-  const attachmentBar = attachments.length > 0 && import_react32.default.createElement(
+  const attachmentBar = attachments.length > 0 && import_react34.default.createElement(
     "div",
     { className: "tl-chat-files" },
-    attachments.map((item) => import_react32.default.createElement(
+    attachments.map((item) => import_react34.default.createElement(
       "div",
       {
         key: item.id,
         className: "tl-file-chip" + (item.status === "error" ? " tl-file-chip--error" : ""),
         title: item.file.name
       },
-      import_react32.default.createElement("span", { className: "tl-file-name" }, item.file.name),
-      import_react32.default.createElement(
+      import_react34.default.createElement("span", { className: "tl-file-name" }, item.file.name),
+      import_react34.default.createElement(
         "span",
         { className: "tl-file-meta" },
         item.status === "uploading" ? `${t2("chat.uploading")}${item.total ? ` ${Math.round((item.loaded ?? 0) / item.total * 100)}%` : ""}` : item.status === "error" ? t2("chat.uploadFailed") : formatBytes2(item.file.size)
       ),
-      item.status === "error" && import_react32.default.createElement("button", {
+      item.status === "error" && import_react34.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => retryAttachment(item.id),
         disabled: busy
       }, t2("chat.retryUpload")),
-      import_react32.default.createElement("button", {
+      import_react34.default.createElement("button", {
         className: "tl-btn tl-file-action",
         onClick: () => removeAttachment(item.id),
         disabled: busy || item.status === "uploading",
@@ -124100,40 +125146,20 @@ function LedgerChatPanel({
       }, "\xD7")
     ))
   );
-  const modelStatus = modelError ? "error" : modelState?.status;
-  const modelLabel = t2(modelStatus === "error" ? "chat.model.failed" : modelStatus === "loading" ? "chat.model.loading" : "chat.model.default");
-  const modelSelect = !modelDirectories ? null : modelDirRef.current ? import_react32.default.createElement(
-    "select",
-    {
-      className: "tl-model-select",
-      value: modelValue,
-      disabled: !sessions || modelState?.status === "selecting",
-      title: modelError ?? t2("chat.model.label"),
-      "aria-label": t2("chat.model.label"),
-      onChange: (event) => void changeModel(event.target.value)
-    },
-    !modelValue && import_react32.default.createElement("option", { value: "" }, modelLabel),
-    modelFallback && import_react32.default.createElement("option", { value: modelValue, disabled: true }, modelFallback),
-    modelGroups.map((group) => import_react32.default.createElement(
-      "optgroup",
-      { key: group.id, label: group.name },
-      group.options.map((option) => import_react32.default.createElement("option", {
-        key: option.value,
-        value: option.value
-      }, option.modelName))
-    ))
-  ) : import_react32.default.createElement("button", {
-    className: "tl-model-select tl-model-select--button",
-    onClick: () => void ensureModelBinding(),
-    disabled: !sessions || modelStatus === "loading",
-    title: modelError ?? t2("chat.model.label")
-  }, modelLabel);
-  const skillMenu = skillOpen && import_react32.default.createElement(
+  const modelSelect = !modelServiceReady ? null : import_react34.default.createElement(ModelMenu, {
+    t: t2,
+    state: modelState,
+    disabled: !sessions,
+    onOpen: openModelMenu,
+    onReload: reloadModels,
+    onSelect: selectModel
+  });
+  const skillMenu = skillOpen && import_react34.default.createElement(
     "div",
     { className: "tl-skill-menu" },
-    skillLoading && import_react32.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
-    !skillLoading && skillOptions.length === 0 && import_react32.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
-    skillOptions.map((skill, index) => import_react32.default.createElement(
+    skillLoading && import_react34.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.loading")),
+    !skillLoading && skillOptions.length === 0 && import_react34.default.createElement("div", { className: "tl-skill-empty" }, t2("chat.skill.empty")),
+    skillOptions.map((skill, index) => import_react34.default.createElement(
       "button",
       {
         key: skill.name,
@@ -124144,142 +125170,169 @@ function LedgerChatPanel({
           selectSkill(skill);
         }
       },
-      import_react32.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
-      skill.description && import_react32.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
-      skill.userOnly && import_react32.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
+      import_react34.default.createElement("span", { className: "tl-skill-name" }, `/${skill.name}`),
+      skill.description && import_react34.default.createElement("span", { className: "tl-skill-desc" }, skill.description),
+      skill.userOnly && import_react34.default.createElement("span", { className: "tl-skill-badge" }, t2("chat.skill.userOnly"))
     ))
   );
-  const inputBar = collapsed ? null : import_react32.default.createElement(
+  const inputBar = collapsed ? null : import_react34.default.createElement(
     "div",
-    { className: "tl-chat-input" },
-    attachmentBar,
-    skillMenu,
-    import_react32.default.createElement("textarea", {
-      ref: textareaRef,
-      value: input,
-      placeholder: t2("chat.placeholder"),
-      disabled: !sessions,
-      onChange: (event) => setInput(event.target.value),
-      onKeyDown: (event) => {
-        if (skillOpen) {
-          if (event.key === "ArrowDown") {
-            event.preventDefault();
-            setSkillIndex((prev) => skillOptions.length > 0 ? (prev + 1) % skillOptions.length : 0);
-            return;
-          }
-          if (event.key === "ArrowUp") {
-            event.preventDefault();
-            setSkillIndex((prev) => skillOptions.length > 0 ? (prev - 1 + skillOptions.length) % skillOptions.length : 0);
-            return;
-          }
-          if ((event.key === "Enter" || event.key === "Tab") && skillOptions.length > 0) {
-            event.preventDefault();
-            selectSkill(skillOptions[skillIndex] ?? skillOptions[0]);
-            return;
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setSkillOpen(false);
-            return;
-          }
-        }
-        if (event.key === "Enter" && !event.shiftKey) {
-          event.preventDefault();
-          void send();
-        }
-      }
-    }),
-    import_react32.default.createElement(
+    { className: "tl-composer" },
+    approvalBar,
+    import_react34.default.createElement(
       "div",
-      { className: "tl-chat-toolbar" },
-      import_react32.default.createElement("input", {
-        ref: fileInputRef,
-        type: "file",
-        multiple: true,
-        style: { display: "none" },
-        onChange: (event) => {
-          addFiles(event.target.files);
-          event.target.value = "";
+      { className: "tl-composer-card" },
+      attachmentBar,
+      import_react34.default.createElement("textarea", {
+        ref: textareaRef,
+        className: "tl-composer-input",
+        value: input,
+        placeholder: t2("chat.placeholder"),
+        disabled: !sessions,
+        rows: 1,
+        onChange: (event) => setInput(event.target.value),
+        onKeyDown: (event) => {
+          if (skillOpen) {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              setSkillIndex((prev) => skillOptions.length > 0 ? (prev + 1) % skillOptions.length : 0);
+              return;
+            }
+            if (event.key === "ArrowUp") {
+              event.preventDefault();
+              setSkillIndex((prev) => skillOptions.length > 0 ? (prev - 1 + skillOptions.length) % skillOptions.length : 0);
+              return;
+            }
+            if ((event.key === "Enter" || event.key === "Tab") && skillOptions.length > 0) {
+              event.preventDefault();
+              selectSkill(skillOptions[skillIndex] ?? skillOptions[0]);
+              return;
+            }
+            if (event.key === "Escape") {
+              event.preventDefault();
+              setSkillOpen(false);
+              return;
+            }
+          }
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            void send();
+          }
         }
       }),
-      import_react32.default.createElement("button", {
-        className: "tl-btn",
-        onClick: () => fileInputRef.current?.click(),
-        disabled: !sessions || busy || !fileUpload,
-        title: t2("chat.attach")
-      }, t2("chat.attach")),
-      import_react32.default.createElement("span", { className: "tl-grow" }),
-      modelSelect,
-      showVoice && import_react32.default.createElement("button", {
-        className: "tl-btn" + (voicePhase === "recording" ? " tl-btn--recording" : ""),
-        onClick: () => {
-          if (voicePhase === "recording") void stopRecording();
-          else void startRecording();
-        },
-        disabled: voicePhase === "transcribing" || voicePhase === "requesting" || !sessions,
-        title: voiceLabel
-      }, voiceLabel),
-      running2 ? import_react32.default.createElement("button", { className: "tl-btn", onClick: stop2 }, t2("chat.stop")) : import_react32.default.createElement("button", {
-        className: "tl-btn tl-btn--primary",
-        onClick: () => void send(),
-        disabled: busy || voicePhase !== "idle" || !sessions || !input.trim() && attachments.length === 0
-      }, t2("chat.send"))
-    )
+      import_react34.default.createElement(
+        "div",
+        { className: "tl-composer-row" },
+        import_react34.default.createElement("input", {
+          ref: fileInputRef,
+          type: "file",
+          multiple: true,
+          style: { display: "none" },
+          onChange: (event) => {
+            addFiles(event.target.files);
+            event.target.value = "";
+          }
+        }),
+        import_react34.default.createElement(
+          "div",
+          { className: "tl-composer-tools" },
+          import_react34.default.createElement("button", {
+            type: "button",
+            className: "tl-composer-icon-btn",
+            onClick: () => fileInputRef.current?.click(),
+            disabled: !sessions || busy || !fileUpload,
+            title: t2("chat.attach"),
+            "aria-label": t2("chat.attach")
+          }, import_react34.default.createElement(PlusIcon)),
+          showVoice && import_react34.default.createElement("button", {
+            type: "button",
+            className: "tl-composer-chip" + (voicePhase === "recording" ? " tl-composer-chip--recording" : ""),
+            onClick: () => {
+              if (voicePhase === "recording") void stopRecording();
+              else void startRecording();
+            },
+            disabled: voicePhase === "transcribing" || voicePhase === "requesting" || !sessions,
+            title: voiceLabel,
+            "aria-label": voiceLabel
+          }, import_react34.default.createElement(MicIcon), import_react34.default.createElement("span", null, voiceLabel))
+        ),
+        import_react34.default.createElement(
+          "div",
+          { className: "tl-composer-trailing" },
+          modelSelect,
+          running2 ? import_react34.default.createElement("button", {
+            type: "button",
+            className: "tl-composer-send tl-composer-send--stop",
+            onClick: stop2,
+            title: t2("chat.stop"),
+            "aria-label": t2("chat.stop")
+          }, import_react34.default.createElement(StopIcon)) : import_react34.default.createElement("button", {
+            type: "button",
+            className: "tl-composer-send",
+            onClick: () => void send(),
+            disabled: busy || voicePhase !== "idle" || !sessions || !input.trim() && attachments.length === 0,
+            title: t2("chat.send"),
+            "aria-label": t2("chat.send")
+          }, import_react34.default.createElement(ArrowUpIcon))
+        )
+      )
+    ),
+    skillMenu
   );
-  const planDialog = plan ? import_react32.default.createElement(
+  const planDialog = plan ? import_react34.default.createElement(
     "div",
     { className: "tl-modal-overlay" },
-    import_react32.default.createElement(
+    import_react34.default.createElement(
       "div",
       { className: "tl-modal", style: { width: "min(720px, 100%)" } },
-      import_react32.default.createElement(
+      import_react34.default.createElement(
         "div",
         { className: "tl-modal-head" },
-        import_react32.default.createElement("b", null, t2("chat.confirmTitle")),
-        import_react32.default.createElement("span", { className: "tl-grow" }),
-        import_react32.default.createElement(
+        import_react34.default.createElement("b", null, t2("chat.confirmTitle")),
+        import_react34.default.createElement("span", { className: "tl-grow" }),
+        import_react34.default.createElement(
           "span",
           { className: "tl-hint", style: { padding: 0 } },
           t2("chat.actionCount", { count: plan.rows.length })
         )
       ),
-      import_react32.default.createElement(
+      import_react34.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        plan.rows.map((row) => import_react32.default.createElement(
+        plan.rows.map((row) => import_react34.default.createElement(
           "div",
           { key: row.index, className: "tl-plan-row" },
-          import_react32.default.createElement(
+          import_react34.default.createElement(
             "div",
             { className: "tl-plan-head" },
-            import_react32.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
-            import_react32.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
-            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react32.default.createElement(
+            import_react34.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
+            import_react34.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
+            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react34.default.createElement(
               "span",
               { className: "tl-cell--warn" },
               t2("chat.descendants", { count: row.deleteIds.length - row.ids.length })
             )
           ),
-          describeChanges(row, t2).map((change, index) => import_react32.default.createElement("div", {
+          describeChanges(row, t2).map((change, index) => import_react34.default.createElement("div", {
             key: index,
             className: "tl-plan-change"
           }, `${change.label}: ${change.from} \u2192 ${change.to}`)),
-          row.issues.map((issue, index) => import_react32.default.createElement("div", {
+          row.issues.map((issue, index) => import_react34.default.createElement("div", {
             key: `i-${index}`,
             className: "tl-plan-issue"
           }, `${issue.field ? `[${t2(`columns.${issue.field}`)}] ` : ""}${t2(issue.messageKey, issue.params)}`))
         ))
       ),
-      import_react32.default.createElement(
+      import_react34.default.createElement(
         "div",
         { className: "tl-modal-foot" },
-        issueCount > 0 && import_react32.default.createElement(
+        issueCount > 0 && import_react34.default.createElement(
           "span",
           { className: "tl-cell--error" },
           t2("chat.issueCount", { count: issueCount })
         ),
-        import_react32.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
-        import_react32.default.createElement("button", {
+        import_react34.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
+        import_react34.default.createElement("button", {
           className: "tl-btn tl-btn--primary",
           disabled: issueCount > 0,
           onClick: () => void confirmPlan()
@@ -124315,10 +125368,10 @@ function LedgerChatPanel({
     }
     addFiles(event.dataTransfer.files);
   };
-  return import_react32.default.createElement(
-    import_react32.default.Fragment,
+  return import_react34.default.createElement(
+    import_react34.default.Fragment,
     null,
-    import_react32.default.createElement(
+    import_react34.default.createElement(
       "div",
       {
         className: "tl-chat" + (collapsed ? " tl-chat--collapsed" : "") + (dragging ? " tl-chat--dragging" : ""),
@@ -124336,7 +125389,7 @@ function LedgerChatPanel({
 }
 
 // src/client/views/ReminderBar.tsx
-var import_react33 = __toESM(require("react"), 1);
+var import_react35 = __toESM(require("react"), 1);
 var STORAGE_KEY2 = "dsh-ccteamtask:reminder-checks";
 var LEGACY_WEEKLY_KEYS = ["taskEntry", "rdClose", "weeklyReport", "standup", "nextFocus", "nextTopics"];
 function formatDate4(d) {
@@ -124345,12 +125398,12 @@ function formatDate4(d) {
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m2}-${day}`;
 }
-function mondayOf3(base2) {
-  const offset = (base2.getDay() + 6) % 7;
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() - offset);
+function mondayOf3(base3) {
+  const offset = (base3.getDay() + 6) % 7;
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() - offset);
 }
-function shiftDay2(base2, days2) {
-  return new Date(base2.getFullYear(), base2.getMonth(), base2.getDate() + days2);
+function shiftDay2(base3, days2) {
+  return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() + days2);
 }
 function readChecks() {
   try {
@@ -124398,18 +125451,18 @@ function ReminderBar(props) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
-  const weekStart = (0, import_react33.useMemo)(() => {
-    const base2 = parseDate(today);
-    return base2 ? formatDate4(mondayOf3(base2)) : "";
+  const weekStart = (0, import_react35.useMemo)(() => {
+    const base3 = parseDate(today);
+    return base3 ? formatDate4(mondayOf3(base3)) : "";
   }, [today]);
   const rawTopBarConfig = useTablePrefs((s) => s.topBarConfig);
-  const topBarConfig = (0, import_react33.useMemo)(() => resolveTopBarConfig(rawTopBarConfig, t2), [rawTopBarConfig, t2]);
-  const stats = (0, import_react33.useMemo)(() => {
+  const topBarConfig = (0, import_react35.useMemo)(() => resolveTopBarConfig(rawTopBarConfig, t2), [rawTopBarConfig, t2]);
+  const stats = (0, import_react35.useMemo)(() => {
     const rows = [...deriveAll(records, today), ...buildTeamRows(teamTasks, [], today)];
     return computeTopBarStats(rows, today);
   }, [records, teamTasks, today]);
-  const [stored, setStored] = (0, import_react33.useState)(() => readChecks());
-  const checks = (0, import_react33.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
+  const [stored, setStored] = (0, import_react35.useState)(() => readChecks());
+  const checks = (0, import_react35.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
   const isButtonDone = (button) => {
     const key = periodKeyFor(button.cycle, today);
     if (!key) return false;
@@ -124428,22 +125481,22 @@ function ReminderBar(props) {
       return { version: 2, checks: next };
     });
   };
-  const dateLabel = (0, import_react33.useMemo)(() => {
-    const base2 = parseDate(today);
-    if (!base2) return "";
-    const weekday = base2.getDay() === 0 ? 7 : base2.getDay();
+  const dateLabel = (0, import_react35.useMemo)(() => {
+    const base3 = parseDate(today);
+    if (!base3) return "";
+    const weekday = base3.getDay() === 0 ? 7 : base3.getDay();
     return t2("reminderBar.dateFormat", {
-      year: base2.getFullYear(),
-      month: String(base2.getMonth() + 1).padStart(2, "0"),
-      day: String(base2.getDate()).padStart(2, "0"),
+      year: base3.getFullYear(),
+      month: String(base3.getMonth() + 1).padStart(2, "0"),
+      day: String(base3.getDate()).padStart(2, "0"),
       weekday: t2(`reminderBar.weekday.${weekday}`)
     });
   }, [today, t2]);
-  const weekDays = (0, import_react33.useMemo)(() => {
-    const base2 = parseDate(today);
-    if (!base2) return [];
-    const monday = mondayOf3(base2);
-    const todayIndex = (base2.getDay() + 6) % 7;
+  const weekDays = (0, import_react35.useMemo)(() => {
+    const base3 = parseDate(today);
+    if (!base3) return [];
+    const monday = mondayOf3(base3);
+    const todayIndex = (base3.getDay() + 6) % 7;
     return Array.from({ length: 7 }, (_, index) => {
       const date = shiftDay2(monday, index);
       return {
@@ -124458,51 +125511,51 @@ function ReminderBar(props) {
     const item = TOP_BAR_STATS.find((entry) => entry.key === key);
     return item ? [{ key, labelKey: item.labelKey, count: stats[key] }] : [];
   });
-  return import_react33.default.createElement(
+  return import_react35.default.createElement(
     "div",
     { className: "tl-reminder-bar" },
-    import_react33.default.createElement(
+    import_react35.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--stats" },
-      statItems.map((item) => import_react33.default.createElement(
+      statItems.map((item) => import_react35.default.createElement(
         "div",
         { className: "tl-reminder-stat", key: item.key },
-        import_react33.default.createElement("span", null, t2(item.labelKey)),
-        import_react33.default.createElement("b", {
+        import_react35.default.createElement("span", null, t2(item.labelKey)),
+        import_react35.default.createElement("b", {
           className: "tl-reminder-stat-value" + (item.key === "delayed" && item.count > 0 ? " tl-reminder-stat-value--danger" : "")
         }, String(item.count))
       )),
-      (dateLabel || weekDays.length > 0) && import_react33.default.createElement(
+      (dateLabel || weekDays.length > 0) && import_react35.default.createElement(
         "div",
         { className: "tl-reminder-date-block" },
-        dateLabel && import_react33.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
-        weekDays.length > 0 && import_react33.default.createElement(
+        dateLabel && import_react35.default.createElement("span", { className: "tl-reminder-date" }, dateLabel),
+        weekDays.length > 0 && import_react35.default.createElement(
           "div",
           { className: "tl-reminder-week" },
-          weekDays.map((day) => import_react33.default.createElement(
+          weekDays.map((day) => import_react35.default.createElement(
             "div",
             {
               key: day.key,
               className: "tl-reminder-day" + (day.isToday ? " tl-reminder-day--today" : ""),
               title: day.key
             },
-            import_react33.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
-            import_react33.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
+            import_react35.default.createElement("span", { className: "tl-reminder-day-label" }, t2(day.weekdayKey)),
+            import_react35.default.createElement("b", { className: "tl-reminder-day-num" }, day.day)
           ))
         )
       ),
-      auth && import_react33.default.createElement("div", { className: "tl-reminder-auth" }, auth)
+      auth && import_react35.default.createElement("div", { className: "tl-reminder-auth" }, auth)
     ),
-    topBarConfig.groups.length > 0 && import_react33.default.createElement(
+    topBarConfig.groups.length > 0 && import_react35.default.createElement(
       "div",
       { className: "tl-reminder-bar-row tl-reminder-bar-row--checks" },
-      topBarConfig.groups.map((group) => import_react33.default.createElement(
+      topBarConfig.groups.map((group) => import_react35.default.createElement(
         "div",
         { className: "tl-reminder-group", key: group.id },
-        import_react33.default.createElement("span", { className: "tl-reminder-group-title" }, group.title),
+        import_react35.default.createElement("span", { className: "tl-reminder-group-title" }, group.title),
         group.buttons.map((button) => {
           const done = isButtonDone(button);
-          return import_react33.default.createElement("button", {
+          return import_react35.default.createElement("button", {
             key: button.id,
             type: "button",
             className: "tl-reminder-check " + (done ? "tl-reminder-check--done" : "tl-reminder-check--pending"),
@@ -124523,8 +125576,8 @@ var ROLE_LABELS3 = {
 };
 function WorkbenchRoot(props) {
   const { t: t2, aiServices, identity: identity3, online, onLogin, onLogout } = props;
-  const [tab, setTab] = (0, import_react34.useState)("reminder");
-  const [loginOpen, setLoginOpen] = (0, import_react34.useState)(false);
+  const [tab, setTab] = (0, import_react36.useState)("reminder");
+  const [loginOpen, setLoginOpen] = (0, import_react36.useState)(false);
   const isAdmin = identity3?.role === "system_admin";
   const tabs = [
     ["reminder", "tabs.reminder", true],
@@ -124539,62 +125592,62 @@ function WorkbenchRoot(props) {
     if (isAdmin) tabs.push(["backup", "\u5907\u4EFD\u6062\u590D", false]);
   }
   const label = (text3, translate2) => translate2 ? t2(text3) : text3;
-  const view = tab === "team" ? identity3 ? import_react34.default.createElement(TeamLedgerView, { t: t2, identity: identity3, online }) : import_react34.default.createElement(
+  const view = tab === "team" ? identity3 ? import_react36.default.createElement(TeamLedgerView, { t: t2, identity: identity3, online }) : import_react36.default.createElement(
     "div",
     { className: "tl-empty" },
-    import_react34.default.createElement("div", null, "\u767B\u5F55\u540E\u53EF\u67E5\u770B\u4E0E\u7F16\u8F91\u56E2\u961F\u4EFB\u52A1"),
-    import_react34.default.createElement("button", {
+    import_react36.default.createElement("div", null, "\u767B\u5F55\u540E\u53EF\u67E5\u770B\u4E0E\u7F16\u8F91\u56E2\u961F\u4EFB\u52A1"),
+    import_react36.default.createElement("button", {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
-  ) : tab === "ledger" ? import_react34.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react34.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react34.default.createElement(SyncView, { t: t2, identity: identity3 }) : tab === "dashboard" ? import_react34.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react34.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react34.default.createElement(UsersAdminView, { identity: identity3, online }) : identity3 && tab === "backup" ? import_react34.default.createElement(BackupAdminView, { identity: identity3, online, onLogout }) : import_react34.default.createElement(TaskLedgerView, { t: t2 });
-  const authNode = identity3 ? import_react34.default.createElement(
-    import_react34.default.Fragment,
+  ) : tab === "ledger" ? import_react36.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react36.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react36.default.createElement(SyncView, { t: t2, identity: identity3 }) : tab === "dashboard" ? import_react36.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react36.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react36.default.createElement(UsersAdminView, { identity: identity3, online }) : identity3 && tab === "backup" ? import_react36.default.createElement(BackupAdminView, { identity: identity3, online, onLogout }) : import_react36.default.createElement(TaskLedgerView, { t: t2 });
+  const authNode = identity3 ? import_react36.default.createElement(
+    import_react36.default.Fragment,
     null,
-    import_react34.default.createElement(
+    import_react36.default.createElement(
       "span",
       { className: "tl-reminder-auth-user" },
-      import_react34.default.createElement("span", { className: "tl-reminder-auth-name" }, identity3.name),
-      import_react34.default.createElement("span", { className: "tl-reminder-auth-role" }, ROLE_LABELS3[identity3.role] ?? identity3.role)
+      import_react36.default.createElement("span", { className: "tl-reminder-auth-name" }, identity3.name),
+      import_react36.default.createElement("span", { className: "tl-reminder-auth-role" }, ROLE_LABELS3[identity3.role] ?? identity3.role)
     ),
-    import_react34.default.createElement("span", {
+    import_react36.default.createElement("span", {
       className: online ? "tm-muted" : "tm-banner--warn",
       title: online ? "\u670D\u52A1\u5728\u7EBF" : "\u670D\u52A1\u4E0D\u53EF\u7528 \xB7 \u56E2\u961F\u6570\u636E\u53EA\u8BFB\uFF08\u53EF\u80FD\u8FC7\u671F\uFF09"
     }, online ? "\u5728\u7EBF" : "\u79BB\u7EBF\u53EA\u8BFB"),
-    import_react34.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
-  ) : import_react34.default.createElement(
-    import_react34.default.Fragment,
+    import_react36.default.createElement("button", { className: "tl-btn", onClick: onLogout }, "\u9000\u51FA\u767B\u5F55")
+  ) : import_react36.default.createElement(
+    import_react36.default.Fragment,
     null,
-    import_react34.default.createElement("span", { className: "tm-muted" }, "\u672A\u767B\u5F55"),
-    import_react34.default.createElement("button", {
+    import_react36.default.createElement("span", { className: "tm-muted" }, "\u672A\u767B\u5F55"),
+    import_react36.default.createElement("button", {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
   );
-  return import_react34.default.createElement(
+  return import_react36.default.createElement(
     "div",
     { className: "tl-root" },
-    import_react34.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
-    import_react34.default.createElement(ReminderBar, { t: t2, auth: authNode }),
-    import_react34.default.createElement(
+    import_react36.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
+    import_react36.default.createElement(ReminderBar, { t: t2, auth: authNode }),
+    import_react36.default.createElement(
       "div",
       { className: "tl-tabs" },
-      tabs.map(([key, text3, translate2]) => import_react34.default.createElement("button", {
+      tabs.map(([key, text3, translate2]) => import_react36.default.createElement("button", {
         key,
         className: "tl-tab" + (tab === key ? " tl-tab--active" : ""),
         onClick: () => setTab(key)
       }, label(text3, Boolean(translate2))))
     ),
-    import_react34.default.createElement(
+    import_react36.default.createElement(
       "div",
       { className: "tl-viewport" },
       // 渲染崩溃时用边界兜底，避免整块白屏；标签栏保持可用。
-      import_react34.default.createElement(ErrorBoundary, null, view)
+      import_react36.default.createElement(ErrorBoundary, null, view)
     ),
-    import_react34.default.createElement(
+    import_react36.default.createElement(
       ErrorBoundary,
       null,
-      import_react34.default.createElement(LedgerChatPanel, {
+      import_react36.default.createElement(LedgerChatPanel, {
         t: t2,
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
@@ -124605,26 +125658,26 @@ function WorkbenchRoot(props) {
         sessionHome: aiServices?.sessionHome
       })
     ),
-    !identity3 && loginOpen ? import_react34.default.createElement(
+    !identity3 && loginOpen ? import_react36.default.createElement(
       "div",
       { className: "tm-modal-mask" },
-      import_react34.default.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) })
+      import_react36.default.createElement(LoginView, { onLogin, onCancel: () => setLoginOpen(false) })
     ) : null
   );
 }
 
 // src/client/team/TeamRoot.tsx
-var import_jsx_runtime18 = require("react/jsx-runtime");
+var import_jsx_runtime21 = require("react/jsx-runtime");
 function TeamRoot(props) {
-  const [phase, setPhase] = (0, import_react35.useState)("boot");
-  const [identity3, setIdentity] = (0, import_react35.useState)(null);
-  const [online, setOnline] = (0, import_react35.useState)(true);
-  const stopLoopRef = (0, import_react35.useRef)(null);
-  const stopSync = (0, import_react35.useCallback)(() => {
+  const [phase, setPhase] = (0, import_react37.useState)("boot");
+  const [identity3, setIdentity] = (0, import_react37.useState)(null);
+  const [online, setOnline] = (0, import_react37.useState)(true);
+  const stopLoopRef = (0, import_react37.useRef)(null);
+  const stopSync = (0, import_react37.useCallback)(() => {
     stopLoopRef.current?.();
     stopLoopRef.current = null;
   }, []);
-  const toLogin = (0, import_react35.useCallback)(() => {
+  const toLogin = (0, import_react37.useCallback)(() => {
     stopSync();
     clearSession();
     closeUserDbs();
@@ -124635,11 +125688,11 @@ function TeamRoot(props) {
       log("error", "team", `open local db failed: ${err instanceof Error ? err.message : String(err)}`);
     }).finally(() => setPhase("app"));
   }, [stopSync]);
-  (0, import_react35.useEffect)(() => {
+  (0, import_react37.useEffect)(() => {
     setUnauthorizedHandler(() => toLogin());
     return () => setUnauthorizedHandler(null);
   }, [toLogin]);
-  const beginApp = (0, import_react35.useCallback)(
+  const beginApp = (0, import_react37.useCallback)(
     async (ident, opts = {}) => {
       try {
         await openUserDbs(ident.userId);
@@ -124674,7 +125727,7 @@ function TeamRoot(props) {
     },
     [stopSync, toLogin]
   );
-  (0, import_react35.useEffect)(() => {
+  (0, import_react37.useEffect)(() => {
     let alive = true;
     void (async () => {
       try {
@@ -124702,7 +125755,7 @@ function TeamRoot(props) {
       stopSync();
     };
   }, []);
-  const handleLogin = (0, import_react35.useCallback)(
+  const handleLogin = (0, import_react37.useCallback)(
     async (baseUrl, token, me) => {
       saveAuth(baseUrl, token);
       const ident = {
@@ -124715,14 +125768,14 @@ function TeamRoot(props) {
     },
     [beginApp]
   );
-  const style = /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("style", { children: CSS2 + "\n" + TEAM_CSS });
+  const style = /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("style", { children: CSS2 + "\n" + TEAM_CSS });
   if (phase === "boot") {
-    return /* @__PURE__ */ (0, import_jsx_runtime18.jsxs)(import_jsx_runtime18.Fragment, { children: [
+    return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
       style,
-      /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "tl-root", children: /* @__PURE__ */ (0, import_jsx_runtime18.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "tl-root", children: /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) })
     ] });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime18.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
     WorkbenchRoot,
     {
       t: props.t,
@@ -124847,6 +125900,36 @@ function createSessionHomeResolver(ctx, uiWorkspace) {
     return pending;
   };
 }
+function createModelDirectoriesBridge(ctx) {
+  let service = ctx.get?.("modelDirectories") ?? null;
+  const listeners2 = /* @__PURE__ */ new Set();
+  const publish = (next) => {
+    if (service === next) return;
+    service = next;
+    for (const listener of [...listeners2]) listener();
+  };
+  if (typeof ctx.inject === "function") {
+    ctx.inject(["modelDirectories"], (child) => {
+      publish(child.modelDirectories);
+      child.effect(() => () => {
+        if (service === child.modelDirectories) publish(null);
+      }, "ccteamtask: model directories");
+    });
+  }
+  return {
+    getSnapshot: () => service,
+    subscribe: (listener) => {
+      listeners2.add(listener);
+      return () => {
+        listeners2.delete(listener);
+      };
+    },
+    directoryFor: (sessionId) => {
+      if (!service) throw new Error("model directories unavailable");
+      return service.directoryFor(sessionId);
+    }
+  };
+}
 function createSpeechBridge(ctx) {
   const listeners2 = /* @__PURE__ */ new Set();
   let speech = null;
@@ -124965,9 +126048,9 @@ function apply(ctx) {
   const skills = createSkillsBridge(ctx);
   const sessionHome = createSessionHomeResolver(ctx, uiWorkspace);
   const fileUpload = ctx.get?.("fileUpload");
-  const modelDirectories = ctx.get?.("modelDirectories");
+  const modelDirectories = createModelDirectoriesBridge(ctx);
   const uiSession = ctx.get?.("uiSession");
-  log("info", "apply", `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories)} uiSession=${Boolean(uiSession)}`);
+  log("info", "apply", `optional services: fileUpload=${Boolean(fileUpload)} modelDirectories=${Boolean(modelDirectories.getSnapshot())} uiSession=${Boolean(uiSession)}`);
   ctx.effect(() => {
     const stopScheduler = startSyncScheduler();
     return () => stopScheduler();

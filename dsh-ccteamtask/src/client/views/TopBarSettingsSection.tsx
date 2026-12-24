@@ -34,6 +34,7 @@ export function TopBarSettingsSection(props: Props) {
   const rawConfig = useTablePrefs(s => s.topBarConfig);
   const setTopBarConfig = useTablePrefs(s => s.setTopBarConfig);
   const [draft, setDraft] = useState<TopBarConfig>(() => resolveTopBarConfig(rawConfig, t));
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
 
@@ -106,12 +107,14 @@ export function TopBarSettingsSection(props: Props) {
 
   const addGroup = () => {
     markDirty();
+    const id = createTopBarGroupId();
+    setOpenGroupId(id);
     setDraft(prev => ({
       ...prev,
       groups: [
         ...prev.groups,
         {
-          id: createTopBarGroupId(),
+          id,
           title: t('topBarSettings.newGroupTitle'),
           buttons: [
             {
@@ -130,6 +133,7 @@ export function TopBarSettingsSection(props: Props) {
     const title = group.title.trim() || '—';
     if (!window.confirm(t('topBarSettings.deleteGroupConfirm', { title }))) return;
     markDirty();
+    if (openGroupId === group.id) setOpenGroupId(null);
     setDraft(prev => ({ ...prev, groups: prev.groups.filter(item => item.id !== group.id) }));
   };
 
@@ -218,26 +222,39 @@ export function TopBarSettingsSection(props: Props) {
   ];
 
   return (
-    <section className="tl-settings-card">
-      <div className="tl-settings-card-head">
+    <section className="tl-settings-card tl-topbar-card">
+      <div className="tl-settings-card-head tl-topbar-head">
         <div>
           <div className="tl-settings-title">{t('topBarSettings.title')}</div>
           <div className="tl-settings-desc">{t('topBarSettings.hint')}</div>
         </div>
+        <div className="tl-topbar-actions">
+          {saved && <span className="tl-topbar-saved">{t('topBarSettings.saved')}</span>}
+          <button type="button" className="tl-btn" onClick={resetDefault}>
+            {t('topBarSettings.reset')}
+          </button>
+          <button type="button" className="tl-btn tl-btn--primary" onClick={save}>
+            {t('topBarSettings.save')}
+          </button>
+        </div>
       </div>
 
+      {error && <div className="tl-notice tl-notice--error tl-settings-error">{error}</div>}
+
       <div className="tl-topbar-block">
-        <div>
-          <div className="tl-settings-title">{t('topBarSettings.statsTitle')}</div>
-          <div className="tl-settings-desc">{t('topBarSettings.statsHint')}</div>
+        <div className="tl-settings-card-head tl-topbar-block-head">
+          <div>
+            <div className="tl-settings-title">{t('topBarSettings.statsTitle')}</div>
+            <div className="tl-settings-desc">{t('topBarSettings.statsHint')}</div>
+          </div>
         </div>
-        <div className="tl-topbar-order-list">
+        <div className="tl-topbar-stat-grid">
           {orderedStats.map(item => {
             const checked = selectedStats.has(item.key);
             const selectedIndex = draft.stats.indexOf(item.key);
             return (
-              <div key={item.key} className="tl-topbar-order-row">
-                <label className={`tl-settings-col tl-topbar-order-label${checked ? '' : ' tl-settings-col--off'}`}>
+              <div key={item.key} className={`tl-topbar-stat-chip${checked ? ' tl-topbar-stat-chip--on' : ''}`}>
+                <label className={`tl-topbar-stat-label${checked ? '' : ' tl-settings-col--off'}`}>
                   <input
                     type="checkbox"
                     className="tl-checkbox"
@@ -275,7 +292,7 @@ export function TopBarSettingsSection(props: Props) {
       </div>
 
       <div className="tl-topbar-block">
-        <div className="tl-settings-card-head">
+        <div className="tl-settings-card-head tl-topbar-block-head">
           <div>
             <div className="tl-settings-title">{t('topBarSettings.groupsTitle')}</div>
             <div className="tl-settings-desc">{t('topBarSettings.groupsHint')}</div>
@@ -290,127 +307,133 @@ export function TopBarSettingsSection(props: Props) {
         )}
 
         <div className="tl-topbar-groups">
-          {draft.groups.map((group, groupIndex) => (
-            <div className="tl-topbar-group" key={group.id}>
-              <div className="tl-topbar-group-head">
-                <input
-                  className="tl-input tl-topbar-title-input"
-                  maxLength={MAX_GROUP_TITLE_LENGTH}
-                  placeholder={t('topBarSettings.groupTitlePlaceholder')}
-                  aria-label={t('topBarSettings.groupTitleLabel')}
-                  value={group.title}
-                  onChange={e => updateGroup(group.id, current => ({ ...current, title: e.target.value }))}
-                />
-                <span className="tl-topbar-counter" title={t('topBarSettings.titleCounter')}>
-                  {count(group.title)}/{MAX_GROUP_TITLE_LENGTH}
-                </span>
-                <div className="tl-topbar-order-actions">
+          {draft.groups.map((group, groupIndex) => {
+            const open = openGroupId === group.id;
+            return (
+              <div key={group.id} className={`tl-topbar-group${open ? ' tl-topbar-group--open' : ''}`}>
+                <div className="tl-topbar-group-head">
                   <button
                     type="button"
-                    className="tl-icon-btn"
-                    disabled={groupIndex === 0}
-                    title={t('topBarSettings.moveUp')}
-                    onClick={() => moveGroup(group.id, -1)}
+                    className="tl-icon-btn tl-topbar-toggle"
+                    aria-expanded={open}
+                    title={t('topBarSettings.toggleGroup')}
+                    onClick={() => setOpenGroupId(open ? null : group.id)}
                   >
-                    ↑
+                    {open ? '▾' : '▸'}
                   </button>
-                  <button
-                    type="button"
-                    className="tl-icon-btn"
-                    disabled={groupIndex === draft.groups.length - 1}
-                    title={t('topBarSettings.moveDown')}
-                    onClick={() => moveGroup(group.id, 1)}
-                  >
-                    ↓
-                  </button>
-                </div>
-                <button
-                  type="button"
-                  className="tl-btn tl-btn--danger tl-settings-action"
-                  onClick={() => removeGroup(group)}
-                >
-                  {t('topBarSettings.deleteGroup')}
-                </button>
-              </div>
-              <div className="tl-topbar-buttons">
-                {group.buttons.map((button, buttonIndex) => (
-                  <div className="tl-topbar-btn-row" key={button.id}>
-                    <input
-                      className="tl-input tl-topbar-text-input"
-                      placeholder={t('topBarSettings.buttonPending')}
-                      aria-label={t('topBarSettings.buttonPending')}
-                      value={button.pendingText}
-                      onChange={e => updateButton(group.id, button.id, { pendingText: e.target.value })}
-                    />
-                    <input
-                      className="tl-input tl-topbar-text-input"
-                      placeholder={t('topBarSettings.buttonDone')}
-                      aria-label={t('topBarSettings.buttonDone')}
-                      value={button.doneText}
-                      onChange={e => updateButton(group.id, button.id, { doneText: e.target.value })}
-                    />
-                    <select
-                      className="tl-select tl-topbar-cycle-select"
-                      aria-label={t('topBarSettings.cycleLabel')}
-                      title={t('topBarSettings.cycleLabel')}
-                      value={button.cycle}
-                      onChange={e => updateButton(group.id, button.id, { cycle: e.target.value as ResetCycle })}
-                    >
-                      {RESET_CYCLES.map(cycle => (
-                        <option key={cycle} value={cycle}>{t(CYCLE_LABEL_KEYS[cycle])}</option>
-                      ))}
-                    </select>
-                    <div className="tl-topbar-order-actions">
-                      <button
-                        type="button"
-                        className="tl-icon-btn"
-                        disabled={buttonIndex === 0}
-                        title={t('topBarSettings.moveUp')}
-                        onClick={() => moveButton(group.id, button.id, -1)}
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        className="tl-icon-btn"
-                        disabled={buttonIndex === group.buttons.length - 1}
-                        title={t('topBarSettings.moveDown')}
-                        onClick={() => moveButton(group.id, button.id, 1)}
-                      >
-                        ↓
-                      </button>
-                    </div>
+                  <input
+                    className="tl-input tl-topbar-title-input"
+                    maxLength={MAX_GROUP_TITLE_LENGTH}
+                    placeholder={t('topBarSettings.groupTitlePlaceholder')}
+                    aria-label={t('topBarSettings.groupTitleLabel')}
+                    value={group.title}
+                    onChange={e => updateGroup(group.id, current => ({ ...current, title: e.target.value }))}
+                  />
+                  <span className="tl-topbar-counter" title={t('topBarSettings.titleCounter')}>
+                    {count(group.title)}/{MAX_GROUP_TITLE_LENGTH}
+                  </span>
+                  <span className="tl-topbar-count">
+                    {t('topBarSettings.buttonCount', { count: group.buttons.length })}
+                  </span>
+                  <div className="tl-topbar-order-actions">
                     <button
                       type="button"
-                      className="tl-btn tl-settings-action"
-                      onClick={() => removeButton(group.id, button.id)}
+                      className="tl-icon-btn"
+                      disabled={groupIndex === 0}
+                      title={t('topBarSettings.moveUp')}
+                      onClick={() => moveGroup(group.id, -1)}
                     >
-                      {t('topBarSettings.deleteButton')}
+                      ↑
+                    </button>
+                    <button
+                      type="button"
+                      className="tl-icon-btn"
+                      disabled={groupIndex === draft.groups.length - 1}
+                      title={t('topBarSettings.moveDown')}
+                      onClick={() => moveGroup(group.id, 1)}
+                    >
+                      ↓
                     </button>
                   </div>
-                ))}
-                <button
-                  type="button"
-                  className="tl-btn tl-settings-action tl-topbar-add-button"
-                  onClick={() => addButton(group.id)}
-                >
-                  {t('topBarSettings.addButton')}
-                </button>
+                  <button
+                    type="button"
+                    className="tl-btn tl-btn--danger tl-settings-action"
+                    onClick={() => removeGroup(group)}
+                  >
+                    {t('topBarSettings.deleteGroup')}
+                  </button>
+                </div>
+                {open && (
+                  <div className="tl-topbar-buttons">
+                    {group.buttons.map((button, buttonIndex) => (
+                      <div className="tl-topbar-btn-row" key={button.id}>
+                        <input
+                          className="tl-input tl-topbar-text-input"
+                          placeholder={t('topBarSettings.buttonPending')}
+                          aria-label={t('topBarSettings.buttonPending')}
+                          value={button.pendingText}
+                          onChange={e => updateButton(group.id, button.id, { pendingText: e.target.value })}
+                        />
+                        <input
+                          className="tl-input tl-topbar-text-input"
+                          placeholder={t('topBarSettings.buttonDone')}
+                          aria-label={t('topBarSettings.buttonDone')}
+                          value={button.doneText}
+                          onChange={e => updateButton(group.id, button.id, { doneText: e.target.value })}
+                        />
+                        <select
+                          className="tl-select tl-topbar-cycle-select"
+                          aria-label={t('topBarSettings.cycleLabel')}
+                          title={t('topBarSettings.cycleLabel')}
+                          value={button.cycle}
+                          onChange={e => updateButton(group.id, button.id, { cycle: e.target.value as ResetCycle })}
+                        >
+                          {RESET_CYCLES.map(cycle => (
+                            <option key={cycle} value={cycle}>{t(CYCLE_LABEL_KEYS[cycle])}</option>
+                          ))}
+                        </select>
+                        <div className="tl-topbar-order-actions">
+                          <button
+                            type="button"
+                            className="tl-icon-btn"
+                            disabled={buttonIndex === 0}
+                            title={t('topBarSettings.moveUp')}
+                            onClick={() => moveButton(group.id, button.id, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="tl-icon-btn"
+                            disabled={buttonIndex === group.buttons.length - 1}
+                            title={t('topBarSettings.moveDown')}
+                            onClick={() => moveButton(group.id, button.id, 1)}
+                          >
+                            ↓
+                          </button>
+                        </div>
+                        <button
+                          type="button"
+                          className="tl-btn tl-settings-action"
+                          onClick={() => removeButton(group.id, button.id)}
+                        >
+                          {t('topBarSettings.deleteButton')}
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="tl-btn tl-settings-action tl-topbar-add-button"
+                      onClick={() => addButton(group.id)}
+                    >
+                      {t('topBarSettings.addButton')}
+                    </button>
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
-      </div>
-
-      {error && <div className="tl-notice tl-notice--error tl-settings-error">{error}</div>}
-      <div className="tl-topbar-actions">
-        {saved && <span className="tl-topbar-saved">{t('topBarSettings.saved')}</span>}
-        <button type="button" className="tl-btn" onClick={resetDefault}>
-          {t('topBarSettings.reset')}
-        </button>
-        <button type="button" className="tl-btn tl-btn--primary" onClick={save}>
-          {t('topBarSettings.save')}
-        </button>
       </div>
     </section>
   );

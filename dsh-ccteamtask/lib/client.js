@@ -331,12 +331,14 @@ var zh_default = {
   "topBarSettings.statsTitle": "\u7EDF\u8BA1\u9879",
   "topBarSettings.statsHint": "\u52FE\u9009\u8981\u5728\u9876\u90E8\u680F\u663E\u793A\u7684\u7EDF\u8BA1\u9879\uFF0C\u53EF\u591A\u9009\uFF1B\u663E\u793A\u987A\u5E8F\u53EF\u901A\u8FC7 \u2191 \u2193 \u8C03\u6574\uFF1B\u7EDF\u8BA1\u8303\u56F4\u4E2A\u4EBA\u53F0\u8D26\u4E0E\u56E2\u961F\u53F0\u8D26\u7684\u53F6\u5B50\u4EFB\u52A1\uFF0C\u5DE5\u65F6\u5408\u8BA1\u4E3A\u5468\u671F\u5185\u5DF2\u5B8C\u6210\u53F6\u5B50\u4EFB\u52A1\u7684\u5DE5\u65F6\u4E4B\u548C\u3002",
   "topBarSettings.groupsTitle": "\u63D0\u9192\u5934\u4E0E\u63D0\u793A\u6309\u94AE",
-  "topBarSettings.groupsHint": "\u914D\u7F6E\u63D0\u9192\u5934\u6807\u9898\uFF08\u4E0D\u8D85\u8FC7 10 \u4E2A\u5B57\uFF09\u53CA\u5176\u4E0B\u7684\u63D0\u793A\u6309\u94AE\u3001\u6587\u5B57\u4E0E\u91CD\u7F6E\u5468\u671F\uFF1B\u63D0\u9192\u5934\u4E0E\u6309\u94AE\u663E\u793A\u987A\u5E8F\u5747\u53EF\u901A\u8FC7 \u2191 \u2193 \u8C03\u6574\uFF1B\u4FDD\u5B58\u540E\u7ACB\u5373\u751F\u6548\u3002",
+  "topBarSettings.groupsHint": "\u914D\u7F6E\u63D0\u9192\u5934\u6807\u9898\uFF08\u4E0D\u8D85\u8FC7 10 \u4E2A\u5B57\uFF09\u53CA\u5176\u4E0B\u7684\u63D0\u793A\u6309\u94AE\u3001\u6587\u5B57\u4E0E\u91CD\u7F6E\u5468\u671F\uFF1B\u70B9\u51FB \u25B8 \u5C55\u5F00\u7F16\u8F91\u6309\u94AE\uFF0C\u63D0\u9192\u5934\u4E0E\u6309\u94AE\u987A\u5E8F\u5747\u53EF\u901A\u8FC7 \u2191 \u2193 \u8C03\u6574\uFF1B\u4FDD\u5B58\u540E\u7ACB\u5373\u751F\u6548\u3002",
   "topBarSettings.moveUp": "\u4E0A\u79FB",
   "topBarSettings.moveDown": "\u4E0B\u79FB",
   "topBarSettings.groupTitleLabel": "\u63D0\u9192\u5934\u6807\u9898",
   "topBarSettings.groupTitlePlaceholder": "\u63D0\u9192\u5934\u6807\u9898\uFF08\u6700\u591A 10 \u4E2A\u5B57\uFF09",
   "topBarSettings.titleCounter": "\u6807\u9898\u5B57\u6570",
+  "topBarSettings.buttonCount": "{count} \u4E2A\u6309\u94AE",
+  "topBarSettings.toggleGroup": "\u5C55\u5F00\u6216\u6536\u8D77\u63D0\u9192\u5934\u6309\u94AE",
   "topBarSettings.addGroup": "\u65B0\u589E\u63D0\u9192\u5934",
   "topBarSettings.deleteGroup": "\u5220\u9664\u63D0\u9192\u5934",
   "topBarSettings.deleteGroupConfirm": "\u786E\u8BA4\u5220\u9664\u63D0\u9192\u5934\u300C{title}\u300D\u53CA\u5176\u4E0B\u5168\u90E8\u63D0\u793A\u6309\u94AE\uFF1F",
@@ -959,12 +961,14 @@ var en_default = {
   "topBarSettings.statsTitle": "Stats",
   "topBarSettings.statsHint": "Select one or more stats to show in the top bar; use \u2191 \u2193 to reorder them; stats cover leaf tasks from personal and team ledgers, and workload sums completed leaf tasks in the period.",
   "topBarSettings.groupsTitle": "Reminder headers & check buttons",
-  "topBarSettings.groupsHint": "Configure header titles (up to 10 characters), their check buttons, labels and reset cycles; use \u2191 \u2193 to reorder headers and buttons; changes apply immediately after saving.",
+  "topBarSettings.groupsHint": "Configure header titles (up to 10 characters), their check buttons, labels and reset cycles; click \u25B8 to expand a header and edit its buttons, use \u2191 \u2193 to reorder headers and buttons; changes apply immediately after saving.",
   "topBarSettings.moveUp": "Move up",
   "topBarSettings.moveDown": "Move down",
   "topBarSettings.groupTitleLabel": "Reminder header title",
   "topBarSettings.groupTitlePlaceholder": "Header title (max 10 characters)",
   "topBarSettings.titleCounter": "Title length",
+  "topBarSettings.buttonCount": "Buttons: {count}",
+  "topBarSettings.toggleGroup": "Expand or collapse header buttons",
   "topBarSettings.addGroup": "Add header",
   "topBarSettings.deleteGroup": "Delete header",
   "topBarSettings.deleteGroupConfirm": 'Delete header "{title}" and all its check buttons?',
@@ -31580,6 +31584,7 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 @media (max-width: 720px) {
   .tl-settings-layout { grid-template-columns: 1fr; }
   .tl-settings-sliders { grid-template-columns: 1fr; }
+  .tl-topbar-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .tl-cat-modal { width: min(820px, 100%); }
 .tl-cat-add-row { display: flex; align-items: center; justify-content: flex-start; margin-bottom: 4px; }
@@ -31664,25 +31669,35 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-reminder-check { display: inline-flex; align-items: center; justify-content: center; flex: none; padding: 3px 8px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; line-height: 1.4; cursor: pointer; background: var(--dsw-alias-bg-layer-1); transition: background-color .12s ease, border-color .12s ease; }
 .tl-reminder-check--pending { color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, transparent); }
 .tl-reminder-check--done { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 32%, transparent); }
-.tl-topbar-block { display: flex; flex-direction: column; gap: 8px; }
-.tl-topbar-block + .tl-topbar-block { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--dsw-alias-border-l1); }
-.tl-topbar-order-list { display: flex; flex-direction: column; gap: 3px; }
-.tl-topbar-order-row { display: flex; align-items: center; gap: 6px; }
-.tl-topbar-order-label { flex: 1; min-width: 0; border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
-.tl-topbar-order-label.tl-settings-col--off { border-color: transparent; background: transparent; }
-.tl-topbar-order-actions { flex: none; display: inline-flex; align-items: center; gap: 4px; }
-.tl-topbar-groups { display: flex; flex-direction: column; gap: 8px; }
-.tl-topbar-group { display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
-.tl-topbar-group-head { display: flex; align-items: center; gap: 6px; }
+.tl-topbar-card { padding: 10px 12px; }
+.tl-topbar-head { margin-bottom: 8px; }
+.tl-topbar-actions { flex: none; display: inline-flex; align-items: center; gap: 6px; }
+.tl-topbar-saved { font-size: 11px; color: var(--dsw-alias-state-success-primary); }
+.tl-topbar-block { display: flex; flex-direction: column; gap: 4px; }
+.tl-topbar-block + .tl-topbar-block { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
+.tl-topbar-block-head { align-items: flex-start; margin-bottom: 2px; }
+.tl-topbar-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px; }
+.tl-topbar-stat-chip { display: flex; align-items: center; gap: 4px; min-width: 0; min-height: 26px; padding: 1px 6px; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; }
+.tl-topbar-stat-chip--on { border-color: var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-layer-1); }
+.tl-topbar-stat-label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dsw-alias-label-primary); cursor: pointer; }
+.tl-topbar-stat-label.tl-settings-col--off { color: var(--dsw-alias-label-secondary); }
+.tl-topbar-stat-label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-topbar-order-actions { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.tl-topbar-order-actions .tl-icon-btn { width: 20px; height: 20px; font-size: 11px; }
+.tl-topbar-groups { display: flex; flex-direction: column; gap: 4px; }
+.tl-topbar-group { display: flex; flex-direction: column; gap: 4px; padding: 3px 8px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 7px; background: var(--dsw-alias-bg-layer-1); }
+.tl-topbar-group--open { gap: 6px; padding-bottom: 6px; }
+.tl-topbar-group-head { display: flex; align-items: center; gap: 5px; }
+.tl-topbar-toggle { flex: none; width: 22px; height: 22px; font-size: 11px; }
 .tl-topbar-title-input { flex: 1; min-width: 0; }
+.tl-topbar-group .tl-input, .tl-topbar-group .tl-select { height: 26px; padding: 2px 6px; box-sizing: border-box; font-size: 12px; }
 .tl-topbar-counter { flex: none; min-width: 34px; text-align: right; font-size: 11px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
-.tl-topbar-buttons { display: flex; flex-direction: column; gap: 6px; }
-.tl-topbar-btn-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tl-topbar-text-input { flex: 1; min-width: 100px; }
+.tl-topbar-count { flex: none; padding: 1px 6px; border-radius: 999px; background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-secondary); font-size: 11px; white-space: nowrap; }
+.tl-topbar-buttons { display: flex; flex-direction: column; gap: 4px; }
+.tl-topbar-btn-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tl-topbar-text-input { flex: 1; min-width: 80px; }
 .tl-topbar-cycle-select { flex: none; min-width: 72px; }
 .tl-topbar-add-button { align-self: flex-start; }
-.tl-topbar-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-.tl-topbar-saved { font-size: 11px; color: var(--dsw-alias-state-success-primary); }
 `;
 
 // src/client/teamStore.ts
@@ -39660,6 +39675,7 @@ function TopBarSettingsSection(props) {
   const rawConfig = useTablePrefs((s) => s.topBarConfig);
   const setTopBarConfig = useTablePrefs((s) => s.setTopBarConfig);
   const [draft, setDraft] = (0, import_react10.useState)(() => resolveTopBarConfig(rawConfig, t2));
+  const [openGroupId, setOpenGroupId] = (0, import_react10.useState)(null);
   const [error2, setError] = (0, import_react10.useState)("");
   const [saved, setSaved] = (0, import_react10.useState)(false);
   const selectedStats = (0, import_react10.useMemo)(() => new Set(draft.stats), [draft.stats]);
@@ -39721,12 +39737,14 @@ function TopBarSettingsSection(props) {
   };
   const addGroup = () => {
     markDirty();
+    const id = createTopBarGroupId();
+    setOpenGroupId(id);
     setDraft((prev) => ({
       ...prev,
       groups: [
         ...prev.groups,
         {
-          id: createTopBarGroupId(),
+          id,
           title: t2("topBarSettings.newGroupTitle"),
           buttons: [
             {
@@ -39744,6 +39762,7 @@ function TopBarSettingsSection(props) {
     const title = group.title.trim() || "\u2014";
     if (!window.confirm(t2("topBarSettings.deleteGroupConfirm", { title }))) return;
     markDirty();
+    if (openGroupId === group.id) setOpenGroupId(null);
     setDraft((prev) => ({ ...prev, groups: prev.groups.filter((item) => item.id !== group.id) }));
   };
   const addButton = (groupId) => {
@@ -39825,21 +39844,29 @@ function TopBarSettingsSection(props) {
     ...draft.stats.flatMap((key) => TOP_BAR_STATS.filter((item) => item.key === key)),
     ...TOP_BAR_STATS.filter((item) => !selectedStats.has(item.key))
   ];
-  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "tl-settings-card", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-card-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-title", children: t2("topBarSettings.title") }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-desc", children: t2("topBarSettings.hint") })
-    ] }) }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-block", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("section", { className: "tl-settings-card tl-topbar-card", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-settings-card-head tl-topbar-head", children: [
       /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-title", children: t2("topBarSettings.title") }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-desc", children: t2("topBarSettings.hint") })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-actions", children: [
+        saved && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-topbar-saved", children: t2("topBarSettings.saved") }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "tl-btn", onClick: resetDefault, children: t2("topBarSettings.reset") }),
+        /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: save, children: t2("topBarSettings.save") })
+      ] })
+    ] }),
+    error2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-notice tl-notice--error tl-settings-error", children: error2 }),
+    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-block", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-card-head tl-topbar-block-head", children: /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-title", children: t2("topBarSettings.statsTitle") }),
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-desc", children: t2("topBarSettings.statsHint") })
-      ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-topbar-order-list", children: orderedStats.map((item) => {
+      ] }) }),
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-topbar-stat-grid", children: orderedStats.map((item) => {
         const checked = selectedStats.has(item.key);
         const selectedIndex = draft.stats.indexOf(item.key);
-        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-order-row", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: `tl-settings-col tl-topbar-order-label${checked ? "" : " tl-settings-col--off"}`, children: [
+        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: `tl-topbar-stat-chip${checked ? " tl-topbar-stat-chip--on" : ""}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("label", { className: `tl-topbar-stat-label${checked ? "" : " tl-settings-col--off"}`, children: [
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "input",
               {
@@ -39879,7 +39906,7 @@ function TopBarSettingsSection(props) {
       }) })
     ] }),
     /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-block", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-settings-card-head", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-settings-card-head tl-topbar-block-head", children: [
         /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { children: [
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-title", children: t2("topBarSettings.groupsTitle") }),
           /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-desc", children: t2("topBarSettings.groupsHint") })
@@ -39887,100 +39914,47 @@ function TopBarSettingsSection(props) {
         /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "tl-btn", onClick: addGroup, children: t2("topBarSettings.addGroup") })
       ] }),
       draft.groups.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-settings-empty", children: t2("topBarSettings.emptyGroups") }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-topbar-groups", children: draft.groups.map((group, groupIndex) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-group", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-group-head", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "input",
-            {
-              className: "tl-input tl-topbar-title-input",
-              maxLength: MAX_GROUP_TITLE_LENGTH,
-              placeholder: t2("topBarSettings.groupTitlePlaceholder"),
-              "aria-label": t2("topBarSettings.groupTitleLabel"),
-              value: group.title,
-              onChange: (e2) => updateGroup(group.id, (current) => ({ ...current, title: e2.target.value }))
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "tl-topbar-counter", title: t2("topBarSettings.titleCounter"), children: [
-            count3(group.title),
-            "/",
-            MAX_GROUP_TITLE_LENGTH
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-order-actions", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-topbar-groups", children: draft.groups.map((group, groupIndex) => {
+        const open = openGroupId === group.id;
+        return /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: `tl-topbar-group${open ? " tl-topbar-group--open" : ""}`, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-group-head", children: [
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "button",
               {
                 type: "button",
-                className: "tl-icon-btn",
-                disabled: groupIndex === 0,
-                title: t2("topBarSettings.moveUp"),
-                onClick: () => moveGroup(group.id, -1),
-                children: "\u2191"
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-              "button",
-              {
-                type: "button",
-                className: "tl-icon-btn",
-                disabled: groupIndex === draft.groups.length - 1,
-                title: t2("topBarSettings.moveDown"),
-                onClick: () => moveGroup(group.id, 1),
-                children: "\u2193"
-              }
-            )
-          ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "button",
-            {
-              type: "button",
-              className: "tl-btn tl-btn--danger tl-settings-action",
-              onClick: () => removeGroup(group),
-              children: t2("topBarSettings.deleteGroup")
-            }
-          )
-        ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-buttons", children: [
-          group.buttons.map((button, buttonIndex) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-btn-row", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-              "input",
-              {
-                className: "tl-input tl-topbar-text-input",
-                placeholder: t2("topBarSettings.buttonPending"),
-                "aria-label": t2("topBarSettings.buttonPending"),
-                value: button.pendingText,
-                onChange: (e2) => updateButton(group.id, button.id, { pendingText: e2.target.value })
+                className: "tl-icon-btn tl-topbar-toggle",
+                "aria-expanded": open,
+                title: t2("topBarSettings.toggleGroup"),
+                onClick: () => setOpenGroupId(open ? null : group.id),
+                children: open ? "\u25BE" : "\u25B8"
               }
             ),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
               "input",
               {
-                className: "tl-input tl-topbar-text-input",
-                placeholder: t2("topBarSettings.buttonDone"),
-                "aria-label": t2("topBarSettings.buttonDone"),
-                value: button.doneText,
-                onChange: (e2) => updateButton(group.id, button.id, { doneText: e2.target.value })
+                className: "tl-input tl-topbar-title-input",
+                maxLength: MAX_GROUP_TITLE_LENGTH,
+                placeholder: t2("topBarSettings.groupTitlePlaceholder"),
+                "aria-label": t2("topBarSettings.groupTitleLabel"),
+                value: group.title,
+                onChange: (e2) => updateGroup(group.id, (current) => ({ ...current, title: e2.target.value }))
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-              "select",
-              {
-                className: "tl-select tl-topbar-cycle-select",
-                "aria-label": t2("topBarSettings.cycleLabel"),
-                title: t2("topBarSettings.cycleLabel"),
-                value: button.cycle,
-                onChange: (e2) => updateButton(group.id, button.id, { cycle: e2.target.value }),
-                children: RESET_CYCLES.map((cycle) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: cycle, children: t2(CYCLE_LABEL_KEYS[cycle]) }, cycle))
-              }
-            ),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("span", { className: "tl-topbar-counter", title: t2("topBarSettings.titleCounter"), children: [
+              count3(group.title),
+              "/",
+              MAX_GROUP_TITLE_LENGTH
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-topbar-count", children: t2("topBarSettings.buttonCount", { count: group.buttons.length }) }),
             /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-order-actions", children: [
               /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
                 "button",
                 {
                   type: "button",
                   className: "tl-icon-btn",
-                  disabled: buttonIndex === 0,
+                  disabled: groupIndex === 0,
                   title: t2("topBarSettings.moveUp"),
-                  onClick: () => moveButton(group.id, button.id, -1),
+                  onClick: () => moveGroup(group.id, -1),
                   children: "\u2191"
                 }
               ),
@@ -39989,9 +39963,9 @@ function TopBarSettingsSection(props) {
                 {
                   type: "button",
                   className: "tl-icon-btn",
-                  disabled: buttonIndex === group.buttons.length - 1,
+                  disabled: groupIndex === draft.groups.length - 1,
                   title: t2("topBarSettings.moveDown"),
-                  onClick: () => moveButton(group.id, button.id, 1),
+                  onClick: () => moveGroup(group.id, 1),
                   children: "\u2193"
                 }
               )
@@ -40000,29 +39974,91 @@ function TopBarSettingsSection(props) {
               "button",
               {
                 type: "button",
-                className: "tl-btn tl-settings-action",
-                onClick: () => removeButton(group.id, button.id),
-                children: t2("topBarSettings.deleteButton")
+                className: "tl-btn tl-btn--danger tl-settings-action",
+                onClick: () => removeGroup(group),
+                children: t2("topBarSettings.deleteGroup")
               }
             )
-          ] }, button.id)),
-          /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
-            "button",
-            {
-              type: "button",
-              className: "tl-btn tl-settings-action tl-topbar-add-button",
-              onClick: () => addButton(group.id),
-              children: t2("topBarSettings.addButton")
-            }
-          )
-        ] })
-      ] }, group.id)) })
-    ] }),
-    error2 && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("div", { className: "tl-notice tl-notice--error tl-settings-error", children: error2 }),
-    /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-actions", children: [
-      saved && /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("span", { className: "tl-topbar-saved", children: t2("topBarSettings.saved") }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "tl-btn", onClick: resetDefault, children: t2("topBarSettings.reset") }),
-      /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("button", { type: "button", className: "tl-btn tl-btn--primary", onClick: save, children: t2("topBarSettings.save") })
+          ] }),
+          open && /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-buttons", children: [
+            group.buttons.map((button, buttonIndex) => /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-btn-row", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                "input",
+                {
+                  className: "tl-input tl-topbar-text-input",
+                  placeholder: t2("topBarSettings.buttonPending"),
+                  "aria-label": t2("topBarSettings.buttonPending"),
+                  value: button.pendingText,
+                  onChange: (e2) => updateButton(group.id, button.id, { pendingText: e2.target.value })
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                "input",
+                {
+                  className: "tl-input tl-topbar-text-input",
+                  placeholder: t2("topBarSettings.buttonDone"),
+                  "aria-label": t2("topBarSettings.buttonDone"),
+                  value: button.doneText,
+                  onChange: (e2) => updateButton(group.id, button.id, { doneText: e2.target.value })
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                "select",
+                {
+                  className: "tl-select tl-topbar-cycle-select",
+                  "aria-label": t2("topBarSettings.cycleLabel"),
+                  title: t2("topBarSettings.cycleLabel"),
+                  value: button.cycle,
+                  onChange: (e2) => updateButton(group.id, button.id, { cycle: e2.target.value }),
+                  children: RESET_CYCLES.map((cycle) => /* @__PURE__ */ (0, import_jsx_runtime5.jsx)("option", { value: cycle, children: t2(CYCLE_LABEL_KEYS[cycle]) }, cycle))
+                }
+              ),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsxs)("div", { className: "tl-topbar-order-actions", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "tl-icon-btn",
+                    disabled: buttonIndex === 0,
+                    title: t2("topBarSettings.moveUp"),
+                    onClick: () => moveButton(group.id, button.id, -1),
+                    children: "\u2191"
+                  }
+                ),
+                /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    className: "tl-icon-btn",
+                    disabled: buttonIndex === group.buttons.length - 1,
+                    title: t2("topBarSettings.moveDown"),
+                    onClick: () => moveButton(group.id, button.id, 1),
+                    children: "\u2193"
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+                "button",
+                {
+                  type: "button",
+                  className: "tl-btn tl-settings-action",
+                  onClick: () => removeButton(group.id, button.id),
+                  children: t2("topBarSettings.deleteButton")
+                }
+              )
+            ] }, button.id)),
+            /* @__PURE__ */ (0, import_jsx_runtime5.jsx)(
+              "button",
+              {
+                type: "button",
+                className: "tl-btn tl-settings-action tl-topbar-add-button",
+                onClick: () => addButton(group.id),
+                children: t2("topBarSettings.addButton")
+              }
+            )
+          ] })
+        ] }, group.id);
+      }) })
     ] })
   ] });
 }

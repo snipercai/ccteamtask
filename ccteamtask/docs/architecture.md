@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复，以及 95 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复、归档任务彻底删除，以及 98 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -94,13 +94,13 @@ flowchart TB
 | `app/routes/tasks.py` | 任务列表/创建/修改/指派/归档/恢复/历史 | auth、models、task_service |
 | `app/routes/task_types.py` | 全局任务类型查询、新增、删除 | auth、models、task_type_service |
 | `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
-| `app/routes/archive.py` | `GET /api/v1/archive` 归档列表 | auth、task_service |
+| `app/routes/archive.py` | `GET /api/v1/archive` 归档列表、`DELETE /api/v1/archive/{task_id}` 归档任务彻底删除 | auth、models、task_service |
 | `app/routes/backups.py` | `/api/v1/admin/backups*` 备份列表、手工备份、整库恢复、操作记录；恢复接口使用短连接认证 | auth、models、backup_service、backup_scheduler |
 | `app/services/backup_service.py` | SQLite 在线备份、备份文件列表与校验、暂存迁移、安全恢复与操作记录 `operations.jsonl`；向迁移恢复提供 `create_safety_backup`/`append_operation` 与操作互斥锁 | config、db、maintenance、errors |
 | `app/routes/migrations.py` | `/api/v1/admin/migrations/export`、`preview`、`restore`：管理员导出业务快照、校验预览与恢复；恢复接口使用短连接认证 | auth、models、migration_service |
 | `app/services/migration_service.py` | 团队业务快照导出（排除 Token 凭据）、结构/校验和/引用校验、恢复计划预览、完全覆盖/合并/选择覆盖执行（用户同名保留 Token、任务归档墓碑、新全局 rev、审计映射）、安全备份与操作记录 | backup_service、db、maintenance、task_ids |
 | `app/backup_scheduler.py` | 每日自动备份调度与下一次执行时间计算 | config、backup_service |
-| `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/指派/归档/恢复、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
+| `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/指派/归档/恢复/彻底删除、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
 | `app/services/user_service.py` | 用户 DTO、列表、创建/修改/删除、Token 重置/禁用/启用/删除、负责人校验、管理审计查询 | auth、db、permissions、errors、audit_service |
 | `app/services/audit_service.py` | 审计写入与 DTO 转换（`changes` JSON 序列化/反序列化） | db |
 | `app/cli.py` | `init-admin` / `reset-admin` / `delete-admin`，Token 明文仅打印一次 | auth、db、audit_service |
@@ -129,7 +129,7 @@ HTTP 请求
 ```
 
 - 读请求不使用写事务；读取服务端最新数据用于权限判断与响应。
-- `GET /tasks?since=` 直接读取 `meta.rev` 与 `tasks`；`GET /tasks/{id}/history` 读取 `audit_log` 倒序；`GET /archive` 读取已归档任务并按恢复权限过滤。
+- `GET /tasks?since=` 直接读取 `meta.rev` 与 `tasks`；`GET /tasks/{id}/history` 读取 `audit_log` 倒序；`GET /archive` 读取已归档任务并按恢复权限过滤；`DELETE /archive/{id}` 在同一写事务内校验并物理删除归档任务整批（含归档后代）。
 
 ### 5.2 写请求（事务与一致性）
 
@@ -182,6 +182,7 @@ HTTP 写请求
 - 归档：收集目标及所有未归档后代 → 整树权限检查（任一不满足整体 403）→ 目标 `base_rev` 校验 → 生成 UUID `delete_batch` → 所有节点写同一 `deleted_at/deleted_by/delete_batch/rev/updated_by/updated_at` → 写一条 `archive` 审计（note 记录数量）。
 - 恢复：定位任务及所属 `delete_batch` 全部节点 → 整批恢复权限检查 → 父任务仍归档则 409 `parent_deleted` → 目标 `base_rev` 校验 → 整批清空删除字段并写同一新 `rev` → 写一条 `restore` 审计。
 - 归档列表按 `deleted_at DESC, id DESC` 返回；非系统管理员按所属批次整批恢复权限过滤。
+- 彻底删除：仅目标已归档时允许 → 收集同 `delete_batch` 节点并递归扩展全部已归档后代 → 复用 `can_restore_subtree` 整批权限校验 → 目标 `base_rev` 校验 → 自增全局 `rev` → 按后代优先顺序 `DELETE FROM tasks` → 写一条 `purge` 审计（审计保留，任务行删除后历史接口返回 404）。
 
 ### 6.5 用户与管理员 CLI
 
@@ -215,7 +216,7 @@ HTTP 写请求
 
 - 路由使用同步 `def`，SQLite 使用同步 `sqlite3`；不改为 `async def` 或 `aiosqlite`。
 - 权限判断只在 `app/permissions.py` 实现；写操作必须在同一事务内完成权限校验、数据修改、`rev` 自增与审计写入。
-- 任务不物理删除；用户软删除；审计只追加；不提供修改/删除审计的 API。
+- 未归档任务不物理删除，已归档任务仅允许在归档页按批次彻底删除并写审计；用户软删除；审计只追加；不提供修改/删除审计的 API。
 - 请求字段 snake_case、响应 DTO camelCase；错误统一 `{error:{code,message}}`。
 - 新增写接口或任务字段必须同步更新模型、迁移、白名单、DTO、审计、测试与文档（[`api-design.md`](api-design.md)、[`database-design.md`](database-design.md)）。
 

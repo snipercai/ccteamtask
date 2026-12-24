@@ -51,9 +51,17 @@ export interface TaskExtRow {
   updatedAt: string;
 }
 
+/** 个人台账归档任务：从 tasks 移至 archive 表，不参与同步与活跃视图。 */
+export interface ArchivedPersonalTask {
+  task: TaskRecord;
+  archivedAt: string;
+  archiveBatch: string;
+}
+
 interface PersonalData {
   tasks: TaskRecord[];
   sync: SyncBaseRow[];
+  archive: ArchivedPersonalTask[];
 }
 
 interface TeamData {
@@ -233,18 +241,21 @@ class StorePersistence {
 export class PersonalDB {
   readonly tasks: MemoryTable<TaskRecord, string>;
   readonly sync: MemoryTable<SyncBaseRow, string>;
+  readonly archive: MemoryTable<ArchivedPersonalTask, string>;
   private readonly persistence!: StorePersistence;
 
   constructor(readonly userId: number) {
     const tasks = new MemoryTable<TaskRecord, string>(row => row.id, () => this.persistence.afterMutation());
     const sync = new MemoryTable<SyncBaseRow, string>(row => row.key, () => this.persistence.afterMutation());
+    const archive = new MemoryTable<ArchivedPersonalTask, string>(row => row.task.id, () => this.persistence.afterMutation());
     this.tasks = tasks;
     this.sync = sync;
-    this.persistence = new StorePersistence(userId, 'personal', [tasks, sync], () => this.serialize());
+    this.archive = archive;
+    this.persistence = new StorePersistence(userId, 'personal', [tasks, sync, archive], () => this.serialize());
   }
 
   private serialize(): PersonalData {
-    return { tasks: this.tasks.values(), sync: this.sync.values() };
+    return { tasks: this.tasks.values(), sync: this.sync.values(), archive: this.archive.values() };
   }
 
   async open(): Promise<void> {
@@ -253,6 +264,7 @@ export class PersonalDB {
     // 旧文件缺少 history 字段时按空串读取，不迁移、不主动写回。
     this.tasks.load(tasks.map(task => ({ ...task, history: typeof task?.history === 'string' ? task.history : '' })));
     this.sync.load(Array.isArray(data?.sync) ? data.sync : []);
+    this.archive.load(Array.isArray(data?.archive) ? data.archive : []);
   }
 
   close(): void {
@@ -407,6 +419,10 @@ class PersonalDbFacade {
     return getPersonalDb().sync;
   }
 
+  get archive(): MemoryTable<ArchivedPersonalTask, string> {
+    return getPersonalDb().archive;
+  }
+
   transaction(mode: 'r' | 'rw' | 'r!' | 'rw!' | 'rx' | 'rwx', ...rest: any[]): any {
     return (getPersonalDb().transaction as any)(mode, ...rest);
   }
@@ -417,6 +433,68 @@ class PersonalDbFacade {
 }
 
 export const db = new PersonalDbFacade() as unknown as PersonalDB;
+
+/** 将个人台账任务移入归档表；ids 需包含待归档任务及其后代。 */
+export async function archivePersonalTasks(ids: readonly string[]): Promise<number> {
+  const uniqueIds = Array.from(new Set(ids));
+  if (!uniqueIds.length) return 0;
+  const archivedAt = new Date().toISOString();
+  const archiveBatch = `PB-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return (await db.transaction('rw', db.tasks, db.archive, async () => {
+    let moved = 0;
+    for (const id of uniqueIds) {
+      const task = await db.tasks.get(id);
+      if (!task) continue;
+      await db.archive.put({ task, archivedAt, archiveBatch });
+      await db.tasks.delete(id);
+      moved++;
+    }
+    return moved;
+  })) as number;
+}
+
+/** 按归档批次恢复个人台账任务；父任务仍归档或缺失时拒绝。 */
+export async function restorePersonalArchive(taskId: string): Promise<number> {
+  return (await db.transaction('rw', db.tasks, db.archive, async () => {
+    const target = await db.archive.get(taskId);
+    if (!target) throw new Error('归档任务不存在');
+    const batchRows = (await db.archive.toArray()).filter(row => row.archiveBatch === target.archiveBatch);
+    const batchIds = new Set(batchRows.map(row => row.task.id));
+    for (const row of batchRows) {
+      const parentId = row.task.parentId;
+      if (parentId && !batchIds.has(parentId) && !(await db.tasks.get(parentId))) {
+        throw new Error('父任务仍处于归档状态，无法恢复');
+      }
+    }
+    for (const row of batchRows) {
+      await db.tasks.put(row.task);
+      await db.archive.delete(row.task.id);
+    }
+    return batchRows.length;
+  })) as number;
+}
+
+/** 彻底删除个人归档任务及其全部归档后代。 */
+export async function purgePersonalArchive(taskId: string): Promise<number> {
+  return (await db.transaction('rw', db.archive, async () => {
+    const rows = await db.archive.toArray();
+    if (!rows.some(row => row.task.id === taskId)) throw new Error('归档任务不存在');
+    const remove = new Set<string>([taskId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const row of rows) {
+        if (remove.has(row.task.id)) continue;
+        if (row.task.parentId && remove.has(row.task.parentId)) {
+          remove.add(row.task.id);
+          changed = true;
+        }
+      }
+    }
+    await db.archive.bulkDelete(Array.from(remove));
+    return remove.size;
+  })) as number;
+}
 
 const TASK_ID_FIRST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const TASK_ID_REST = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';

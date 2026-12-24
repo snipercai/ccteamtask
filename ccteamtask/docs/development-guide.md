@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 95 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、备份恢复/清理与 GitLab 数据迁移快照测试）；在线备份/恢复 API、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 98 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、备份恢复/清理、GitLab 数据迁移快照与归档任务彻底删除测试）；在线备份/恢复 API、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -52,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：95 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：98 passed |
 
 ## 6. 实际 API 速查
 
@@ -82,6 +82,7 @@
 | `PATCH /api/v1/task-types/{code}` | `can_manage_task_types` | `{code?, name?}`（至少一个） | 200 更新后 DTO；不存在 404 `task_type_not_found`；改名为空/非法编码 422；仅改名称不受引用限制；改编码时目标重复 409 `task_type_exists`、旧类型仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；有实际变化时自增 rev 并写 `task_type.update` 审计 |
 | `DELETE /api/v1/task-types/{code}` | `can_manage_task_types` | — | 200 被删除类型 DTO；不存在 404 `task_type_not_found`；仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；自增 rev 并写 `task_type.delete` 审计 |
 | `GET /api/v1/archive` | 已认证 | — | `{"tasks":[...]}` 已删除任务，按当前用户恢复权限过滤 |
+| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | `{"taskId","code","purgedCount"}`；整批（含归档后代）物理删除并写 `purge` 审计；未归档 409 `task_not_deleted`、无权限 403、冲突 409 `rev_conflict`、不存在 404 |
 | `GET /api/v1/admin/backups` | system_admin | — | `{"backups":[...], "schedule":{"enabled","time","nextRunAt","retentionDays"}}` |
 | `POST /api/v1/admin/backups` | system_admin | — | 201 `{"backup":{...}, "operation":{...}}`，同步创建手工备份 |
 | `POST /api/v1/admin/backups/restore` | system_admin | `{"backup_id":"YYYY-MM/文件名.db"}` | `{"operation","backup","safetyBackup"}`；同步整库恢复并自动生成恢复前安全备份 |
@@ -89,7 +90,7 @@
 
 任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。`id` 与 `parentId`（可空）均为字符串，格式 `T-YYYYMMDD-XXXXXXXX`；`parent_id` 请求字段同样为字符串。
 
-审计条目字段：`id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`。动作：`create/update/assign/archive/restore`（任务）与 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`（用户）。
+审计条目字段：`id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`。动作：`create/update/assign/archive/restore/purge`（任务）与 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`（用户）。
 
 权限实现（`app/permissions.py`）：`own(u,t) ≡ t.owner_id=u.id`；`under(u,t) ≡ t 祖先链存在 a 使 own(u,a)`；`isRoot(t) ≡ t.parent_id IS NULL`。
 

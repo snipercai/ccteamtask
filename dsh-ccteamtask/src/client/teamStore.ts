@@ -281,6 +281,13 @@ export async function restoreTeamTask(taskId: string, baseRev: number): Promise<
   return task;
 }
 
+export async function purgeTeamTask(
+  taskId: string,
+  baseRev: number,
+): Promise<{ taskId: string; code: string; purgedCount: number }> {
+  return api.delete(`/api/v1/archive/${encodeURIComponent(taskId)}`, { base_rev: baseRev });
+}
+
 export async function fetchHistory(taskId: string): Promise<HistoryEntry[]> {
   const data = await api.get<{ taskId: string; history: HistoryEntry[] }>(`/api/v1/tasks/${taskId}/history`);
   return data.history;

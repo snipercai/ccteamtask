@@ -2,6 +2,26 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（归档页支持个人台账与已归档任务彻底删除）
+
+### 后端（ccteamtask）
+
+- 新增 `DELETE /api/v1/archive/{task_id}`（`task_service.purge_task`）：仅允许彻底删除已归档团队任务，权限复用 `can_restore_subtree`（同归档/恢复）；按 `delete_batch` 整批并递归包含该批节点全部已归档后代，校验 `base_rev`，自增全局 `rev`，按后代优先顺序物理删除（避免自引用外键阻塞）并写 `purge` 审计（记录影响数量，审计保留）；返回 `{taskId, code, purgedCount}`；未归档 409 `task_not_deleted`、无权限 403、冲突 409 `rev_conflict`、不存在/已删除 404。
+- `tests/test_tasks.py` 新增彻底删除用例（整批删除与审计/编号复用、批次外归档后代级联、校验与权限）；后端 `pytest -q` **98 passed**。
+- 安全与设计约束同步：未归档任务与用户仍不物理删除；仅已归档任务允许按归档页规则彻底删除并保留审计。
+
+### 前端（dsh-ccteamtask）
+
+- `db.ts` 个人库新增 `archive` 表（`ArchivedPersonalTask { task, archivedAt, archiveBatch }`，旧文件缺失按空数组兼容）及 `archivePersonalTasks`/`restorePersonalArchive`/`purgePersonalArchive`；个人台账批量删除与对话助手删除改为移入归档，确认与成功提示说明可在归档页恢复；GitLab 同步不处理归档表。
+- `teamStore.ts` 新增 `purgeTeamTask`；`ArchiveView.tsx` 合并展示团队归档与个人归档任务（按归档时间倒序），新增首列“任务来源”徽标区分团队台账/个人台账；支持恢复（团队沿用 409 处理，个人按归档批次恢复并拒绝父任务仍归档）、历史（仅团队）、彻底删除（均二次确认；团队整批删除并处理 409，个人递归删除归档后代）；离线时个人归档仍可读可操作，团队归档提示需在线。
+- `api-types.ts` 由最新 OpenAPI 重新生成（新增 `DELETE /api/v1/archive/{task_id}` 及既有未生成管理接口路径）；中英文词典更新删除确认与成功提示文案。
+- 同步更新前后端功能需求、API 设计、架构、安全、开发指南、测试计划、设计方案、AI 工作流程禁止事项与 CHANGELOG；`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+
+### 验证与未执行
+
+- 已通过：后端 `pytest -q` 98 passed；前端 `node build.mjs` 构建通过。
+- 未执行：DSH 宿主内界面手工验收（归档页双来源、个人归档恢复/彻底删除、团队彻底删除及 409 场景）、前端自动化测试（项目无测试框架）。彻底删除为不可恢复操作，需依赖二次确认与服务端权限校验。
+
 ## 2026-12-24（备份恢复页交互与加载可用性修复）
 
 ### 前端（dsh-ccteamtask）

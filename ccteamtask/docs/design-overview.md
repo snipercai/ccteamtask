@@ -4,7 +4,7 @@
 
 `ccteamtask` 是团队任务台账的独立后端服务，也是团队任务数据的**唯一权威数据源**（设计方案 D02、D13）。前端插件 `dsh-ccteamtask` 不直接写团队数据，所有团队写操作必须经过本服务 API；后端不接触个人数据与 `taskExt`。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、SQLite 迁移脚本、管理员 CLI、在线备份/恢复服务、自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复，以及 95 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移与迁移恢复测试）；生产环境定时自动备份、真实 GitLab 仓库联调与生产反向代理/HTTPS 尚未实操验证；前端界面手工验收尚未执行（见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。本概览依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 与实际代码整理，属于设计导读，不替代设计方案。
+**当前状态（2026-12-24）**：M0–M3 后端代码、SQLite 迁移脚本、管理员 CLI、在线备份/恢复服务、自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复，以及 98 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、迁移恢复与归档任务彻底删除测试）；生产环境定时自动备份、真实 GitLab 仓库联调与生产反向代理/HTTPS 尚未实操验证；前端界面手工验收尚未执行（见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。本概览依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 与实际代码整理，属于设计导读，不替代设计方案。
 
 | 项目 | 值 |
 |---|---|
@@ -39,7 +39,7 @@
 | [`database-design.md`](database-design.md) | SQLite 表结构、字段约束、索引、写事务与版本规则、迁移、备份与保留 |
 | [`security.md`](security.md) | 信任边界、Token 安全、权限控制、输入校验、事务审计、错误处理、部署安全与已知风险 |
 | [`development-guide.md`](development-guide.md) | 开发环境、实际结构、已验证命令、API 速查与开发调试约定 |
-| [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（95 passed；部分并发、真实 GitLab 与生产环境场景未执行） |
+| [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（98 passed；部分并发、真实 GitLab 与生产环境场景未执行） |
 | [`deployment-guide.md`](deployment-guide.md) | 离线生产发布打包、本地/Docker/K8s 部署、配置、部署验证、备份恢复、升级回滚与运维 |
 | [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) | 权威设计方案（跨模块需求、设计、数据模型、API、权限、测试场景与决策） |
 
@@ -48,7 +48,7 @@
 - **服务端唯一权威**：团队数据读写、权限判断、乐观锁与审计均在服务端完成；前端只通过 API 操作。
 - **权限唯一实现**：`own(u,t)`、`under(u,t)`、`isRoot(t)` 与权限矩阵只在 `app/permissions.py` 实现纯函数；祖先链用递归 CTE 从数据库最新数据查询。
 - **写事务一致性**：`db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验 → 业务校验 → 乐观锁校验 → 数据修改 → 全局 `meta.rev` 自增 → 审计写入；异常整体回滚。
-- **软删除与只追加审计**：任务整树归档共享 `delete_batch`、可整批恢复；用户软删除；审计只追加，不提供修改/删除审计 API。
+- **软删除与只追加审计**：任务整树归档共享 `delete_batch`、可整批恢复，已归档任务可按批次彻底删除（含归档后代）并写 `purge` 审计；用户软删除；审计只追加，不提供修改/删除审计 API。
 - **Token 安全**：`cct_` + 32 字节随机数；只存 SHA-256 哈希与前 8 位前缀；明文仅在创建/重置响应与 CLI 输出一次；用户/Token 禁用、删除或重置后旧 Token 立即失效。
 - **固定角色与保护规则**：三级角色不可自定义；系统管理员不得作为负责人；不得降级/禁用/删除最后一个启用系统管理员；不得删除仍负责未归档任务的用户。
 - **单进程 SQLite**：单文件 WAL、本地磁盘、`busy_timeout=5000`、`foreign_keys=ON`；不允许多 worker 共用同一数据库；迁移只追加（`PRAGMA user_version`）。

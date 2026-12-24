@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createColumnHelper, flexRender, getCoreRowModel, getExpandedRowModel, useReactTable } from '@tanstack/react-table';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { db } from '../db';
+import { archivePersonalTasks, db } from '../db';
 import { compareByTaskSort, daysBetween, deriveAll, subtreeIds, type TaskSort, type TaskSortField } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
@@ -491,11 +491,9 @@ export function TaskLedgerView(props: Props) {
       for (const d of subtreeIds(id, records)) toDelete.add(d);
     }
     if (!window.confirm(tr('validation.deleteConfirm', { count: String(activeSelected.size) }))) return;
-    void db.transaction('rw', db.tasks, async () => {
-      await db.tasks.bulkDelete(Array.from(toDelete));
-    }).then(() => {
+    void archivePersonalTasks(Array.from(toDelete)).then(count => {
       setSelected(new Set());
-      setNotice({ text: tr('actions.deleted', { count: String(toDelete.size) }) });
+      setNotice({ text: tr('actions.deleted', { count: String(count) }) });
     });
   };
 

@@ -82,7 +82,7 @@ var zh_default = {
   "actions.addChild": "\u65B0\u589E\u5B50\u4EFB\u52A1",
   "actions.edit": "\u7F16\u8F91",
   "actions.delete": "\u5220\u9664",
-  "actions.deleted": "\u5DF2\u5220\u9664 {count} \u6761\u4EFB\u52A1",
+  "actions.deleted": "\u5DF2\u5220\u9664 {count} \u6761\u4EFB\u52A1\uFF0C\u53EF\u5728\u5F52\u6863\u9875\u6062\u590D",
   "actions.export": "\u5BFC\u51FA",
   "actions.import": "\u5BFC\u5165",
   "actions.batchStatus": "\u6279\u91CF\u66F4\u65B0\u72B6\u6001",
@@ -150,7 +150,7 @@ var zh_default = {
   "validation.completedNeedsActual": "\u5DF2\u5B8C\u6210\u4EFB\u52A1\u5FC5\u987B\u6709\u5B9E\u9645\u5B8C\u6210\u65E5\u671F",
   "validation.completedNeedsWorkload": "\u5DF2\u5B8C\u6210\u4EFB\u52A1\u5FC5\u987B\u586B\u5199\u5DE5\u4F5C\u91CF",
   "validation.deleteBlocked": "\u5220\u9664\u4E2D\u6B62\uFF1A\u4EE5\u4E0B\u540E\u4EE3\u4EFB\u52A1\u672A\u88AB\u9009\u4E2D",
-  "validation.deleteConfirm": "\u786E\u8BA4\u5220\u9664\u6240\u9009 {count} \u4E2A\u4EFB\u52A1\uFF1F\u5C06\u9012\u5F52\u5220\u9664\u5176\u540E\u4EE3\u3002",
+  "validation.deleteConfirm": "\u786E\u8BA4\u5220\u9664\u6240\u9009 {count} \u4E2A\u4EFB\u52A1\uFF1F\u5C06\u8FDE\u540C\u540E\u4EE3\u79FB\u5165\u5F52\u6863\u9875\uFF0C\u53EF\u5728\u5F52\u6863\u9875\u6062\u590D\u3002",
   "validation.editReverted": "\u6821\u9A8C\u672A\u901A\u8FC7\uFF0C\u5DF2\u56DE\u9000\u539F\u503C",
   "team.batchArchive": "\u6279\u91CF\u5F52\u6863",
   "team.validation.nameTooLong": "\u4EFB\u52A1\u540D\u79F0\u4E0D\u80FD\u8D85\u8FC7 200 \u4E2A\u5B57\u7B26",
@@ -687,7 +687,7 @@ var en_default = {
   "actions.addChild": "Add child",
   "actions.edit": "Edit",
   "actions.delete": "Delete",
-  "actions.deleted": "Deleted {count} task(s)",
+  "actions.deleted": "Deleted {count} task(s), can be restored from Archive",
   "actions.export": "Export",
   "actions.import": "Import",
   "actions.batchStatus": "Batch status",
@@ -755,7 +755,7 @@ var en_default = {
   "validation.completedNeedsActual": "Done tasks need an actual date",
   "validation.completedNeedsWorkload": "Done tasks need a workload",
   "validation.deleteBlocked": "Delete aborted: descendants not selected",
-  "validation.deleteConfirm": "Delete {count} selected task(s)? Descendants will be deleted recursively.",
+  "validation.deleteConfirm": "Delete {count} selected task(s)? Descendants will be moved to Archive and can be restored there.",
   "validation.editReverted": "Validation failed; reverted",
   "team.batchArchive": "Batch archive",
   "team.validation.nameTooLong": "Name must be at most 200 characters",
@@ -1963,21 +1963,25 @@ var PersonalDB = class {
     this.userId = userId;
     __publicField(this, "tasks");
     __publicField(this, "sync");
+    __publicField(this, "archive");
     __publicField(this, "persistence");
     const tasks = new MemoryTable((row) => row.id, () => this.persistence.afterMutation());
     const sync = new MemoryTable((row) => row.key, () => this.persistence.afterMutation());
+    const archive = new MemoryTable((row) => row.task.id, () => this.persistence.afterMutation());
     this.tasks = tasks;
     this.sync = sync;
-    this.persistence = new StorePersistence(userId, "personal", [tasks, sync], () => this.serialize());
+    this.archive = archive;
+    this.persistence = new StorePersistence(userId, "personal", [tasks, sync, archive], () => this.serialize());
   }
   serialize() {
-    return { tasks: this.tasks.values(), sync: this.sync.values() };
+    return { tasks: this.tasks.values(), sync: this.sync.values(), archive: this.archive.values() };
   }
   async open() {
     const data = await loadUserDb(this.userId, "personal");
     const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
     this.tasks.load(tasks.map((task) => ({ ...task, history: typeof task?.history === "string" ? task.history : "" })));
     this.sync.load(Array.isArray(data?.sync) ? data.sync : []);
+    this.archive.load(Array.isArray(data?.archive) ? data.archive : []);
   }
   close() {
   }
@@ -2097,6 +2101,9 @@ var PersonalDbFacade = class {
   get sync() {
     return getPersonalDb().sync;
   }
+  get archive() {
+    return getPersonalDb().archive;
+  }
   transaction(mode, ...rest) {
     return getPersonalDb().transaction(mode, ...rest);
   }
@@ -2105,6 +2112,62 @@ var PersonalDbFacade = class {
   }
 };
 var db = new PersonalDbFacade();
+async function archivePersonalTasks(ids) {
+  const uniqueIds = Array.from(new Set(ids));
+  if (!uniqueIds.length) return 0;
+  const archivedAt = (/* @__PURE__ */ new Date()).toISOString();
+  const archiveBatch = `PB-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return await db.transaction("rw", db.tasks, db.archive, async () => {
+    let moved = 0;
+    for (const id of uniqueIds) {
+      const task = await db.tasks.get(id);
+      if (!task) continue;
+      await db.archive.put({ task, archivedAt, archiveBatch });
+      await db.tasks.delete(id);
+      moved++;
+    }
+    return moved;
+  });
+}
+async function restorePersonalArchive(taskId) {
+  return await db.transaction("rw", db.tasks, db.archive, async () => {
+    const target = await db.archive.get(taskId);
+    if (!target) throw new Error("\u5F52\u6863\u4EFB\u52A1\u4E0D\u5B58\u5728");
+    const batchRows = (await db.archive.toArray()).filter((row) => row.archiveBatch === target.archiveBatch);
+    const batchIds = new Set(batchRows.map((row) => row.task.id));
+    for (const row of batchRows) {
+      const parentId = row.task.parentId;
+      if (parentId && !batchIds.has(parentId) && !await db.tasks.get(parentId)) {
+        throw new Error("\u7236\u4EFB\u52A1\u4ECD\u5904\u4E8E\u5F52\u6863\u72B6\u6001\uFF0C\u65E0\u6CD5\u6062\u590D");
+      }
+    }
+    for (const row of batchRows) {
+      await db.tasks.put(row.task);
+      await db.archive.delete(row.task.id);
+    }
+    return batchRows.length;
+  });
+}
+async function purgePersonalArchive(taskId) {
+  return await db.transaction("rw", db.archive, async () => {
+    const rows = await db.archive.toArray();
+    if (!rows.some((row) => row.task.id === taskId)) throw new Error("\u5F52\u6863\u4EFB\u52A1\u4E0D\u5B58\u5728");
+    const remove = /* @__PURE__ */ new Set([taskId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const row of rows) {
+        if (remove.has(row.task.id)) continue;
+        if (row.task.parentId && remove.has(row.task.parentId)) {
+          remove.add(row.task.id);
+          changed = true;
+        }
+      }
+    }
+    await db.archive.bulkDelete(Array.from(remove));
+    return remove.size;
+  });
+}
 var TASK_ID_FIRST = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 var TASK_ID_REST = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 function randomTaskIdChar(chars) {
@@ -31494,6 +31557,9 @@ async function restoreTeamTask(taskId, baseRev) {
   await applyTaskResponse(task);
   return task;
 }
+async function purgeTeamTask(taskId, baseRev) {
+  return api.delete(`/api/v1/archive/${encodeURIComponent(taskId)}`, { base_rev: baseRev });
+}
 async function fetchHistory(taskId) {
   const data = await api.get(`/api/v1/tasks/${taskId}/history`);
   return data.history;
@@ -42314,36 +42380,74 @@ function formatTime2(iso) {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
 }
 function ArchiveView({ identity: identity3, online }) {
-  const [tasks, setTasks] = (0, import_react18.useState)(null);
+  const [teamTasks, setTeamTasks] = (0, import_react18.useState)([]);
+  const [teamLoading, setTeamLoading] = (0, import_react18.useState)(true);
   const [users, setUsers] = (0, import_react18.useState)([]);
   const [error2, setError] = (0, import_react18.useState)("");
   const [notice, setNotice] = (0, import_react18.useState)(null);
-  const [busyId, setBusyId] = (0, import_react18.useState)(null);
+  const [busyKey, setBusyKey] = (0, import_react18.useState)(null);
   const [historyTask, setHistoryTask] = (0, import_react18.useState)(null);
+  const personalArchive = useLiveQuery(() => db.archive.toArray(), []) ?? [];
   const load = (0, import_react18.useCallback)(async () => {
     if (!online) {
-      setError("\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u65E0\u6CD5\u52A0\u8F7D\u5F52\u6863\u5217\u8868");
+      setTeamTasks([]);
+      setTeamLoading(false);
+      setError("");
       return;
     }
+    setTeamLoading(true);
     setError("");
     try {
       const list = await fetchArchive();
-      setTasks(list);
+      setTeamTasks(list);
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
+    } finally {
+      setTeamLoading(false);
     }
   }, [online]);
   (0, import_react18.useEffect)(() => {
     void load();
     getCachedUsers().then(setUsers).catch(() => void 0);
   }, [load]);
-  const restore = async (task) => {
-    setBusyId(task.id);
+  const rows = (0, import_react18.useMemo)(() => {
+    const teamRows = teamTasks.map((task) => ({
+      source: "team",
+      id: task.id,
+      code: task.code,
+      name: task.name,
+      owner: ownerName(users, task.ownerId),
+      status: task.status,
+      archivedAt: task.deletedAt,
+      teamTask: task
+    }));
+    const personalRows = personalArchive.map((row) => ({
+      source: "personal",
+      id: row.task.id,
+      code: row.task.taskId,
+      name: row.task.name,
+      owner: row.task.owner || "\u2014",
+      status: row.task.status,
+      archivedAt: row.archivedAt,
+      archived: row
+    }));
+    return [...teamRows, ...personalRows].sort(
+      (a, b) => (b.archivedAt ?? "").localeCompare(a.archivedAt ?? "")
+    );
+  }, [teamTasks, users, personalArchive]);
+  const restore = async (row) => {
+    const key = `${row.source}:${row.id}:restore`;
+    setBusyKey(key);
     setNotice(null);
     try {
-      const restored = await restoreTeamTask(task.id, task.rev);
-      setNotice({ text: `\u5DF2\u6062\u590D ${restored.code}` });
-      await load();
+      if (row.source === "team") {
+        const restored = await restoreTeamTask(row.teamTask.id, row.teamTask.rev);
+        setNotice({ text: `\u5DF2\u6062\u590D ${restored.code}` });
+        await load();
+      } else {
+        const count3 = await restorePersonalArchive(row.id);
+        setNotice({ text: count3 > 1 ? `\u5DF2\u6062\u590D ${row.code}\uFF08\u5171 ${count3} \u4E2A\u4EFB\u52A1\uFF09` : `\u5DF2\u6062\u590D ${row.code}` });
+      }
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
         await applyTaskResponse(err.payload.task);
@@ -42351,52 +42455,101 @@ function ArchiveView({ identity: identity3, online }) {
         await load();
       } else if (err instanceof ApiRequestError && err.status !== 401) {
         setNotice({ text: err.message, error: true });
+      } else if (err instanceof Error) {
+        setNotice({ text: err.message, error: true });
       }
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
+    }
+  };
+  const purge = async (row) => {
+    if (row.source === "team" && !online) return;
+    const confirmText = row.source === "team" ? `\u786E\u8BA4\u5F7B\u5E95\u5220\u9664\u5F52\u6863\u4EFB\u52A1 ${row.code}\uFF1F\u5C06\u6C38\u4E45\u5220\u9664\u8BE5\u4EFB\u52A1\u53CA\u540C\u6B21\u5F52\u6863\u7684\u5168\u90E8\u5B50\u4EFB\u52A1\uFF0C\u4E0D\u53EF\u6062\u590D\u3002` : `\u786E\u8BA4\u5F7B\u5E95\u5220\u9664\u5F52\u6863\u4EFB\u52A1 ${row.code}\uFF1F\u5C06\u8FDE\u540C\u5176\u5168\u90E8\u5F52\u6863\u5B50\u4EFB\u52A1\u6C38\u4E45\u5220\u9664\uFF0C\u4E0D\u53EF\u6062\u590D\u3002`;
+    if (!window.confirm(confirmText)) return;
+    const key = `${row.source}:${row.id}:purge`;
+    setBusyKey(key);
+    setNotice(null);
+    try {
+      if (row.source === "team") {
+        const result = await purgeTeamTask(row.teamTask.id, row.teamTask.rev);
+        setNotice({ text: `\u5DF2\u5F7B\u5E95\u5220\u9664 ${result.code}\uFF08\u5171 ${result.purgedCount} \u4E2A\u4EFB\u52A1\uFF09` });
+        await load();
+      } else {
+        const count3 = await purgePersonalArchive(row.id);
+        setNotice({ text: `\u5DF2\u5F7B\u5E95\u5220\u9664 ${row.code}\uFF08\u5171 ${count3} \u4E2A\u4EFB\u52A1\uFF09` });
+      }
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
+        await applyTaskResponse(err.payload.task);
+        setNotice({ text: "\u4EFB\u52A1\u5DF2\u88AB\u4ED6\u4EBA\u4FEE\u6539\uFF0C\u5DF2\u5237\u65B0\uFF0C\u8BF7\u91CD\u8BD5", error: true });
+        await load();
+      } else if (err instanceof ApiRequestError && err.status !== 401) {
+        setNotice({ text: err.message, error: true });
+      } else if (err instanceof Error) {
+        setNotice({ text: err.message, error: true });
+      }
+    } finally {
+      setBusyKey(null);
     }
   };
   return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tm-page", children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5F52\u6863\u5217\u8868\u9700\u8981\u5728\u7EBF\u8BFB\u53D6\u3002" }),
+    !online && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u4EC5\u663E\u793A\u4E2A\u4EBA\u53F0\u8D26\u5F52\u6863\u4EFB\u52A1\uFF0C\u56E2\u961F\u5F52\u6863\u9700\u5728\u7EBF\u8BFB\u53D6\u3002" }),
     /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-toolbar", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online, children: "\u5237\u65B0" }),
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: () => void load(), disabled: !online || teamLoading, children: "\u5237\u65B0" }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: "tl-grow" }),
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("span", { className: "tm-muted", children: [
         "\u5F53\u524D\u7528\u6237 ",
         identity3.name,
-        " \xB7 \u4EC5\u663E\u793A\u6709\u6743\u6062\u590D\u7684\u5F52\u6863\u4EFB\u52A1"
+        " \xB7 \u4EC5\u663E\u793A\u6709\u6743\u6062\u590D\u7684\u56E2\u961F\u5F52\u6863\u4EFB\u52A1\uFF1B\u4E2A\u4EBA\u5F52\u6863\u4FDD\u5B58\u5728\u672C\u673A"
       ] })
     ] }),
     error2 && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-notice tl-notice--error", style: { margin: "8px 12px" }, children: error2 }),
     notice && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: notice.error ? "tl-notice tl-notice--error" : "tl-notice", style: { margin: "8px 12px" }, children: notice.text }),
-    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: tasks === null ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : tasks.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5F52\u6863\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "tm-table", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: rows.length === 0 && online && teamLoading && personalArchive.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-empty", children: "\u6B63\u5728\u52A0\u8F7D\u2026" }) : rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-empty", children: "\u6682\u65E0\u5F52\u6863\u4EFB\u52A1" }) : /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("table", { className: "tm-table", children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 96 }, children: "\u4EFB\u52A1\u6765\u6E90" }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 110 }, children: "\u4EFB\u52A1ID" }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { children: "\u540D\u79F0" }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 110 }, children: "\u8D1F\u8D23\u4EBA" }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 90 }, children: "\u72B6\u6001" }),
         /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 170 }, children: "\u5F52\u6863\u65F6\u95F4" }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 170 }, children: "\u64CD\u4F5C" })
+        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("th", { style: { width: 240 }, children: "\u64CD\u4F5C" })
       ] }) }),
-      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: tasks.map((task) => /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: task.code }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: task.name }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: ownerName(users, task.ownerId) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: task.status }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: formatTime2(task.deletedAt) }),
-        /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tm-row-actions", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
-            "button",
-            {
-              className: "tl-btn tl-btn--primary",
-              disabled: busyId === task.id || !online,
-              onClick: () => void restore(task),
-              children: busyId === task.id ? "\u6062\u590D\u4E2D\u2026" : "\u6062\u590D"
-            }
-          ),
-          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(task), children: "\u5386\u53F2" })
-        ] }) })
-      ] }, task.id)) })
+      /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("tbody", { children: rows.map((row) => {
+        const rowPrefix = `${row.source}:${row.id}:`;
+        const restoring = busyKey === `${rowPrefix}restore`;
+        const purging = busyKey === `${rowPrefix}purge`;
+        const teamOffline = row.source === "team" && !online;
+        return /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("tr", { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("span", { className: `tl-chip tl-tone--${row.source === "team" ? "brand" : "neutral"}`, children: row.source === "team" ? "\u56E2\u961F\u53F0\u8D26" : "\u4E2A\u4EBA\u53F0\u8D26" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: row.code }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: row.name }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: row.owner }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: row.status }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: formatTime2(row.archivedAt) }),
+          /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("td", { children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tm-row-actions", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+              "button",
+              {
+                className: "tl-btn tl-btn--primary",
+                disabled: busyKey !== null || teamOffline,
+                onClick: () => void restore(row),
+                children: restoring ? "\u6062\u590D\u4E2D\u2026" : "\u6062\u590D"
+              }
+            ),
+            row.source === "team" && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("button", { className: "tl-btn", onClick: () => setHistoryTask(row.teamTask), children: "\u5386\u53F2" }),
+            /* @__PURE__ */ (0, import_jsx_runtime10.jsx)(
+              "button",
+              {
+                className: "tl-btn",
+                disabled: busyKey !== null || teamOffline,
+                onClick: () => void purge(row),
+                children: purging ? "\u5F7B\u5E95\u5220\u9664\u4E2D\u2026" : "\u5F7B\u5E95\u5220\u9664"
+              }
+            )
+          ] }) })
+        ] }, `${row.source}:${row.id}`);
+      }) })
     ] }) }),
     historyTask && /* @__PURE__ */ (0, import_jsx_runtime10.jsx)("div", { className: "tl-modal-overlay", children: /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal", style: { width: 720, maxWidth: "92vw" }, children: [
       /* @__PURE__ */ (0, import_jsx_runtime10.jsxs)("div", { className: "tl-modal-head", children: [
@@ -44602,11 +44755,9 @@ function TaskLedgerView(props) {
       for (const d of subtreeIds(id, records)) toDelete.add(d);
     }
     if (!window.confirm(tr("validation.deleteConfirm", { count: String(activeSelected.size) }))) return;
-    void db.transaction("rw", db.tasks, async () => {
-      await db.tasks.bulkDelete(Array.from(toDelete));
-    }).then(() => {
+    void archivePersonalTasks(Array.from(toDelete)).then((count3) => {
       setSelected(/* @__PURE__ */ new Set());
-      setNotice({ text: tr("actions.deleted", { count: String(toDelete.size) }) });
+      setNotice({ text: tr("actions.deleted", { count: String(count3) }) });
     });
   };
   const openImport = () => setImportOpen(true);
@@ -121846,7 +121997,7 @@ async function executePlan(plan) {
             applied += 1;
           }
         } else if (row.op === "delete") {
-          await db.tasks.bulkDelete(row.deleteIds);
+          await archivePersonalTasks(row.deleteIds);
           applied += row.deleteIds.length;
         }
       }

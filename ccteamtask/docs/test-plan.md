@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **95 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **98 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -26,7 +26,7 @@
 - 三角色权限与责任范围矩阵（第八章、16.2）。
 - 负责人创建指定与 `/assign` 指派（9.2、9.3、16.3）。
 - 审计与字段级 diff（9.8、16.4）。
-- 归档（软删除整树）与恢复（9.5、9.6、8.4、16.5）。
+- 归档（软删除整树）、恢复与彻底删除归档任务（9.5、9.6、8.4、16.5）。
 - 乐观锁并发与事务回滚（9.9、6.2、16.6）。
 - 数据库在线备份、恢复校验、操作记录、自动备份调度辅助与访问门控（`test_backup.py`）。
 - GitLab 业务数据迁移快照导出、校验、预览、三种恢复模式与权限/回滚（`test_migration.py`）。
@@ -101,6 +101,9 @@
 | TC-ARCH-04 | 已归档任务恢复 | 按 `delete_batch` 整批恢复 | 已通过 |
 | TC-ARCH-05 | 父任务仍处于删除状态时恢复子任务 | 返回 409 | 已通过 |
 | TC-ARCH-06 | 归档任务查询与历史 | 可按归档列表查询，历史仍可查 | 已通过 |
+| TC-ARCH-07 | 归档任务彻底删除整批与审计 | 根+子任务归档后按整批删除，返回 `purgedCount=2`；归档列表/任务查询不再包含；历史 404；写 `purge` 审计且 `note` 含数量；全局 `rev` 增长；原 `code` 可重新使用 | 已通过 |
+| TC-ARCH-08 | 父/子分别归档后彻底删除父任务 | 递归包含批次外已归档后代一并删除，无外键错误与孤立归档行 | 已通过 |
+| TC-ARCH-09 | 彻底删除校验与权限 | 未归档 409 `task_not_deleted`、不存在 404、过期 `base_rev` 409 `rev_conflict` 附任务、无权限 403；有恢复权限的负责人可彻底删除自己的归档任务 | 已通过 |
 
 ### 4.6 并发与事务（TC-CONC）
 
@@ -157,7 +160,7 @@
 | TC-PERM-01 至 TC-PERM-13、TC-MIG-03/04 | 无 | 已通过 | `test_permissions.py`（表驱动）+ `test_tasks.py` + `test_migrations.py`（统一 ID 格式、父子引用、审计重映射与幂等） |
 | TC-ASSIGN-01 至 TC-ASSIGN-04 | 无 | 已通过 | `test_assign.py` |
 | TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 已通过 | `test_tasks.py`（审计仅追加、diff、历史倒序、无修改入口） |
-| TC-ARCH-01 至 TC-ARCH-06 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤） |
+| TC-ARCH-01 至 TC-ARCH-09 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤、彻底删除整批/归档后代/审计/校验与权限） |
 | TC-CONC-01 至 TC-CONC-06 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验） |
 | TC-BACKUP-01 至 TC-BACKUP-10 | 无 | 已通过 | `test_backup.py`（权限、手工备份、恢复回滚、校验拒绝、旧版本迁移、失败记录、自动调度辅助与配置、维护门控、按天清理与关闭清理） |
 | TC-MIGRATE-01 至 TC-MIGRATE-08 | 无 | 已通过 | `test_migration.py`（权限、快照导出排除凭据、校验与选择拒绝、完全覆盖/合并/选择覆盖、增量同步墓碑、管理员 Token 失效、安全备份与操作记录） |
@@ -200,3 +203,4 @@
 | 2026-12-24 | 新增在线备份/恢复 API 与自动调度：补充 TC-BACKUP 场景、执行结果（83 passed）与未验证项 |
 | 2026-12-24 | 新增旧备份自动清理（`BACKUP_RETENTION_DAYS`）：补充 TC-BACKUP-09/10、执行结果更新（85 passed） |
 | 2026-12-24 | 统一任务内部 ID（`004_unify_task_ids.sql`）：补充 TC-MIG-04、ID 格式断言；执行结果更新（86 passed） |
+| 2026-12-24 | 归档任务彻底删除：补充 TC-ARCH-07/08/09、API 与安全约束；执行结果更新（98 passed） |

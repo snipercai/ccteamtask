@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的信任边界、认证与 Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输与部署安全、管理员操作与已知风险。前端 Token 存储与界面安全见 [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md)；权限矩阵细节见 [`api-design.md`](api-design.md) 第 5 节；权威要求见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第七章、第八章、第十二章。
 
-**当前状态（2026-12-24）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复、事务回滚、备份/恢复/旧备份清理与 GitLab 迁移快照校验/恢复安全由 pytest 自动化覆盖（95 passed，含真实 uvicorn HTTP/CORS 冒烟与统一任务 ID 迁移）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
+**当前状态（2026-12-24）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复与归档任务彻底删除、事务回滚、备份/恢复/旧备份清理与 GitLab 迁移快照校验/恢复安全由 pytest 自动化覆盖（98 passed，含真实 uvicorn HTTP/CORS 冒烟与统一任务 ID 迁移）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
 
 安全目标：
 
@@ -68,10 +68,10 @@
   - 创建根任务：`system_admin`、`task_admin`；`task_owner` 403。
   - 创建子任务：`system_admin` 任意父；`task_admin`/`task_owner` 需 `own(父) ∨ under(父)`。
   - 修改/指派：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
-  - 整树归档/恢复：`system_admin` 任意；`task_admin` 对根目标任务直接允许，其余要求子树/批次内每个节点满足 `can_modify`；`task_owner` 要求每个节点满足 `can_modify`；任一节点不满足整体 403，不产生部分成功。
-  - 查看任务、历史、归档列表：所有已认证用户可访问；归档列表按恢复权限过滤。
+  - 整树归档/恢复/彻底删除：`system_admin` 任意；`task_admin` 对根目标任务直接允许，其余要求子树/批次内每个节点满足 `can_modify`；`task_owner` 要求每个节点满足 `can_modify`；任一节点不满足整体 403，不产生部分成功。
+  - 查看任务、历史、归档列表：所有已认证用户可访问；归档列表按恢复权限过滤；彻底删除权限复用 `can_restore_subtree`（同归档/恢复）。
 - 负责人变更只能通过创建时指定或 `/assign`；`PATCH` 白名单不包含 `owner_id`，`extra="forbid"` 拒绝非白名单字段（422）；`PATCH` 允许修改 `code`，校验去空白非空、≤100 字符及全局唯一（含已归档任务），重复返回 409 `task_code_exists`。
-- 已归档任务除恢复、历史、归档列表外视为不存在（404 `task_not_found`），防止对已删除数据继续修改。
+- 已归档任务除恢复、彻底删除、历史、归档列表外视为不存在（404 `task_not_found`），防止对已删除数据继续修改；彻底删除校验 `deleted_at` 非空、整批/后代权限与 `base_rev`，未归档返回 409 `task_not_deleted`。
 
 ## 5. 输入校验与注入防护
 
@@ -89,7 +89,7 @@
 
 - 所有写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、业务校验、乐观锁校验、数据修改、全局 `rev` 自增与审计写入；任一步异常整体 `ROLLBACK`。
 - 任务修改/指派使用 `WHERE id=? AND rev=?` 并检查 `rowcount=1`，防止校验后并发覆盖；冲突返回 409 `rev_conflict` 并附最新任务 DTO（仅含任务字段，不含敏感信息）。
-- 归档/恢复整树共享同一 `delete_batch` 与同一新 `rev`；恢复时父任务仍归档返回 409 `parent_deleted`；整树权限任一节点不满足整体 403，避免部分越权修改。
+- 归档/恢复整树共享同一 `delete_batch` 与同一新 `rev`；恢复时父任务仍归档返回 409 `parent_deleted`；整树权限任一节点不满足整体 403，避免部分越权修改；彻底删除在单事务内完成权限校验、整批（含批次外归档后代）物理删除、`rev` 自增与 `purge` 审计写入，失败整体回滚。
 - 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希；实体类型支持 `task`、`user`、`task_type`。
 - 全局任务类型元数据：读取对所有已认证用户开放；增删改仅 `can_manage_task_types`（`system_admin`/`task_admin`）允许；服务层在同一写事务内二次校验权限、未归档引用保护、自增 `rev` 与写审计；不记录敏感信息。
 - 无实际变化的写操作不增 `rev`、不写审计，避免审计噪音与版本膨胀。
@@ -119,7 +119,7 @@
 ## 9. 数据保护、备份与保留
 
 - 团队数据集中存储于 SQLite 单文件；个人数据与 `taskExt` 不上传后端，后端不接触。
-- 任务不物理删除（归档软删除）；用户软删除保留任务与审计；审计只追加；满足追溯要求。
+- 未归档任务不物理删除；已归档任务可由具备同归档/恢复权限的用户按批次彻底删除（物理删除，不可恢复），并写入 `purge` 审计；用户软删除保留任务与审计；审计只追加，满足追溯要求。
 - 备份使用 SQLite 在线备份 API 生成完整单文件快照，不得直接拷贝 WAL 模式下的 `.db` 文件；默认每日 04:00 自动备份，管理员可通过 API 手工备份/恢复并查看操作明细。恢复前校验备份完整性与版本、生成 `pre_restore` 安全备份，期间通过进程内独占门控暂停数据库访问并原子替换文件；备份/恢复历史保存在备份目录 `operations.jsonl`，不写入业务库，避免整库恢复后丢失。
 - 备份清理：`BACKUP_RETENTION_DAYS` 默认 30（0 关闭），每次成功自动/手工备份后仅清理备份根目录 `YYYY-MM/` 下超过保留天数的 `.db` 文件，始终保留最新至少 1 份并清理空月份目录；`pre_restore` 不触发清理；删除结果记录在操作记录 `removedBackups`。备份目录被配置为共享/混合用途时需注意保留策略会影响该目录下所有月份性子目录内的 `.db` 文件。
 - 备份文件下载/上传与手工删除接口暂不提供；恢复会整库回滚（含 Token 哈希），操作前需确认管理员身份与目标备份。备份恢复流程见 [`deployment-guide.md`](deployment-guide.md)。
@@ -136,7 +136,7 @@
 | 最后一个启用系统管理员不可禁用/删除/降级 | `test_auth.py`（TC-AUTH-07） | 已通过 |
 | 仍负责未归档任务的用户不可删除 | `test_auth.py`（TC-AUTH-08） | 已通过 |
 | 负责人必须为启用状态非系统管理员 | `test_assign.py`（TC-ASSIGN-02） | 已通过 |
-| 权限矩阵与越权创建/修改/指派/归档恢复被拒绝 | `test_permissions.py`、`test_tasks.py`（TC-PERM、TC-ARCH） | 已通过 |
+| 权限矩阵与越权创建/修改/指派/归档恢复/彻底删除被拒绝 | `test_permissions.py`、`test_tasks.py`（TC-PERM、TC-ARCH） | 已通过 |
 | 非白名单字段（`owner_id` 等）不可通过 PATCH 修改 | `test_permissions.py`（TC-PERM-10） | 已通过 |
 | 写事务失败/审计写入失败整体回滚 | `test_tasks.py`（TC-CONC-02/03） | 已通过 |
 | 乐观锁冲突返回 409 并附最新任务 | `test_tasks.py`（TC-CONC-01，顺序模拟） | 部分通过（未做真实双线程并发） |

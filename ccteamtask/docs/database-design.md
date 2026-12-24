@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 85 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖（生产部署环境尚未实操）。
+**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 86 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖（生产部署环境尚未实操）。
 
 ## 2. 数据库与连接约定
 
@@ -46,9 +46,9 @@ erDiagram
   }
 
   TASKS {
-    INTEGER id PK
+    TEXT id PK
     TEXT code UK
-    INTEGER parent_id FK
+    TEXT parent_id FK
     INTEGER child_seq
     TEXT name
     TEXT task_type
@@ -79,7 +79,7 @@ erDiagram
     TEXT actor_name
     TEXT action
     TEXT entity_type
-    INTEGER entity_id
+    TEXT entity_id
     TEXT entity_label
     TEXT changes
     TEXT note
@@ -130,9 +130,9 @@ erDiagram
 
 | 字段 | 类型 | 约束 | 说明 |
 |---|---|---|---|
-| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 任务 id |
+| `id` | TEXT | PRIMARY KEY | 任务内部 id，统一格式 `T-YYYYMMDD-XXXXXXXX`（首字母 + 7 位 Base32 随机码，如 `T-20261224-7K3M9QX2`）；服务端生成且不可变，全局唯一 |
 | `code` | TEXT | NOT NULL UNIQUE | 前端生成并经创建请求提交的任务ID（参照个人台账：根 `类型编码-NN`，子 `父任务ID-NN`），服务端校验非空、≤100 字符与唯一；创建后可通过 `PATCH /tasks/:id` 修改（同样校验去空白非空、≤100 字符与全局唯一，含已归档任务） |
-| `parent_id` | INTEGER | REFERENCES `tasks(id)` | 父任务 id；NULL 表示根任务 |
+| `parent_id` | TEXT | REFERENCES `tasks(id)` | 父任务 id（同 `id` 格式）；NULL 表示根任务 |
 | `child_seq` | INTEGER | NOT NULL DEFAULT 0 | 历史子任务序号计数，现仅保留存量兼容，新任务不再读写 |
 | `name` | TEXT | NOT NULL | 任务名称（1–200 字符，去首尾空白后非空） |
 | `task_type` | TEXT | — | 任务类型（≤64 字符） |
@@ -179,7 +179,7 @@ erDiagram
 | `actor_name` | TEXT | NOT NULL | 操作时用户名快照 |
 | `action` | TEXT | NOT NULL | 动作编码（见下表） |
 | `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`,`task_type`) | 实体类型（`002_task_types.sql` 重建表以扩展） |
-| `entity_id` | INTEGER | NOT NULL | 实体 id（任务 id、用户 id 或任务类型 id） |
+| `entity_id` | TEXT | NOT NULL | 实体 id（任务/用户/任务类型，含义由 `entity_type` 决定；统一存字符串，任务为统一格式 id，用户/任务类型为原整数 id 的字符串形式） |
 | `entity_label` | TEXT | — | 实体标签快照：任务 `code`、用户名或任务类型 `code` |
 | `changes` | TEXT | — | 字段级变更 JSON 文本：`{"字段": [旧值, 新值]}`；无字段 diff 时可为 NULL |
 | `note` | TEXT | — | 备注，如归档/恢复影响数量、CLI 操作标记 |
@@ -247,9 +247,9 @@ erDiagram
 ## 6. 迁移机制
 
 - 迁移脚本命名：`app/migrations/NNN_<说明>.sql`（如 `001_init.sql`），按数字前缀升序执行。
-- `app/db.py` 的 `init_db()` 在应用启动（FastAPI lifespan）时执行：读取 `PRAGMA user_version`，对每个版本号大于当前值的脚本，在 `BEGIN ... COMMIT` 内执行脚本并设置 `PRAGMA user_version = <版本号>`。
+- `app/db.py` 的 `init_db()` 在应用启动（FastAPI lifespan）时执行：迁移期间临时关闭当前连接 `PRAGMA foreign_keys`（支持重建自引用表），读取 `PRAGMA user_version`，对每个版本号大于当前值的脚本，在 `BEGIN ... COMMIT` 内执行脚本并设置 `PRAGMA user_version = <版本号>`；结束后恢复 `PRAGMA foreign_keys=ON` 并执行 `PRAGMA foreign_key_check`，存在违规则报错。运行时连接仍默认启用外键。
 - 已发布迁移不可修改，只能追加新脚本；新脚本必须考虑已有数据的兼容与回滚说明。
-- 当前包含 `001_init.sql`（`meta`、`users`、`tasks`、`audit_log` 及索引，`user_version = 1`）、`002_task_types.sql`（新增 `task_types` 表并预置 11 个类型、重建 `audit_log` 扩展 `entity_type` 允许 `task_type`，`user_version = 2`）与 `003_recode_tasks.sql`（按前端个人台账任务ID规则一次性重算存量 `tasks.code`：根 `类型编码-NN`、子 `父任务ID-NN`，按类型/父级内 id 升序，无效类型回退 `X`；先置临时值避免唯一约束冲突；仅变更行写入新全局 `rev` 以触发前端增量同步，不改写历史审计，`user_version = 3`）。
+- 当前包含 `001_init.sql`（`meta`、`users`、`tasks`、`audit_log` 及索引，`user_version = 1`）、`002_task_types.sql`（新增 `task_types` 表并预置 11 个类型、重建 `audit_log` 扩展 `entity_type` 允许 `task_type`，`user_version = 2`）与 `003_recode_tasks.sql`（按前端个人台账任务ID规则一次性重算存量 `tasks.code`：根 `类型编码-NN`、子 `父任务ID-NN`，按类型/父级内 id 升序，无效类型回退 `X`；先置临时值避免唯一约束冲突；仅变更行写入新全局 `rev` 以触发前端增量同步，不改写历史审计，`user_version = 3`）与 `004_unify_task_ids.sql`（重建 `tasks` 与 `audit_log`：任务 `id`/`parent_id` 改为 `TEXT` 并按 `T-YYYYMMDD-XXXXXXXX` 生成新 ID，日期取 `created_at` 的 UTC 日期、随机码首字符 `A-Z` 后 7 位 `A-Z2-7`；父子引用经临时映射表重映射，审计任务 `entity_id` 同步重映射、其他实体转为字符串；全局 `rev` 自增一次并写入全部任务，`user_version = 4`）。
 
 ## 7. 备份、恢复与数据保留
 

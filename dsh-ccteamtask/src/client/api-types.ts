@@ -357,7 +357,7 @@ export interface components {
             /** Name */
             name: string;
             /** Parent Id */
-            parent_id?: number | null;
+            parent_id?: string | null;
             /** Owner Id */
             owner_id?: number | null;
             /** Task Type */
@@ -911,7 +911,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                task_id: number;
+                task_id: string;
             };
             cookie?: never;
         };
@@ -950,7 +950,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                task_id: number;
+                task_id: string;
             };
             cookie?: never;
         };
@@ -989,7 +989,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                task_id: number;
+                task_id: string;
             };
             cookie?: never;
         };
@@ -1028,7 +1028,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                task_id: number;
+                task_id: string;
             };
             cookie?: never;
         };
@@ -1067,7 +1067,7 @@ export interface operations {
                 authorization?: string | null;
             };
             path: {
-                task_id: number;
+                task_id: string;
             };
             cookie?: never;
         };

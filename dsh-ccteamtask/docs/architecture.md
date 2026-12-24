@@ -122,8 +122,8 @@ flowchart TB
 | `src/client/auth/tokenStore.ts` | `auth` 与 `identity` 快照存取、401/退出清理，**唯一接触 Token 的文件** | hostStorage |
 | `src/client/hostStorage.ts` | 启动时加载 `kv.json`、写队列与 `dbLoad`/`dbSave` 宿主路由调用 | 宿主存储路由 |
 | `src/client/userStorage.ts` | 按 `userId` 隔离 `dsh-ccteamtask:*` 键、用户切换通知 | hostStorage |
-| `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`、变更订阅 | hostStorage、types、compute、userStorage |
-| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev` | api、db |
+| `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`，`crypto.getRandomValues` 生成并避让已有 ID）、变更订阅；`validateTask` 同时接受新格式与个人历史 `T-YYYYMMDD-NNN` | hostStorage、types、compute、userStorage |
+| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
 | `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步（按台账独立配置：个人双向同步；团队台账只读缓存映射后单向推送备份）、对话助手、日志等（保留） | 个人库、团队缓存库、宿主能力 |
 
@@ -147,7 +147,7 @@ flowchart TB
 ### 5.2 同步与写操作
 
 - **全量同步**：`GET /tasks?since=0`，在单个本地事务中清空并写入未删除任务，`kv.lastRev` 取 `max(当前值, 响应 rev)`，随后刷新用户目录；事务提交后整库写入 `team-cache.json`。
-- **增量同步**：`GET /tasks?since=lastRev`，按响应写入/移除 `teamTasks`（`deletedAt` 非空视为墓碑并删除缓存行），推进 `kv.lastRev`；30s 定时器在页面隐藏时跳过，窗口 `focus` 时触发。
+- **增量同步**：`GET /tasks?since=lastRev`，按响应写入/移除 `teamTasks`（`deletedAt` 非空视为墓碑并删除缓存行），推进 `kv.lastRev`；30s 定时器在页面隐藏时跳过，窗口 `focus` 时触发。团队任务 ID 统一为字符串后，`kv.taskCacheVersion` 缺失或不是 `2` 时首次同步自动执行 `fullSync()`，清空旧数字 ID 缓存后全量加载。
 - **写操作**：创建、修改、指派、归档、恢复均通过 `teamStore` 调用服务端 API；成功后用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；归档/删除任务不删除本地 `taskExt`。
 - **409 冲突**：抽屉保存、指派、恢复遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **离线**：团队写操作要求在线；离线时团队台账只读，个人台账仍可读写；不提供离线写队列。
@@ -175,7 +175,7 @@ flowchart TB
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 
-- 团队缓存 `kv` 键：`lastRev`、`users`、`usersFetchedAt`、`me`。
+- 团队缓存 `kv` 键：`lastRev`、`taskCacheVersion`（当前 `2`）、`users`、`usersFetchedAt`、`me`。
 - `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；随“我的台账”Tab 页移除不再提供界面读写，仅保留以兼容既有本地缓存文件，永不上传。
 - `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录时打开保留命名空间 `u0`，个人台账与偏好写入 `:u0` 键，不读写任何真实用户数据。
 - 切换用户时先关闭旧用户内存库再加载新用户文件，不删除旧用户文件；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。

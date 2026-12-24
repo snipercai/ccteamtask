@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`/`002`/`003`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复 API、自动备份调度与旧备份自动清理，以及 85 项 pytest 测试均已落地并通过。前端界面手工验收与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复 API、自动备份调度与旧备份自动清理，以及 86 项 pytest 测试均已落地并通过。前端界面手工验收与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
@@ -34,7 +34,7 @@
 | `app/routes/` | `me.py`、`users.py`（含 `/admin/users*`）、`tasks.py`、`archive.py`、`audit.py`、`backups.py`（`/admin/backups*`） |
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py`、`backup_service.py`（在线备份、恢复校验与操作记录） |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
-| `tests/` | pytest 85 项（认证、权限、任务、任务ID修改、任务类型元数据、指派、审计、归档恢复、备份恢复/清理与调度、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `tests/` | pytest 86 项（认证、权限、任务、统一任务 ID 与迁移、任务ID修改、任务类型元数据、指派、审计、归档恢复、备份恢复/清理与调度、冲突/回滚、真实 uvicorn HTTP 冒烟） |
 | `Dockerfile` / `.dockerignore` | 生产镜像构建（`python:3.12-slim`、非 root 用户 `10001`、可选离线 wheelhouse 安装） |
 | `deploy/` | 部署资源：`k8s/` 清单（namespace/configmap/pvc/deployment/service）、`local/ccteamtask.service` 与说明 |
 
@@ -47,7 +47,7 @@ python -m venv .venv
 Copy-Item .env.example .env                                              # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS/BACKUP_*
 .\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>            # 首个系统管理员，Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                                        # 按 .env 启动，默认每日 04:00 自动备份
-.\.venv\Scripts\python.exe -m pytest -q                                  # 85 passed
+.\.venv\Scripts\python.exe -m pytest -q                                  # 86 passed
 ```
 
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。

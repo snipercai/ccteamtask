@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 85 passed（含真实 uvicorn HTTP 冒烟与备份恢复/清理测试）；在线备份/恢复 API 与旧备份自动清理已实现，生产环境定时自动备份尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 86 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移与备份恢复/清理测试）；在线备份/恢复 API 与旧备份自动清理已实现，生产环境定时自动备份尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -52,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：85 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：86 passed |
 
 ## 6. 实际 API 速查
 
@@ -87,7 +87,7 @@
 | `POST /api/v1/admin/backups/restore` | system_admin | `{"backup_id":"YYYY-MM/文件名.db"}` | `{"operation","backup","safetyBackup"}`；同步整库恢复并自动生成恢复前安全备份 |
 | `GET /api/v1/admin/backups/operations?limit=200` | system_admin | — | `{"operations":[...]}`，备份/恢复操作记录倒序 |
 
-任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。
+任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。`id` 与 `parentId`（可空）均为字符串，格式 `T-YYYYMMDD-XXXXXXXX`；`parent_id` 请求字段同样为字符串。
 
 审计条目字段：`id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`。动作：`create/update/assign/archive/restore`（任务）与 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`（用户）。
 
@@ -106,7 +106,7 @@
 - 路由使用同步 `def`，SQLite 使用同步 `sqlite3`，由 FastAPI 自动放入线程池；不改为 `async def` 或 `aiosqlite`。
 - 写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、数据修改、`rev` 自增与审计写入；写事务内不夹网络请求。任何步骤异常整体回滚。
 - 权限判断只在 `app/permissions.py` 实现，路由/服务层调用它。
-- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）、`002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）与 `003_recode_tasks.sql`（存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev`）。
+- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）、`002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）、`003_recode_tasks.sql`（存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev`）与 `004_unify_task_ids.sql`（重建 `tasks`/`audit_log`，将存量任务 `id`/`parent_id` 与任务审计引用迁移为统一 `T-YYYYMMDD-XXXXXXXX` 格式并推进全局 `rev`；迁移期间 `db.init_db` 临时关闭外键并在结束后执行 `PRAGMA foreign_key_check`）。
 - Token 生成 `cct_` + `secrets.token_urlsafe(32)`，存 SHA-256 十六进制与前 8 位前缀；明文只在创建/重置响应与 CLI 输出一次；日志/审计/错误不出现明文或哈希。
 - 详细技术约束见 [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)，模块安全设计见 [`security.md`](security.md)，公共安全要求见 [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)。
 

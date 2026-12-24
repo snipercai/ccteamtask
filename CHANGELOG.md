@@ -2,6 +2,21 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（统一团队与个人台账任务内部 ID 格式）
+
+### 后端（ccteamtask）
+
+- 新增 `app/task_ids.py`：统一内部任务 ID 为 `T-YYYYMMDD-XXXXXXXX`（首字符 `A-Z`、后 7 位 `A-Z2-7` 随机码，约 39.7 位熵）；团队任务由服务端生成并检查库内不重复，`id` 不可由客户端提交。任务 DTO 的 `id`/`parentId` 与 `TaskCreate.parent_id` 改为字符串。
+- 新增只追加迁移 `004_unify_task_ids.sql`：重建 `tasks`（`id TEXT PRIMARY KEY`、`parent_id TEXT REFERENCES tasks(id)`）与 `audit_log`（`entity_id TEXT`），为存量任务（含归档）生成新格式 ID（日期取 `created_at` UTC 日期）并重映射 `parent_id`、任务审计引用，其他实体审计 ID 转为字符串，全局 `rev` 自增一次并写入全部任务；`db.init_db` 在迁移期间关闭外键并在结束后执行 `PRAGMA foreign_key_check`。`audit_service` 统一以字符串写入 `entity_id`，历史 DTO `entityId` 为字符串。
+- 测试更新/新增：统一 ID 格式与子任务引用、004 迁移（父子/归档/审计/rev/幂等/外键检查）、旧版本 v1 备份恢复迁移；后端 `pytest -q` **86 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- 个人台账 `nextTaskId` 改为使用 `crypto.getRandomValues` 生成 `T-YYYYMMDD-XXXXXXXX` 并避让已有 ID；导入自动生成改用同一函数；`isValidTaskId` 同时接受新格式与历史 `T-YYYYMMDD-NNN`，旧个人 ID 原样保留以兼容本地引用与 GitLab 双向同步；展示用任务ID（`code`/`taskId`）规则不变。
+- 团队任务 ID 全链路改为字符串：`TeamTaskDto.id/parentId`、`TaskExtRow.teamTaskId`、`teamStore` API/历史类型、权限提示、团队台账/待办提醒/任务抽屉/归档/导入/同步备份映射与 `api-types.ts`；`teamStore` 新增 `kv.taskCacheVersion=2`，旧缓存首次同步自动全量刷新以清理旧数字 ID 任务。
+- 同步更新功能需求、架构、开发指南、测试计划（新增 TC-MIG-04、TC-LOCAL-12、TC-UI-TEAM-14）、数据库设计、API 设计、设计方案第 6 章、README 与 CHANGELOG；`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 验证与未执行：后端 86 passed；前端构建通过，类型检查仅剩工作区既有无关报错（`TeamLedgerView.tsx` 的 `TeamDerived`、`TaskLedgerView.tsx`/抽屉等既有类型问题）；DSH 宿主内界面手工验收与前端自动化测试未执行。
+
 ## 2026-12-24（后端新增旧备份自动清理与保留天数配置）
 
 ### 后端（ccteamtask）

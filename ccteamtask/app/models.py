@@ -130,7 +130,7 @@ class TaskAssignBody(ApiModel):
 class TaskCreate(ApiModel):
     code: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=200)
-    parent_id: int | None = None
+    parent_id: str | None = None
     owner_id: int | None = None
     task_type: str | None = Field(default=None, max_length=64)
     task_tag: str | None = Field(default=None, max_length=500)

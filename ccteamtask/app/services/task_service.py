@@ -7,6 +7,7 @@ import uuid
 from .. import db, permissions
 from ..errors import ApiError
 from ..models import TaskAssignBody, TaskCreate, TaskPatch
+from ..task_ids import generate_task_id
 from . import audit_service, user_service
 
 BUSINESS_FIELDS = (
@@ -52,11 +53,11 @@ def task_to_dto(row: sqlite3.Row) -> dict:
     }
 
 
-def fetch_task(conn: sqlite3.Connection, task_id: int) -> sqlite3.Row | None:
+def fetch_task(conn: sqlite3.Connection, task_id: str) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
 
 
-def get_ancestors(conn: sqlite3.Connection, task_id: int) -> list[sqlite3.Row]:
+def get_ancestors(conn: sqlite3.Connection, task_id: str) -> list[sqlite3.Row]:
     """按数据库最新关系递归查询祖先链（不含自身，防环）。"""
     return conn.execute(
         """
@@ -71,7 +72,7 @@ def get_ancestors(conn: sqlite3.Connection, task_id: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-def get_subtree(conn: sqlite3.Connection, task_id: int) -> list[sqlite3.Row]:
+def get_subtree(conn: sqlite3.Connection, task_id: str) -> list[sqlite3.Row]:
     return conn.execute(
         """
         WITH RECURSIVE sub(id) AS (
@@ -85,7 +86,7 @@ def get_subtree(conn: sqlite3.Connection, task_id: int) -> list[sqlite3.Row]:
     ).fetchall()
 
 
-def _not_deleted_task(conn: sqlite3.Connection, task_id: int) -> sqlite3.Row:
+def _not_deleted_task(conn: sqlite3.Connection, task_id: str) -> sqlite3.Row:
     task = fetch_task(conn, task_id)
     if task is None or task["deleted_at"] is not None:
         raise ApiError(404, "task_not_found", "任务不存在")
@@ -121,11 +122,13 @@ def create_task(conn: sqlite3.Connection, actor: sqlite3.Row, body: TaskCreate) 
             raise ApiError(409, "task_code_exists", "任务ID已存在")
 
         rev = db.bump_rev(conn)
-        cur = conn.execute(
-            "INSERT INTO tasks (code, parent_id, name, task_type, task_tag, status, planned_date, actual_date,"
+        task_id = generate_task_id(conn)
+        conn.execute(
+            "INSERT INTO tasks (id, code, parent_id, name, task_type, task_tag, status, planned_date, actual_date,"
             " workload, co_owners, progress, risk_next, deliverable, owner_id, rev, created_by, created_at,"
-            " updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
+                task_id,
                 code,
                 parent["id"] if parent is not None else None,
                 payload["name"],
@@ -147,7 +150,6 @@ def create_task(conn: sqlite3.Connection, actor: sqlite3.Row, body: TaskCreate) 
                 now,
             ),
         )
-        task_id = int(cur.lastrowid)
 
         changes: dict = {}
         for field in BUSINESS_FIELDS:
@@ -170,7 +172,7 @@ def create_task(conn: sqlite3.Connection, actor: sqlite3.Row, body: TaskCreate) 
     return task_to_dto(row)
 
 
-def patch_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body: TaskPatch) -> dict:
+def patch_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, body: TaskPatch) -> dict:
     now = db.utc_now()
     provided = body.model_dump(exclude_unset=True)
     provided.pop("base_rev", None)
@@ -227,7 +229,7 @@ def patch_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body:
     return task_to_dto(row)
 
 
-def assign_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body: TaskAssignBody) -> dict:
+def assign_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, body: TaskAssignBody) -> dict:
     now = db.utc_now()
     with db.write_tx(conn):
         task = _not_deleted_task(conn, task_id)
@@ -264,7 +266,7 @@ def assign_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, body
     return task_to_dto(row)
 
 
-def archive_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, base_rev: int) -> dict:
+def archive_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, base_rev: int) -> dict:
     now = db.utc_now()
     with db.write_tx(conn):
         task = _not_deleted_task(conn, task_id)
@@ -299,7 +301,7 @@ def archive_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, bas
     return task_to_dto(row)
 
 
-def restore_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: int, base_rev: int) -> dict:
+def restore_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, base_rev: int) -> dict:
     now = db.utc_now()
     with db.write_tx(conn):
         task = fetch_task(conn, task_id)
@@ -361,7 +363,7 @@ def list_tasks_since(conn: sqlite3.Connection, since: int) -> dict:
     return {"rev": current_rev, "tasks": [task_to_dto(row) for row in rows]}
 
 
-def get_history(conn: sqlite3.Connection, task_id: int) -> dict:
+def get_history(conn: sqlite3.Connection, task_id: str) -> dict:
     task = fetch_task(conn, task_id)
     if task is None:
         raise ApiError(404, "task_not_found", "任务不存在")

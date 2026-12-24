@@ -115,7 +115,7 @@ export function useTeamTaskEdit(opts: Options) {
       setCompleteDialog({ ...completeDialog, error: t('team.offlineWrite') });
       return;
     }
-    const latest = await getTeamDb().teamTasks.get(Number(completeDialog.id));
+    const latest = await getTeamDb().teamTasks.get(completeDialog.id);
     if (!latest) {
       setCompleteDialog(null);
       setNotice({ text: '任务不存在或已归档', error: true });

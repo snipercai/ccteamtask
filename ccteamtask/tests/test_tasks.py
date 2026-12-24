@@ -56,6 +56,7 @@ def test_create_root_permissions_and_code_sequence(client, admin, task_admin, ow
     assert r1.status_code == 201, r1.text
     assert r1.json()["code"] == "SP-01"
     assert r1.json()["ownerId"] == task_admin["id"]
+    assert r1.json()["id"].startswith("T-") and len(r1.json()["id"]) == 19
 
     r2 = create(client, admin, code="  SP-02  ", name="B", owner_id=owner1["id"])
     assert r2.status_code == 201
@@ -111,7 +112,7 @@ def test_create_child_permissions_and_codes(client, admin, task_admin, owner1, o
     assert tchild["ownerId"] == owner2["id"]
 
     # 父任务不存在
-    assert create(client, admin, code="X-01", name="x", parent_id=99999, owner_id=owner1["id"]).status_code == 404
+    assert create(client, admin, code="X-01", name="x", parent_id="T-20261224-Z2345672", owner_id=owner1["id"]).status_code == 404
 
     # 删除后任务ID仍保留在表中，重复提交被拒绝
     parent = make_root(client, task_admin, name="tr", code="PM-02")

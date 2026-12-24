@@ -9,22 +9,17 @@ export type TaskPatchPayload = ApiSchemas['TaskPatch'];
 /** 建议团队任务 ID：复用个人台账 suggestTaskId 规则（根：类型编码-01；子：父任务ID-01）。 */
 export function suggestTeamTaskId(
   taskType: string,
-  parentId: number | null,
+  parentId: string | null,
   tasks: readonly TeamTaskDto[],
-  excludeId?: number,
+  excludeId?: string,
 ): string {
   const records = tasks.map(task => ({
-    id: String(task.id),
-    parentId: task.parentId == null ? null : String(task.parentId),
+    id: task.id,
+    parentId: task.parentId,
     taskType: task.taskType ?? '',
     taskId: task.code,
   })) as unknown as TaskRecord[];
-  return suggestTaskId(
-    taskType,
-    parentId == null ? null : String(parentId),
-    records,
-    excludeId == null ? undefined : String(excludeId),
-  );
+  return suggestTaskId(taskType, parentId, records, excludeId);
 }
 
 export interface UserSummary {
@@ -55,13 +50,15 @@ export interface HistoryEntry {
   actorName: string;
   action: string;
   entityType: string;
-  entityId: number;
+  entityId: string;
   entityLabel: string | null;
   changes: Record<string, [unknown, unknown]> | null;
   note: string | null;
 }
 
 const KEY_LAST_REV = 'lastRev';
+const KEY_CACHE_VERSION = 'taskCacheVersion';
+const TEAM_CACHE_VERSION = 2;
 const KEY_USERS = 'users';
 const KEY_USERS_FETCHED = 'usersFetchedAt';
 const KEY_ME = 'me';
@@ -164,6 +161,7 @@ export async function fullSync(): Promise<number> {
     if (data.tasks.length) await db.teamTasks.bulkPut(data.tasks);
     const current = (await db.kv.get(KEY_LAST_REV))?.value as number | undefined;
     await db.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db.kv.put({ key: KEY_CACHE_VERSION, value: TEAM_CACHE_VERSION });
   });
   try {
     await refreshUsers();
@@ -206,8 +204,10 @@ export async function incrementalSync(): Promise<number> {
 
 /** 登录后或启动校验成功后同步：已有 lastRev 则增量，否则全量。 */
 export async function syncNow(forceFull = false): Promise<number> {
+  const version = await getKv<number>(KEY_CACHE_VERSION);
+  if (forceFull || version !== TEAM_CACHE_VERSION) return fullSync();
   const hasRev = (await getKv<number>(KEY_LAST_REV)) !== undefined;
-  if (forceFull || !hasRev) return fullSync();
+  if (!hasRev) return fullSync();
   return incrementalSync();
 }
 
@@ -254,13 +254,13 @@ export async function createTeamTask(payload: TaskCreatePayload): Promise<TeamTa
   return task;
 }
 
-export async function patchTeamTask(taskId: number, payload: TaskPatchPayload): Promise<TeamTaskDto> {
+export async function patchTeamTask(taskId: string, payload: TaskPatchPayload): Promise<TeamTaskDto> {
   const task = await api.patch<TeamTaskDto>(`/api/v1/tasks/${taskId}`, payload);
   await applyTaskResponse(task);
   return task;
 }
 
-export async function assignTeamTask(taskId: number, baseRev: number, ownerId: number): Promise<TeamTaskDto> {
+export async function assignTeamTask(taskId: string, baseRev: number, ownerId: number): Promise<TeamTaskDto> {
   const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/assign`, {
     base_rev: baseRev,
     owner_id: ownerId,
@@ -269,20 +269,20 @@ export async function assignTeamTask(taskId: number, baseRev: number, ownerId: n
   return task;
 }
 
-export async function archiveTeamTask(taskId: number, baseRev: number): Promise<TeamTaskDto> {
+export async function archiveTeamTask(taskId: string, baseRev: number): Promise<TeamTaskDto> {
   const task = await api.delete<TeamTaskDto>(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
   await applyTaskResponse(task);
   return task;
 }
 
-export async function restoreTeamTask(taskId: number, baseRev: number): Promise<TeamTaskDto> {
+export async function restoreTeamTask(taskId: string, baseRev: number): Promise<TeamTaskDto> {
   const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/restore`, { base_rev: baseRev });
   await applyTaskResponse(task);
   return task;
 }
 
-export async function fetchHistory(taskId: number): Promise<HistoryEntry[]> {
-  const data = await api.get<{ taskId: number; history: HistoryEntry[] }>(`/api/v1/tasks/${taskId}/history`);
+export async function fetchHistory(taskId: string): Promise<HistoryEntry[]> {
+  const data = await api.get<{ taskId: string; history: HistoryEntry[] }>(`/api/v1/tasks/${taskId}/history`);
   return data.history;
 }
 

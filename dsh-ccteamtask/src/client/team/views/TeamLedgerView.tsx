@@ -95,12 +95,12 @@ function ownerLabel(users: readonly UserSummary[], id: number): string {
 export function buildTeamRows(tasks: readonly TeamTaskDto[], users: readonly UserSummary[], today: string): TeamLedgerRow[] {
   const parentIds = new Set<string>();
   for (const task of tasks) {
-    if (task.parentId != null) parentIds.add(String(task.parentId));
+    if (task.parentId != null) parentIds.add(task.parentId);
   }
   return tasks.map(task => {
     const base: TaskRecord = {
-      id: String(task.id),
-      parentId: task.parentId != null ? String(task.parentId) : null,
+      id: task.id,
+      parentId: task.parentId,
       taskType: taskTypeCode(task.taskType) || (task.taskType ?? '').trim(),
       taskId: task.code,
       name: task.name,
@@ -119,7 +119,7 @@ export function buildTeamRows(tasks: readonly TeamTaskDto[], users: readonly Use
     const delay = computeDelay(base, today);
     return {
       ...base,
-      isLeaf: !parentIds.has(String(task.id)),
+      isLeaf: !parentIds.has(task.id),
       isDelayed: delay.isDelayed,
       delayDays: delay.delayDays,
       teamTask: task,
@@ -174,8 +174,8 @@ export function TeamLedgerView({ t, identity, online }: Props) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [drawer, setDrawer] = useState<{
     mode: 'create' | 'edit';
-    parentId?: number | null;
-    taskId?: number;
+    parentId?: string | null;
+    taskId?: string;
     presetTaskType?: string | null;
   } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
@@ -849,7 +849,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             onClick={() => {
               const all: Record<string, boolean> = {};
               records.forEach(r => {
-                if (childrenMap.has(String(r.id))) all[String(r.id)] = true;
+                if (childrenMap.has(r.id)) all[r.id] = true;
               });
               setExpanded(all);
             }}

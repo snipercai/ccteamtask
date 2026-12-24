@@ -238,7 +238,7 @@ export function ReminderView(props: Props) {
   const [showPageSettings, setShowPageSettings] = useState(false);
   const [showCategorySettings, setShowCategorySettings] = useState(false);
   const [drawer, setDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: string | null; presetTaskType?: string | null; initial?: TaskDerived | null } | null>(null);
-  const [teamDrawer, setTeamDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: number | null; taskId?: number; presetTaskType?: string | null } | null>(null);
+  const [teamDrawer, setTeamDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: string | null; taskId?: string; presetTaskType?: string | null } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const { guide: resizeGuide, begin: beginResizeGuide } = useResizeGuide();
   const { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete } = useTaskInlineEdit({ records: personalRecords, derived: personalDerived, setNotice });

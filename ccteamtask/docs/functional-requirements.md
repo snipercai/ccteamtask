@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 85 项通过（含真实 uvicorn HTTP/CORS 冒烟与备份恢复测试）；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖；生产环境定时自动备份实操、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 86 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移与备份恢复测试）；在线备份/恢复 API 与旧备份自动清理已实现并由 pytest 覆盖；生产环境定时自动备份实操、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -84,6 +84,7 @@
 
 ### 7.1 任务模型与编号
 
+- 内部任务标识 `id` / `parent_id` 统一为 `T-YYYYMMDD-XXXXXXXX`（首字符 `A-Z`，后 7 位 `A-Z2-7` 随机码），由服务端生成、不可变且全局唯一；创建请求不接受客户端指定 `id`。存量团队任务及审计任务引用由 `004_unify_task_ids.sql` 一次性迁移，迁移后 `parent_id` 指向新 `id`。展示用 `code` 规则与可编辑性不变。
 - 任务字段：名称、任务类型、任务标签、状态（`待启动`/`进行中`/`已完成`/`暂停`/`取消`，创建默认 `待启动`）、计划日期、实际日期、工时（≥0）、协作人、进展说明、风险与下一步、交付物、负责人、创建/更新/归档审计字段、`rev`。
 - `code`（任务ID）由前端生成并随创建请求提交，创建后可在团队台账行内编辑或任务编辑抽屉中通过 `PATCH /tasks/:id` 修改：复刻个人台账任务ID规则，根任务为 `任务类型编码-两位序号`（如 `SP-01`），子任务为 `<父任务ID>-两位序号`（如 `SP-01-01`），同组取最小可用序号；创建与修改均校验必填、去空白非空、≤100 字符且全局唯一，重复返回 409 `task_code_exists`（修改时与其他任务含已归档任务冲突同样拒绝）；修改任务ID不级联修改其子任务ID。存量旧格式 `code` 可通过修改功能更新，旧 `root_seq`/`child_seq` 不再参与新任务生成。
 - 任务树通过 `parent_id` 表达；祖先链与子树使用数据库递归 CTE 实时计算；不引入冗余路径字段。
@@ -169,7 +170,7 @@
 
 ## 12. 验收要点
 
-- 运行 `pytest -q` 通过（当前 85 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 运行 `pytest -q` 通过（当前 86 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、迁移 003/004、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、配置与真实 uvicorn HTTP/CORS 冒烟。
 - 数据库迁移可在空库自动初始化并创建五表（含 `task_types` 与预置类型）与索引；WAL/PRAGMA 生效；`002_task_types.sql` 可平滑升级已有库并重建审计表。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。

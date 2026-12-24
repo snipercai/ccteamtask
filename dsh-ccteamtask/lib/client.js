@@ -1731,6 +1731,12 @@ function suggestTaskId(taskType, parentId, existing, excludeId) {
   while (used.has(`${prefix}-${String(idx).padStart(2, "0")}`)) idx++;
   return `${prefix}-${String(idx).padStart(2, "0")}`;
 }
+var UNIFIED_TASK_ID_RE = /^T-\d{8}-[A-Z][A-Z2-7]{7}$/;
+var LEGACY_TASK_ID_RE = /^T-\d{8}-\d{3,}$/;
+function isValidTaskId(value) {
+  const v = value ?? "";
+  return UNIFIED_TASK_ID_RE.test(v) || LEGACY_TASK_ID_RE.test(v);
+}
 var TASK_NAME_MAX_LENGTH = 30;
 function nameTooLong(name) {
   return Array.from((name ?? "").trim()).length > TASK_NAME_MAX_LENGTH;
@@ -1739,7 +1745,7 @@ function validateTask(record, all, opts) {
   const issues = [];
   const id = record.id ?? opts?.forId ?? null;
   if (record.id !== void 0) {
-    if (!/^T-\d{8}-\d{3,}$/.test(record.id)) {
+    if (!isValidTaskId(record.id)) {
       issues.push({ id, field: "id", messageKey: "validation.badId", params: { value: record.id } });
     } else if (all.some((r) => r.id === record.id && r.id !== opts?.forId)) {
       issues.push({ id, field: "id", messageKey: "validation.duplicateId", params: { value: record.id } });
@@ -2089,18 +2095,26 @@ var PersonalDbFacade = class {
   }
 };
 var db = new PersonalDbFacade();
-function nextTaskId(existingIds, today) {
-  const ids = Array.isArray(existingIds) ? existingIds : Array.from(existingIds);
-  const date = today ? today.replace(/\D/g, "").slice(0, 8) : yyyyMMdd(/* @__PURE__ */ new Date());
-  const prefix = `T-${date}-`;
-  let max4 = 0;
-  for (const id of ids) {
-    if (id.startsWith(prefix)) {
-      const m2 = /^T-\d{8}-(\d+)$/.exec(id);
-      if (m2) max4 = Math.max(max4, Number(m2[1]));
-    }
+var TASK_ID_FIRST = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+var TASK_ID_REST = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+function randomTaskIdChar(chars) {
+  if (typeof globalThis.crypto?.getRandomValues === "function") {
+    const buf = new Uint8Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return chars[buf[0] % chars.length];
   }
-  return `${prefix}${String(max4 + 1).padStart(3, "0")}`;
+  return chars[Math.floor(Math.random() * chars.length)];
+}
+function nextTaskId(existingIds, today) {
+  const existing = existingIds instanceof Set ? existingIds : new Set(existingIds);
+  const raw = today ? today.replace(/\D/g, "").slice(0, 8) : "";
+  const date = /^\d{8}$/.test(raw) ? raw : yyyyMMdd(/* @__PURE__ */ new Date());
+  let id = "";
+  do {
+    const suffix = randomTaskIdChar(TASK_ID_FIRST) + Array.from({ length: 7 }, () => randomTaskIdChar(TASK_ID_REST)).join("");
+    id = `T-${date}-${suffix}`;
+  } while (existing.has(id));
+  return id;
 }
 
 // src/client/options.ts
@@ -29382,10 +29396,6 @@ function cellsFromRecord(rec) {
   }
   return c;
 }
-function dateStamp(now) {
-  const d = now.replace(/\D/g, "").slice(0, 8);
-  return /^\d{8}$/.test(d) ? d : yyyyMMdd(/* @__PURE__ */ new Date());
-}
 function assignTaskIds(records, existing) {
   const used = new Set(existing.map((r) => r.taskId).filter(Boolean));
   for (const r of records) if (r.taskId) used.add(r.taskId);
@@ -29420,8 +29430,6 @@ function assignTaskIds(records, existing) {
 }
 function analyzeImport(sourceRows, mapping, existing, now) {
   const existingIds = new Set(existing.map((r) => r.id));
-  const date = dateStamp(now);
-  const prefix = `T-${date}-`;
   const resolvedIds = [];
   const dupIdx = /* @__PURE__ */ new Set();
   const reserved = new Set(existingIds);
@@ -29431,21 +29439,11 @@ function analyzeImport(sourceRows, mapping, existing, now) {
     rawIds[i] = rawId;
     if (rawId) reserved.add(rawId);
   }
-  let nextSeq = 1;
-  for (const id of reserved) {
-    if (id.startsWith(prefix)) {
-      const m2 = /^T-\d{8}-(\d+)$/.exec(id);
-      if (m2) nextSeq = Math.max(nextSeq, Number(m2[1]) + 1);
-    }
-  }
   const seenRaw = new Set(existingIds);
   for (let i = 0; i < sourceRows.length; i++) {
     const rawId = rawIds[i];
     if (!rawId) {
-      let id = "";
-      do {
-        id = `${prefix}${String(nextSeq++).padStart(3, "0")}`;
-      } while (reserved.has(id));
+      const id = nextTaskId(reserved, now);
       reserved.add(id);
       resolvedIds[i] = id;
     } else if (seenRaw.has(rawId)) {
@@ -30233,8 +30231,8 @@ function teamOwnerName(users, id) {
 }
 function mapTeamTasksToRecords(tasks, users) {
   return tasks.map((task) => ({
-    id: String(task.id),
-    parentId: task.parentId != null ? String(task.parentId) : null,
+    id: task.id,
+    parentId: task.parentId,
     taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
     taskId: task.code,
     name: task.name,
@@ -31284,19 +31282,16 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 // src/client/teamStore.ts
 function suggestTeamTaskId(taskType, parentId, tasks, excludeId) {
   const records = tasks.map((task) => ({
-    id: String(task.id),
-    parentId: task.parentId == null ? null : String(task.parentId),
+    id: task.id,
+    parentId: task.parentId,
     taskType: task.taskType ?? "",
     taskId: task.code
   }));
-  return suggestTaskId(
-    taskType,
-    parentId == null ? null : String(parentId),
-    records,
-    excludeId == null ? void 0 : String(excludeId)
-  );
+  return suggestTaskId(taskType, parentId, records, excludeId);
 }
 var KEY_LAST_REV = "lastRev";
+var KEY_CACHE_VERSION = "taskCacheVersion";
+var TEAM_CACHE_VERSION = 2;
 var KEY_USERS = "users";
 var KEY_USERS_FETCHED = "usersFetchedAt";
 var KEY_ME = "me";
@@ -31376,6 +31371,7 @@ async function fullSync() {
     if (data.tasks.length) await db2.teamTasks.bulkPut(data.tasks);
     const current = (await db2.kv.get(KEY_LAST_REV))?.value;
     await db2.kv.put({ key: KEY_LAST_REV, value: Math.max(current ?? 0, data.rev) });
+    await db2.kv.put({ key: KEY_CACHE_VERSION, value: TEAM_CACHE_VERSION });
   });
   try {
     await refreshUsers();
@@ -31414,8 +31410,10 @@ async function incrementalSync() {
   return data.tasks.length;
 }
 async function syncNow2(forceFull = false) {
+  const version2 = await getKv(KEY_CACHE_VERSION);
+  if (forceFull || version2 !== TEAM_CACHE_VERSION) return fullSync();
   const hasRev = await getKv(KEY_LAST_REV) !== void 0;
-  if (forceFull || !hasRev) return fullSync();
+  if (!hasRev) return fullSync();
   return incrementalSync();
 }
 async function markMe(me) {
@@ -39995,7 +39993,7 @@ function len(value) {
 function existingIndex(tasks) {
   const map3 = /* @__PURE__ */ new Map();
   for (const task of tasks) {
-    map3.set(String(task.id), task);
+    map3.set(task.id, task);
     map3.set(task.code, task);
   }
   return map3;
@@ -40370,7 +40368,7 @@ function useTeamTaskEdit(opts) {
       setCompleteDialog({ ...completeDialog, error: t2("team.offlineWrite") });
       return;
     }
-    const latest = await getTeamDb().teamTasks.get(Number(completeDialog.id));
+    const latest = await getTeamDb().teamTasks.get(completeDialog.id);
     if (!latest) {
       setCompleteDialog(null);
       setNotice({ text: "\u4EFB\u52A1\u4E0D\u5B58\u5728\u6216\u5DF2\u5F52\u6863", error: true });
@@ -40933,9 +40931,9 @@ function TaskDrawer(props) {
             "select",
             {
               className: "tl-select",
-              value: createParentId === null ? "" : String(createParentId),
+              value: createParentId ?? "",
               onChange: (e2) => {
-                const nextParent = e2.target.value === "" ? null : Number(e2.target.value);
+                const nextParent = e2.target.value === "" ? null : e2.target.value;
                 setCreateParentId(nextParent);
                 setForm((f) => ({
                   ...f,
@@ -40944,7 +40942,7 @@ function TaskDrawer(props) {
               },
               children: [
                 /* @__PURE__ */ (0, import_jsx_runtime7.jsx)("option", { value: "", children: tr("team.drawer.parentRoot") }),
-                parentOptions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("option", { value: String(item.id), children: [
+                parentOptions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)("option", { value: item.id, children: [
                   item.code,
                   " \xB7 ",
                   item.name
@@ -41316,12 +41314,12 @@ function ownerLabel(users, id) {
 function buildTeamRows(tasks, users, today) {
   const parentIds = /* @__PURE__ */ new Set();
   for (const task of tasks) {
-    if (task.parentId != null) parentIds.add(String(task.parentId));
+    if (task.parentId != null) parentIds.add(task.parentId);
   }
   return tasks.map((task) => {
     const base2 = {
-      id: String(task.id),
-      parentId: task.parentId != null ? String(task.parentId) : null,
+      id: task.id,
+      parentId: task.parentId,
       taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
       taskId: task.code,
       name: task.name,
@@ -41340,7 +41338,7 @@ function buildTeamRows(tasks, users, today) {
     const delay = computeDelay(base2, today);
     return {
       ...base2,
-      isLeaf: !parentIds.has(String(task.id)),
+      isLeaf: !parentIds.has(task.id),
       isDelayed: delay.isDelayed,
       delayDays: delay.delayDays,
       teamTask: task
@@ -42016,7 +42014,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
             onClick: () => {
               const all = {};
               records.forEach((r) => {
-                if (childrenMap.has(String(r.id))) all[String(r.id)] = true;
+                if (childrenMap.has(r.id)) all[r.id] = true;
               });
               setExpanded(all);
             },

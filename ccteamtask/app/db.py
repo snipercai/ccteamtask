@@ -42,6 +42,8 @@ def latest_version() -> int:
 def init_db(path: str | None = None) -> None:
     conn = connect(path)
     try:
+        # 004 需要重建自引用 tasks 表；迁移期间关闭外键，结束后统一校验。
+        conn.execute("PRAGMA foreign_keys=OFF")
         current = int(conn.execute("PRAGMA user_version").fetchone()[0])
         for version, file in _migrations():
             if version <= current:
@@ -51,6 +53,10 @@ def init_db(path: str | None = None) -> None:
                 "BEGIN;\n" + sql + f"\nPRAGMA user_version = {version};\nCOMMIT;"
             )
             current = version
+        conn.execute("PRAGMA foreign_keys=ON")
+        violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(f"foreign key check failed after migrations: {violations}")
     finally:
         conn.close()
 

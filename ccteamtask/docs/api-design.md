@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-24）**：全部接口（含备份/恢复管理接口）已实现；后端 `pytest -q` 85 项通过（含真实 uvicorn HTTP/CORS 冒烟与备份恢复测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-24）**：全部接口（含备份/恢复管理接口）已实现；后端 `pytest -q` 86 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移与备份恢复测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -34,6 +34,8 @@
 
 `id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`
 
+`id` 与 `parentId`（可空）为字符串，格式 `T-YYYYMMDD-XXXXXXXX`（首字母 + 7 位 Base32 随机码，团队任务由服务端生成且不可变）；`parent_id` 请求字段为同格式字符串。展示用 `code` 规则不变。
+
 **用户 DTO**（`user_to_dto`）：
 
 - 基础字段：`id, name, role, status, createdAt, updatedAt`。
@@ -42,6 +44,8 @@
 **审计 DTO**（`audit_to_dto`）：
 
 `id, at, actorId, actorName, action, entityType, entityId, entityLabel, changes, note`
+
+`entityId` 统一为字符串：任务实体为统一格式任务 ID，用户/任务类型实体为原整数 ID 的十进制字符串。
 
 其中 `changes` 为字段级 diff 对象（如 `{"owner_id":[旧,新]}`），无 diff 时为 `null`。
 
@@ -261,7 +265,7 @@
 ```
 
 ```json
-// PATCH /api/v1/tasks/12 请求
+// PATCH /api/v1/tasks/T-20261224-7K3M9QX2 请求
 {"base_rev": 7, "status": "进行中", "progress": "已完成接口联调"}
 ```
 
@@ -270,7 +274,7 @@
 {
   "error": {"code": "rev_conflict", "message": "任务已被他人修改"},
   "task": {
-    "id": 12, "code": "3.1", "parentId": 3, "ownerId": 5,
+    "id": "T-20261224-7K3M9QX2", "code": "3.1", "parentId": "T-20261223-9M2QX7KP", "ownerId": 5,
     "name": "实现任务台账", "status": "进行中",
     "rev": 9, "createdBy": 1, "createdAt": "2026-12-22T08:00:00Z",
     "updatedBy": 2, "updatedAt": "2026-12-22T09:00:00Z",
@@ -284,7 +288,7 @@
 {
   "rev": 9,
   "tasks": [
-    {"id": 12, "code": "3.1", "rev": 9, "deletedAt": null, "deletedBy": null, "deleteBatch": null}
+    {"id": "T-20261224-7K3M9QX2", "code": "3.1", "rev": 9, "deletedAt": null, "deletedBy": null, "deleteBatch": null}
   ]
 }
 ```

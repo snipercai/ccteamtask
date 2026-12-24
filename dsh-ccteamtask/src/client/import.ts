@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
-import { nameTooLong, validateTask, yyyyMMdd, type ValidationIssue } from './compute';
+import { nameTooLong, validateTask, type ValidationIssue } from './compute';
+import { nextTaskId } from './db';
 import { taskTypeCode, TASK_TYPE_PRESETS, type TaskRecord, type TaskStatus } from './types';
 
 export type ImportFormat = 'json' | 'csv' | 'excel';
@@ -404,12 +405,6 @@ export function cellsFromRecord(rec: TaskRecord): Record<FieldKey, string> {
   return c;
 }
 
-/** 日期戳：从 now（YYYY-MM-DD HH:mm）取 YYYYMMDD。 */
-function dateStamp(now: string): string {
-  const d = now.replace(/\D/g, '').slice(0, 8);
-  return /^\d{8}$/.test(d) ? d : yyyyMMdd(new Date());
-}
-
 /**
  * 后处理：为空的任务 ID 自动生成（根：任务类型缩写-NN；子：父任务 ID-NN），
  * 避免与已有及批内显式任务 ID 撞号。按层迭代，处理父级先于子级。
@@ -450,7 +445,7 @@ function assignTaskIds(records: TaskRecord[], existing: readonly TaskRecord[]): 
 
 /**
  * 阶段一：纯内存清洗 + 逐行校验，不碰个人库。
- * id 未映射/为空时自动生成 T-YYYYMMDD-NNN；重复 id 标记为错误行；跨行引用上级任务按「已有 + 本批」判定。
+ * id 未映射/为空时自动生成统一格式 ID；重复 id 标记为错误行；跨行引用上级任务按「已有 + 本批」判定。
  */
 export function analyzeImport(
   sourceRows: Record<string, unknown>[],
@@ -459,8 +454,6 @@ export function analyzeImport(
   now: string,
 ): ImportAnalysis {
   const existingIds = new Set(existing.map(r => r.id));
-  const date = dateStamp(now);
-  const prefix = `T-${date}-`;
   const resolvedIds: string[] = [];
   const dupIdx = new Set<number>();
 
@@ -472,21 +465,13 @@ export function analyzeImport(
     rawIds[i] = rawId;
     if (rawId) reserved.add(rawId);
   }
-  let nextSeq = 1;
-  for (const id of reserved) {
-    if (id.startsWith(prefix)) {
-      const m = /^T-\d{8}-(\d+)$/.exec(id);
-      if (m) nextSeq = Math.max(nextSeq, Number(m[1]) + 1);
-    }
-  }
 
-  // 第二遍：判重（已有 + 批内首现之后），空 id 生成唯一 T-YYYYMMDD-NNN（跳过已预留）。
+  // 第二遍：判重（已有 + 批内首现之后），空 id 生成随机新格式 ID（跳过已预留）。
   const seenRaw = new Set<string>(existingIds);
   for (let i = 0; i < sourceRows.length; i++) {
     const rawId = rawIds[i];
     if (!rawId) {
-      let id = '';
-      do { id = `${prefix}${String(nextSeq++).padStart(3, '0')}`; } while (reserved.has(id));
+      const id = nextTaskId(reserved, now);
       reserved.add(id);
       resolvedIds[i] = id;
     } else if (seenRaw.has(rawId)) {

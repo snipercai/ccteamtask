@@ -41,7 +41,7 @@ function len(value: string): number {
 function existingIndex(tasks: readonly TeamTaskDto[]): Map<string, TeamTaskDto> {
   const map = new Map<string, TeamTaskDto>();
   for (const task of tasks) {
-    map.set(String(task.id), task);
+    map.set(task.id, task);
     map.set(task.code, task);
   }
   return map;
@@ -288,7 +288,7 @@ export async function importTeamRecords(records: readonly TaskRecord[], ctx: Tea
   for (const rec of records) if (rec.taskId && !batchByTaskId.has(rec.taskId)) batchByTaskId.set(rec.taskId, rec);
   const existingByKey = existingIndex(ctx.tasks);
 
-  const createdIdByRecord = new Map<string, number>();
+  const createdIdByRecord = new Map<string, string>();
   const pending = [...records];
   let created = 0;
   let guard = pending.length * pending.length + pending.length + 1;
@@ -297,7 +297,7 @@ export async function importTeamRecords(records: readonly TaskRecord[], ctx: Tea
     let progressed = false;
     for (let i = 0; i < pending.length; i++) {
       const rec = pending[i];
-      let parentId: number | null = null;
+      let parentId: string | null = null;
       if (rec.parentId) {
         const batchParent = batchById.get(rec.parentId) ?? batchByTaskId.get(rec.parentId);
         if (batchParent) {

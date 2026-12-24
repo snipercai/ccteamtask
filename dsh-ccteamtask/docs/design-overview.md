@@ -48,6 +48,7 @@
 - **最小上传**：个人数据与历史本地 `taskExt` 永不上传；团队写操作必须经服务端 API，前端不绕过。
 - **构建与分发**：插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；宿主依赖外部化，`lib/client.js` 为提交的单 chunk 产物。
 - **团队台账复刻个人台账页**：团队台账复用个人台账页的树形虚拟表格、列偏好/页面设置、高级筛选、排序、行内编辑、标签、完成弹窗、日志、导入导出与详情抽屉；18 列映射团队字段，负责人只读并经指派变更，批量删除改为批量归档，团队工时展示服务端值。详见模块决策 [`decisions/0001-team-ledger-reuse-personal.md`](decisions/0001-team-ledger-reuse-personal.md)。
+- **待办提醒分类本地可配置**：提醒页工具栏独立“分类设置”弹窗以草稿方式配置；内置四分类可改名、显隐、排序与恢复默认（不可删除），自定义分类复用高级筛选条件并仅命中个人与团队叶子任务（可重复命中）；配置写入 `useTablePrefs.reminderCategories`，随 `dsh-ccteamtask:table-prefs:u<userId>` 按用户隔离，不参与线上同步、不改后端。
 
 ## 5. 关键设计要点与决策索引
 

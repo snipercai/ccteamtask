@@ -4,7 +4,9 @@ import { db, getTeamDb } from '../db';
 import { deriveAll, parseDate } from '../compute';
 import { useLiveQuery, useOptionsVersion, useToday } from '../hooks';
 import { tr, type Translate } from '../i18n';
+import { evaluateFilter } from '../filter';
 import { allTaskTags, allTaskTypes, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../options';
+import { sanitizeReminderCategories, type ReminderBuiltinKey, type ReminderCategory } from '../reminderCategories';
 import { useTablePrefs } from '../store';
 import type { TaskTypeSummary, UserSummary } from '../teamStore';
 import { canCreateChildHint, canModifyHint } from '../team/perm';
@@ -13,6 +15,7 @@ import { buildTeamRows } from '../team/views/TeamLedgerView';
 import { TaskDrawer } from '../team/views/TaskDrawer';
 import { splitTaskTags, statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type TaskDerived, type TaskTypeOption } from '../types';
 import { PageSettingsModal } from './PageSettingsModal';
+import { ReminderCategoryModal } from './ReminderCategoryModal';
 import { TagSelect } from './TagSelect';
 import { ResizeGuide, useResizeGuide } from './ResizeGuide';
 import { EditableCell, type SelectOption } from './EditableCell';
@@ -136,12 +139,18 @@ export function ReminderView(props: Props) {
     typeOptions.forEach((option, index) => rank.set(option.code, index));
     return rank;
   }, [typeOptions]);
-  // 计划完成排序：每个分区独立，初始升序（保持原有默认），点击切换升序 → 降序 → 取消；取消时按任务类型顺序 → 任务ID。
+  const rawReminderCategories = useTablePrefs(s => s.reminderCategories);
+  const setReminderCategories = useTablePrefs(s => s.setReminderCategories);
+  const reminderCategories = useMemo(
+    () => sanitizeReminderCategories(rawReminderCategories),
+    [rawReminderCategories],
+  );
+  const leafRows = useMemo(() => rows.filter(r => r.isLeaf), [rows]);
+
+  // 计划完成排序：每个分类独立，初始升序（保持原有默认），点击切换升序 → 降序 → 取消；取消时按任务类型顺序 → 任务ID。
   type SortState = 'none' | 'asc' | 'desc';
-  type SectionKey = 'thisWeek' | 'nextWeek' | 'delayed' | 'doneThisWeek';
-  const [sectionSort, setSectionSort] = useState<Record<SectionKey, SortState>>({
-    thisWeek: 'asc', nextWeek: 'asc', delayed: 'asc', doneThisWeek: 'asc',
-  });
+  const [sectionSort, setSectionSort] = useState<Record<string, SortState>>({});
+  const sortOf = (key: string): SortState => sectionSort[key] ?? 'asc';
   const compareTasks = (sort: SortState) => (a: TaskDerived, b: TaskDerived) => {
     if (sort !== 'none') {
       const pa = a.plannedDate || '';
@@ -159,13 +168,10 @@ export function ReminderView(props: Props) {
     return (a.taskId || '').localeCompare(b.taskId || '', undefined, { numeric: true });
   };
 
-  const { thisWeekRows, nextWeekRows, delayedRows, doneRows } = useMemo(() => {
-    const empty = {
-      thisWeekRows: [] as ReminderRow[], nextWeekRows: [] as ReminderRow[],
-      delayedRows: [] as ReminderRow[], doneRows: [] as ReminderRow[],
-    };
+  const visibleSections = useMemo(() => {
+    const sections = reminderCategories.filter(category => category.visible);
     const base = parseDate(today);
-    if (!base) return empty;
+    if (!base) return sections.map(category => ({ category, rows: [] as ReminderRow[] }));
     const monday = mondayOf(base);
     const thisStart = formatDate(monday);
     const thisEnd = formatDate(shiftDay(monday, 6));
@@ -174,22 +180,28 @@ export function ReminderView(props: Props) {
     const nextEnd = formatDate(shiftDay(nextMonday, 6));
     const inRange = (value: string | null, start: string, end: string) =>
       !!value && value >= start && value <= end;
-    const leaves = rows.filter(r => r.isLeaf);
-    const unfinished = leaves.filter(r => UNFINISHED.includes(r.status));
-    return {
-      thisWeekRows: unfinished
-        .filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, thisStart, thisEnd))
-        .sort(compareTasks(sectionSort.thisWeek)),
-      nextWeekRows: unfinished
-        .filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, nextStart, nextEnd))
-        .sort(compareTasks(sectionSort.nextWeek)),
-      delayedRows: unfinished.filter(r => r.isDelayed === '是').sort(compareTasks(sectionSort.delayed)),
-      doneRows: leaves
-        .filter(r => r.status === '已完成' && inRange(r.actualDate, thisStart, thisEnd))
-        .sort(compareTasks(sectionSort.doneThisWeek)),
+    const unfinished = leafRows.filter(r => UNFINISHED.includes(r.status));
+    const builtinRows: Record<ReminderBuiltinKey, ReminderRow[]> = {
+      thisWeek: unfinished.filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, thisStart, thisEnd)),
+      nextWeek: unfinished.filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, nextStart, nextEnd)),
+      delayed: unfinished.filter(r => r.isDelayed === '是'),
+      doneThisWeek: leafRows.filter(r => r.status === '已完成' && inRange(r.actualDate, thisStart, thisEnd)),
     };
+    return sections.map(category => {
+      let matched: ReminderRow[];
+      if (category.kind === 'builtin') {
+        matched = builtinRows[category.builtinKey];
+      } else {
+        const hit = evaluateFilter(leafRows, category.filter, today);
+        matched = hit ? leafRows.filter(r => hit.has(r.id)) : [];
+      }
+      return {
+        category,
+        rows: [...matched].sort(compareTasks(sortOf(category.id))),
+      };
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, today, typeRank, sectionSort]);
+  }, [leafRows, today, typeRank, reminderCategories, sectionSort]);
 
   const byId = useMemo(() => new Map(rows.map(r => [r.id, r])), [rows]);
   const parentPath = (record: TaskDerived): string => {
@@ -216,6 +228,7 @@ export function ReminderView(props: Props) {
   const rowHeight = useTablePrefs(s => s.rowHeight);
   const pageZoom = useTablePrefs(s => s.pageZoom);
   const [showPageSettings, setShowPageSettings] = useState(false);
+  const [showCategorySettings, setShowCategorySettings] = useState(false);
   const [drawer, setDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: string | null; presetTaskType?: string | null; initial?: TaskDerived | null } | null>(null);
   const [teamDrawer, setTeamDrawer] = useState<{ mode: 'create' | 'edit'; parentId?: number | null; taskId?: number; presetTaskType?: string | null } | null>(null);
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
@@ -568,14 +581,19 @@ export function ReminderView(props: Props) {
 
   const totalWidth = visibleColumns.reduce((sum, id) => sum + widthOf(id), 0);
 
-  const renderSection = (titleKey: string, sectionKey: SectionKey, rows: ReminderRow[], variant?: 'delayed') => {
-    const sort = sectionSort[sectionKey];
+  const renderSection = (category: ReminderCategory, rows: ReminderRow[]) => {
+    const sort = sortOf(category.id);
+    const isDelayed = category.kind === 'builtin' && category.builtinKey === 'delayed';
+    const isDoneThisWeek = category.kind === 'builtin' && category.builtinKey === 'doneThisWeek';
+    const title = category.kind === 'builtin'
+      ? (category.name ?? t(`reminder.${category.builtinKey}`))
+      : category.name;
     const totalWorkload = rows.reduce((sum, r) => sum + (r.workload ?? 0), 0);
-    return React.createElement('div', { className: 'tl-reminder-section', key: titleKey },
-      React.createElement('h4', { className: 'tl-reminder-title' + (variant === 'delayed' ? ' tl-reminder-title--delayed' : '') },
-        t(titleKey),
+    return React.createElement('div', { className: 'tl-reminder-section', key: category.id },
+      React.createElement('h4', { className: 'tl-reminder-title' + (isDelayed ? ' tl-reminder-title--delayed' : '') },
+        title,
         React.createElement('span', { className: 'tl-reminder-count' }, tr('reminder.count', { count: String(rows.length) })),
-        sectionKey === 'doneThisWeek' && React.createElement('span', { className: 'tl-reminder-count' },
+        isDoneThisWeek && React.createElement('span', { className: 'tl-reminder-count' },
           tr('reminder.workloadTotal', { hours: Math.round(totalWorkload * 100) / 100 }))),
       React.createElement('div', { className: 'tl-table-wrap tl-table-wrap--scroll-x' },
         React.createElement('div', { style: { width: totalWidth + 240, minWidth: '100%' } },
@@ -596,10 +614,13 @@ export function ReminderView(props: Props) {
                     title: t('sort.cycle'),
                     onClick: (e: React.MouseEvent) => {
                       e.stopPropagation();
-                      setSectionSort(prev => ({
-                        ...prev,
-                        [sectionKey]: prev[sectionKey] === 'none' ? 'asc' : prev[sectionKey] === 'asc' ? 'desc' : 'none',
-                      }));
+                      setSectionSort(prev => {
+                        const current = prev[category.id] ?? 'asc';
+                        return {
+                          ...prev,
+                          [category.id]: current === 'none' ? 'asc' : current === 'asc' ? 'desc' : 'none',
+                        };
+                      });
                     },
                   }, sort === 'asc' ? '▲' : sort === 'desc' ? '▼' : '⇅'),
                   React.createElement('span', {
@@ -611,7 +632,7 @@ export function ReminderView(props: Props) {
                   })))))),
           React.createElement('tbody', null,
             rows.map(r => {
-              return React.createElement('tr', { key: r.id, className: 'tl-row' + (variant === 'delayed' ? ' tl-row--delayed' : ''), style: { height: rowHeight } },
+              return React.createElement('tr', { key: r.id, className: 'tl-row' + (isDelayed ? ' tl-row--delayed' : ''), style: { height: rowHeight } },
                 visibleColumns.map(id => {
                   const cell = renderCell(r, id);
                   const left = stickyLeft[id];
@@ -648,16 +669,19 @@ export function ReminderView(props: Props) {
         React.createElement('div', { className: 'tl-grow' }),
         React.createElement('span', { className: 'tl-hint' }, t('reminder.scope')),
         React.createElement('button', {
+          className: 'tl-btn' + (showCategorySettings ? ' tl-btn--active' : ''),
+          onClick: () => setShowCategorySettings(v => !v),
+        }, t('reminderCategory.open')),
+        React.createElement('button', {
           className: 'tl-btn' + (showPageSettings ? ' tl-btn--active' : ''),
           onClick: () => setShowPageSettings(v => !v),
         }, t('actions.pageSettings')),
       ),
       notice && React.createElement('div', { className: 'tl-notice' + (notice.error ? ' tl-notice--error' : ''), style: { margin: '8px 12px 0' }, onClick: () => setNotice(null) }, notice.text),
       React.createElement('div', { className: 'tl-reminder-scroll' },
-        renderSection('reminder.thisWeek', 'thisWeek', thisWeekRows),
-        renderSection('reminder.nextWeek', 'nextWeek', nextWeekRows),
-        renderSection('reminder.delayed', 'delayed', delayedRows, 'delayed'),
-        renderSection('reminder.doneThisWeek', 'doneThisWeek', doneRows),
+        visibleSections.length === 0
+          ? React.createElement('div', { className: 'tl-empty' }, t('reminderCategory.empty'))
+          : visibleSections.map(section => renderSection(section.category, section.rows)),
       ),
     ),
     showPageSettings && React.createElement(PageSettingsModal, {
@@ -674,6 +698,16 @@ export function ReminderView(props: Props) {
       onMoveType: moveType,
       onResetTypeOrder: resetTypeOrder,
       onClose: () => setShowPageSettings(false),
+    }),
+    showCategorySettings && React.createElement(ReminderCategoryModal, {
+      t,
+      categories: reminderCategories,
+      taskTypes: typeOptions,
+      tags: tagOptions,
+      leafRows,
+      today,
+      onSave: setReminderCategories,
+      onClose: () => setShowCategorySettings(false),
     }),
     drawer && React.createElement(TaskDetailDrawer, {
       t,

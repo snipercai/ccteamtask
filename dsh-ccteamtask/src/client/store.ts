@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { createDefaultReminderCategories, type ReminderCategory } from './reminderCategories';
 import { onStorageUserChange, scopedGetItem, scopedRemoveItem, scopedSetItem } from './userStorage';
 
 const TABLE_PREFS_KEY = 'dsh-ccteamtask:table-prefs';
@@ -25,6 +26,8 @@ interface TablePrefsState {
   rowHeight: number;
   /** 台账页面缩放比例，1 表示 100%。 */
   pageZoom: number;
+  /** 待办提醒分类配置（内置改名/显隐/排序与自定义筛选分类）。 */
+  reminderCategories: ReminderCategory[];
   setColumnSizing: (sizing: Record<string, number> | ((prev: Record<string, number>) => Record<string, number>)) => void;
   setColumnVisibility: (visibility: Record<string, boolean> | ((prev: Record<string, boolean>) => Record<string, boolean>)) => void;
   setFrozenCount: (count: number) => void;
@@ -32,12 +35,13 @@ interface TablePrefsState {
   setFontSize: (size: number) => void;
   setRowHeight: (height: number) => void;
   setPageZoom: (zoom: number) => void;
+  setReminderCategories: (categories: ReminderCategory[]) => void;
   reset: () => void;
 }
 
 type TablePrefsValues = Pick<
   TablePrefsState,
-  'columnSizing' | 'columnVisibility' | 'frozenCount' | 'reminderFrozenCount' | 'fontSize' | 'rowHeight' | 'pageZoom'
+  'columnSizing' | 'columnVisibility' | 'frozenCount' | 'reminderFrozenCount' | 'fontSize' | 'rowHeight' | 'pageZoom' | 'reminderCategories'
 >;
 
 const DEFAULT_PREFS: TablePrefsValues = {
@@ -48,6 +52,7 @@ const DEFAULT_PREFS: TablePrefsValues = {
   fontSize: 12,
   rowHeight: 40,
   pageZoom: 1,
+  reminderCategories: createDefaultReminderCategories(),
 };
 
 /** 兼容 TanStack 的函数式 Updater。 */
@@ -69,6 +74,7 @@ export const useTablePrefs = create<TablePrefsState>()(
       setFontSize: size => set({ fontSize: size }),
       setRowHeight: height => set({ rowHeight: height }),
       setPageZoom: zoom => set({ pageZoom: zoom }),
+      setReminderCategories: reminderCategories => set({ reminderCategories }),
       reset: () => set({ columnSizing: {}, columnVisibility: {}, fontSize: 12, rowHeight: 40, pageZoom: 1 }),
     }),
     {
@@ -82,6 +88,7 @@ export const useTablePrefs = create<TablePrefsState>()(
         fontSize: s.fontSize,
         rowHeight: s.rowHeight,
         pageZoom: s.pageZoom,
+        reminderCategories: s.reminderCategories,
       }),
     },
   ),

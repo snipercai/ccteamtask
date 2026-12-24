@@ -141,7 +141,7 @@ node build.mjs                                                         # 产出 
 | [ccteamtask/docs/development-guide.md](ccteamtask/docs/development-guide.md) | 后端开发指南（环境、结构、已验证命令、API 速查与调试约定） |
 | [ccteamtask/docs/test-plan.md](ccteamtask/docs/test-plan.md) | 后端测试计划与执行情况 |
 | [ccteamtask/docs/deployment-guide.md](ccteamtask/docs/deployment-guide.md) | 后端离线打包、本地/Docker/K8s 部署、备份与运维说明 |
-| [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（含部署载体与离线发布决策 `0001`） |
+| [ccteamtask/docs/decisions/README.md](ccteamtask/docs/decisions/README.md) | 后端模块技术决策记录（`0001` 部署载体与离线发布、`0002` 在线备份恢复、`0003` 全局任务类型、`0004` 客户端生成展示编号） |
 | [dsh-ccteamtask/docs/README.md](dsh-ccteamtask/docs/README.md) | 前端模块文档说明 |
 | [dsh-ccteamtask/docs/functional-requirements.md](dsh-ccteamtask/docs/functional-requirements.md) | 前端功能需求（v1）：团队协作、用户管理、个人台账与验收要点 |
 | [dsh-ccteamtask/docs/design-overview.md](dsh-ccteamtask/docs/design-overview.md) | 前端模块设计概览（定位、目标、文档导航与限制） |
@@ -150,5 +150,6 @@ node build.mjs                                                         # 产出 
 | [dsh-ccteamtask/docs/development-guide.md](dsh-ccteamtask/docs/development-guide.md) | 前端开发指南（结构、构建与打包校验、启动/同步行为、开发约束） |
 | [dsh-ccteamtask/docs/test-plan.md](dsh-ccteamtask/docs/test-plan.md) | 前端测试计划（构建/打包校验已通过，界面手工验收待执行） |
 | [dsh-ccteamtask/docs/deployment-guide.md](dsh-ccteamtask/docs/deployment-guide.md) | 前端插件部署与 npm 发布指南（含安装、升级回滚） |
-| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定 |
+| [dsh-ccteamtask/docs/decisions/README.md](dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类、`0005` 顶部统计与提醒） |
+| [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定与公共决策（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移） |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |

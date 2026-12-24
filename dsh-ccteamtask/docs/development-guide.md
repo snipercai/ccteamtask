@@ -62,7 +62,7 @@
 | 安装依赖 | `npm install --legacy-peer-deps` | `dsh-ccteamtask/` | 已验证 |
 | 构建插件 | `node build.mjs` → `lib/client.js`（构建产物提交） | `dsh-ccteamtask/` | 已验证（构建通过） |
 | 生成 API 类型 | 后端启动后 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`（或传入导出的 openapi.json 文件） | `dsh-ccteamtask/` | 已验证 |
-| 打包清单校验 | `npm pack --dry-run`（当前 18 个文件，含 `docs/` 下 10 篇文档与决策记录，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
+| 打包清单校验 | `npm pack --dry-run`（当前 22 个文件，含 `docs/` 下 14 篇文档与决策记录，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
 | 前端自动化单测 | 无测试框架配置 | — | 未配置 |
 | 插件安装调试 | 按[部署与 npm 发布指南](deployment-guide.md)独立安装 | — | 待执行（本机 DSH profile 未被修改，本机未检测到 `dsh` 命令） |
 | 界面手工验收 | 按[前端测试计划](test-plan.md)逐项验收 | DSH 宿主 | 未执行 |

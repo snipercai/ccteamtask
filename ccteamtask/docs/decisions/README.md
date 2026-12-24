@@ -10,6 +10,9 @@
 |---|---|
 | `README.md` | 本目录说明 |
 | [`0001-deployment-offline-release.md`](0001-deployment-offline-release.md) | 部署载体与离线生产发布决策：支持本地/Docker/K8s 单进程单副本部署与离线发布包，修订设计方案中 Docker/K8s 排除表述 |
+| [`0002-online-backup-restore.md`](0002-online-backup-restore.md) | 在线数据库备份/恢复与自动备份运维模型：在线备份 API、维护独占门控恢复、`pre_restore` 安全备份、独立 `operations.jsonl`、每日调度与旧备份保留清理 |
+| [`0003-global-task-types.md`](0003-global-task-types.md) | 团队任务类型改为全局元数据：`task_types` 表与 11 个预置类型、增删改权限、引用校验、审计与个人本地类型目录分离 |
+| [`0004-client-generated-task-code.md`](0004-client-generated-task-code.md) | 展示用任务编号 `code` 改由客户端生成：服务端必填/全局唯一校验、可编辑不级联、迁移 `003` 重排存量编号，与内部统一 ID 分离 |
 
 ## 3. 编写与维护要求
 

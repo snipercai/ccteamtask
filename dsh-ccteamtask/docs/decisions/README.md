@@ -7,6 +7,10 @@
 | 编号 | 文件 | 主题 | 状态 |
 |---|---|---|---|
 | `dsh-ccteamtask-0001` | [`0001-team-ledger-reuse-personal.md`](0001-team-ledger-reuse-personal.md) | 团队台账页复刻个人台账页全部功能并纳入团队导入导出 | 已采纳 |
+| `dsh-ccteamtask-0002` | [`0002-reminder-dual-ledger-edit.md`](0002-reminder-dual-ledger-edit.md) | 待办提醒聚合双台账并复用团队任务编辑 | 已采纳 |
+| `dsh-ccteamtask-0003` | [`0003-gitlab-per-ledger-sync.md`](0003-gitlab-per-ledger-sync.md) | GitLab 同步按台账独立配置与团队单向备份 | 已采纳 |
+| `dsh-ccteamtask-0004` | [`0004-reminder-category-config.md`](0004-reminder-category-config.md) | 待办提醒分类按用户本地可配置 | 已采纳 |
+| `dsh-ccteamtask-0005` | [`0005-topbar-config.md`](0005-topbar-config.md) | 顶部统计与提醒栏按用户本地可配置 | 已采纳 |
 
 ## 约定
 

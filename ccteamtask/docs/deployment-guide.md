@@ -530,7 +530,9 @@ curl -fsS http://127.0.0.1:8000/health
 ## 13. 参考资料
 
 - [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)
+- [`decisions/README.md`](decisions/README.md)
 - [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)
+- [`decisions/0002-online-backup-restore.md`](decisions/0002-online-backup-restore.md)
 - [`design-overview.md`](design-overview.md)
 - [`functional-requirements.md`](functional-requirements.md)
 - [`architecture.md`](architecture.md)

@@ -122769,14 +122769,21 @@ function formatBytes2(bytes) {
 }
 
 // src/client/chat/context.ts
-var FULL_SNAPSHOT_MAX_CHARS = 12e3;
-var DELTA_MAX_CHARS = 6e3;
-var FULL_REFRESH_TURNS = 6;
+var RELATED_DETAIL_MAX_CHARS = 3e3;
+var RELATED_DETAIL_MAX_ROWS = 20;
+var LIST_PROJECTION_MAX_CHARS = 3500;
+var LIST_PROJECTION_MAX_ROWS = 60;
+var DELTA_MAX_CHARS = 2e3;
+var RECENT_FALLBACK_ROWS = 8;
 var SNAPSHOT_CACHE_PREFIX = "dsh-ccteamtask:chat-snapshot:";
 var USER_QUESTION_MARKER = "<<<USER_QUESTION>>>";
 var TEXT_MAX = 80;
-var GLOBAL_HINTS = ["\u6240\u6709", "\u5168\u90E8", "\u6BCF\u4E2A", "\u54EA\u4E9B", "\u591A\u5C11", "\u5217\u51FA", "\u7EDF\u8BA1", "\u5206\u522B", "\u6C47\u603B"];
-var FIELD_GLOSSARY = "\u5B57\u6BB5\u5BF9\u7167\uFF1Ai=id, t=taskId, p=parentId, ty=taskType, n=name, o=owner, c=coOwner, s=status, pd=plannedDate, ad=actualDate, w=workload, pr=progress, rk=riskNext, dv=deliverable, tg=taskTag, u=lastUpdated, dl=\u5EF6\u671F\u5929\u6570\uFF08-1 \u8868\u793A\u65E5\u671F\u5F85\u8865\uFF09";
+var LIST_HINT_RE = /列出|清单|列表|哪些|明细|所有|全部|每个|分别|有哪些/;
+var STAT_HINT_RE = /多少|统计|分布|占比|汇总|总览|概况|数量|几个/;
+var MODIFY_VERB_RE = /(修改|更新|删除|新增|新建|创建|添加|批量|指派|标记为|标记成|标记一下|改为|改成|设置为|设为|更新为|调整为|变更为|填写|补充|调整|撤销)/;
+var SMALL_TALK_RE = /^\s*(你好|您好|hi|hello|嗨|哈喽|在吗|谢谢|感谢|好的|ok|okay|嗯|收到)[!！。.,，?\s]*$/i;
+var ASSIGNMENT_TAIL_RE = /(?:标记为|标记成|改为|改成|设置为|设为|更新为|调整为|变更为|命名为)[\s\S]*$/;
+var FIELD_GLOSSARY = "\u5B57\u6BB5\u5BF9\u7167\uFF1Ai=id, t=taskId, p=parentId, ty=taskType, n=name, o=owner, c=coOwner, s=status, pd=plannedDate, ad=actualDate, w=workload, pr=progress, rk=riskNext, dv=deliverable, tg=taskTag, u=lastUpdated, dl=\u5EF6\u671F\u5929\u6570\uFF08-1 \u8868\u793A\u65E5\u671F\u5F85\u8865\uFF09\uFF0Cchg=\u672C\u8F6E\u53D8\u5316\u7684\u5B57\u6BB5\uFF08\u503C\u4E3A null \u8868\u793A\u88AB\u6E05\u7A7A\uFF09";
 function clip2(value) {
   const text3 = (value ?? "").trim();
   if (!text3) return null;
@@ -122811,14 +122818,64 @@ function compactRow(record) {
   else if (record.isDelayed === "\u5F85\u8865") row.dl = -1;
   return row;
 }
+function coreRow(record) {
+  const row = {};
+  putText(row, "t", record.taskId);
+  if (!row.t) putText(row, "i", record.id);
+  putText(row, "ty", record.taskType);
+  putText(row, "n", record.name);
+  putText(row, "o", record.owner);
+  putText(row, "s", record.status);
+  putText(row, "pd", record.plannedDate);
+  putText(row, "ad", record.actualDate);
+  if (record.workload !== null && record.workload !== void 0) row.w = record.workload;
+  putText(row, "tg", record.taskTag);
+  if (record.isDelayed === "\u662F") row.dl = record.delayDays;
+  else if (record.isDelayed === "\u5F85\u8865") row.dl = -1;
+  return row;
+}
+function formatDate4(date) {
+  const y = date.getFullYear();
+  const m2 = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m2}-${d}`;
+}
+function shiftDate2(dateText, days2) {
+  const date = parseDate(dateText);
+  if (!date) return dateText;
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate() + days2);
+  return formatDate4(next);
+}
+function weekRangeOf(dateText, offsetWeeks = 0) {
+  const date = parseDate(dateText);
+  if (!date) return null;
+  const offset = (date.getDay() + 6) % 7;
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset + offsetWeeks * 7);
+  const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
+  return [formatDate4(monday), formatDate4(sunday)];
+}
+function monthRangeOf(dateText, offsetMonths = 0) {
+  const date = parseDate(dateText);
+  if (!date) return null;
+  const first = new Date(date.getFullYear(), date.getMonth() + offsetMonths, 1);
+  const last = new Date(date.getFullYear(), date.getMonth() + offsetMonths + 1, 0);
+  return [formatDate4(first), formatDate4(last)];
+}
 function formatDistribution(counts, label, limit) {
   const entries = Object.entries(counts).filter(([, value]) => value > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (entries.length === 0) return "\u65E0";
   const text3 = entries.slice(0, limit).map(([key, value]) => `${label(key)} ${value}`).join("\uFF0C");
   return entries.length > limit ? `${text3}\uFF0C\u5176\u4F59\u7701\u7565` : text3;
 }
+function isOpenStatus(status) {
+  return status !== "\u5DF2\u5B8C\u6210" && status !== "\u53D6\u6D88";
+}
+function inDateRange(value, start2, end2) {
+  return Boolean(value) && value >= start2 && value <= end2;
+}
 function buildSummary(records, today) {
-  const stats = buildStats(records.filter((record) => record.isLeaf));
+  const leafs = records.filter((record) => record.isLeaf);
+  const stats = buildStats(leafs);
   const statusText = TASK_STATUSES.map((status) => `${status} ${stats.statusCounts[status] ?? 0}`).join("\uFF0C");
   const ownerText = formatDistribution(
     stats.ownerCounts,
@@ -122830,17 +122887,49 @@ function buildSummary(records, today) {
     (tag) => tag === "__untagged__" ? "\u65E0\u6807\u7B7E" : tag,
     20
   );
+  const todayRange = [today, today];
+  const week = weekRangeOf(today) ?? todayRange;
+  const nextWeek = weekRangeOf(today, 1) ?? todayRange;
+  const windowCount = (range, openOnly) => leafs.filter(
+    (record) => inDateRange(record.plannedDate, range[0], range[1]) && (!openOnly || isOpenStatus(record.status))
+  ).length;
+  const timeText = [
+    `\u4ECA\u5929 ${windowCount(todayRange, false)}\uFF08\u672A\u5B8C\u6210 ${windowCount(todayRange, true)}\uFF09`,
+    `\u672C\u5468 ${windowCount(week, false)}\uFF08\u672A\u5B8C\u6210 ${windowCount(week, true)}\uFF09`,
+    `\u4E0B\u5468 ${windowCount(nextWeek, false)}\uFF08\u672A\u5B8C\u6210 ${windowCount(nextWeek, true)}\uFF09`
+  ].join("\uFF1B");
   return [
     `\u53F0\u8D26\u5171 ${records.length} \u6761\u4EFB\u52A1\uFF0C\u5176\u4E2D\u53F6\u5B50\u4EFB\u52A1 ${stats.leaf} \u6761\u3002`,
+    `\u72B6\u6001\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${statusText}\u3002`,
+    `\u5EF6\u671F ${stats.delayed} \u6761\uFF1B\u65E5\u671F\u5F85\u8865 ${stats.delayCounts["\u5F85\u8865"]} \u6761\uFF1B\u7D2F\u8BA1\u5DE5\u4F5C\u91CF ${stats.workload} \u5C0F\u65F6\u3002`,
+    `\u8BA1\u5212\u5B8C\u6210\u65F6\u95F4\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${timeText}\u3002`,
+    `\u8D1F\u8D23\u4EBA\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${ownerText}\u3002`,
+    `\u6807\u7B7E\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${tagText}\u3002`,
+    `\u4ECA\u5929\u65E5\u671F\uFF1A${today}\u3002`
+  ].join("\n");
+}
+function buildMatchedSummary(records, today) {
+  const leafs = records.filter((record) => record.isLeaf);
+  const stats = buildStats(leafs);
+  const statusText = TASK_STATUSES.map((status) => `${status} ${stats.statusCounts[status] ?? 0}`).join("\uFF0C");
+  const ownerText = formatDistribution(
+    stats.ownerCounts,
+    (owner) => owner === "__unassigned__" ? "\u672A\u5206\u914D" : owner,
+    15
+  );
+  const tagText = formatDistribution(
+    stats.tagCounts,
+    (tag) => tag === "__untagged__" ? "\u65E0\u6807\u7B7E" : tag,
+    10
+  );
+  return [
+    `\u672C\u8F6E\u6761\u4EF6\u5339\u914D ${records.length} \u6761\u4EFB\u52A1\uFF08\u5176\u4E2D\u53F6\u5B50 ${leafs.length} \u6761\uFF09\u3002`,
     `\u72B6\u6001\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${statusText}\u3002`,
     `\u5EF6\u671F ${stats.delayed} \u6761\uFF1B\u65E5\u671F\u5F85\u8865 ${stats.delayCounts["\u5F85\u8865"]} \u6761\uFF1B\u7D2F\u8BA1\u5DE5\u4F5C\u91CF ${stats.workload} \u5C0F\u65F6\u3002`,
     `\u8D1F\u8D23\u4EBA\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${ownerText}\u3002`,
     `\u6807\u7B7E\u5206\u5E03\uFF08\u53F6\u5B50\u53E3\u5F84\uFF09\uFF1A${tagText}\u3002`,
     `\u4ECA\u5929\u65E5\u671F\uFF1A${today}\u3002`
   ].join("\n");
-}
-function hasGlobalHint(text3) {
-  return GLOBAL_HINTS.some((hint) => text3.includes(hint));
 }
 function containsField(userText, value) {
   const chars = Array.from((value ?? "").trim());
@@ -122853,44 +122942,109 @@ function containsField(userText, value) {
   }
   return false;
 }
-function isHit(record, userText, allowStatus) {
+function matchesField(record, text3) {
   const taskId = (record.taskId ?? "").trim();
-  if (taskId && userText.includes(taskId)) return true;
-  if (containsField(userText, record.name)) return true;
-  if (containsField(userText, record.owner)) return true;
-  if (containsField(userText, record.coOwner)) return true;
-  if (splitTaskTags(record.taskTag).some((tag) => containsField(userText, tag))) return true;
-  if (allowStatus && userText.includes(record.status)) return true;
+  if (taskId && text3.toLowerCase().includes(taskId.toLowerCase())) return true;
+  if (containsField(text3, record.name)) return true;
+  if (containsField(text3, record.owner)) return true;
+  if (containsField(text3, record.coOwner)) return true;
+  if (splitTaskTags(record.taskTag).some((tag) => containsField(text3, tag))) return true;
   return false;
 }
-function collectHitIds(records, userText) {
-  const allowStatus = hasGlobalHint(userText);
-  const hitIds = /* @__PURE__ */ new Set();
-  for (const record of records) {
-    if (isHit(record, userText, allowStatus)) hitIds.add(record.id);
-  }
-  return hitIds;
+function hasModifyIntent(text3) {
+  if (MODIFY_VERB_RE.test(text3)) return true;
+  if (/(?:帮我|请|麻烦)[\s\S]{0,16}(?:完成|删掉|新增|新建|添加|创建)/.test(text3)) return true;
+  if (/(?:把|将)[\s\S]{0,50}(?:标记|改|删|调整|完成|暂停|取消|启动|更新)\s*[。.!！]?$/.test(text3)) return true;
+  return false;
 }
-function orderByPriority(records, userText) {
-  const byId = new Map(records.map((record) => [record.id, record]));
-  const hitIds = collectHitIds(records, userText);
-  const ancestorIds = /* @__PURE__ */ new Set();
-  for (const id of hitIds) {
-    let current = byId.get(id)?.parentId ?? null;
-    while (current && !ancestorIds.has(current)) {
-      ancestorIds.add(current);
-      current = byId.get(current)?.parentId ?? null;
-    }
+function extractFilters(text3, today) {
+  const statuses = /* @__PURE__ */ new Set();
+  let notDone = false;
+  const cleaned = text3.replace(/未延期|没有延期|不延期|未逾期|没有逾期/g, "");
+  if (/未完成|没完成|未结束|未做完|待完成/.test(cleaned)) notDone = true;
+  if (/已完成|已结束|已做完/.test(cleaned)) statuses.add("\u5DF2\u5B8C\u6210");
+  if (/待启动|未开始|未启动/.test(cleaned)) statuses.add("\u5F85\u542F\u52A8");
+  if (/进行中|正在做|在做/.test(cleaned)) statuses.add("\u8FDB\u884C\u4E2D");
+  if (/暂停/.test(cleaned)) statuses.add("\u6682\u505C");
+  if (/取消|已取消/.test(cleaned)) statuses.add("\u53D6\u6D88");
+  const delay = /* @__PURE__ */ new Set();
+  if (/延期|逾期|超期|拖期/.test(cleaned)) delay.add("\u662F");
+  if (/待补|缺日期|日期待补/.test(cleaned)) delay.add("\u5F85\u8865");
+  const dates = [];
+  const dateRe = /\d{4}-\d{2}-\d{2}/g;
+  let match;
+  while ((match = dateRe.exec(text3)) !== null) {
+    if (parseDate(match[0])) dates.push(match[0]);
   }
-  const rank = (record) => {
-    if (hitIds.has(record.id)) return 0;
-    if (ancestorIds.has(record.id)) return 1;
-    return record.isLeaf ? 2 : 3;
-  };
+  const ranges = [];
+  if (/今天|今日/.test(cleaned)) ranges.push([today, today]);
+  if (/明天|明日/.test(cleaned)) {
+    const next = shiftDate2(today, 1);
+    ranges.push([next, next]);
+  }
+  if (/昨天|昨日/.test(cleaned)) {
+    const prev = shiftDate2(today, -1);
+    ranges.push([prev, prev]);
+  }
+  const week = weekRangeOf(today);
+  const nextWeek = weekRangeOf(today, 1);
+  const lastWeek = weekRangeOf(today, -1);
+  if (/本周|这周|本星期|这个星期/.test(cleaned) && week) ranges.push(week);
+  if (/下周|下星期|下个星期/.test(cleaned) && nextWeek) ranges.push(nextWeek);
+  if (/上周|上星期|上个星期/.test(cleaned) && lastWeek) ranges.push(lastWeek);
+  const month = monthRangeOf(today);
+  const nextMonth = monthRangeOf(today, 1);
+  if (/本月|这个月/.test(cleaned) && month) ranges.push(month);
+  if (/下月|下个月/.test(cleaned) && nextMonth) ranges.push(nextMonth);
+  const useActual = !/计划|到期|截止|应完成/.test(cleaned) && /(?:今天|今日|明天|昨天|本周|这周|上周|本月|这个月)(?:完成|做完|交付)/.test(cleaned);
+  return { statuses, notDone, delay, date: { dates, ranges, useActual } };
+}
+function hasDateFilter(filter2) {
+  return filter2.dates.length > 0 || filter2.ranges.length > 0;
+}
+function hasAnyFilters(filters) {
+  return filters.statuses.size > 0 || filters.notDone || filters.delay.size > 0 || hasDateFilter(filters.date);
+}
+function matchesFilters(record, filters) {
+  if (filters.statuses.size > 0 || filters.notDone) {
+    const statusHit = filters.statuses.has(record.status) || filters.notDone && isOpenStatus(record.status);
+    if (!statusHit) return false;
+  }
+  if (filters.delay.size > 0) {
+    const delayed = record.isDelayed === "\u662F" ? "\u662F" : record.isDelayed === "\u5F85\u8865" ? "\u5F85\u8865" : null;
+    if (!delayed || !filters.delay.has(delayed)) return false;
+  }
+  if (hasDateFilter(filters.date)) {
+    const value = filters.date.useActual ? record.actualDate : record.plannedDate;
+    if (!value) return false;
+    const dateHit = filters.date.dates.includes(value) || filters.date.ranges.some(([start2, end2]) => value >= start2 && value <= end2);
+    if (!dateHit) return false;
+  }
+  return true;
+}
+function orderMatches(records, text3) {
+  const exactIds = /* @__PURE__ */ new Set();
+  for (const record of records) {
+    const taskId = (record.taskId ?? "").trim();
+    if (taskId && text3.toLowerCase().includes(taskId.toLowerCase())) exactIds.add(record.id);
+    else if (containsField(text3, record.name)) exactIds.add(record.id);
+  }
   return [...records].sort((a, b) => {
-    const ra = rank(a);
-    const rb2 = rank(b);
+    const ra = exactIds.has(a.id) ? 0 : 1;
+    const rb2 = exactIds.has(b.id) ? 0 : 1;
     if (ra !== rb2) return ra - rb2;
+    const au = a.lastUpdated ?? "";
+    const bu = b.lastUpdated ?? "";
+    if (au !== bu) {
+      if (!au) return 1;
+      if (!bu) return -1;
+      return bu.localeCompare(au);
+    }
+    return a.id.localeCompare(b.id);
+  });
+}
+function orderRecent(records) {
+  return [...records].sort((a, b) => {
     const au = a.lastUpdated ?? "";
     const bu = b.lastUpdated ?? "";
     if (au !== bu) {
@@ -122909,19 +123063,19 @@ function fnv1a(text3) {
   }
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
-function signatureOf(record) {
-  return fnv1a(JSON.stringify(compactRow(record)));
-}
-function selectFull(records, userText) {
-  const ordered = orderByPriority(records, userText);
+function selectRows(ordered, rowOf, maxChars, maxRows) {
   const rows = [];
   const selected = [];
   let size = 2;
   let truncated = false;
   for (const record of ordered) {
-    const row = compactRow(record);
+    if (rows.length >= maxRows) {
+      truncated = true;
+      break;
+    }
+    const row = rowOf(record);
     const cost = JSON.stringify(row).length + (rows.length === 0 ? 0 : 1);
-    if (size + cost > FULL_SNAPSHOT_MAX_CHARS) {
+    if (size + cost > maxChars) {
       truncated = true;
       break;
     }
@@ -122939,15 +123093,16 @@ function readCache(sessionId) {
     const raw = scopedGetItem(cacheKey(sessionId));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || parsed.v !== 1 || typeof parsed.turnsSinceFull !== "number" || typeof parsed.sent !== "object" || parsed.sent === null || !Array.isArray(parsed.known)) {
+    if (!parsed || parsed.v !== 2 || typeof parsed.sent !== "object" || parsed.sent === null || !Array.isArray(parsed.known)) {
       return null;
     }
-    return {
-      v: 1,
-      sent: parsed.sent,
-      known: parsed.known,
-      turnsSinceFull: parsed.turnsSinceFull
-    };
+    const sent = {};
+    for (const [id, entry] of Object.entries(parsed.sent)) {
+      if (entry && typeof entry === "object" && typeof entry.sig === "string" && entry.row && typeof entry.row === "object") {
+        sent[id] = { sig: entry.sig, row: entry.row };
+      }
+    }
+    return { v: 2, sent, known: parsed.known };
   } catch {
     return null;
   }
@@ -122958,89 +123113,258 @@ function writeCache(sessionId, cache) {
 function clearSnapshotCache(sessionId) {
   scopedRemoveItem(cacheKey(sessionId));
 }
+function buildSignals(records, userText, today) {
+  const intentText = userText.replace(ASSIGNMENT_TAIL_RE, "").trim();
+  return {
+    intentText,
+    fieldHits: intentText ? records.filter((record) => matchesField(record, intentText)) : [],
+    filters: extractFilters(intentText, today),
+    listHint: LIST_HINT_RE.test(intentText),
+    statHint: STAT_HINT_RE.test(intentText),
+    modifyHint: hasModifyIntent(userText)
+  };
+}
+function buildDelta(records, prev, compactRows, signatures) {
+  const knownSet = new Set(prev.known);
+  const currentById = new Map(records.map((record) => [record.id, record]));
+  const newRecords = orderRecent(records.filter((record) => !knownSet.has(record.id)));
+  const changedRecords = orderRecent(records.filter((record) => {
+    const entry = prev.sent[record.id];
+    return Boolean(entry) && entry.sig !== signatures[record.id];
+  }));
+  const deletedEntries = Object.keys(prev.sent).filter((id) => !currentById.has(id)).map((id) => {
+    const row = prev.sent[id].row;
+    const display = row.t ?? row.i ?? id;
+    return { id, display: String(display), label: row.n ? String(row.n) : "" };
+  }).sort((a, b) => a.display.localeCompare(b.display));
+  const newItems = newRecords.map((record) => ({
+    id: record.id,
+    item: coreRow(record)
+  }));
+  const changedItems = [];
+  for (const record of changedRecords) {
+    const prevRow = prev.sent[record.id]?.row ?? {};
+    const curRow = compactRows.get(record.id) ?? compactRow(record);
+    const chg = {};
+    const keys3 = /* @__PURE__ */ new Set([...Object.keys(prevRow), ...Object.keys(curRow)]);
+    for (const key of keys3) {
+      const before = prevRow[key];
+      const after = curRow[key];
+      if (JSON.stringify(before) !== JSON.stringify(after)) {
+        chg[key] = after === void 0 ? null : after;
+      }
+    }
+    if (Object.keys(chg).length === 0) continue;
+    const item = { t: curRow.t ?? curRow.i ?? record.taskId ?? record.id };
+    if (curRow.n !== void 0) item.n = curRow.n;
+    item.chg = chg;
+    changedItems.push({ id: record.id, item });
+  }
+  const payload = {
+    new: [],
+    changed: [],
+    deleted: []
+  };
+  let size = JSON.stringify(payload).length;
+  let truncated = false;
+  let includedNew = 0;
+  let includedChanged = 0;
+  const includedIds = [];
+  const includedDeletedIds = [];
+  const tryPush = (target, item) => {
+    const cost = JSON.stringify(item).length + (target.length === 0 ? 0 : 1);
+    if (size + cost > DELTA_MAX_CHARS) {
+      truncated = true;
+      return false;
+    }
+    target.push(item);
+    size += cost;
+    return true;
+  };
+  for (const deleted of deletedEntries) {
+    if (!tryPush(payload.deleted, deleted.display)) break;
+    includedDeletedIds.push(deleted.id);
+  }
+  if (!truncated) {
+    for (const item of newItems) {
+      if (!tryPush(payload.new, item.item)) break;
+      includedIds.push(item.id);
+      includedNew += 1;
+    }
+  }
+  if (!truncated) {
+    for (const item of changedItems) {
+      if (!tryPush(payload.changed, item.item)) break;
+      includedIds.push(item.id);
+      includedChanged += 1;
+    }
+  }
+  const hasAny = newItems.length + changedItems.length + deletedEntries.length > 0;
+  if (!hasAny) {
+    return {
+      payload: "",
+      added: 0,
+      changed: 0,
+      deleted: 0,
+      truncated: false,
+      includedIds: [],
+      includedNew: 0,
+      includedChanged: 0,
+      includedDeletedIds: []
+    };
+  }
+  if (truncated && includedIds.length === 0 && includedDeletedIds.length === 0) {
+    return {
+      payload: JSON.stringify(payload),
+      added: newItems.length,
+      changed: changedItems.length,
+      deleted: deletedEntries.length,
+      truncated: true,
+      includedIds,
+      includedNew,
+      includedChanged,
+      includedDeletedIds
+    };
+  }
+  return {
+    payload: JSON.stringify(payload),
+    added: newItems.length,
+    changed: changedItems.length,
+    deleted: deletedEntries.length,
+    truncated,
+    includedIds,
+    includedNew,
+    includedChanged,
+    includedDeletedIds
+  };
+}
 function buildLedgerSnapshot(records, options = {}) {
   const sessionId = options.sessionId ?? null;
   const userText = options.userText ?? "";
   const today = options.today ?? localToday();
   const total = records.length;
   const summary = buildSummary(records, today);
+  const compactRows = /* @__PURE__ */ new Map();
   const currentSignatures = {};
-  for (const record of records) currentSignatures[record.id] = signatureOf(record);
-  if (sessionId) {
-    const prev = readCache(sessionId);
-    if (prev) {
-      const knownSet = new Set(prev.known);
-      const newIds = [];
-      const changedIds = [];
-      const deletedIds = [];
-      for (const id of Object.keys(currentSignatures)) {
-        if (!knownSet.has(id)) newIds.push(id);
-        else if (id in prev.sent && prev.sent[id] !== currentSignatures[id]) changedIds.push(id);
-      }
-      for (const id of Object.keys(prev.sent)) {
-        if (!(id in currentSignatures)) deletedIds.push(id);
-      }
-      const hitUnsentIds = [];
-      if (userText) {
-        for (const id of collectHitIds(records, userText)) {
-          if (!(id in prev.sent)) hitUnsentIds.push(id);
-        }
-      }
-      const changeCount = newIds.length + changedIds.length;
-      const tooMany = changeCount > 80 || deletedIds.length > 30 || changeCount + deletedIds.length > Math.max(1, Math.floor(total * 0.4));
-      if (prev.turnsSinceFull < FULL_REFRESH_TURNS && !tooMany) {
-        const rowIds = /* @__PURE__ */ new Set([...newIds, ...changedIds, ...hitUnsentIds]);
-        const orderedRows = orderByPriority(records, userText).filter((record) => rowIds.has(record.id));
-        const rows = orderedRows.map(compactRow);
-        const deleted = [...deletedIds].sort((a, b) => a.localeCompare(b));
-        const data = JSON.stringify({ rows, deleted });
-        if (data.length <= DELTA_MAX_CHARS) {
-          const sent = { ...prev.sent };
-          for (const id of deletedIds) delete sent[id];
-          for (const record of orderedRows) sent[record.id] = currentSignatures[record.id];
-          writeCache(sessionId, {
-            v: 1,
-            sent,
-            known: Object.keys(currentSignatures),
-            turnsSinceFull: prev.turnsSinceFull + 1
-          });
-          return {
-            mode: "delta",
-            summary,
-            data,
-            total,
-            included: rows.length,
-            added: newIds.length,
-            changed: changedIds.length,
-            deleted: deletedIds.length,
-            truncated: false,
-            sessionId
-          };
-        }
-      }
+  for (const record of records) {
+    const row = compactRow(record);
+    compactRows.set(record.id, row);
+    currentSignatures[record.id] = fnv1a(JSON.stringify(row));
+  }
+  const signals = buildSignals(records, userText, today);
+  const hasFilters = hasAnyFilters(signals.filters);
+  const hasFieldSignal = signals.fieldHits.length > 0;
+  let matched = [];
+  if (hasFieldSignal || hasFilters || signals.listHint) {
+    const base3 = hasFieldSignal ? signals.fieldHits : records;
+    matched = hasFilters ? base3.filter((record) => matchesFilters(record, signals.filters)) : base3;
+  }
+  matched = signals.modifyHint && !hasFieldSignal && !hasFilters && !signals.listHint ? [] : matched;
+  const matchedCount = matched.length;
+  const orderedMatched = orderMatches(matched, signals.intentText);
+  const statOnly = signals.statHint && !signals.listHint && !signals.modifyHint;
+  let matchedSummary = "";
+  let relatedRows = "";
+  let relatedCount = 0;
+  let detailTruncated = false;
+  let listRows = "";
+  let listCount = 0;
+  let listTruncated = false;
+  let recentRows = "";
+  let recentCount = 0;
+  const selectedIds = [];
+  if (statOnly && (hasFilters || hasFieldSignal)) {
+    matchedSummary = buildMatchedSummary(matched, today);
+  } else if (matchedCount > 0) {
+    const batchModify = signals.modifyHint && /(全部|所有|批量|每个)/.test(signals.intentText);
+    const useDetail = !signals.listHint && !batchModify && matchedCount <= RELATED_DETAIL_MAX_ROWS;
+    if (useDetail) {
+      const selection = selectRows(
+        orderedMatched,
+        compactRow,
+        RELATED_DETAIL_MAX_CHARS,
+        RELATED_DETAIL_MAX_ROWS
+      );
+      relatedCount = selection.selected.length;
+      relatedRows = selection.rows.length > 0 ? JSON.stringify(selection.rows) : "";
+      detailTruncated = selection.selected.length < matchedCount;
+      selectedIds.push(...selection.selected.map((record) => record.id));
+    } else {
+      const selection = selectRows(
+        orderedMatched,
+        coreRow,
+        LIST_PROJECTION_MAX_CHARS,
+        LIST_PROJECTION_MAX_ROWS
+      );
+      listCount = selection.selected.length;
+      listRows = selection.rows.length > 0 ? JSON.stringify(selection.rows) : "";
+      listTruncated = selection.selected.length < matchedCount;
+      selectedIds.push(...selection.selected.map((record) => record.id));
     }
+  } else if (matchedCount === 0 && !signals.modifyHint && !signals.listHint && !signals.statHint && !hasFilters && !hasFieldSignal && !SMALL_TALK_RE.test(userText.trim())) {
+    const recent = orderRecent(records).slice(0, RECENT_FALLBACK_ROWS);
+    recentCount = recent.length;
+    recentRows = recent.length > 0 ? JSON.stringify(recent.map(coreRow)) : "";
+    selectedIds.push(...recent.map((record) => record.id));
   }
-  const selection = selectFull(records, userText);
+  const prev = sessionId ? readCache(sessionId) : null;
+  let delta = "";
+  let deltaTruncated = false;
+  let added = 0;
+  let changed = 0;
+  let deleted = 0;
+  let deltaIncludedIds = [];
+  let deltaIncludedNew = 0;
+  let deltaIncludedChanged = 0;
+  let deltaIncludedDeletedIds = [];
+  if (prev) {
+    const result = buildDelta(records, prev, compactRows, currentSignatures);
+    delta = result.payload;
+    deltaTruncated = result.truncated;
+    added = result.added;
+    changed = result.changed;
+    deleted = result.deleted;
+    deltaIncludedIds = result.includedIds;
+    deltaIncludedNew = result.includedNew;
+    deltaIncludedChanged = result.includedChanged;
+    deltaIncludedDeletedIds = result.includedDeletedIds;
+  }
+  const trackIds = /* @__PURE__ */ new Set([...selectedIds, ...deltaIncludedIds]);
   if (sessionId) {
-    const sent = {};
-    for (const record of selection.selected) sent[record.id] = currentSignatures[record.id];
-    writeCache(sessionId, {
-      v: 1,
-      sent,
-      known: Object.keys(currentSignatures),
-      turnsSinceFull: 0
-    });
+    const sent = prev ? { ...prev.sent } : {};
+    for (const id of deltaIncludedDeletedIds) delete sent[id];
+    for (const id of trackIds) {
+      sent[id] = { sig: currentSignatures[id], row: compactRows.get(id) ?? {} };
+    }
+    const prevKnown = prev ? new Set(prev.known) : null;
+    const known = /* @__PURE__ */ new Set();
+    for (const id of Object.keys(currentSignatures)) {
+      if (!prevKnown || prevKnown.has(id) || trackIds.has(id)) known.add(id);
+    }
+    writeCache(sessionId, { v: 2, sent, known: [...known] });
   }
+  const included = relatedCount + listCount + recentCount + deltaIncludedNew + deltaIncludedChanged;
   return {
-    mode: "full",
+    mode: prev ? "delta" : "full",
     summary,
-    data: JSON.stringify(selection.rows),
+    matchedSummary,
+    matchedCount,
+    relatedRows,
+    relatedCount,
+    detailTruncated,
+    listRows,
+    listCount,
+    listTruncated,
+    recentRows,
+    recentCount,
+    delta,
+    deltaTruncated,
     total,
-    included: selection.rows.length,
-    added: 0,
-    changed: 0,
-    deleted: 0,
-    truncated: selection.truncated,
+    included,
+    added,
+    changed,
+    deleted,
+    truncated: detailTruncated || listTruncated || deltaTruncated,
     sessionId
   };
 }
@@ -123056,6 +123380,7 @@ function buildChatPrompt(userText, snapshot, today) {
     '- {"op":"delete","targets":[{id|taskId|name}]}',
     "\u89C4\u5219\uFF1A",
     "- \u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u53EA\u5728\u6700\u7EC8\u56DE\u7B54\u672B\u5C3E\u8F93\u51FA\u4E00\u4E2A ```ledger-actions \u52A8\u4F5C\u5757\uFF08\u5355\u6B21\u6700\u591A 50 \u6761\u52A8\u4F5C\uFF09\uFF1B\u6CA1\u6709\u4FEE\u6539\u65F6\u4E0D\u8F93\u51FA\u52A8\u4F5C\u5757\uFF1B\u4E0D\u8981\u7F16\u9020\u4EFB\u52A1 ID\u3002",
+    "- \u4FEE\u6539\u4EFB\u52A1\u65F6\u4F18\u5148\u4F7F\u7528\u660E\u7EC6\u4E2D\u7684\u4EFB\u52A1ID\uFF08t\uFF09\u4F5C\u4E3A target\uFF1B\u660E\u7EC6\u4E2D\u6CA1\u6709\u7684\u4EFB\u52A1\u4E0D\u8981\u731C\u6D4B\uFF0C\u9700\u8981\u65F6\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002",
     "- \u9700\u8981\u67E5\u8BE2\u5916\u90E8\u7F51\u9875\u3001GitHub\u3001\u672C\u673A\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u65F6\uFF0C\u53EF\u6B63\u5E38\u8C03\u7528\u5F53\u524D\u4F1A\u8BDD\u63D0\u4F9B\u7684\u5DE5\u5177\uFF08\u5982 web_search\u3001web_fetch\u3001pwsh \u7B49\uFF09\uFF1B\u4E0D\u8981\u4F7F\u7528\u5DE5\u5177\u76F4\u63A5\u4FEE\u6539\u53F0\u8D26\u6570\u636E\uFF08\u672C\u5730\u5E93\u6587\u4EF6\u6216\u5E94\u7528\u72B6\u6001\uFF09\u3002",
     "- \u9700\u8981\u5411\u7528\u6237\u8865\u5145\u786E\u8BA4\u65F6\u76F4\u63A5\u7528\u81EA\u7136\u8BED\u8A00\u63D0\u95EE\uFF0C\u4E0D\u8981\u8C03\u7528 ask_user_question\u3002",
     "- \u72B6\u6001\u53EA\u80FD\u662F \u5F85\u542F\u52A8 / \u8FDB\u884C\u4E2D / \u5DF2\u5B8C\u6210 / \u6682\u505C / \u53D6\u6D88\uFF1B\u65E5\u671F\u683C\u5F0F YYYY-MM-DD\u3002",
@@ -123063,24 +123388,55 @@ function buildChatPrompt(userText, snapshot, today) {
     "- \u5220\u9664\u7236\u4EFB\u52A1\u4F1A\u9012\u5F52\u5220\u9664\u540E\u4EE3\uFF0C\u6267\u884C\u524D\u4F1A\u7531\u7528\u6237\u786E\u8BA4\u3002",
     `- \u4ECA\u5929\u662F ${today}\u3002`,
     `- ${FIELD_GLOSSARY}`,
-    "- \u6458\u8981\u8986\u76D6\u5168\u91CF\u7EDF\u8BA1\uFF1B\u4EFB\u52A1\u660E\u7EC6\u53EF\u80FD\u53EA\u5305\u542B\u76F8\u5173\u6216\u672C\u8F6E\u53D8\u5316\u7684\u4EFB\u52A1\uFF0C\u672A\u51FA\u73B0\u7684\u4EFB\u52A1\u4E0D\u8981\u81C6\u6D4B\uFF1B\u9700\u8981\u66F4\u5B8C\u6574\u5217\u8868\u65F6\u5148\u8BF7\u7528\u6237\u6309\u8D1F\u8D23\u4EBA/\u72B6\u6001/\u6807\u7B7E/\u65F6\u95F4\u7F29\u5C0F\u8303\u56F4\u3002",
+    "- \u6458\u8981\u8986\u76D6\u5168\u91CF\u7EDF\u8BA1\uFF1B\u4EFB\u52A1\u660E\u7EC6\u662F\u672C\u8F6E\u6309\u95EE\u9898\u6216\u53D8\u5316\u9009\u53D6\u7684\u88C1\u526A\u89C6\u56FE\uFF08\u4E0D\u662F\u5168\u91CF\u6E05\u5355\uFF09\uFF0C\u672A\u51FA\u73B0\u7684\u4EFB\u52A1\u4E0D\u8981\u81C6\u6D4B\uFF1B\u9700\u8981\u66F4\u5B8C\u6574\u6E05\u5355\u65F6\u5148\u8BF7\u7528\u6237\u6309\u8D1F\u8D23\u4EBA/\u72B6\u6001/\u6807\u7B7E/\u65F6\u95F4\u7F29\u5C0F\u8303\u56F4\uFF0C\u6216\u5F15\u5BFC\u4F7F\u7528\u53F0\u8D26\u5BFC\u51FA\u3002",
+    "- \u82E5\u63D0\u793A\u67D0\u6BB5\u660E\u7EC6\u6216\u53D8\u5316\u88AB\u622A\u65AD\uFF0C\u800C\u7528\u6237\u8981\u6C42\u6279\u91CF/\u5168\u91CF\u64CD\u4F5C\u6216\u5B8C\u6574\u6E05\u5355\uFF0C\u5FC5\u987B\u5148\u53CD\u95EE\u7528\u6237\u7F29\u5C0F\u8303\u56F4\uFF0C\u4E0D\u80FD\u53EA\u5BF9\u5DF2\u63D0\u4F9B\u7684\u5B50\u96C6\u6267\u884C\u6279\u91CF\u4FEE\u6539\uFF0C\u4E5F\u4E0D\u80FD\u58F0\u79F0\u5DF2\u8986\u76D6\u5168\u90E8\u3002",
+    "- \u7EDF\u8BA1\u3001\u6570\u91CF\u3001\u5206\u5E03\u7C7B\u95EE\u9898\u53EF\u76F4\u63A5\u4F9D\u636E\u6458\u8981\u4E0E\u6761\u4EF6\u5339\u914D\u6458\u8981\u56DE\u7B54\u3002",
     "",
     "\u3010\u5168\u91CF\u6458\u8981\u3011",
     snapshot.summary,
     ""
   ];
-  if (snapshot.mode === "full") {
-    lines.push("\u3010\u53F0\u8D26\u660E\u7EC6\u3011\uFF08\u7D27\u51D1 JSON \u6570\u7EC4\uFF09", snapshot.data);
-    if (snapshot.truncated) {
-      lines.push(
-        `\u6CE8\u610F\uFF1A\u53F0\u8D26\u5171 ${snapshot.total} \u6761\uFF0C\u672C\u6B21\u660E\u7EC6\u53EA\u63D0\u4F9B ${snapshot.included} \u6761\uFF08\u5176\u4F59\u4EC5\u6C47\u603B\u7EDF\u8BA1\uFF09\uFF1B\u65E0\u6CD5\u786E\u8BA4\u7684\u4EFB\u52A1\u8BF7\u5148\u53CD\u95EE\uFF0C\u4E0D\u8981\u731C\u6D4B\u3002`
-      );
-    }
-  } else {
-    const deltaNote = snapshot.included === 0 && snapshot.deleted === 0 ? "\u3010\u672C\u8F6E\u53D8\u5316\u3011\u672C\u8F6E\u76F8\u6BD4\u4E0A\u4E00\u8F6E\u5FEB\u7167\u65E0\u53D8\u5316\uFF0C\u672A\u5217\u51FA\u7684\u4EFB\u52A1\u89C6\u4E3A\u672A\u53D8\u5316\u3002" : `\u3010\u672C\u8F6E\u53D8\u5316\u3011\u4EE5\u4E0B\u4E3A\u672C\u4F1A\u8BDD\u4E0A\u4E00\u8F6E\u540C\u6B65\u540E\u7684\u53D8\u5316\u3002\u672C\u8F6E\u63D0\u4F9B ${snapshot.included} \u6761\u4EFB\u52A1\u660E\u7EC6\uFF08\u65B0\u589E\u3001\u53D8\u66F4\u6216\u6B64\u524D\u672A\u63D0\u4F9B\uFF09\uFF1B\u5220\u9664 ${snapshot.deleted} \u6761\uFF1B\u672A\u5217\u51FA\u7684\u4EFB\u52A1\u89C6\u4E3A\u672A\u53D8\u5316\u3002`;
-    lines.push(deltaNote, snapshot.data);
+  if (snapshot.matchedSummary) {
+    lines.push("\u3010\u6761\u4EF6\u5339\u914D\u6458\u8981\u3011", snapshot.matchedSummary, "");
   }
-  lines.push("", USER_QUESTION_MARKER, userText);
+  if (snapshot.relatedRows) {
+    lines.push("\u3010\u672C\u8F6E\u76F8\u5173\u4EFB\u52A1\u3011\uFF08\u5B8C\u6574\u5B57\u6BB5\uFF0C\u6309\u76F8\u5173\u6027\u9009\u53D6\uFF09", snapshot.relatedRows, "");
+  }
+  if (snapshot.listRows) {
+    lines.push("\u3010\u672C\u8F6E\u4EFB\u52A1\u6E05\u5355\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF09", snapshot.listRows, "");
+  }
+  if (snapshot.matchedCount > 0 && (snapshot.relatedRows || snapshot.listRows || snapshot.detailTruncated || snapshot.listTruncated)) {
+    const includedCount = snapshot.relatedCount + snapshot.listCount;
+    if (snapshot.detailTruncated || snapshot.listTruncated) {
+      lines.push(
+        `\u6CE8\u610F\uFF1A\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u4EE5\u4E0A\u4EC5\u63D0\u4F9B ${includedCount} \u6761\uFF08\u5176\u4F59\u672A\u5217\u51FA\uFF09\uFF1B\u5982\u9700\u7EE7\u7EED\u6269\u5927\u8303\u56F4\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u6761\u4EF6\uFF0C\u6279\u91CF\u64CD\u4F5C\u524D\u5FC5\u987B\u786E\u8BA4\u8303\u56F4\u3002`,
+        ""
+      );
+    } else if (includedCount > 0) {
+      lines.push(`\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u5DF2\u5168\u90E8\u5217\u51FA\u3002`, "");
+    }
+  }
+  if (snapshot.recentRows) {
+    lines.push("\u3010\u6700\u8FD1\u66F4\u65B0\u7684\u4EFB\u52A1\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF0C\u4EC5\u4F9B\u53C2\u8003\uFF09", snapshot.recentRows, "");
+  }
+  if (snapshot.mode === "delta") {
+    if (!snapshot.delta) {
+      lines.push("\u3010\u672C\u8F6E\u53D8\u5316\u3011\u672C\u8F6E\u76F8\u6BD4\u4E0A\u4E00\u8F6E\u5FEB\u7167\u65E0\u53D8\u5316\u3002", "");
+    } else {
+      lines.push(
+        "\u3010\u672C\u8F6E\u53D8\u5316\u3011\u4EE5\u4E0B\u4E3A\u672C\u4F1A\u8BDD\u4E0A\u4E00\u8F6E\u540C\u6B65\u540E\u7684\u53D8\u5316\uFF08new=\u65B0\u589E\u4EFB\u52A1\u6838\u5FC3\u5B57\u6BB5\uFF1Bchanged \u4EC5\u5217\u53D8\u5316\u5B57\u6BB5 chg\uFF1Bdeleted=\u5220\u9664\u7684\u4EFB\u52A1ID\uFF09\uFF1B\u672A\u5217\u51FA\u7684\u4EFB\u52A1\u89C6\u4E3A\u672A\u53D8\u5316\u3002",
+        snapshot.delta,
+        ""
+      );
+      if (snapshot.deltaTruncated) {
+        lines.push(
+          `\u6CE8\u610F\uFF1A\u672C\u8F6E\u53D8\u5316\u8F83\u591A\uFF08\u65B0\u589E ${snapshot.added} \u6761\u3001\u53D8\u66F4 ${snapshot.changed} \u6761\u3001\u5220\u9664 ${snapshot.deleted} \u6761\uFF09\uFF0C\u4EE5\u4E0A\u4E3A\u90E8\u5206\u53D8\u5316\uFF1B\u9700\u8981\u5B8C\u6574\u53D8\u66F4\u65F6\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002`,
+          ""
+        );
+      }
+    }
+  }
+  lines.push(USER_QUESTION_MARKER, userText);
   return lines.join("\n");
 }
 
@@ -125392,7 +125748,7 @@ function LedgerChatPanel({
 var import_react35 = __toESM(require("react"), 1);
 var STORAGE_KEY2 = "dsh-ccteamtask:reminder-checks";
 var LEGACY_WEEKLY_KEYS = ["taskEntry", "rdClose", "weeklyReport", "standup", "nextFocus", "nextTopics"];
-function formatDate4(d) {
+function formatDate5(d) {
   const y = d.getFullYear();
   const m2 = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
@@ -125453,7 +125809,7 @@ function ReminderBar(props) {
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
   const weekStart = (0, import_react35.useMemo)(() => {
     const base3 = parseDate(today);
-    return base3 ? formatDate4(mondayOf3(base3)) : "";
+    return base3 ? formatDate5(mondayOf3(base3)) : "";
   }, [today]);
   const rawTopBarConfig = useTablePrefs((s) => s.topBarConfig);
   const topBarConfig = (0, import_react35.useMemo)(() => resolveTopBarConfig(rawTopBarConfig, t2), [rawTopBarConfig, t2]);
@@ -125500,7 +125856,7 @@ function ReminderBar(props) {
     return Array.from({ length: 7 }, (_, index) => {
       const date = shiftDay2(monday, index);
       return {
-        key: formatDate4(date),
+        key: formatDate5(date),
         weekdayKey: `reminderBar.weekShort.${index + 1}`,
         day: String(date.getDate()),
         isToday: index === todayIndex

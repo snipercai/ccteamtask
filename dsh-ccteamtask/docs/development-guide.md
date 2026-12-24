@@ -34,13 +34,13 @@
 | `src/client/userStorage.ts` | 新增 | 按 `userId` 隔离 `dsh-ccteamtask:*` 键与用户切换通知 |
 | `src/client/api.ts` | 新增 | fetch 封装、`ApiRequestError`、401 清 Token、`verifyLogin` |
 | `src/client/api-types.ts` | 新增 | `openapi-typescript` 生成的请求类型（响应 DTO 由服务端未声明 `response_model`，未生成） |
-| `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`）；团队任务类型 `TeamTaskDto.id/parentId` 为字符串；加载旧个人任务时缺失的 `history` 补空串（不主动写回） |
+| `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`）；个人库新增 `archive` 表与 `archivePersonalTasks`/`restorePersonalArchive`/`purgePersonalArchive`；团队任务类型 `TeamTaskDto.id/parentId` 为字符串；加载旧个人任务时缺失的 `history` 补空串（不主动写回），旧文件缺失 `archive` 按空数组兼容 |
 | `src/client/taskHistory.ts` | 新增 | 个人任务历史信息：字段差异对比、精简文案（`YYYY-MM-DD HH:mm 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析；个人台账/待办提醒的个人任务修改统一经它记录，`history` 随 17 个持久化字段参与导入导出与个人 GitLab 同步 |
 | `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
 | `src/client/team/useTeamTaskEdit.ts` | 新增 | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存、完成弹窗提交；团队台账与待办提醒共用 |
-| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`、`UsersAdminView` |
+| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`（合并团队与个人归档任务、任务来源列、恢复/历史/彻底删除）、`UsersAdminView` |
 | `src/client/team/teamImport.ts` | 新增 | 团队导入分析器与逐行 `POST /tasks` 创建（父级先建、负责人匹配、权限行校验、失败返回已成功条数） |
 | 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互 |
 
@@ -50,7 +50,7 @@
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
 - 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。
 - 两库 JSON 文件（均按 `userId` 隔离）：
-  - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）与 `sync`（个人台账 GitLab 同步基准）。
+  - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）、`sync`（个人台账 GitLab 同步基准）与 `archive`（`ArchivedPersonalTask { task, archivedAt, archiveBatch }`，本地归档任务，不参与 GitLab 同步）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存，主键为字符串任务 ID）、`kv`（`lastRev`、`taskCacheVersion`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，仅保留兼容既有文件、界面不再展示，永不上传；旧数字键不迁移不删除）。
 - 任务内部 ID 规则：`T-YYYYMMDD-XXXXXXXX`，首字符 `A-Z`、后 7 位 `A-Z2-7`；个人台账新建/导入/聊天创建由 `nextTaskId` 在本地生成并与已有 ID 避让；`validateTask` 兼容历史个人格式 `T-YYYYMMDD-NNN`（不重编码，避免破坏本地引用与 GitLab 双向同步）。团队缓存版本升级时 `syncNow` 自动触发全量同步，替换旧数字 ID 缓存。
 - 启动时 `hostStorage.ts` 先加载 `kv.json`；`openUserDbs` 加载当前用户两份文件到内存表，写操作按队列整库原子写入（临时文件 + rename）。切换用户时关闭旧内存库并加载新用户文件，不删除旧文件。
@@ -75,8 +75,9 @@
 - **启动**：若 `auth` 与 `identity` 存在，先打开两库并渲染本地缓存（个人台账 + 团队缓存只读），同时异步 `GET /api/v1/me` 校验身份；校验成功记录 `me` 并执行同步（无 `lastRev` 全量，否则增量）；401 由 `api.ts` 清 `auth`/`identity`、关闭两库、打开本地 `u0` 库并回到未登录工作台；网络失败保留个人台账可用，团队台账只读并在顶部提示“服务不可用 · 团队数据只读（可能过期）”。无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示待办提醒，不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框。
 - **登录**：`LoginView` 使用 `verifyLogin`（Bearer + `credentials: 'omit'`，验证前不持久化）验证 `GET /me`，成功后保存 `auth`/`identity` 到 `kv.json`、加载 `users/u<userId>/` 两库文件、全量同步 `since=0`，并启动 30s 定时 + 窗口 focus 增量同步。
 - **退出登录**：关闭两库连接（不清库）、清 `auth`/`identity`、打开本地 `u0` 库并回到未登录工作台（默认待办提醒，团队台账页显示登录提示）。
-- **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；写操作成功后用响应 DTO 更新缓存（归档响应为墓碑则移除缓存）；归档/删除任务不删 `taskExt`。
-- **409 冲突**：抽屉保存、指派弹窗、归档恢复遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；写操作成功后用响应 DTO 更新缓存（归档响应为墓碑则移除缓存）；彻底删除团队归档任务调用 `purgeTeamTask`（`DELETE /api/v1/archive/:id`），不写活跃缓存；归档/删除任务不删 `taskExt`。
+- **409 冲突**：抽屉保存、指派弹窗、归档恢复与彻底删除遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **个人归档**：个人台账批量删除与对话助手删除通过 `archivePersonalTasks` 移入 `archive` 表（同批共享 `archiveBatch`）；归档页按批次恢复（父任务仍归档时拒绝）或递归彻底删除；活跃视图仅读 `tasks`，归档不参与 GitLab 同步。
 - **Token 安全**：输入框 `type=password`，提供显示/隐藏与“清除”（同时清理本地凭据）；Token 不进入 URL query、`console.log`、错误上报或 fetch query 参数。
 - **权限提示**：`team/perm.ts` 仅按服务端同口径计算按钮显隐；真实权限以服务端 `permissions.py` 为准。
 - **我的台账（已移除）**：原“我的台账”Tab 页与 `MyLedgerView` 已删除；`taskExt` 数据结构与既有本地数据保留（不迁移、不删除、永不上传），不再提供界面查看/编辑。
@@ -148,3 +149,4 @@
 | 2026-12-24 | 个人台账任务新增持久化字段 `history`（历史信息）：新增 `taskHistory.ts` 统一生成精简修改记录（`时间 修改 字段：旧→新`）；接入行内编辑、完成弹窗、抽屉保存、删除标签联动与对话助手修改；个人台账新增只读「历史信息」列（显示最新一条、悬停看全部）与抽屉完整历史区；`history` 纳入导入导出与个人 GitLab 同步，旧文件缺失按空串兼容；团队台账与待办提醒列不变 |
 | 2026-12-24 | 统一任务内部 ID：`nextTaskId` 改为 `T-YYYYMMDD-XXXXXXXX`（`crypto.getRandomValues`，避让已有 ID），导入自动生成复用；`validateTask` 接受新格式与个人历史 `T-YYYYMMDD-NNN`；团队任务 DTO/缓存/API 全链路改字符串 ID，新增 `kv.taskCacheVersion=2` 触发旧缓存全量刷新，`api-types.ts` 同步字符串 `task_id`/`parent_id` |
 | 2026-12-24 | 备份恢复页交互修复：补全危险按钮悬停样式避免恢复按钮悬停“消失”；快照详情“恢复模式”移除 `.tl-field` 错位样式并约束单选按钮宽度；页面挂载时始终发起真实请求并以结果维护可达状态，不再被过期 `online` 标记阻断，刷新按钮仅在加载中禁用 |
+| 2026-12-24 | 归档页支持双台账与彻底删除：`db.ts` 新增 `archive` 表与归档/恢复/彻底删除操作，个人台账与对话助手删除改为移入归档；`teamStore.purgeTeamTask` 调用 `DELETE /api/v1/archive/:id`；`ArchiveView` 合并团队/个人归档、新增“任务来源”列与恢复/历史/彻底删除，离线仅个人归档可用；`api-types.ts` 重新生成；中英文删除提示文案同步更新 |

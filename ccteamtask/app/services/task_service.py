@@ -354,6 +354,57 @@ def restore_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, bas
     return task_to_dto(row)
 
 
+def purge_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, base_rev: int) -> dict:
+    now = db.utc_now()
+    with db.write_tx(conn):
+        task = fetch_task(conn, task_id)
+        if task is None:
+            raise ApiError(404, "task_not_found", "任务不存在")
+        if task["deleted_at"] is None:
+            raise ApiError(409, "task_not_deleted", "任务未归档，无法彻底删除")
+
+        batch = task["delete_batch"]
+        if batch is not None:
+            base_nodes = conn.execute("SELECT * FROM tasks WHERE delete_batch = ?", (batch,)).fetchall()
+        else:
+            base_nodes = [task]
+        nodes_by_id: dict[str, sqlite3.Row] = {}
+        for node in base_nodes:
+            for sub in get_subtree(conn, node["id"]):
+                if sub["deleted_at"] is not None:
+                    nodes_by_id[sub["id"]] = sub
+        nodes = list(nodes_by_id.values())
+        entries = [(node, get_ancestors(conn, node["id"])) for node in nodes]
+        if not permissions.can_restore_subtree(actor, task, entries):
+            raise ApiError(403, "forbidden", "无权彻底删除该任务")
+        if task["rev"] != base_rev:
+            raise _rev_conflict(task)
+
+        db.bump_rev(conn)
+        remaining = dict(nodes_by_id)
+        while remaining:
+            parents = {node["parent_id"] for node in remaining.values() if node["parent_id"] is not None}
+            leaves = [nid for nid in remaining if nid not in parents]
+            if not leaves:
+                break
+            placeholders = ", ".join("?" for _ in leaves)
+            conn.execute(f"DELETE FROM tasks WHERE id IN ({placeholders})", leaves)
+            for nid in leaves:
+                remaining.pop(nid, None)
+        audit_service.write_audit(
+            conn,
+            actor_id=actor["id"],
+            actor_name=actor["name"],
+            action="purge",
+            entity_type="task",
+            entity_id=task_id,
+            entity_label=task["code"],
+            note=f"彻底删除归档任务，共 {len(nodes)} 个任务",
+            at=now,
+        )
+    return {"taskId": task_id, "code": task["code"], "purgedCount": len(nodes)}
+
+
 def list_tasks_since(conn: sqlite3.Connection, since: int) -> dict:
     current_rev = int(conn.execute("SELECT value FROM meta WHERE key = 'rev'").fetchone()["value"])
     if since <= 0:

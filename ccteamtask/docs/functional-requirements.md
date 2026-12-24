@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 95 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与 GitLab 数据迁移测试）；在线备份/恢复 API、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 98 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复、GitLab 数据迁移与归档任务彻底删除测试）；在线备份/恢复 API、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -12,7 +12,7 @@
 | Access Token 认证、Token 生命周期、管理员引导 CLI | 已实现，pytest 通过 |
 | 三级角色与责任范围权限、负责人校验 | 已实现，pytest 通过 |
 | 团队任务 CRUD、树形编号、指派、乐观锁 | 已实现，pytest 通过 |
-| 整树归档/恢复、历史、审计与字段级 diff | 已实现，pytest 通过 |
+| 整树归档/恢复、归档任务彻底删除、历史、审计与字段级 diff | 已实现，pytest 通过 |
 | 用户管理、Token 管理、管理审计 API | 已实现，pytest 通过 |
 | 数据库在线备份、恢复、操作记录与自动备份调度 | 已实现，pytest 通过（自动调度到点实操待部署环境验证） |
 | 真实双线程并发、归档期间并发修改 | 部分/未执行（见测试计划） |
@@ -109,12 +109,13 @@
 
 ### 7.4 归档与恢复
 
-- 归档为软删除：整棵未归档子树共享同一 UUID `delete_batch`、同一 `deleted_at`、同一新 `rev`；写一条 `archive` 审计（note 记录任务数量）；不物理删除。
+- 归档为软删除：整棵未归档子树共享同一 UUID `delete_batch`、同一 `deleted_at`、同一新 `rev`；写一条 `archive` 审计（note 记录任务数量）；归档阶段不物理删除。
 - 归档权限：`system_admin` 任意；`task_admin` 对根目标任务直接允许，否则整树每个节点需 `can_modify`；`task_owner` 整树每个节点需 `can_modify`；任一节点不满足整体 403，无部分归档。
 - 归档操作要求目标 `base_rev` 匹配，否则 409 `rev_conflict`。
 - 恢复按 `delete_batch` 整批恢复；权限同归档；任务未归档返回 409 `task_not_deleted`；父任务仍归档返回 409 `parent_deleted`；目标 `base_rev` 不匹配返回 409 `rev_conflict`；写一条 `restore` 审计。
 - 归档列表返回已归档任务（按归档时间倒序），系统管理员可见全部，其他用户按整批恢复权限过滤。
-- 历史查询对已归档任务仍可用。
+- 彻底删除（`DELETE /api/v1/archive/{id}`，`base_rev` 必填）：仅允许删除已归档任务，任务未归档返回 409 `task_not_deleted`；不存在的任务返回 404 `task_not_found`；权限复用恢复权限（整批/子树任一节点不满足整体 403）；按 `delete_batch` 整批并递归包含该批节点全部已归档后代物理删除（后代优先删除以避开自引用外键），自增全局 `rev` 并写一条 `purge` 审计（`note` 记录数量，审计本身保留）；返回 `{taskId, code, purgedCount}`；删除后释放该任务 `code` 唯一占用。
+- 历史查询对已归档任务仍可用；彻底删除后任务行不存在，历史接口返回 404（审计仍保留在 `audit_log`）。
 
 ### 7.5 同步查询
 
@@ -127,7 +128,7 @@
 
 - 审计只追加，不提供修改/删除 API。
 - 记录字段：时间、操作者 id 与姓名快照、动作、实体类型（`task`/`user`）、实体 id、实体标签、字段级 diff（JSON）、备注。
-- 动作覆盖：任务 `create/update/assign/archive/restore`；用户 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`。
+- 动作覆盖：任务 `create/update/assign/archive/restore/purge`；用户 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`。
 - 字段级 diff 只记录实际变化字段 `[旧, 新]`；无变化不写审计；归档/恢复一条审计记录影响数量。
 - 任务历史接口按实体返回倒序审计；管理审计接口支持按实体类型查询最近条目（limit 1–1000，默认 200）。
 
@@ -162,7 +163,7 @@
 
 ## 11. 不在范围与已知限制
 
-- 不实现多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、分发/签收/拒绝流程、物理删除、离线团队写队列；Docker/K8s 仅作为单进程单副本部署载体（见模块决策 `ccteamtask-0001`）。
+- 不实现多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、分发/签收/拒绝流程、未归档任务物理删除（已归档任务仅允许按 7.4 彻底删除）、离线团队写队列；Docker/K8s 仅作为单进程单副本部署载体（见模块决策 `ccteamtask-0001`）。
 - 不接触个人数据与 `taskExt`；个人数据仅存前端本地，永不上传后端。
 - 无 Token 过期/刷新、登录限流/锁定、应用层字段加密、审计防篡改哈希链；`last_used_at` 当前未更新。
 - 真实双线程并发与归档期间并发修改未做自动化验证（`TC-CONC-01` 为顺序模拟，`TC-CONC-04` 未执行）。
@@ -170,7 +171,7 @@
 
 ## 12. 验收要点
 
-- 运行 `pytest -q` 通过（当前 95 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复、冲突与事务回滚、迁移 003/004、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、GitLab 迁移快照导出排除凭据/校验拒绝/三种恢复模式/增量同步、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 运行 `pytest -q` 通过（当前 98 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复与归档任务彻底删除、冲突与事务回滚、迁移 003/004、备份权限/手工备份/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、GitLab 迁移快照导出排除凭据/校验拒绝/三种恢复模式/增量同步、配置与真实 uvicorn HTTP/CORS 冒烟。
 - 数据库迁移可在空库自动初始化并创建五表（含 `task_types` 与预置类型）与索引；WAL/PRAGMA 生效；`002_task_types.sql` 可平滑升级已有库并重建审计表。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。

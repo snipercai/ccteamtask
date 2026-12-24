@@ -35,6 +35,12 @@ def restore(client, user, task_id, base_rev):
     )
 
 
+def purge(client, user, task_id, base_rev):
+    return client.request(
+        "DELETE", f"/api/v1/archive/{task_id}", json={"base_rev": base_rev}, headers=user["headers"]
+    )
+
+
 def make_root(client, creator, name="root", owner=None, **extra):
     if owner is not None:
         extra["owner_id"] = owner["id"]
@@ -466,6 +472,81 @@ def test_archive_list_filtered_by_permission(client, admin, task_admin, owner1, 
 
     assert restore(client, owner2, o1_task["id"], d1["rev"]).status_code == 403
     assert restore(client, owner1, o2_task["id"], d2["rev"]).status_code == 403
+
+
+def test_purge_archived_batch_and_audit(client, admin, task_admin, owner1):
+    root = make_root(client, task_admin, name="purge-root", owner=owner1)
+    child = make_child(client, owner1, root["id"], name="purge-child")
+    archived = delete(client, owner1, root["id"], root["rev"]).json()
+    rev_before = client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["rev"]
+
+    resp = purge(client, owner1, child["id"], archived["rev"])
+    assert resp.status_code == 200, resp.text
+    payload = resp.json()
+    assert payload == {"taskId": child["id"], "code": child["code"], "purgedCount": 2}
+
+    archive_ids = {t["id"] for t in client.get("/api/v1/archive", headers=admin["headers"]).json()["tasks"]}
+    assert root["id"] not in archive_ids and child["id"] not in archive_ids
+    active_ids = {t["id"] for t in client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["tasks"]}
+    assert root["id"] not in active_ids and child["id"] not in active_ids
+    assert client.get(f"/api/v1/tasks/{root['id']}/history", headers=owner1["headers"]).status_code == 404
+
+    conn = db.connect()
+    try:
+        assert conn.execute("SELECT 1 FROM tasks WHERE id IN (?, ?)", (root["id"], child["id"])).fetchone() is None
+        audit = conn.execute(
+            "SELECT * FROM audit_log WHERE entity_type='task' AND entity_id=? AND action='purge'",
+            (child["id"],),
+        ).fetchall()
+        assert len(audit) == 1
+        assert "2" in audit[0]["note"]
+    finally:
+        conn.close()
+
+    assert client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["rev"] > rev_before
+    reused = create(client, admin, code=root["code"], name="reuse-code", owner_id=owner1["id"])
+    assert reused.status_code == 201, reused.text
+
+
+def test_purge_includes_archived_descendants_outside_batch(client, task_admin, owner1):
+    root = make_root(client, task_admin, name="r", owner=owner1)
+    child = make_child(client, owner1, root["id"], name="c")
+    grandchild = make_child(client, owner1, child["id"], name="g")
+
+    child_archived = delete(client, owner1, child["id"], child["rev"])
+    assert child_archived.status_code == 200
+    root_archived = delete(client, owner1, root["id"], root["rev"])
+    assert root_archived.status_code == 200
+
+    resp = purge(client, owner1, root["id"], root_archived.json()["rev"])
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["purgedCount"] == 3
+    archive_ids = {t["id"] for t in client.get("/api/v1/archive", headers=owner1["headers"]).json()["tasks"]}
+    assert not ({root["id"], child["id"], grandchild["id"]} & archive_ids)
+
+
+def test_purge_validation_and_permissions(client, task_admin, owner1, owner2):
+    root = make_root(client, task_admin, name="r", owner=owner1)
+    child = make_child(client, owner1, root["id"], name="c")
+
+    assert purge(client, owner1, root["id"], root["rev"]).status_code == 409
+    assert purge(client, owner1, "T-20000101-MISSING", 1).status_code == 404
+
+    archived = delete(client, owner1, root["id"], root["rev"]).json()
+    stale = purge(client, owner1, root["id"], archived["rev"] + 5)
+    assert stale.status_code == 409
+    assert stale.json()["error"]["code"] == "rev_conflict"
+    assert stale.json()["task"]["id"] == root["id"]
+
+    forbidden = purge(client, owner2, root["id"], archived["rev"])
+    assert forbidden.status_code == 403
+    assert forbidden.json()["error"]["code"] == "forbidden"
+    archive_ids = {t["id"] for t in client.get("/api/v1/archive", headers=owner1["headers"]).json()["tasks"]}
+    assert {root["id"], child["id"]}.issubset(archive_ids)
+
+    ok = purge(client, owner1, root["id"], archived["rev"])
+    assert ok.status_code == 200
+    assert ok.json()["purgedCount"] == 2
 
 
 def test_transaction_rolls_back_on_audit_failure(client, admin, task_admin, owner1, monkeypatch):

@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-24）**：全部接口（含数据库备份/恢复与 GitLab 数据迁移备份/恢复管理接口）已实现；后端 `pytest -q` 95 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与迁移校验/恢复测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-24）**：全部接口（含数据库备份/恢复、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 98 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -62,7 +62,7 @@
 | 409 | `rev_conflict` | 乐观锁 `base_rev` 与当前任务 `rev` 不一致；响应顶层附 `task` 最新 DTO |
 | 409 | `parent_archived` | 在已归档父任务下新建子任务 |
 | 409 | `task_code_exists` | 创建或修改任务时提交的任务ID `code` 与其他任务（含已归档任务占用的编号）重复 |
-| 409 | `task_not_deleted` | 恢复一个未归档任务 |
+| 409 | `task_not_deleted` | 恢复或彻底删除一个未归档任务 |
 | 409 | `parent_deleted` | 恢复任务时其父任务仍处于归档状态 |
 | 409 | `name_taken` | 创建/改名时非删除用户名重复 |
 | 409 | `last_admin` | 降级、禁用或删除最后一个启用状态的系统管理员 |
@@ -149,6 +149,7 @@
 | `POST /api/v1/tasks/{id}/restore` | 同归档权限 | `{base_rev}` | 200 恢复后目标任务 DTO |
 | `GET /api/v1/tasks/{id}/history` | 已认证 | — | 200 `{"taskId": <id>, "history":[审计 DTO 倒序]}` |
 | `GET /api/v1/archive` | 已认证 | — | 200 `{"tasks":[已归档任务 DTO]}`（按当前用户恢复权限过滤） |
+| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | 200 `{"taskId": "...", "code": "...", "purgedCount": N}`；整批（含归档后代）物理删除并写 `purge` 审计；未归档 409 `task_not_deleted`、不存在 404、无权限 403、冲突 409 `rev_conflict` |
 
 #### 4.4.1 创建任务（`POST /tasks`）
 
@@ -192,6 +193,11 @@
   - 整批清空 `deleted_at`/`deleted_by`/`delete_batch`，写同一新 `rev`、`updated_by`、`updated_at`；自增一次全局 `rev`。
   - 写一条 `restore` 审计（`note` 记录“恢复子树，共 N 个任务”）；返回目标任务 DTO。
 - **归档列表** `GET /archive`：返回全部已归档任务，按 `deleted_at DESC, id DESC` 排序；系统管理员可见全部，其他用户按每条记录所属 `delete_batch` 的整批恢复权限过滤。
+- **彻底删除** `DELETE /archive/{id}`：请求体 `{base_rev}`。
+  - 任务不存在（含已彻底删除）返回 404 `task_not_found`；任务未归档返回 409 `task_not_deleted`。
+  - 取所属 `delete_batch` 全部节点（无批次则仅该任务），并递归收集这些节点的全部已归档后代，按 `id` 去重。
+  - 复用 `can_restore_subtree` 校验权限（任一节点不满足整体 403 `forbidden`）；目标 `rev` 与 `base_rev` 不一致返回 409 `rev_conflict`（附目标最新任务）。
+  - 自增一次全局 `rev`；按后代优先（叶→根）顺序物理删除节点，避免 `tasks.parent_id` 自引用外键阻塞；写一条 `purge` 审计（实体为目标任务，`note` 记录“彻底删除归档任务，共 N 个任务”）；返回 `{"taskId", "code", "purgedCount"}`。
 
 #### 4.3.5 同步查询（`GET /tasks?since=`）
 
@@ -204,7 +210,7 @@
 #### 4.3.6 任务历史（`GET /tasks/{id}/history`）
 
 - 任务行不存在返回 404 `task_not_found`；已归档任务仍可查询历史。
-- 返回该任务 `audit_log`（`entity_type='task' AND entity_id=id`）按 `id` 倒序的全部条目，包含 `create/update/assign/archive/restore`；`changes` 为字段级 diff。
+- 返回该任务 `audit_log`（`entity_type='task' AND entity_id=id`）按 `id` 倒序的全部条目，包含 `create/update/assign/archive/restore/purge`；`changes` 为字段级 diff；彻底删除后任务行不存在，接口返回 404（审计仍保留）。
 
 ### 4.5 数据库备份与恢复（仅 `system_admin`）
 
@@ -263,7 +269,7 @@ GitLab API 调用由管理员浏览器端执行；后端只负责快照生成、
 | 新建根任务 | 允许 | 允许 | 403 |
 | 新建子任务 | 任意父任务 | `own(父) ∨ under(父)` | `own(父) ∨ under(父)` |
 | 修改/指派任务 | 任意未归档任务 | 根任务本身，或 `own(t) ∨ under(t)` | `own(t) ∨ under(t)` |
-| 整树归档/恢复 | 任意 | 根目标任务直接允许；否则子树/批次内每个节点均需 `can_modify` | 子树/批次内每个节点均需 `can_modify` |
+| 整树归档/恢复/彻底删除 | 任意 | 根目标任务直接允许；否则子树/批次内每个节点均需 `can_modify` | 子树/批次内每个节点均需 `can_modify` |
 | 查看任务、历史、归档列表 | 允许 | 允许 | 允许 |
 | 用户管理、Token 管理、管理审计 | 允许 | 403 | 403 |
 | 数据库备份、恢复与操作记录 | 允许 | 403 | 403 |

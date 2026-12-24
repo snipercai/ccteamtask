@@ -1,4 +1,4 @@
-import { db, nextTaskId } from '../db';
+import { archivePersonalTasks, db, nextTaskId } from '../db';
 import { nameTooLong, subtreeIds, suggestTaskId, validateTask, type ValidationIssue } from '../compute';
 import { appendTaskHistory } from '../taskHistory';
 import type { TaskRecord, TaskStatus } from '../types';
@@ -221,7 +221,7 @@ export async function executePlan(plan: PlanResult): Promise<ExecuteResult> {
             applied += 1;
           }
         } else if (row.op === 'delete') {
-          await db.tasks.bulkDelete(row.deleteIds);
+          await archivePersonalTasks(row.deleteIds);
           applied += row.deleteIds.length;
         }
       }

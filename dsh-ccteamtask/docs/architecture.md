@@ -114,7 +114,7 @@ flowchart TB
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
 | `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式任务 ID 可编辑，隐藏/禁用不可变字段（主键/上级），不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
-| `src/client/team/views/ArchiveView.tsx` | 归档视图：展示已归档任务与历史，调用 `/restore` 并处理 409 | teamStore |
+| `src/client/team/views/ArchiveView.tsx` | 归档视图：合并展示团队归档（`GET /archive`）与个人归档（`db.archive`），任务来源列徽标区分；团队支持历史、`/restore` 与 `DELETE /archive/{id}` 彻底删除并处理 409；个人支持按 `archiveBatch` 恢复与递归彻底删除；离线时仅展示/操作个人归档 | teamStore、db、hooks |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
 | `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：数据库手工备份/恢复、备份列表与操作详情（含迁移恢复字段）；GitLab 迁移配置、测试连接、备份到 GitLab、历史快照详情、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
 | `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照 | userStorage、fetch |
@@ -151,13 +151,14 @@ flowchart TB
 
 - **全量同步**：`GET /tasks?since=0`，在单个本地事务中清空并写入未删除任务，`kv.lastRev` 取 `max(当前值, 响应 rev)`，随后刷新用户目录；事务提交后整库写入 `team-cache.json`。
 - **增量同步**：`GET /tasks?since=lastRev`，按响应写入/移除 `teamTasks`（`deletedAt` 非空视为墓碑并删除缓存行），推进 `kv.lastRev`；30s 定时器在页面隐藏时跳过，窗口 `focus` 时触发。团队任务 ID 统一为字符串后，`kv.taskCacheVersion` 缺失或不是 `2` 时首次同步自动执行 `fullSync()`，清空旧数字 ID 缓存后全量加载。
-- **写操作**：创建、修改、指派、归档、恢复均通过 `teamStore` 调用服务端 API；成功后用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；归档/删除任务不删除本地 `taskExt`。
-- **409 冲突**：抽屉保存、指派、恢复遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **写操作**：创建、修改、指派、归档、恢复、彻底删除均通过 `teamStore` 调用服务端 API；成功写操作使用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；彻底删除不写团队缓存（归档任务不在活跃缓存中），归档页成功后重新拉取归档列表；归档/删除任务不删除本地 `taskExt`。
+- **409 冲突**：抽屉保存、指派、归档页恢复与彻底删除遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **离线**：团队写操作要求在线；离线时团队台账只读，个人台账仍可读写；不提供离线写队列。
 
 ### 5.3 个人台账
 
 - 个人台账视图通过 `db.ts` 的 `db` facade 访问当前用户的个人库；个人库字段沿用个人版 `TaskRecord` 模型，以便复用既有视图、计算与 GitLab 同步。
+- 个人删除归档：`db.ts` 的 `PersonalDB` 新增 `archive` 表（`ArchivedPersonalTask { task, archivedAt, archiveBatch }`），个人台账批量删除与 `chat/actions.ts` 删除改为调用 `archivePersonalTasks` 移入归档表；`restorePersonalArchive` 按 `archiveBatch` 整批恢复（父任务仍归档时拒绝），`purgePersonalArchive` 递归删除该归档任务及全部归档后代；活跃视图仍只读 `tasks`，GitLab 同步不读写 `archive` 表，旧 `personal.json` 缺少 `archive` 按空数组兼容。
 - 任务新增持久化字段 `history`（多行文本）：行内编辑（`useTaskInlineEdit`）、完成补填弹窗、抽屉保存（`TaskLedgerView`/`ReminderView`）、删除标签联动（`TaskDetailDrawer.removeTag`）与对话助手确认修改（`chat/actions.ts`）写入成功后通过 `taskHistory.ts` 追加一条精简历史；个人台账表格新增只读列「历史信息」（`PERSONAL_COLUMN_IDS`，团队台账仍用 18 列 `COLUMN_IDS`），抽屉底部展示完整历史；`history` 纳入 `FIELD_ORDER` 随导入导出与个人 GitLab 同步传输，团队映射记录固定为空串。
 - “我的台账”Tab 页及 `MyLedgerView` 视图已移除；`taskExt` 表结构与既有本地数据保留（不迁移、不删除、永不上传），仅不再提供界面查看/编辑。
 
@@ -176,7 +177,7 @@ flowchart TB
 | 文件 | 内容 | 说明 |
 |---|---|---|
 | `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
-| `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`） | 个人独立任务与 GitLab 同步基准；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
+| `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`）、`archive`（主键 `task.id`，含 `archivedAt`/`archiveBatch`） | 个人独立任务、GitLab 同步基准与本地归档任务；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 
 - 团队缓存 `kv` 键：`lastRev`、`taskCacheVersion`（当前 `2`）、`users`、`usersFetchedAt`、`me`。

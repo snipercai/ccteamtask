@@ -4,7 +4,7 @@
 
 本文档说明 `dsh-ccteamtask` 前端插件的运行架构、模块划分、依赖关系、数据流、本地存储与构建分发方式，是前端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-22）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地，`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
+**当前状态（2026-12-25）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地（含团队任务移动与 `api-types.ts` 重新生成），`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
 
 架构目标：
 
@@ -112,7 +112,7 @@ flowchart TB
 | `src/client/reminderBarConfig.ts` | 顶部统计与提醒配置模型：16 项统计清单、默认 3 项统计与 5 组/8 按钮默认配置、`resolveTopBarConfig` 清洗（保留统计项、提醒头与按钮的已配置顺序）、唯一 id 生成、`periodKeyFor` 日/周/月/季度/年度周期键 | i18n、compute |
 | `src/client/views/TopBarSettingsSection.tsx` | 内嵌页面设置弹窗的顶部栏配置区（紧凑单页布局）：标题栏右侧固定“恢复默认/保存顶部栏配置”，校验错误显示在其下；统计项以 4 列紧凑网格展示复选框多选与 ↑ ↓ 顺序调整；提醒头单列折叠列表（显示标题输入、字数、按钮数量与 ↑ ↓/删除，默认折叠，点击 ▸ 展开编辑按钮与新增按钮）；保存写入 `useTablePrefs.topBarConfig` | store、reminderBarConfig |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
-| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿），编辑模式任务 ID 可编辑，隐藏/禁用不可变字段（主键/上级），不包含任务类型管理 | teamStore、perm、options、types |
+| `src/client/team/views/TaskDrawer.tsx` | 任务抽屉：新增与编辑模式共用同一表单布局与控件（上级选择、全局任务类型下拉、标签 chip 多选/新增/删除、协办人下拉多选、任务 ID 按个人台账规则生成并可编辑、字段校验、历史页签、负责人只读与指派弹窗、409 冲突刷新与保留草稿）；编辑模式任务 ID 可编辑，上级任务在有修改权限时为下拉（候选排除自身与后代并受 `canCreateChildHint` 过滤，当前上级始终保留，根选项按 `canCreateRootHint` 或当前已是根显示），选择新上级后同步任务类型并重算任务ID输入框建议值（选根保留当前类型按根规则重算），保存时上级变化先调用 `moveTeamTask` 再以新 `base_rev` 调用 `patchTeamTask`；主键只读；不包含任务类型管理 | teamStore、perm、options、types |
 | `src/client/team/views/AssignModal.tsx` | 指派弹窗：`GET /users?assignable=true` 下拉，提交 `/assign`，处理 409 与错误 | teamStore |
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：合并展示团队归档（`GET /archive`）与个人归档（`db.archive`），任务来源列徽标区分；团队支持历史、`/restore` 与 `DELETE /archive/{id}` 彻底删除并处理 409；个人支持按 `archiveBatch` 恢复与递归彻底删除；离线时仅展示/操作个人归档 | teamStore、db、hooks |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
@@ -126,7 +126,7 @@ flowchart TB
 | `src/client/userStorage.ts` | 按 `userId` 隔离 `dsh-ccteamtask:*` 键、用户切换通知 | hostStorage |
 | `src/client/db.ts` | 内存表 + 宿主文件持久化、按 `userId` 打开/关闭、`db` facade、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`，`crypto.getRandomValues` 生成并避让已有 ID）、变更订阅；`validateTask` 同时接受新格式与个人历史 `T-YYYYMMDD-NNN`；加载旧任务时为缺失的 `history` 补空串 | hostStorage、types、compute、userStorage |
 | `src/client/taskHistory.ts` | 个人任务历史信息：按 `FIELD_ORDER`（除 `id/history`）对比字段差异、生成精简文案（`时间 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析（历史行/最新一条）；供行内编辑、抽屉、删除标签与对话助手复用 | types、import（`FIELD_ORDER`）、i18n |
-| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
+| `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、任务移动封装（`moveTeamTask` → `POST /api/v1/tasks/:id/move`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
 | `src/client/chat/context.ts` | 台账快照与提示词组装：全量摘要常驻（含今天/本周/下周计划完成口径与未完成数）、意图识别（字段/状态/延期/日期/列表/统计/修改）、相关任务详细行（≤3000 字符/20 行）、核心字段清单（≤3500 字符/60 行）、最近更新兜底（8 行）、条件匹配摘要、增量变化字段级（`new` 核心行 / `changed` 仅 `chg` / `deleted`，≤2000 字符）与缓存 `v2`（保存上次发送行用于计算变化字段；增量截断时未发送的新任务下一轮继续提示） | compute、dashboard、types、userStorage |
 | `src/client/views/ModelMenu.tsx` | 个人台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
@@ -155,7 +155,7 @@ flowchart TB
 
 - **全量同步**：`GET /tasks?since=0`，在单个本地事务中清空并写入未删除任务，`kv.lastRev` 取 `max(当前值, 响应 rev)`，随后刷新用户目录；事务提交后整库写入 `team-cache.json`。
 - **增量同步**：`GET /tasks?since=lastRev`，按响应写入/移除 `teamTasks`（`deletedAt` 非空视为墓碑并删除缓存行），推进 `kv.lastRev`；30s 定时器在页面隐藏时跳过，窗口 `focus` 时触发。团队任务 ID 统一为字符串后，`kv.taskCacheVersion` 缺失或不是 `2` 时首次同步自动执行 `fullSync()`，清空旧数字 ID 缓存后全量加载。
-- **写操作**：创建、修改、指派、归档、恢复、彻底删除均通过 `teamStore` 调用服务端 API；成功写操作使用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；彻底删除不写团队缓存（归档任务不在活跃缓存中），归档页成功后重新拉取归档列表；归档/删除任务不删除本地 `taskExt`。
+- **写操作**：创建、修改、移动、指派、归档、恢复、彻底删除均通过 `teamStore` 调用服务端 API；成功写操作使用响应 DTO 更新 `teamTasks` 并推进 `lastRev`（归档响应为墓碑则移除缓存）；彻底删除不写团队缓存（归档任务不在活跃缓存中），归档页成功后重新拉取归档列表；归档/删除任务不删除本地 `taskExt`。
 - **409 冲突**：抽屉保存、指派、归档页恢复与彻底删除遇到 `rev_conflict` 时，用响应附带的最新 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **离线**：团队写操作要求在线；离线时团队台账只读，个人台账仍可读写；不提供离线写队列。
 
@@ -216,5 +216,5 @@ flowchart TB
 - [`development-guide.md`](development-guide.md) — 前端开发指南
 - [`test-plan.md`](test-plan.md) — 前端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
-- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0007`）
+- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0009`）
 - [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览

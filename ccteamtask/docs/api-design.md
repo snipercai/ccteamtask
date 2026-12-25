@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-24）**：全部接口（含数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 101 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与离线上传、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-25）**：全部接口（含任务移动 `/tasks/{id}/move`、数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 118 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -145,6 +145,7 @@
 | `POST /api/v1/tasks` | 见权限矩阵 | `{code, name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由前端生成并提交，重复 409 `task_code_exists` |
 | `PATCH /api/v1/tasks/{id}` | `canModify` | `{base_rev, name?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 200 任务 DTO |
 | `POST /api/v1/tasks/{id}/assign` | `canAssign`（同 `canModify`） | `{base_rev, owner_id}` | 200 任务 DTO |
+| `POST /api/v1/tasks/{id}/move` | `canMove`：`canModify` 且对新上级 `canCreateChild`（移到根需 `canCreateRoot`） | `{base_rev, parent_id}`（`parent_id=null` 为根） | 200 任务 DTO；审计 `update` `changes={"parent_id":[旧,新]}` |
 | `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 200 被归档目标任务的 DTO（含 `deletedAt`/`deletedBy`/`deleteBatch`） |
 | `POST /api/v1/tasks/{id}/restore` | 同归档权限 | `{base_rev}` | 200 恢复后目标任务 DTO |
 | `GET /api/v1/tasks/{id}/history` | 已认证 | — | 200 `{"taskId": <id>, "history":[审计 DTO 倒序]}` |
@@ -163,7 +164,7 @@
 #### 4.4.2 修改任务（`PATCH /tasks/{id}`）
 
 - `base_rev` 必填；白名单业务字段可选（`code`、`name`、`task_type`、`task_tag`、`status`、`planned_date`、`actual_date`、`workload`、`co_owners`、`progress`、`risk_next`、`deliverable`）；`code` 为任务ID，去空白非空、≤100 字符，与任何其他任务（含已归档任务）重复返回 409 `task_code_exists`。
-- 非白名单字段（如 `owner_id`、`id`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；`code`/`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
+- 非白名单字段（如 `owner_id`、`id`、`parent_id`、`deleted_*`、`rev`）会被 `extra="forbid"` 拒绝（422 `validation_error`）；其中负责人变更走 `/assign`，上级变更走 `/move`；`code`/`name`/`status` 显式传 `null` 返回 422；其他可选字段可传 `null` 清空。
 - 已归档/不存在任务返回 404 `task_not_found`；无权限 403；`base_rev` 不匹配返回 409 `rev_conflict` 并附最新 `task`；任务ID重复返回 409 `task_code_exists`（不附 `task`）。
 - 只记录并更新实际变化字段；无字段变化直接返回当前 DTO，不自增 `rev`、不写审计。
 - 更新 SQL 带 `WHERE id=? AND rev=?` 二次校验；受影响行数不为 1 时回滚并返回 409 `rev_conflict`（附最新任务）。
@@ -176,7 +177,16 @@
 - 新负责人与当前负责人相同：直接返回当前 DTO，不自增 `rev`、不写审计。
 - 成功：更新 `owner_id`、自增 `rev`、写 `assign` 审计，`changes={"owner_id":[旧,新]}`；返回任务 DTO。
 
-#### 4.4.4 归档与恢复
+#### 4.4.4 移动任务（`POST /tasks/{id}/move`）
+
+- 请求体 `{base_rev, parent_id}`；`parent_id=null` 表示移到根任务。
+- 目标任务不存在或已归档返回 404 `task_not_found`。
+- 新上级存在性校验：不存在 404 `parent_not_found`；已归档 409 `parent_archived`；为自身或后代 409 `invalid_parent`。
+- 权限 `can_move`：`canModify` 目标任务，且对新上级满足 `can_create_child`（任务管理员/任务负责人对上级需 `own(父) ∨ under(父)`）；移到根任务需 `can_create_root`（`task_admin`/`system_admin`，`task_owner` 403）；系统管理员可移动任意未归档任务到任意未归档任务下或根。
+- `base_rev` 不匹配返回 409 `rev_conflict` 并附最新 `task`；新上级与当前上级相同直接返回当前 DTO，不自增 `rev`、不写审计。
+- 成功：仅更新目标任务 `parent_id`（子树随根节点整体移动），自增全局 `rev` 并赋给该任务 `rev`；写 `update` 审计 `changes={"parent_id":[旧,新]}`；不修改 `code`，不级联子任务 `code`。
+
+#### 4.4.5 归档与恢复
 
 - **归档** `DELETE /tasks/{id}`：请求体 `{base_rev}`。
   - 目标任务不存在或已归档返回 404 `task_not_found`。
@@ -272,6 +282,7 @@ GitLab API 调用由管理员浏览器端执行；后端只负责快照生成、
 | 新建根任务 | 允许 | 允许 | 403 |
 | 新建子任务 | 任意父任务 | `own(父) ∨ under(父)` | `own(父) ∨ under(父)` |
 | 修改/指派任务 | 任意未归档任务 | 根任务本身，或 `own(t) ∨ under(t)` | `own(t) ∨ under(t)` |
+| 移动任务 | 任意未归档任务到任意未归档上级/根 | 同修改且对新上级可建子任务；移到根需可建根任务 | 同左且不能移到根 |
 | 整树归档/恢复/彻底删除 | 任意 | 根目标任务直接允许；否则子树/批次内每个节点均需 `can_modify` | 子树/批次内每个节点均需 `can_modify` |
 | 查看任务、历史、归档列表 | 允许 | 允许 | 允许 |
 | 用户管理、Token 管理、管理审计 | 允许 | 403 | 403 |
@@ -281,16 +292,16 @@ GitLab API 调用由管理员浏览器端执行；后端只负责快照生成、
 补充约束：
 
 - 负责人必须是 `status='active'` 且 `role<>'system_admin'` 的用户；创建与指派均校验（422 `invalid_owner`）。
-- 权限校验始终读取服务端最新任务与祖先链；`PATCH` 不允许修改 `owner_id`，负责人变更必须走 `/assign`。
+- 权限校验始终读取服务端最新任务与祖先链；`PATCH` 不允许修改 `owner_id` 与 `parent_id`，负责人变更必须走 `/assign`，上级变更必须走 `/move`（禁止移入自身或后代，禁止移入已归档任务）。
 - 归档/恢复整树权限任一节点不满足即整体 403，不产生部分成功。
 
 ## 6. 并发、事务与一致性语义
 
 - 每个写请求在单个 SQLite `BEGIN IMMEDIATE` 事务内完成权限校验、业务校验、`base_rev` 校验、数据修改、全局 `rev` 自增与审计写入；任一步失败整体回滚。
 - `base_rev` 是客户端读取到的任务 `rev`；不匹配返回 409 `rev_conflict` 并在顶层附 `task` 最新 DTO，客户端刷新缓存并保留草稿重提。
-- 任务修改/指派使用 `WHERE id=? AND rev=?` 更新并校验 `rowcount=1`，防止校验后并发覆盖。
+- 任务修改/指派/移动使用 `WHERE id=? AND rev=?` 更新并校验 `rowcount=1`，防止校验后并发覆盖。
 - 归档/恢复整批节点共享同一新 `rev`；目标节点 `base_rev` 用于冲突判断。
-- 无变化写操作（`PATCH` 无字段变化、`/assign` 同负责人、Token 状态重复设置）不增 `rev`、不写审计。
+- 无变化写操作（`PATCH` 无字段变化、`/assign` 同负责人、`/move` 同上级、Token 状态重复设置）不增 `rev`、不写审计。
 - 用户管理写操作也自增全局 `meta.rev`；`GET /tasks?since=` 只返回任务变化，用户目录需单独调用 `GET /users` 刷新。
 
 ## 7. 请求/响应示例

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码与测试已实现；`pytest -q` 101 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、备份恢复/离线上传/清理、GitLab 数据迁移快照与离线快照与归档任务彻底删除测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.13.2（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-25）**：M0–M3 后端代码与测试已实现；`pytest -q` 118 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、任务移动、备份恢复/离线上传/清理、GitLab 数据迁移快照与离线快照与归档任务彻底删除测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.12.4（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -52,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：101 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：118 passed |
 
 ## 6. 实际 API 速查
 
@@ -74,6 +74,7 @@
 | `POST /api/v1/tasks` | 见权限矩阵 | `{code, name, parent_id?, owner_id?, task_type?, task_tag?, status?, planned_date?, actual_date?, workload?, co_owners?, progress?, risk_next?, deliverable?}` | 201 任务 DTO；`code` 由前端生成并提交，重复 409 `task_code_exists`；`status` 默认 `待启动` |
 | `PATCH /api/v1/tasks/{id}` | canModify | `{base_rev, 白名单业务字段（含 code）}`；`extra="forbid"`，非白名单字段 422；`code` 唯一冲突 409 `task_code_exists` | 任务 DTO；只记录实际变化字段；无变化不增 `rev`/审计 |
 | `POST /api/v1/tasks/{id}/assign` | canAssign(=canModify) | `{base_rev, owner_id}` | 任务 DTO；审计 `assign` `{"owner_id":[旧,新]}` |
+| `POST /api/v1/tasks/{id}/move` | canMove（canModify 且对上级 canCreateChild；移到根需 canCreateRoot） | `{base_rev, parent_id}`（null 为根） | 任务 DTO；审计 `update` `{"parent_id":[旧,新]}`；新上级不存在 404、已归档 409 `parent_archived`、自身/后代 409 `invalid_parent` |
 | `DELETE /api/v1/tasks/{id}` | 整树归档权限 | `{base_rev}` | 被归档任务 DTO（`deletedAt`/`deleteBatch`）；整树同一 `delete_batch`，审计一条含数量 |
 | `POST /api/v1/tasks/{id}/restore` | 同删除 | `{base_rev}` | 恢复后 DTO（整批恢复）；父任务仍归档 409 `parent_deleted`；未归档 409 `task_not_deleted` |
 | `GET /api/v1/tasks/{id}/history` | 已认证 | — | `{"taskId", "history":[审计条目倒序]}`；归档任务历史可查 |
@@ -98,6 +99,7 @@
 - 新建根任务：system_admin、task_admin。
 - 新建子任务：system_admin 任意父；task_admin/task_owner 需 `own(u,p) ∨ under(u,p)`；父已归档 409。
 - 修改/指派：system_admin 任意；task_admin 需 `isRoot(t) ∨ own ∨ under`；task_owner 需 `own ∨ under`。
+- 移动：需可修改目标任务且满足 `can_create_child`（新上级）或 `can_create_root`（移到根，task_owner 不可移到根），禁止移入自身/后代与已归档任务。
 - 整树归档/恢复：system_admin 任意；task_admin 对根目标整树允许；其余要求子树/批次内每个节点满足 canModify，任一不满足整体 403。
 - 负责人：创建与指派均要求目标用户 `status='active' ∧ role != 'system_admin'`，否则 422 `invalid_owner`；system_admin 创建未指定 `owner_id` 同样 422。
 - 已归档任务：除恢复、历史、归档列表外返回 404 `task_not_found`。
@@ -120,6 +122,7 @@
 | 修改任务返回 409 是什么？ | 乐观锁 `base_rev` 与当前 `rev` 不一致；响应附 `task` 最新行，客户端刷新缓存并保留草稿重提 |
 | 恢复任务返回 409 是什么？ | `parent_deleted` 父任务仍处于归档状态，需先恢复父任务批次；`rev_conflict` 为版本冲突 |
 | 为什么不能直接在 `PATCH` 中改 `owner_id`？ | 负责人变更必须走 `POST /tasks/:id/assign`；`extra="forbid"` 直接拒绝非白名单字段（422） |
+| 为什么不能直接在 `PATCH` 中改 `parent_id`？ | 上级变更必须走 `POST /tasks/:id/move`，统一做目标权限、新上级可建子任务/可建根、防环、已归档校验与审计（422 拒绝 `PATCH` 传入 `parent_id`） |
 | 为什么不能物理删除数据或审计记录？ | v1 要求软删除归档、审计只追加；不提供修改/删除审计的 API |
 | 任务业务字段与设计方案 6.1 示例的 `remark`？ | 实际个人版模型无 `remark`，按设计方案 18.1“以真实代码为准”映射实际字段，未引入 `remark` |
 

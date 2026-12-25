@@ -269,6 +269,19 @@ export async function assignTeamTask(taskId: string, baseRev: number, ownerId: n
   return task;
 }
 
+export async function moveTeamTask(
+  taskId: string,
+  baseRev: number,
+  parentId: string | null,
+): Promise<TeamTaskDto> {
+  const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/move`, {
+    base_rev: baseRev,
+    parent_id: parentId,
+  });
+  await applyTaskResponse(task);
+  return task;
+}
+
 export async function archiveTeamTask(taskId: string, baseRev: number): Promise<TeamTaskDto> {
   const task = await api.delete<TeamTaskDto>(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
   await applyTaskResponse(task);

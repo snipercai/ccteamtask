@@ -96,6 +96,21 @@ def can_assign(user: Any, task: Any, ancestors: Sequence[Any]) -> bool:
     return can_modify(user, task, ancestors)
 
 
+def can_move(
+    user: Any,
+    task: Any,
+    ancestors: Sequence[Any],
+    new_parent: Any | None,
+    new_parent_ancestors: Sequence[Any],
+) -> bool:
+    """移动任务：需可修改任务，且对新上级可建子任务；移到根任务需可建根任务。"""
+    if not can_modify(user, task, ancestors):
+        return False
+    if new_parent is None:
+        return can_create_root(user)
+    return can_create_child(user, new_parent, new_parent_ancestors)
+
+
 def can_modify_subtree_tasks(
     user: Any,
     entries: Sequence[tuple[Any, Sequence[Any]]],

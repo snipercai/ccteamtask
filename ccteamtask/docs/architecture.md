@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 101 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-25）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、任务移动 `/tasks/{id}/move`、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 118 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -87,11 +87,11 @@ flowchart TB
 | `app/models.py` | Pydantic v2 请求模型（`extra="forbid"`、字段长度/枚举/日期/数值校验） | Pydantic |
 | `app/errors.py` | `ApiError(status_code, code, message, **extra)` 统一业务错误 | — |
 | `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）、SHA-256 哈希、前 8 位前缀、`get_current_user`、`require_system_admin`、`require_task_type_manager`、`require_backup_admin`、短连接恢复认证 `require_backup_admin_detached`、`get_db`（持有 `maintenance.shared()` 租约） | db、maintenance、permissions、errors |
-| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/整树归档恢复、用户管理权限、任务类型管理权限（`system_admin`/`task_admin`）、备份恢复权限（仅 `system_admin`） | — |
+| `app/permissions.py` | 权限纯函数唯一权威实现：`own`/`under`/`is_root`、创建/修改/指派/移动任务/整树归档恢复、用户管理权限、任务类型管理权限（`system_admin`/`task_admin`）、备份恢复权限（仅 `system_admin`） | — |
 | `app/routes/me.py` | `GET /api/v1/me` | auth |
 | `app/routes/users.py` | `GET /api/v1/users` 与 `/api/v1/admin/users*` 用户/Token 管理 | auth、models、user_service |
 | `app/routes/audit.py` | `GET /api/v1/admin/audit` 管理审计查询 | auth、user_service |
-| `app/routes/tasks.py` | 任务列表/创建/修改/指派/归档/恢复/历史 | auth、models、task_service |
+| `app/routes/tasks.py` | 任务列表/创建/修改/移动/指派/归档/恢复/历史 | auth、models、task_service |
 | `app/routes/task_types.py` | 全局任务类型查询、新增、删除 | auth、models、task_type_service |
 | `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
 | `app/routes/archive.py` | `GET /api/v1/archive` 归档列表、`DELETE /api/v1/archive/{task_id}` 归档任务彻底删除 | auth、models、task_service |
@@ -100,11 +100,11 @@ flowchart TB
 | `app/routes/migrations.py` | `/api/v1/admin/migrations/export`、`preview`、`restore`：管理员导出业务快照、校验预览与恢复；恢复接口使用短连接认证 | auth、models、migration_service |
 | `app/services/migration_service.py` | 团队业务快照导出（排除 Token 凭据）、结构/校验和/引用校验、恢复计划预览、完全覆盖/合并/选择覆盖执行（用户同名保留 Token、任务归档墓碑、新全局 rev、审计映射）、安全备份与操作记录 | backup_service、db、maintenance、task_ids |
 | `app/backup_scheduler.py` | 每日自动备份调度与下一次执行时间计算 | config、backup_service |
-| `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/指派/归档/恢复/彻底删除、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
+| `app/services/task_service.py` | 任务 DTO、祖先链/子树递归 CTE、创建/修改/移动/指派/归档/恢复/彻底删除、同步查询、历史、归档列表过滤 | db、permissions、models、audit_service、user_service |
 | `app/services/user_service.py` | 用户 DTO、列表、创建/修改/删除、Token 重置/禁用/启用/删除、负责人校验、管理审计查询 | auth、db、permissions、errors、audit_service |
 | `app/services/audit_service.py` | 审计写入与 DTO 转换（`changes` JSON 序列化/反序列化） | db |
 | `app/cli.py` | `init-admin` / `reset-admin` / `delete-admin`，Token 明文仅打印一次 | auth、db、audit_service |
-| `tests/` | pytest 单元与集成测试（认证、权限、任务、指派、审计、归档、冲突/回滚、配置、HTTP 冒烟） | FastAPI TestClient、httpx |
+| `tests/` | pytest 单元与集成测试（认证、权限、任务、指派、移动、审计、归档、冲突/回滚、配置、HTTP 冒烟） | FastAPI TestClient、httpx |
 
 依赖原则：
 
@@ -150,7 +150,7 @@ HTTP 写请求
   → 服务层重新读取行并返回 DTO
 ```
 
-- 任务修改/指派额外使用 `WHERE id=? AND rev=?` 更新并检查 `rowcount=1`，防止校验后被并发覆盖。
+- 任务修改/指派/移动额外使用 `WHERE id=? AND rev=?` 更新并检查 `rowcount=1`，防止校验后被并发覆盖。
 - 无实际变化的写操作提前返回，不进入 `bump_rev`/审计写入。
 - 用户管理写操作同样自增全局 `meta.rev` 并写审计；归档/恢复整批节点共享同一新 `rev`。
 - 事务内不执行网络请求、文件 IO 或长时间操作；SQLite 写锁通过 `BEGIN IMMEDIATE` + `busy_timeout=5000` 串行化。

@@ -127,6 +127,11 @@ class TaskAssignBody(ApiModel):
     owner_id: int
 
 
+class TaskMoveBody(ApiModel):
+    base_rev: int
+    parent_id: str | None = None
+
+
 class TaskCreate(ApiModel):
     code: str = Field(min_length=1, max_length=100)
     name: str = Field(min_length=1, max_length=200)

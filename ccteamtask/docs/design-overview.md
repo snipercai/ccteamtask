@@ -4,12 +4,12 @@
 
 `ccteamtask` 是团队任务台账的独立后端服务，也是团队任务数据的**唯一权威数据源**（设计方案 D02、D13）。前端插件 `dsh-ccteamtask` 不直接写团队数据，所有团队写操作必须经过本服务 API；后端不接触个人数据与 `taskExt`。
 
-**当前状态（2026-12-24）**：M0–M3 后端代码、SQLite 迁移脚本、管理员 CLI、在线备份/恢复服务、离线备份上传、自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 101 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、迁移恢复与归档任务彻底删除测试）；生产环境定时自动备份、真实 GitLab 仓库联调与生产反向代理/HTTPS 尚未实操验证；前端界面手工验收尚未执行（见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。本概览依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 与实际代码整理，属于设计导读，不替代设计方案。
+**当前状态（2026-12-25）**：M0–M3 后端代码、SQLite 迁移脚本、管理员 CLI、任务移动 `/tasks/{id}/move`、在线备份/恢复服务、离线备份上传、自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 118 项 pytest 测试已落地并通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、迁移恢复与归档任务彻底删除测试）；生产环境定时自动备份、真实 GitLab 仓库联调与生产反向代理/HTTPS 尚未实操验证；前端界面手工验收尚未执行（见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。本概览依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 与实际代码整理，属于设计导读，不替代设计方案。
 
 | 项目 | 值 |
 |---|---|
 | 服务名称 | `ccteamtask`（FastAPI title: `CCTeamTask API`，version `0.1.0`） |
-| 运行时 | Python >= 3.12（本次验证 3.13.2） |
+| 运行时 | Python >= 3.12（本次验证 3.12.4） |
 | 技术栈 | FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn + `python-multipart`（备份上传表单解析）；pytest + httpx |
 | 数据库 | SQLite 单文件 `data/ccteamtask.db`（WAL），本地磁盘，单进程 |
 | API 前缀 | `/api/v1`；健康检查 `/health` |
@@ -22,7 +22,7 @@
 - 集中存储团队任务、用户与审计数据；提供 `/api/v1` REST API 与 Access Token 认证。
 - 在服务端实现三级固定角色与任务责任范围权限控制（权限判断唯一权威 `app/permissions.py`）。
 - 所有写操作在同一 SQLite 事务内完成权限校验、数据修改、全局 `rev` 自增与审计写入；支持乐观锁并发控制。
-- 支持任务树、服务端 `code` 生成、负责人创建指定与 `/assign`、整树软删除归档与恢复、历史与增量同步。
+- 支持任务树、服务端 `code` 生成、负责人创建指定与 `/assign`、任务移动 `/move`、整树软删除归档与恢复、历史与增量同步。
 - 提供系统管理员引导与用户/Token 管理、管理审计查询。
 - 提供仅系统管理员可用的数据库在线备份/恢复、每日自动备份调度与备份/恢复操作记录。
 - 保持部署与运维简单：单进程、单文件 SQLite、原生 SQL、只追加迁移；不引入 ORM 与排除的基础设施。
@@ -39,7 +39,7 @@
 | [`database-design.md`](database-design.md) | SQLite 表结构、字段约束、索引、写事务与版本规则、迁移、备份与保留 |
 | [`security.md`](security.md) | 信任边界、Token 安全、权限控制、输入校验、事务审计、错误处理、部署安全与已知风险 |
 | [`development-guide.md`](development-guide.md) | 开发环境、实际结构、已验证命令、API 速查与开发调试约定 |
-| [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（101 passed；部分并发、真实 GitLab 与生产环境场景未执行） |
+| [`test-plan.md`](test-plan.md) | 测试范围、场景、执行方式与结果（118 passed；部分并发、真实 GitLab 与生产环境场景未执行） |
 | [`deployment-guide.md`](deployment-guide.md) | 离线生产发布打包、本地/Docker/K8s 部署、配置、部署验证、备份恢复、升级回滚与运维 |
 | [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) | 权威设计方案（跨模块需求、设计、数据模型、API、权限、测试场景与决策） |
 

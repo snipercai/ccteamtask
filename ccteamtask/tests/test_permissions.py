@@ -101,6 +101,52 @@ def test_modify_matrix(role, target_is_root, relation, expected):
     assert permissions.can_assign(u, t, ancestors) is expected
 
 
+@pytest.mark.parametrize(
+    "role,target_relation,new_parent_type,new_parent_relation,expected",
+    [
+        ("system_admin", "other", "other", "other", True),
+        ("system_admin", "other", "root", "other", True),
+        ("task_admin", "own", "other", "other", False),
+        ("task_admin", "own", "own", "own", True),
+        ("task_admin", "own", "root", "other", True),
+        ("task_admin", "other", "own", "own", False),
+        ("task_admin", "other", "root", "other", False),
+        ("task_owner", "own", "own", "own", True),
+        ("task_owner", "own", "own", "under", True),
+        ("task_owner", "own", "own", "other", False),
+        ("task_owner", "own", "root", "other", False),
+        ("task_owner", "under", "own", "own", True),
+        ("task_owner", "other", "own", "own", False),
+    ],
+)
+def test_move_matrix(role, target_relation, new_parent_type, new_parent_relation, expected):
+    u = user(role, 1)
+    if target_relation == "own":
+        t = task(10, owner_id=1, parent_id=9)
+        ancestors = []
+    elif target_relation == "under":
+        t = task(10, owner_id=2, parent_id=9)
+        ancestors = [task(9, owner_id=1)]
+    else:
+        t = task(10, owner_id=2, parent_id=9)
+        ancestors = [task(9, owner_id=3)]
+
+    if new_parent_type == "root":
+        new_parent = None
+        new_parent_ancestors = []
+    elif new_parent_relation == "own":
+        new_parent = task(20, owner_id=1)
+        new_parent_ancestors = []
+    elif new_parent_relation == "under":
+        new_parent = task(20, owner_id=2)
+        new_parent_ancestors = [task(19, owner_id=1)]
+    else:
+        new_parent = task(20, owner_id=2)
+        new_parent_ancestors = [task(19, owner_id=3)]
+
+    assert permissions.can_move(u, t, ancestors, new_parent, new_parent_ancestors) is expected
+
+
 def test_archive_subtree_permission():
     admin = user("system_admin", 1)
     tadmin = user("task_admin", 2)

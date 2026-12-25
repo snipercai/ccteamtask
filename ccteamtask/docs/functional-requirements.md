@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-24）**：M0–M3 后端功能已实现；`pytest -q` 101 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、备份恢复与离线上传、GitLab 数据迁移与离线快照与归档任务彻底删除测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-25）**：M0–M3 后端功能与任务移动已实现；`pytest -q` 118 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、GitLab 数据迁移与离线快照与归档任务彻底删除测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -87,7 +87,7 @@
 - 内部任务标识 `id` / `parent_id` 统一为 `T-YYYYMMDD-XXXXXXXX`（首字符 `A-Z`，后 7 位 `A-Z2-7` 随机码），由服务端生成、不可变且全局唯一；创建请求不接受客户端指定 `id`。存量团队任务及审计任务引用由 `004_unify_task_ids.sql` 一次性迁移，迁移后 `parent_id` 指向新 `id`。展示用 `code` 规则与可编辑性不变。
 - 任务字段：名称、任务类型、任务标签、状态（`待启动`/`进行中`/`已完成`/`暂停`/`取消`，创建默认 `待启动`）、计划日期、实际日期、工时（≥0）、协作人、进展说明、风险与下一步、交付物、负责人、创建/更新/归档审计字段、`rev`。
 - `code`（任务ID）由前端生成并随创建请求提交，创建后可在团队台账行内编辑或任务编辑抽屉中通过 `PATCH /tasks/:id` 修改：复刻个人台账任务ID规则，根任务为 `任务类型编码-两位序号`（如 `SP-01`），子任务为 `<父任务ID>-两位序号`（如 `SP-01-01`），同组取最小可用序号；创建与修改均校验必填、去空白非空、≤100 字符且全局唯一，重复返回 409 `task_code_exists`（修改时与其他任务含已归档任务冲突同样拒绝）；修改任务ID不级联修改其子任务ID。存量旧格式 `code` 可通过修改功能更新，旧 `root_seq`/`child_seq` 不再参与新任务生成。
-- 任务树通过 `parent_id` 表达；祖先链与子树使用数据库递归 CTE 实时计算；不引入冗余路径字段。
+- 任务树通过 `parent_id` 表达；上级变更只能通过专用移动接口 `POST /tasks/{id}/move`（见 7.3）；祖先链与子树使用数据库递归 CTE 实时计算；不引入冗余路径字段。
 - 不引入 `remark`、`sign_*`、`pendingOwnerId` 等已排除/不存在字段；不提供签收/拒绝流程。
 
 ### 7.2 创建任务
@@ -104,6 +104,7 @@
 - 修改权限：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
 - 只更新并审计实际变化字段；无变化直接返回当前 DTO，不增 `rev`、不写审计。
 - 指派通过 `POST /tasks/{id}/assign`（`base_rev`、`owner_id`）：权限同修改；负责人必须有效（422 `invalid_owner`）；指派给当前负责人无变化；成功写 `assign` 审计 `{"owner_id":[旧,新]}`。
+- 移动通过 `POST /tasks/{id}/move`（`base_rev`、`parent_id`，`parent_id=null` 移到根）：需可修改目标任务且对新上级满足 `can_create_child`（移到根需 `can_create_root`，因此 `task_owner` 不可移到根），否则 403 `forbidden`；新上级不存在 404 `parent_not_found`、已归档 409 `parent_archived`、为自身或后代 409 `invalid_parent`；已归档目标任务 404 `task_not_found`；与当前上级相同无变化；成功仅更新目标任务 `parent_id`（整棵子树随根节点移动）、自增 `rev` 并写 `update` 审计 `{"parent_id":[旧,新]}`；不自动修改 `code`，不级联子任务 `code`。
 - 已归档任务除恢复、历史、归档列表外视为不存在（404 `task_not_found`）。
 - 乐观锁：`base_rev` 与当前任务 `rev` 不一致返回 409 `rev_conflict` 并附最新任务 DTO；客户端刷新缓存并保留草稿重提，不自动合并。
 
@@ -137,7 +138,7 @@
 - 所有写操作在同一 `BEGIN IMMEDIATE` 事务内完成：权限校验 → 业务校验 → 乐观锁校验 → 数据修改 → 全局 `rev` 自增 → 审计写入；任一步失败整体回滚。
 - 全局 `meta.rev` 每次成功写操作自增一次（包括用户管理写操作）；任务/归档/恢复行 `rev` 取新值；整树归档/恢复节点共享同一新 `rev`。
 - 无实际变化的写操作不增 `rev`、不写审计。
-- 任务修改/指派 SQL 带 `WHERE id=? AND rev=?` 并校验影响行数，防止并发覆盖。
+- 任务修改/指派/移动 SQL 带 `WHERE id=? AND rev=?` 并校验影响行数，防止并发覆盖。
 - 数据库迁移只追加，已发布迁移不可修改；启动时自动应用未应用迁移。
 
 ### 9.1 数据库备份与恢复

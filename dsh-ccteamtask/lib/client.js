@@ -31892,6 +31892,14 @@ async function assignTeamTask(taskId, baseRev, ownerId) {
   await applyTaskResponse(task);
   return task;
 }
+async function moveTeamTask(taskId, baseRev, parentId) {
+  const task = await api.post(`/api/v1/tasks/${taskId}/move`, {
+    base_rev: baseRev,
+    parent_id: parentId
+  });
+  await applyTaskResponse(task);
+  return task;
+}
 async function archiveTeamTask(taskId, baseRev) {
   const task = await api.delete(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
   await applyTaskResponse(task);
@@ -41114,7 +41122,8 @@ var FIELD_LABELS = {
   progress: "\u8FDB\u5C55",
   risk_next: "\u98CE\u9669/\u4E0B\u4E00\u6B65",
   deliverable: "\u4EA4\u4ED8\u7269",
-  owner_id: "\u8D1F\u8D23\u4EBA"
+  owner_id: "\u8D1F\u8D23\u4EBA",
+  parent_id: "\u4E0A\u7EA7\u4EFB\u52A1"
 };
 var ACTION_LABELS = {
   create: "\u521B\u5EFA",
@@ -41255,6 +41264,7 @@ function TaskDrawer(props) {
     return String(identity3.userId);
   });
   const [createParentId, setCreateParentId] = (0, import_react16.useState)(parentId ?? null);
+  const [editParentId, setEditParentId] = (0, import_react16.useState)(() => mode === "edit" && task ? task.parentId ?? "" : "");
   const [busy, setBusy] = (0, import_react16.useState)(false);
   const [error2, setError] = (0, import_react16.useState)("");
   const [notice, setNotice] = (0, import_react16.useState)("");
@@ -41278,10 +41288,34 @@ function TaskDrawer(props) {
     return base3;
   }, [taskTypes, currentTypeValue]);
   const tagOptions = (0, import_react16.useMemo)(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
-  const parentOptions = (0, import_react16.useMemo)(
-    () => [...tasks].sort((a, b) => a.code.localeCompare(b.code, void 0, { numeric: true })),
-    [tasks]
-  );
+  const descendantIds = (0, import_react16.useMemo)(() => {
+    const result = /* @__PURE__ */ new Set();
+    if (mode !== "edit" || !task) return result;
+    const children = /* @__PURE__ */ new Map();
+    for (const item of tasks) {
+      if (item.parentId == null) continue;
+      const list = children.get(item.parentId) ?? [];
+      list.push(item.id);
+      children.set(item.parentId, list);
+    }
+    result.add(task.id);
+    const stack = [task.id];
+    while (stack.length) {
+      const cur = stack.pop();
+      for (const childId of children.get(cur) ?? []) {
+        if (result.has(childId)) continue;
+        result.add(childId);
+        stack.push(childId);
+      }
+    }
+    return result;
+  }, [mode, task, tasks]);
+  const parentOptions = (0, import_react16.useMemo)(() => {
+    const sorted = [...tasks].sort((a, b) => a.code.localeCompare(b.code, void 0, { numeric: true }));
+    if (mode !== "edit" || !task) return sorted;
+    return sorted.filter((item) => item.id === task.parentId || !descendantIds.has(item.id) && canCreateChildHint(identity3, item, tasks));
+  }, [tasks, mode, task, descendantIds, identity3]);
+  const showRootParentOption = mode === "create" || canCreateRootHint(identity3) || task?.parentId == null;
   (0, import_react16.useEffect)(() => {
     setError("");
     setNotice("");
@@ -41424,10 +41458,18 @@ function TaskDrawer(props) {
         onClose();
         return;
       }
-      const saved = await patchTeamTask(task.id, { base_rev: baseRev, ...payload });
+      let currentRev = baseRev;
+      const nextParentId = editParentId === "" ? null : editParentId;
+      if (nextParentId !== (task.parentId ?? null)) {
+        const moved = await moveTeamTask(task.id, currentRev, nextParentId);
+        currentRev = moved.rev;
+        setBaseRev(currentRev);
+        onChanged?.(moved);
+      }
+      const saved = await patchTeamTask(task.id, { base_rev: currentRev, ...payload });
       setBaseRev(saved.rev);
-      setNotice("\u5DF2\u4FDD\u5B58");
       onChanged?.(saved);
+      onClose();
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
         const fresh = err.payload.task;
@@ -41443,7 +41485,7 @@ function TaskDrawer(props) {
     } finally {
       setBusy(false);
     }
-  }, [form, mode, ownerId, online, task, baseRev, onChanged, onClose, createParentId]);
+  }, [form, mode, ownerId, online, task, baseRev, editParentId, onChanged, onClose, createParentId]);
   const doArchive = async () => {
     if (!task) return;
     if (!online) {
@@ -41510,7 +41552,34 @@ function TaskDrawer(props) {
               title: mode === "create" ? tr("team.drawer.taskIdAuto") : void 0
             }
           )),
-          formField("parentId", mode === "edit" ? /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { className: "tl-input", value: parentLabel, disabled: true }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+          formField("parentId", mode === "edit" ? editableHint ? /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
+            "select",
+            {
+              className: "tl-select",
+              value: editParentId,
+              onChange: (e2) => {
+                const nextParentId = e2.target.value;
+                setEditParentId(nextParentId);
+                const nextParent = nextParentId ? tasks.find((item) => item.id === nextParentId) : void 0;
+                setForm((f) => {
+                  const nextType = nextParent?.taskType ? taskTypeCode(nextParent.taskType) || nextParent.taskType.trim() : f.taskType;
+                  return {
+                    ...f,
+                    taskType: nextType,
+                    taskId: suggestTeamTaskId(nextType, nextParentId || null, tasks, task?.id)
+                  };
+                });
+              },
+              children: [
+                showRootParentOption && /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("option", { value: "", children: tr("team.drawer.parentRoot") }),
+                parentOptions.map((item) => /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)("option", { value: item.id, children: [
+                  item.code,
+                  " \xB7 ",
+                  item.name
+                ] }, item.id))
+              ]
+            }
+          ) : /* @__PURE__ */ (0, import_jsx_runtime8.jsx)("input", { className: "tl-input", value: parentLabel, disabled: true }) : /* @__PURE__ */ (0, import_jsx_runtime8.jsxs)(
             "select",
             {
               className: "tl-select",

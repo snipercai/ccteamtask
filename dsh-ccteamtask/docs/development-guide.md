@@ -4,7 +4,7 @@
 
 本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、实现现状、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
 
-**当前状态（2026-12-22）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`npm pack --dry-run` 打包清单校验通过；`api-types.ts` 已由 OpenAPI 生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
+**当前状态（2026-12-25）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码与任务移动已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`npm pack --dry-run` 打包清单校验通过；`api-types.ts` 已由最新 OpenAPI 重新生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
 
@@ -36,11 +36,11 @@
 | `src/client/api-types.ts` | 新增 | `openapi-typescript` 生成的请求类型（响应 DTO 由服务端未声明 `response_model`，未生成） |
 | `src/client/db.ts` | 重写 | 内存表 + 宿主文件持久化（按 `userId`）、`openUserDbs`/`closeUserDbs`、`db` facade（兼容个人台账视图）、`subscribeDbChange`、`nextTaskId`（统一 `T-YYYYMMDD-XXXXXXXX`）；个人库新增 `archive` 表与 `archivePersonalTasks`/`restorePersonalArchive`/`purgePersonalArchive`；团队任务类型 `TeamTaskDto.id/parentId` 为字符串；加载旧个人任务时缺失的 `history` 补空串（不主动写回），旧文件缺失 `archive` 按空数组兼容 |
 | `src/client/taskHistory.ts` | 新增 | 个人任务历史信息：字段差异对比、精简文案（`YYYY-MM-DD HH:mm 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析；个人台账/待办提醒的个人任务修改统一经它记录，`history` 随 17 个持久化字段参与导入导出与个人 GitLab 同步 |
-| `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装、KV、`taskExt` |
+| `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装（含任务移动 `moveTeamTask`）、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
 | `src/client/team/useTeamTaskEdit.ts` | 新增 | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存、完成弹窗提交；团队台账与待办提醒共用 |
-| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`（合并团队与个人归档任务、任务来源列、恢复/历史/彻底删除）、`UsersAdminView` |
+| `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；编辑抽屉支持修改上级任务移动；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`（合并团队与个人归档任务、任务来源列、恢复/历史/彻底删除）、`UsersAdminView` |
 | `src/client/team/teamImport.ts` | 新增 | 团队导入分析器与逐行 `POST /tasks` 创建（父级先建、负责人匹配、权限行校验、失败返回已成功条数） |
 | 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互；聊天助手提示词允许使用宿主工具查询外部网页/GitHub，台账写入仍走确认动作块，审批交互通过可选 `uiSession` 桥接（见模块决策 `dsh-ccteamtask-0006`）；`views/CompactHScroll.tsx` 为待办提醒、团队台账与个人台账共用的横向短滚动条容器 |
 
@@ -76,7 +76,7 @@
 - **登录**：`LoginView` 使用 `verifyLogin`（Bearer + `credentials: 'omit'`，验证前不持久化）验证 `GET /me`，成功后保存 `auth`/`identity` 到 `kv.json`、加载 `users/u<userId>/` 两库文件、全量同步 `since=0`，并启动 30s 定时 + 窗口 focus 增量同步。
 - **退出登录**：关闭两库连接（不清库）、清 `auth`/`identity`、打开本地 `u0` 库并回到未登录工作台（默认待办提醒，团队台账页显示登录提示）。
 - **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；写操作成功后用响应 DTO 更新缓存（归档响应为墓碑则移除缓存）；彻底删除团队归档任务调用 `purgeTeamTask`（`DELETE /api/v1/archive/:id`），不写活跃缓存；归档/删除任务不删 `taskExt`。
-- **409 冲突**：抽屉保存、指派弹窗、归档恢复与彻底删除遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
+- **409 冲突**：抽屉保存（含先移动再修改）、指派弹窗、归档恢复与彻底删除遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **个人归档**：个人台账批量删除与对话助手删除通过 `archivePersonalTasks` 移入 `archive` 表（同批共享 `archiveBatch`）；归档页按批次恢复（父任务仍归档时拒绝）或递归彻底删除；活跃视图仅读 `tasks`，归档不参与 GitLab 同步。
 - **Token 安全**：输入框 `type=password`，提供显示/隐藏与“清除”（同时清理本地凭据）；Token 不进入 URL query、`console.log`、错误上报或 fetch query 参数。
 - **权限提示**：`team/perm.ts` 仅按服务端同口径计算按钮显隐；真实权限以服务端 `permissions.py` 为准。
@@ -108,7 +108,8 @@
 | 切换 Token 会看到上一用户数据吗？ | 不会。`users/u<userId>/` 两库文件与 `kv.json` 中 `dsh-ccteamtask:*:u<userId>` 键均按 `userId` 隔离；退出/401 停用旧命名空间，换用户加载另一组文件并以 `key={userId}` 重挂载工作台 |
 | 存储目录可以改吗？ | 通过环境变量 `DSH_HOME` 指定 DSH 家目录即可；未设置时为 `~/.dsh`，插件目录固定为 `storages/dsh-ccteamtask/` |
 | 升级后之前的列偏好/同步配置在哪？ | 位于 `$DSH_HOME/storages/dsh-ccteamtask/kv.json` 的 `dsh-ccteamtask:*:u<userId>` 键；旧浏览器 localStorage 数据不再读取 |
-| 团队台账与个人台账的列/筛选/编辑关系？ | 团队台账复刻个人台账页功能：18 列映射团队 DTO，共用 `useTablePrefs` 列偏好/页面设置与筛选/编辑组件；筛选使用独立键 `dsh-ccteamtask:team-filter`。团队工时为服务端存储值，负责人只读经指派变更，勾选批量操作为批量归档（软删除），详见模块决策 `dsh-ccteamtask-0001` |
+| 团队台账与个人台账的列/筛选/编辑关系？ | 团队台账复刻个人台账页功能：18 列映射团队 DTO，共用 `useTablePrefs` 列偏好/页面设置与筛选/编辑组件；筛选使用独立键 `dsh-ccteamtask:team-filter`。团队工时为服务端存储值，负责人只读经指派变更，上级任务在编辑抽屉通过 `/move` 移动，勾选批量操作为批量归档（软删除），详见模块决策 `dsh-ccteamtask-0001` |
+| 团队任务如何修改上级或移动？ | 在团队任务编辑抽屉中修改“上级任务”并保存：选择新上级后自动按新上级同步任务类型并重算任务 ID 输入框建议值（选根保留当前类型按根规则重算，仍可手动修改）；若上级变化先调用 `moveTeamTask`（`POST /api/v1/tasks/:id/move`，`parent_id=null` 为根）再以新 `base_rev` 调用 PATCH 保存其余字段；候选项排除自身与后代并按 `canCreateChildHint` 过滤，根选项仅在 `canCreateRootHint` 或当前已是根任务时显示；移动不自动改任务 ID、不级联子任务 ID，权限/防环/已归档校验与审计均由服务端完成 |
 | 团队任务类型如何管理？ | 后端全局元数据表 `task_types`，`GET /api/v1/task-types` 同步到团队 `kv.taskTypes`；团队台账“页面设置”（分类卡片布局：显示设置/列设置/任务类型）支持类型显示排序与新增、行内编辑、删除（仅 `system_admin`/`task_admin`，`task_owner` 只读）；修改编码被未归档任务引用/重复或删除仍被引用返回 409 提示引用数；团队新增任务抽屉只从全局列表选择，不提供类型管理；个人台账本地类型目录独立不变 |
 | 待办提醒的数据范围与任务来源？ | 待办提醒同时读取个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks`（经 `TeamLedgerView` 导出的 `buildTeamRows` 映射并关联用户目录显示负责人名），按同一叶子/时间口径聚合；四个分类表新增首列“任务来源”（默认显示，复用提醒页 `reminder.*` 列偏好与页面设置），团队任务使用品牌色徽标、个人任务使用中性色徽标；未登录或团队缓存为空时仅展示个人任务 |
 | 待办提醒中团队任务如何编辑？ | 复刻团队台账页：团队行复用 `useTeamTaskEdit`（行内编辑校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”弹窗补填实际完成与工时）与团队 `TaskDrawer`（任务名称旁 “＋/✎” 新增子任务或编辑，保留历史/指派/归档入口）；权限由 `team/perm.ts` 提示（`canModifyHint`/`canCreateChildHint`），无权限或离线只读并显示离线只读提示，离线时新增子任务按钮禁用；写操作仍统一走服务端 API，不在本地改写团队缓存 |
@@ -153,6 +154,9 @@
 | 2026-12-24 | 归档页支持双台账与彻底删除：`db.ts` 新增 `archive` 表与归档/恢复/彻底删除操作，个人台账与对话助手删除改为移入归档；`teamStore.purgeTeamTask` 调用 `DELETE /api/v1/archive/:id`；`ArchiveView` 合并团队/个人归档、新增“任务来源”列与恢复/历史/彻底删除，离线仅个人归档可用；`api-types.ts` 重新生成；中英文删除提示文案同步更新 |
 | 2026-12-24 | 整库恢复后团队台账刷新修复：`teamStore.fullSync` 将 `lastRev` 设为服务端 `rev`，`incrementalSync` 检测到服务端 `rev` 回退时改为全量同步；`BackupAdminView` 整库恢复成功后立即执行 `syncNow(true)` |
 | 2026-12-24 | 备份恢复页支持离线上传：`api.ts` 新增 `api.upload`（`FormData` 的 `file` 字段上传）；`BackupAdminView` 数据库区新增“上传备份文件”调用 `POST /api/v1/admin/backups/upload` 并刷新列表；`gitlabMigration.readOfflineMigrationSnapshot` 解析本地快照 JSON，`BackupAdminView` 新增“选择离线快照文件”复用快照详情/校验预览/恢复，操作记录触发方式新增“离线上传” |
+| 2026-12-25 | 团队任务移动：`teamStore` 新增 `moveTeamTask`（`POST /api/v1/tasks/:id/move`）；`TaskDrawer` 编辑模式上级任务改为可选（排除自身/后代与无权限上级，当前上级保留，根选项按可建根或当前为根显示），保存时若上级变化先移动再 PATCH 其余字段，不自动改任务 ID；`api-types.ts` 由 OpenAPI 重新生成（新增 `TaskMoveBody` 与 `/move`）；任务历史 `parent_id` 显示为「上级任务」 |
+| 2026-12-25 | 编辑抽屉切换上级自动同步：`TaskDrawer` 编辑模式上级下拉变更时，按所选新上级的 `taskType` 同步任务类型，并用 `suggestTeamTaskId(新类型, 新上级ID, tasks, 当前任务ID)` 重算任务 ID 输入框建议值；选择“无（根任务）”时保留当前任务类型并按根任务规则重算任务 ID；仅更新表单草稿，仍可手动修改后保存 |
+| 2026-12-25 | 编辑抽屉保存结果处理：`TaskDrawer` 编辑模式保存修改成功后调用 `onClose()` 关闭抽屉；保存失败（校验/权限/父任务异常/409 冲突/服务不可用）不关闭抽屉并展示错误或冲突提示，保留草稿 |
 | 2026-12-24 | 备份恢复页布局与反馈优化：`BackupAdminView` 改为“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片，共用操作记录移至两场景之后；备份列表、操作记录、GitLab 历史备份使用固定表格布局百分比列宽与 `tm-list-scroll` 限高滚动（表头吸顶）；顶部工具栏与反馈区固定，操作结果使用 `tm-alert` 醒目提示条（成功淡绿、错误红、预览中性）且跨场景可见；页面挂载时按本地已保存的完整 GitLab 配置自动静默刷新一次历史备份（`useEffect` 仅执行一次，配置不完整静默跳过） |
 | 2026-12-24 | 个人台账助手迭代：修复模型无法选择（`index.ts` 新增 `modelDirectories` 注入桥接与就绪订阅，`LedgerChatPanel` 在服务就绪/会话恢复后补绑模型目录）；新增 `views/ModelMenu.tsx` 对齐 DSH 原生模型菜单（根菜单、提供方分组、搜索、推理等级、刷新/加载/失败重试、选中态与失败提示），扩展 `chat/model.ts` 搜索/分组/推理档位投影；`LedgerChatPanel.tsx` 改为原生对话框风格（圆角输入卡片、附件/语音/模型/圆形发送停止按钮、自适应输入框、用户气泡、`MarkdownText.tsx` 安全 Markdown 渲染、原生审批卡片与技能菜单），`styles.ts` 与中英文词典同步更新 |
 | 2026-12-24 | 个人台账助手提示词与快照裁剪：`chat/context.ts` 取消默认全量明细与每 6 轮全量重发，改为全量摘要（新增今天/本周/下周计划完成口径）+ 按意图选择相关任务详细行（≤3000 字符/20 行）或核心字段清单（≤3500 字符/60 行）+ 统计类条件匹配摘要 + 模糊问题最近更新 8 行；增量仅发送新任务核心行、变化字段 `chg` 与删除任务ID（≤2000 字符）；截断时提示匹配/总数并约束批量操作先缩小范围；快照缓存升级 `v2`（见 `dsh-ccteamtask-0009`） |

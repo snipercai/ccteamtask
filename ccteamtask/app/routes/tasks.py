@@ -5,7 +5,7 @@ import sqlite3
 from fastapi import APIRouter, Depends, Query
 
 from ..auth import get_current_user, get_db
-from ..models import TaskAssignBody, TaskCreate, TaskPatch, TaskRevBody
+from ..models import TaskAssignBody, TaskCreate, TaskMoveBody, TaskPatch, TaskRevBody
 from ..services import task_service
 
 router = APIRouter(prefix="/api/v1")
@@ -47,6 +47,16 @@ def assign_task(
     actor: sqlite3.Row = Depends(get_current_user),
 ) -> dict:
     return task_service.assign_task(conn, actor, task_id, body)
+
+
+@router.post("/tasks/{task_id}/move")
+def move_task(
+    task_id: str,
+    body: TaskMoveBody,
+    conn: sqlite3.Connection = Depends(get_db),
+    actor: sqlite3.Row = Depends(get_current_user),
+) -> dict:
+    return task_service.move_task(conn, actor, task_id, body)
 
 
 @router.delete("/tasks/{task_id}")

@@ -17,6 +17,7 @@
 | `0001` | [`0001-unified-task-ids.md`](0001-unified-task-ids.md) | 统一任务内部 ID 格式与存量迁移（跨前后端） | 已采纳 |
 | `0002` | [`0002-gitlab-team-data-migration.md`](0002-gitlab-team-data-migration.md) | GitLab 团队数据迁移备份与恢复（跨前后端；2026-12-24 修订支持离线快照与校验和数值规范化） | 已采纳 |
 | `0003` | [`0003-offline-backup-upload.md`](0003-offline-backup-upload.md) | 离线数据库备份上传与离线迁移快照恢复（跨前后端，含 `python-multipart` 依赖与恢复后缓存同步） | 已采纳 |
+| `0004` | [`0004-task-move.md`](0004-task-move.md) | 团队任务移动（修改上级任务，专用 `/move` 端点跨前后端） | 已采纳 |
 
 ## 3. 模块归属与文件组织
 

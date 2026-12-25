@@ -9,7 +9,7 @@ import { ArchiveView } from '../team/views/ArchiveView';
 import { UsersAdminView } from '../team/views/UsersAdminView';
 import { BackupAdminView } from '../team/views/BackupAdminView';
 import { TaskLedgerView } from './TaskLedgerView';
-import { ReminderView } from './ReminderView';
+import { ReminderView, type OwnerScope } from './ReminderView';
 import { DashboardView } from './DashboardView';
 import { SyncView } from './SyncView';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -63,6 +63,7 @@ const ROLE_LABELS: Record<string, string> = {
 export function WorkbenchRoot(props: Props) {
   const { t, aiServices, identity, online, onLogin, onLogout } = props;
   const [tab, setTab] = useState<TabKey>('reminder');
+  const [ownerScope, setOwnerScope] = useState<OwnerScope>('team');
   const [loginOpen, setLoginOpen] = useState(false);
   const isAdmin = identity?.role === 'system_admin';
 
@@ -93,7 +94,7 @@ export function WorkbenchRoot(props: Props) {
               }, '登录'),
             ))
     : tab === 'ledger' ? React.createElement(TaskLedgerView, { t })
-    : tab === 'reminder' ? React.createElement(ReminderView, { t, identity, online })
+    : tab === 'reminder' ? React.createElement(ReminderView, { t, identity, online, ownerScope, onOwnerScopeChange: setOwnerScope })
     : tab === 'sync' ? React.createElement(SyncView, { t, identity })
     : tab === 'dashboard' ? React.createElement(DashboardView, { t })
     : identity && tab === 'archive' ? React.createElement(ArchiveView, { identity, online })
@@ -123,7 +124,7 @@ export function WorkbenchRoot(props: Props) {
 
   return React.createElement('div', { className: 'tl-root' },
     React.createElement('style', null, CSS + '\n' + TEAM_CSS),
-    React.createElement(ReminderBar, { t, auth: authNode }),
+    React.createElement(ReminderBar, { t, auth: authNode, identity, ownerScope }),
     React.createElement('div', { className: 'tl-tabs' },
       tabs.map(([key, text, translate]) => React.createElement('button', {
         key,

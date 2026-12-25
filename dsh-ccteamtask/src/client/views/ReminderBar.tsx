@@ -6,6 +6,8 @@ import type { Translate } from '../i18n';
 import { scopedGetItem, scopedSetItem } from '../userStorage';
 import { useTablePrefs } from '../store';
 import { buildTeamRows } from '../team/views/TeamLedgerView';
+import type { UserSummary } from '../teamStore';
+import type { Identity } from '../auth/tokenStore';
 import {
   computeTopBarStats,
   periodKeyFor,
@@ -14,11 +16,15 @@ import {
   type TopBarButtonConfig,
   type TopBarStatTask,
 } from '../reminderBarConfig';
+import type { OwnerScope } from './ReminderView';
 
 interface Props {
   t: Translate;
   /** 登录入口 / 当前用户信息，渲染在今日待办数量所在行右侧。 */
   auth?: React.ReactNode;
+  identity: Identity | null;
+  /** 待办提醒页负责人范围筛选，顶部统计同步按该范围计算。 */
+  ownerScope: OwnerScope;
 }
 
 const STORAGE_KEY = 'dsh-ccteamtask:reminder-checks';
@@ -100,10 +106,15 @@ function writeChecks(checks: Record<string, CheckState>): void {
 }
 
 export function ReminderBar(props: Props) {
-  const { t, auth } = props;
+  const { t, auth, identity, ownerScope } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers =
+    useLiveQuery(async () => {
+      const row = await getTeamDb().kv.get('users');
+      return (row?.value as UserSummary[]) ?? [];
+    }, []) ?? [];
   const weekStart = useMemo(() => {
     const base = parseDate(today);
     return base ? formatDate(mondayOf(base)) : '';
@@ -113,10 +124,15 @@ export function ReminderBar(props: Props) {
   const topBarConfig = useMemo(() => resolveTopBarConfig(rawTopBarConfig, t), [rawTopBarConfig, t]);
 
   // 统计口径：聚合个人台账与团队台账的叶子任务；周期待办不含已延期任务，避免与延期数重复。
+  // 与待办提醒页一致按负责人范围筛选：团队=所有人，本人=负责人为当前登录用户（未登录为空）。
   const stats = useMemo(() => {
-    const rows: TopBarStatTask[] = [...deriveAll(records, today), ...buildTeamRows(teamTasks, [], today)];
+    const all = [...deriveAll(records, today), ...buildTeamRows(teamTasks, teamUsers, today)];
+    const me = (identity?.name ?? '').trim();
+    const rows: TopBarStatTask[] = ownerScope === 'team'
+      ? all
+      : me ? all.filter(r => (r.owner ?? '').trim() === me) : [];
     return computeTopBarStats(rows, today);
-  }, [records, teamTasks, today]);
+  }, [records, teamTasks, teamUsers, today, ownerScope, identity]);
 
   const [stored, setStored] = useState<unknown>(() => readChecks());
   const checks = useMemo(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);

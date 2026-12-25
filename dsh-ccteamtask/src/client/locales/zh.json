@@ -195,6 +195,8 @@
   "log.empty": "暂无日志",
   "log.noMatch": "没有匹配的日志",
   "reminder.scope": "聚合团队台账与个人台账的叶子任务；本周/下周按计划完成日期统计，已延期任务单独列出且不重复；本周已完成按实际完成日期统计",
+  "reminder.filter.team": "团队",
+  "reminder.filter.personal": "本人",
   "reminder.source.team": "团队台账",
   "reminder.source.personal": "个人台账",
   "reminder.parentTask": "上级任务名称",

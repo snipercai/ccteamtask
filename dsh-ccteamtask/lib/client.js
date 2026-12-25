@@ -237,6 +237,8 @@ var zh_default = {
   "log.empty": "\u6682\u65E0\u65E5\u5FD7",
   "log.noMatch": "\u6CA1\u6709\u5339\u914D\u7684\u65E5\u5FD7",
   "reminder.scope": "\u805A\u5408\u56E2\u961F\u53F0\u8D26\u4E0E\u4E2A\u4EBA\u53F0\u8D26\u7684\u53F6\u5B50\u4EFB\u52A1\uFF1B\u672C\u5468/\u4E0B\u5468\u6309\u8BA1\u5212\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1\uFF0C\u5DF2\u5EF6\u671F\u4EFB\u52A1\u5355\u72EC\u5217\u51FA\u4E14\u4E0D\u91CD\u590D\uFF1B\u672C\u5468\u5DF2\u5B8C\u6210\u6309\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u7EDF\u8BA1",
+  "reminder.filter.team": "\u56E2\u961F",
+  "reminder.filter.personal": "\u672C\u4EBA",
   "reminder.source.team": "\u56E2\u961F\u53F0\u8D26",
   "reminder.source.personal": "\u4E2A\u4EBA\u53F0\u8D26",
   "reminder.parentTask": "\u4E0A\u7EA7\u4EFB\u52A1\u540D\u79F0",
@@ -867,6 +869,8 @@ var en_default = {
   "log.empty": "No logs",
   "log.noMatch": "No matching logs",
   "reminder.scope": "Leaf tasks from both team and personal ledgers; this/next week by planned date; delayed tasks are listed separately; completed this week by actual date",
+  "reminder.filter.team": "Team",
+  "reminder.filter.personal": "Self",
   "reminder.source.team": "Team ledger",
   "reminder.source.personal": "Personal ledger",
   "reminder.parentTask": "Parent task name",
@@ -46017,7 +46021,7 @@ function shiftDay(base3, days2) {
   return new Date(base3.getFullYear(), base3.getMonth(), base3.getDate() + days2);
 }
 function ReminderView(props) {
-  const { t: t2, identity: identity3, online } = props;
+  const { t: t2, identity: identity3, online, ownerScope, onOwnerScopeChange } = props;
   const today = useToday();
   const personalRecords = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
@@ -46074,6 +46078,11 @@ function ReminderView(props) {
     [rawReminderCategories]
   );
   const leafRows = (0, import_react26.useMemo)(() => rows.filter((r) => r.isLeaf), [rows]);
+  const scopedLeafRows = (0, import_react26.useMemo)(() => {
+    if (ownerScope === "team") return leafRows;
+    const me = (identity3?.name ?? "").trim();
+    return me ? leafRows.filter((r) => (r.owner ?? "").trim() === me) : [];
+  }, [leafRows, ownerScope, identity3]);
   const [sectionSort, setSectionSort] = (0, import_react26.useState)({});
   const sortOf = (key) => key in sectionSort ? sectionSort[key] : DEFAULT_SORT;
   const cycleSort = (categoryId, field2) => {
@@ -46104,27 +46113,27 @@ function ReminderView(props) {
     const nextStart = formatDate3(nextMonday);
     const nextEnd = formatDate3(shiftDay(nextMonday, 6));
     const inRange = (value, start2, end2) => !!value && value >= start2 && value <= end2;
-    const unfinished = leafRows.filter((r) => UNFINISHED2.includes(r.status));
+    const unfinished = scopedLeafRows.filter((r) => UNFINISHED2.includes(r.status));
     const builtinRows = {
       thisWeek: unfinished.filter((r) => r.isDelayed !== "\u662F" && inRange(r.plannedDate, thisStart, thisEnd)),
       nextWeek: unfinished.filter((r) => r.isDelayed !== "\u662F" && inRange(r.plannedDate, nextStart, nextEnd)),
       delayed: unfinished.filter((r) => r.isDelayed === "\u662F"),
-      doneThisWeek: leafRows.filter((r) => r.status === "\u5DF2\u5B8C\u6210" && inRange(r.actualDate, thisStart, thisEnd))
+      doneThisWeek: scopedLeafRows.filter((r) => r.status === "\u5DF2\u5B8C\u6210" && inRange(r.actualDate, thisStart, thisEnd))
     };
     return sections.map((category) => {
       let matched;
       if (category.kind === "builtin") {
         matched = builtinRows[category.builtinKey];
       } else {
-        const hit = evaluateFilter(leafRows, category.filter, today);
-        matched = hit ? leafRows.filter((r) => hit.has(r.id)) : [];
+        const hit = evaluateFilter(scopedLeafRows, category.filter, today);
+        matched = hit ? scopedLeafRows.filter((r) => hit.has(r.id)) : [];
       }
       return {
         category,
         rows: [...matched].sort(compareTasks(sortOf(category.id)))
       };
     });
-  }, [leafRows, today, typeRank, reminderCategories, sectionSort]);
+  }, [scopedLeafRows, today, typeRank, reminderCategories, sectionSort]);
   const byId = (0, import_react26.useMemo)(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const parentPath = (record) => {
     const names = [];
@@ -46769,6 +46778,14 @@ function ReminderView(props) {
       import_react26.default.createElement(
         "div",
         { className: "tl-toolbar" },
+        import_react26.default.createElement("button", {
+          className: "tl-btn" + (ownerScope === "team" ? " tl-btn--active" : ""),
+          onClick: () => onOwnerScopeChange("team")
+        }, t2("reminder.filter.team")),
+        import_react26.default.createElement("button", {
+          className: "tl-btn" + (ownerScope === "personal" ? " tl-btn--active" : ""),
+          onClick: () => onOwnerScopeChange("personal")
+        }, t2("reminder.filter.personal")),
         import_react26.default.createElement("span", { className: "tl-hint", style: { padding: 0 } }, t2("reminder.scope")),
         import_react26.default.createElement("div", { className: "tl-grow" }),
         import_react26.default.createElement("button", {
@@ -125839,10 +125856,14 @@ function writeChecks(checks) {
   scopedSetItem(STORAGE_KEY2, JSON.stringify(stored));
 }
 function ReminderBar(props) {
-  const { t: t2, auth } = props;
+  const { t: t2, auth, identity: identity3, ownerScope } = props;
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers = useLiveQuery(async () => {
+    const row = await getTeamDb().kv.get("users");
+    return row?.value ?? [];
+  }, []) ?? [];
   const weekStart = (0, import_react35.useMemo)(() => {
     const base3 = parseDate(today);
     return base3 ? formatDate5(mondayOf3(base3)) : "";
@@ -125850,9 +125871,11 @@ function ReminderBar(props) {
   const rawTopBarConfig = useTablePrefs((s) => s.topBarConfig);
   const topBarConfig = (0, import_react35.useMemo)(() => resolveTopBarConfig(rawTopBarConfig, t2), [rawTopBarConfig, t2]);
   const stats = (0, import_react35.useMemo)(() => {
-    const rows = [...deriveAll(records, today), ...buildTeamRows(teamTasks, [], today)];
+    const all = [...deriveAll(records, today), ...buildTeamRows(teamTasks, teamUsers, today)];
+    const me = (identity3?.name ?? "").trim();
+    const rows = ownerScope === "team" ? all : me ? all.filter((r) => (r.owner ?? "").trim() === me) : [];
     return computeTopBarStats(rows, today);
-  }, [records, teamTasks, today]);
+  }, [records, teamTasks, teamUsers, today, ownerScope, identity3]);
   const [stored, setStored] = (0, import_react35.useState)(() => readChecks());
   const checks = (0, import_react35.useMemo)(() => normalizeChecks(stored, today, weekStart), [stored, today, weekStart]);
   const isButtonDone = (button) => {
@@ -125969,6 +125992,7 @@ var ROLE_LABELS3 = {
 function WorkbenchRoot(props) {
   const { t: t2, aiServices, identity: identity3, online, onLogin, onLogout } = props;
   const [tab, setTab] = (0, import_react36.useState)("reminder");
+  const [ownerScope, setOwnerScope] = (0, import_react36.useState)("team");
   const [loginOpen, setLoginOpen] = (0, import_react36.useState)(false);
   const isAdmin = identity3?.role === "system_admin";
   const tabs = [
@@ -125992,7 +126016,7 @@ function WorkbenchRoot(props) {
       className: "tl-btn tl-btn--primary",
       onClick: () => setLoginOpen(true)
     }, "\u767B\u5F55")
-  ) : tab === "ledger" ? import_react36.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react36.default.createElement(ReminderView, { t: t2, identity: identity3, online }) : tab === "sync" ? import_react36.default.createElement(SyncView, { t: t2, identity: identity3 }) : tab === "dashboard" ? import_react36.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react36.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react36.default.createElement(UsersAdminView, { identity: identity3, online }) : identity3 && tab === "backup" ? import_react36.default.createElement(BackupAdminView, { identity: identity3, online, onLogout }) : import_react36.default.createElement(TaskLedgerView, { t: t2 });
+  ) : tab === "ledger" ? import_react36.default.createElement(TaskLedgerView, { t: t2 }) : tab === "reminder" ? import_react36.default.createElement(ReminderView, { t: t2, identity: identity3, online, ownerScope, onOwnerScopeChange: setOwnerScope }) : tab === "sync" ? import_react36.default.createElement(SyncView, { t: t2, identity: identity3 }) : tab === "dashboard" ? import_react36.default.createElement(DashboardView, { t: t2 }) : identity3 && tab === "archive" ? import_react36.default.createElement(ArchiveView, { identity: identity3, online }) : identity3 && tab === "users" ? import_react36.default.createElement(UsersAdminView, { identity: identity3, online }) : identity3 && tab === "backup" ? import_react36.default.createElement(BackupAdminView, { identity: identity3, online, onLogout }) : import_react36.default.createElement(TaskLedgerView, { t: t2 });
   const authNode = identity3 ? import_react36.default.createElement(
     import_react36.default.Fragment,
     null,
@@ -126020,7 +126044,7 @@ function WorkbenchRoot(props) {
     "div",
     { className: "tl-root" },
     import_react36.default.createElement("style", null, CSS2 + "\n" + TEAM_CSS),
-    import_react36.default.createElement(ReminderBar, { t: t2, auth: authNode }),
+    import_react36.default.createElement(ReminderBar, { t: t2, auth: authNode, identity: identity3, ownerScope }),
     import_react36.default.createElement(
       "div",
       { className: "tl-tabs" },

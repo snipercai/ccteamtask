@@ -2,6 +2,20 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-24（待办提醒负责人范围筛选）
+
+### 前端（dsh-ccteamtask）
+
+- `ReminderView.tsx`：待办提醒页工具栏提示语前新增“团队 / 本人”两个单选筛选按钮（默认“团队”）；“团队”显示负责人为所有人的全部叶子任务，“本人”仅显示负责人等于当前登录用户 `identity.name` 的叶子任务（未登录时为空）；筛选结果作用于全部内置与自定义分类的统计、计数与行渲染。
+- `WorkbenchRoot.tsx`、`ReminderBar.tsx`：`ownerScope` 状态提升至工作台并同时传入待办提醒页与顶部提醒栏；`ReminderBar` 加载团队用户目录，按当前负责人范围（团队=所有人，本人=当前登录用户，未登录为空）同步计算 16 项顶部统计。
+- `locales/zh.json`、`locales/en.json`：新增 `reminder.filter.team` / `reminder.filter.personal`（中文“团队 / 本人”，英文 “Team / Self”）。
+- 文档同步：更新前端功能需求 §7.2、架构、开发指南、测试计划（新增 `TC-UI-REMIND-06`）、前端 README 与本变更记录。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）；`npx tsc --noEmit` 无本次改动相关类型错误。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（项目无测试框架）。后端无改动。
+
 ## 2026-12-24（待办提醒页面设置顶部配置区紧凑布局）
 
 ### 前端（dsh-ccteamtask）

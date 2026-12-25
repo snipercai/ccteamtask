@@ -25,10 +25,14 @@ import { useTaskInlineEdit } from './useTaskInlineEdit';
 import { TaskDetailDrawer } from './TaskDetailDrawer';
 import { CompactHScroll } from './CompactHScroll';
 
+export type OwnerScope = 'team' | 'personal';
+
 interface Props {
   t: Translate;
   identity: Identity | null;
   online: boolean;
+  ownerScope: OwnerScope;
+  onOwnerScopeChange: (scope: OwnerScope) => void;
 }
 
 const UNFINISHED = ['进行中', '待启动', '暂停'];
@@ -93,7 +97,7 @@ function shiftDay(base: Date, days: number): Date {
 }
 
 export function ReminderView(props: Props) {
-  const { t, identity, online } = props;
+  const { t, identity, online, ownerScope, onOwnerScopeChange } = props;
   const today = useToday();
   const personalRecords = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
   const teamTasks = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
@@ -154,6 +158,12 @@ export function ReminderView(props: Props) {
     [rawReminderCategories],
   );
   const leafRows = useMemo(() => rows.filter(r => r.isLeaf), [rows]);
+  // 负责人范围筛选：团队=不限负责人（所有人），本人=仅负责人为当前登录用户；状态提升至工作台供顶部统计同步。
+  const scopedLeafRows = useMemo(() => {
+    if (ownerScope === 'team') return leafRows;
+    const me = (identity?.name ?? '').trim();
+    return me ? leafRows.filter(r => (r.owner ?? '').trim() === me) : [];
+  }, [leafRows, ownerScope, identity]);
 
   // 表头排序：每个分类独立，默认计划完成升序；同一字段点击切换升序 → 降序 → 取消，换字段从升序开始；取消时按任务类型顺序 → 任务ID。
   const [sectionSort, setSectionSort] = useState<Record<string, TaskSort | null>>({});
@@ -190,20 +200,20 @@ export function ReminderView(props: Props) {
     const nextEnd = formatDate(shiftDay(nextMonday, 6));
     const inRange = (value: string | null, start: string, end: string) =>
       !!value && value >= start && value <= end;
-    const unfinished = leafRows.filter(r => UNFINISHED.includes(r.status));
+    const unfinished = scopedLeafRows.filter(r => UNFINISHED.includes(r.status));
     const builtinRows: Record<ReminderBuiltinKey, ReminderRow[]> = {
       thisWeek: unfinished.filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, thisStart, thisEnd)),
       nextWeek: unfinished.filter(r => r.isDelayed !== '是' && inRange(r.plannedDate, nextStart, nextEnd)),
       delayed: unfinished.filter(r => r.isDelayed === '是'),
-      doneThisWeek: leafRows.filter(r => r.status === '已完成' && inRange(r.actualDate, thisStart, thisEnd)),
+      doneThisWeek: scopedLeafRows.filter(r => r.status === '已完成' && inRange(r.actualDate, thisStart, thisEnd)),
     };
     return sections.map(category => {
       let matched: ReminderRow[];
       if (category.kind === 'builtin') {
         matched = builtinRows[category.builtinKey];
       } else {
-        const hit = evaluateFilter(leafRows, category.filter, today);
-        matched = hit ? leafRows.filter(r => hit.has(r.id)) : [];
+        const hit = evaluateFilter(scopedLeafRows, category.filter, today);
+        matched = hit ? scopedLeafRows.filter(r => hit.has(r.id)) : [];
       }
       return {
         category,
@@ -211,7 +221,7 @@ export function ReminderView(props: Props) {
       };
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [leafRows, today, typeRank, reminderCategories, sectionSort]);
+  }, [scopedLeafRows, today, typeRank, reminderCategories, sectionSort]);
 
   const byId = useMemo(() => new Map(rows.map(r => [r.id, r])), [rows]);
   const parentPath = (record: TaskDerived): string => {
@@ -670,6 +680,14 @@ export function ReminderView(props: Props) {
       '服务不可用，当前为团队缓存只读视图，数据可能过期；写操作需在线。'),
     React.createElement('div', { className: 'tl-page', style: pageStyle },
       React.createElement('div', { className: 'tl-toolbar' },
+        React.createElement('button', {
+          className: 'tl-btn' + (ownerScope === 'team' ? ' tl-btn--active' : ''),
+          onClick: () => onOwnerScopeChange('team'),
+        }, t('reminder.filter.team')),
+        React.createElement('button', {
+          className: 'tl-btn' + (ownerScope === 'personal' ? ' tl-btn--active' : ''),
+          onClick: () => onOwnerScopeChange('personal'),
+        }, t('reminder.filter.personal')),
         React.createElement('span', { className: 'tl-hint', style: { padding: 0 } }, t('reminder.scope')),
         React.createElement('div', { className: 'tl-grow' }),
         React.createElement('button', {

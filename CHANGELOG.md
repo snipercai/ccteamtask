@@ -2,6 +2,50 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-25（团队台账任务编辑抽屉保存成功后关闭）
+
+### 前端（dsh-ccteamtask）
+
+- `TaskDrawer.tsx`：编辑模式点击保存修改成功后调用 `onClose()` 关闭抽屉（原先只更新缓存并保留“已保存”提示）；保存失败（校验错误、离线、无权限、父任务异常、409 冲突、服务不可用等）不关闭抽屉并显示错误/冲突信息，保留草稿供重试。
+- 文档同步：更新设计方案 11.1、前端功能需求 §5.2、开发指南、测试计划（新增 `TC-UI-TEAM-18`）与本变更记录。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 未执行：DSH 宿主内界面手工验收（`TC-UI-TEAM-18`）、前端自动化测试（项目无前端测试框架）。后端无改动。
+
+## 2026-12-25（团队台账编辑抽屉切换上级自动同步任务类型与任务ID）
+
+### 前端（dsh-ccteamtask）
+
+- `TaskDrawer.tsx`：编辑模式下“上级任务”下拉选择新上级后，按新上级 `taskType` 同步任务类型，并以 `suggestTeamTaskId(新类型, 新上级ID, tasks, 当前任务ID)` 重算任务 ID 输入框建议值（排除当前任务自身）；选择“无（根任务）”时保留当前任务类型并按根任务规则重算任务 ID；仅更新表单草稿，仍可手动修改后保存。
+- 文档同步：更新设计方案 11.1、前端功能需求 §5.2、架构、开发指南、测试计划（新增 `TC-UI-TEAM-17`）、前端 README、模块决策 0001 与本变更记录。
+
+### 验证与未执行
+
+- 已通过：`node build.mjs` 构建通过（`lib/client.js` 已更新）。
+- 未执行：DSH 宿主内界面手工验收（`TC-UI-TEAM-17`）、前端自动化测试（项目无前端测试框架）。后端无改动。
+
+## 2026-12-25（团队台账任务移动：修改上级任务）
+
+### 后端（ccteamtask）
+
+- 放开设计方案 1.4 原排除项“任务移动改 parent”（详见公共决策 `docs/decisions/0004-task-move.md`）：新增 `TaskMoveBody`（`{base_rev, parent_id}`，`parent_id=null` 表示移到根）、权限纯函数 `permissions.can_move`（`can_modify` 目标任务且对新上级满足 `can_create_child`，移到根需 `can_create_root`）、服务 `task_service.move_task` 与路由 `POST /api/v1/tasks/{task_id}/move`。
+- 移动校验：目标任务不存在/已归档 404 `task_not_found`；新上级不存在 404 `parent_not_found`；新上级已归档 409 `parent_archived`；移入自身或后代 409 `invalid_parent`；无权限 403 `forbidden`；`base_rev` 不匹配 409 `rev_conflict` 并附最新任务；与当前上级相同无变化直接返回（不增 `rev`、不写审计）。
+- 成功写入：同一事务内校验权限、更新目标任务 `parent_id`（子树随根节点整体移动）、自增全局 `rev`（`WHERE id=? AND rev=?`）、写 `update` 审计 `changes={"parent_id":[旧,新]}`；不修改 `code`、不级联子任务编号；`PATCH /tasks/{id}` 继续拒绝 `parent_id`（422）。
+- 测试：新增 `tests/test_move.py`（成功/审计/子树/无变化/409、移到根与权限矩阵、非法上级与归档、参数校验与 PATCH 隔离），`tests/test_permissions.py` 增加 `can_move` 表驱动单测；后端 `pytest -q` **118 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore.ts` 新增 `moveTeamTask(taskId, baseRev, parentId)` 调用 `POST /api/v1/tasks/{id}/move` 并用响应 DTO 更新缓存；`api-types.ts` 由最新 OpenAPI 重新生成（新增 `TaskMoveBody`、`/api/v1/tasks/{task_id}/move` 及既有 `/admin/backups/upload` 路径）。
+- `TaskDrawer.tsx` 编辑模式“上级任务”由只读改为有修改权限时可选：候选上级排除任务自身与后代并按 `canCreateChildHint` 过滤，当前上级始终保留，“无（根任务）”选项按 `canCreateRootHint` 或当前已是根任务显示；无修改权限保持只读。保存时若上级变化先调用 `moveTeamTask` 并推进 `base_rev`，再调用 `patchTeamTask` 保存其余业务字段；移动失败展示服务端错误，409 刷新缓存与 `base_rev` 并保留草稿；历史页签 `parent_id` 显示为字段「上级任务」。
+- 文档同步：更新设计方案（1.4、6.2、8.2、9.4.1、9.9、10、11.1）、公共决策新增 `0004-task-move.md` 与决策/文档索引、后端功能需求/API/数据库/安全/开发指南/测试计划/设计概览/README、前端功能需求/架构/安全/开发指南/测试计划/设计概览/README/模块决策 0001。
+
+### 验证与未执行
+
+- 已通过：后端 `python -m pytest -q` 118 passed；前端 `node build.mjs` 构建通过（`lib/client.js` 已更新）；`api-types.ts` 由 OpenAPI 重新生成。
+- 未执行：DSH 宿主内界面手工验收（含新增 `TC-UI-TEAM-16` 任务移动用例）、前端自动化测试（项目无前端测试框架）；后端历史遗留真实 GitLab/生产部署场景未验证。
+
 ## 2026-12-24（待办提醒负责人范围筛选）
 
 ### 前端（dsh-ccteamtask）

@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、用户/Token 管理、权限、任务 CRUD、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复与离线备份上传 API、自动备份调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 101 项 pytest 测试均已落地并通过。前端界面手工验收、真实 GitLab 仓库联调与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、用户/Token 管理、权限、任务 CRUD、任务移动（`POST /api/v1/tasks/:id/move`）、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复与离线备份上传 API、自动备份调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 118 项 pytest 测试均已落地并通过。前端界面手工验收、真实 GitLab 仓库联调与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
@@ -29,12 +29,12 @@
 | `app/migrations/003_recode_tasks.sql` | 存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev` |
 | `app/models.py` | Pydantic v2 请求模型（请求字段 snake_case，`extra="forbid"`） |
 | `app/auth.py` | Token 生成（`cct_` + 32 字节随机数 base64url）/SHA-256 哈希/前 8 位前缀、FastAPI 认证依赖、`require_system_admin`、`require_backup_admin` 与恢复短连接认证 |
-| `app/permissions.py` | 权限纯函数唯一权威实现（own / under / isRoot、创建/修改/指派/整树归档恢复、用户管理权限、备份恢复权限） |
+| `app/permissions.py` | 权限纯函数唯一权威实现（own / under / isRoot、创建/修改/指派/移动任务/整树归档恢复、用户管理权限、备份恢复权限） |
 | `app/errors.py` | `ApiError`（统一错误体 `{error:{code,message}}`，可附 `task`） |
 | `app/routes/` | `me.py`、`users.py`（含 `/admin/users*`）、`tasks.py`、`archive.py`、`audit.py`、`backups.py`（`/admin/backups*`）、`migrations.py`（`/admin/migrations*`） |
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py`、`backup_service.py`（在线备份、离线上传、恢复校验与操作记录）、`migration_service.py`（GitLab 业务数据快照与离线快照导出、校验预览与恢复） |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
-| `tests/` | pytest 101 项（认证、权限、任务、统一任务 ID 与迁移、任务ID修改、任务类型元数据、指派、审计、归档恢复、备份恢复/离线上传/清理与调度、GitLab 迁移快照导出/校验/恢复与离线快照、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `tests/` | pytest 118 项（认证、权限、任务、统一任务 ID 与迁移、任务ID修改、任务类型元数据、指派、任务移动、审计、归档恢复、备份恢复/离线上传/清理与调度、GitLab 迁移快照导出/校验/恢复与离线快照、冲突/回滚、真实 uvicorn HTTP 冒烟） |
 | `Dockerfile` / `.dockerignore` | 生产镜像构建（`python:3.12-slim`、非 root 用户 `10001`、可选离线 wheelhouse 安装） |
 | `deploy/` | 部署资源：`k8s/` 清单（namespace/configmap/pvc/deployment/service）、`local/ccteamtask.service` 与说明 |
 
@@ -47,7 +47,7 @@ python -m venv .venv
 Copy-Item .env.example .env                                              # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS/BACKUP_*
 .\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>            # 首个系统管理员，Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                                        # 按 .env 启动，默认每日 04:00 自动备份
-.\.venv\Scripts\python.exe -m pytest -q                                  # 101 passed
+.\.venv\Scripts\python.exe -m pytest -q                                  # 118 passed
 ```
 
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。

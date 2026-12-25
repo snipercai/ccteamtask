@@ -68,7 +68,7 @@
 |---|---|
 | [`ccteamtask设计方案V1.5.md`](ccteamtask设计方案V1.5.md) | 项目权威设计方案（需求、总体设计、数据模型、API、权限、测试场景、里程碑与决策） |
 | [`ai/README.md`](ai/README.md) | AI 研发规范索引与阅读顺序（公共规范，不按模块拆分） |
-| [`decisions/README.md`](decisions/README.md) | 技术决策记录约定（含模块归属规则与公共决策 `0001` 统一任务 ID、`0002` GitLab 团队数据迁移、`0003` 离线备份上传与离线迁移快照恢复） |
+| [`decisions/README.md`](decisions/README.md) | 技术决策记录约定（含模块归属规则与公共决策 `0001` 统一任务 ID、`0002` GitLab 团队数据迁移、`0003` 离线备份上传与离线迁移快照恢复、`0004` 团队任务移动） |
 
 ### 后端模块 `ccteamtask`
 

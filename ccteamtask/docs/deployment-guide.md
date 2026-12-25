@@ -4,9 +4,9 @@
 
 本文档说明后端模块 `ccteamtask/` 的离线生产发布打包、本地部署（Linux / Windows）、Docker 部署、Kubernetes 部署、配置、验证、备份与升级回滚要求，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第四、七、十、十二章及模块决策 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md) 整理。前端插件部署与发布指南见 [`../../dsh-ccteamtask/docs/deployment-guide.md`](../../dsh-ccteamtask/docs/deployment-guide.md)。
 
-**当前状态（2026-12-24）**：
+**当前状态（2026-12-25）**：
 
-- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 101 项通过（含统一任务 ID 迁移、在线备份/恢复、离线备份上传、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式/离线快照/校验和兼容、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载命令（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12，依赖含 `python-multipart>=0.0.9`）已同步更新，Windows 依赖集合下载与临时 venv 离线安装已重新验证（`fastapi`、`pydantic`、`uvicorn`、`multipart` 导入成功），Linux 交叉下载命令未重新执行；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
+- 已通过：后端代码、`pyproject.toml`、CLI 与迁移脚本（`001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`）已落地；本地 `pytest -q` 118 项通过（含统一任务 ID 迁移、任务移动、在线备份/恢复、离线备份上传、安全校验、旧版本迁移、操作记录、调度辅助与旧备份按天清理、GitLab 业务数据迁移校验与三种恢复模式/离线快照/校验和兼容、归档任务彻底删除测试）；真实 uvicorn HTTP 冒烟（健康检查、认证、CORS 白名单、建任务/指派/归档/恢复/历史）通过；离线 wheelhouse 下载命令（Windows `win_amd64` 与交叉下载 Linux `manylinux2014_x86_64`、Python 3.12，依赖含 `python-multipart>=0.0.9`）已同步更新，Windows 依赖集合下载与临时 venv 离线安装已重新验证（`fastapi`、`pydantic`、`uvicorn`、`multipart` 导入成功），Linux 交叉下载命令未重新执行；Python 标准库 `sqlite3` 在线备份 API 已在临时 WAL 数据库验证。
 - 未执行：Docker 镜像构建/导出/加载/运行、Kubernetes 清单 apply 与集群内验证（本机未安装 `docker`、`kubectl`）；本地 Linux systemd 部署（本机为 Windows）；生产反向代理与 HTTPS；生产环境每日定时自动备份的真实等待触发与真实数据恢复；`sqlite3` CLI。
 - 未执行项在部署时必须按第 8 节逐项验证并记录结果，不得描述为已通过。
 
@@ -82,7 +82,7 @@ python -m venv .venv
 Copy-Item .env.example .env
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin   # Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                               # 单进程启动
-.\.venv\Scripts\python.exe -m pytest -q                         # 101 passed
+.\.venv\Scripts\python.exe -m pytest -q                         # 118 passed
 ```
 
 - 开发配置：`HOST=127.0.0.1`、`PORT=8000`、`DB_PATH` 使用默认 `ccteamtask/data/ccteamtask.db`（本地磁盘，已 gitignore）、`CORS_ORIGINS=*` 或前端页面来源；开发库不得指向生产数据库。

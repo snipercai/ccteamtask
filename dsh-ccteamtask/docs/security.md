@@ -4,7 +4,7 @@
 
 本文档说明 `dsh-ccteamtask` 前端插件的安全边界、身份与 Token 管理、权限提示、数据隔离、传输、渲染、日志与数据保留要求。团队数据的权限判断与事务安全以后端 `ccteamtask` 为准（见 [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) 与设计方案第十二章）；前端安全目标是降低 Token 泄露风险、避免越权展示误导、保护本地个人数据并确保团队数据只经服务端写入。
 
-**当前状态（2026-12-22）**：相关源码已实现（`auth/tokenStore.ts`、`api.ts`、`team/perm.ts`、`teamStore.ts` 等），`node build.mjs` 构建与 `npm pack --dry-run` 清单校验通过；DSH 宿主内安全相关界面手工验收尚未执行，前端无自动化测试。
+**当前状态（2026-12-25）**：相关源码已实现（`auth/tokenStore.ts`、`api.ts`、`team/perm.ts`、`teamStore.ts` 等，含任务移动权限提示与 `moveTeamTask`），`node build.mjs` 构建与 `npm pack --dry-run` 清单校验通过；DSH 宿主内安全相关界面手工验收尚未执行，前端无自动化测试。
 
 ## 2. 信任边界与资产
 
@@ -45,7 +45,7 @@
 ## 4. 授权与权限提示
 
 - 角色固定三级：`system_admin`、`task_admin`、`task_owner`；权限判断只在后端 `ccteamtask/app/permissions.py` 实现。
-- 前端 `team/perm.ts` 仅按服务端同口径计算按钮显隐（创建/修改等提示），**不是安全边界**；即使按钮可见或绕过前端调用 API，服务端仍必须拒绝越权请求。
+- 前端 `team/perm.ts` 仅按服务端同口径计算按钮显隐与任务移动上级候选/根选项提示（创建/修改/可建子任务/可建根等），**不是安全边界**；即使选项可见、修改 DOM 或绕过前端调用 API，服务端仍必须拒绝越权请求与非法移入（自身/后代/已归档）。
 - “用户管理”视图仅 `system_admin` 可见；其他角色不显示入口，服务端仍校验管理接口权限。
 - 指派候选来自 `GET /users?assignable=true`，不包含系统管理员与禁用用户；前端不得自行把系统管理员加入候选。
 - 前端不提供待签收/签收/拒绝流程，不实现服务端权限替代逻辑。
@@ -56,7 +56,7 @@
 - 个人台账键（偏好、GitLab 同步配置/令牌、日志、聊天会话与快照缓存等）统一追加 `:u<userId>` 后缀，由 `userStorage.ts` 按当前登录用户读写 `kv.json`；退出登录/401 停用命名空间，不把上一用户配置带入下一用户。
 - 未登录状态使用保留本地命名空间 `u0`（`users/u0/` 与 `:u0` 键），不读写任何真实用户数据；旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除。
 - 个人数据与历史本地 `taskExt` 永不上传服务端；`taskExt` 仅保存在本地 `team-cache.json` 的 `taskExt` 表中（“我的台账”Tab 已移除，仅保留既有数据）。
-- `teamTasks` 是只读缓存；团队数据创建、修改、指派、归档、恢复必须经服务端 API 完成，前端不得绕过 API 直接修改团队数据。
+- `teamTasks` 是只读缓存；团队数据创建、修改、移动（修改上级）、指派、归档、恢复必须经服务端 API 完成，前端不得绕过 API 直接修改团队数据。
 - 团队服务不可用时团队台账只读并提示数据可能过期；不提供离线团队写队列。
 - 本地文件为 JSON 文档，不保留 IndexedDB schema 版本；新增字段须兼容旧文件读取，缺失字段按空值处理。
 

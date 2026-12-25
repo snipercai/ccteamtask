@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-24）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 101 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理与 GitLab 业务数据迁移恢复已实现并由 pytest 覆盖（恢复将快照外未归档任务归档为墓碑、快照外用户软删除并清 Token，不物理删除；生产部署环境与真实 GitLab 联调尚未实操）。
+**当前状态（2026-12-25）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 118 项通过（含任务移动 `parent_id` 校验与审计）；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理与 GitLab 业务数据迁移恢复已实现并由 pytest 覆盖（恢复将快照外未归档任务归档为墓碑、快照外用户软删除并清 Token，不物理删除；生产部署环境与真实 GitLab 联调尚未实操）。
 
 ## 2. 数据库与连接约定
 
@@ -164,7 +164,7 @@ erDiagram
 数据规则：
 
 - 字段集合以实际个人版任务模型映射为 snake_case；未引入设计方案示例中的 `remark`、`sign_*`、`pendingOwnerId` 等已排除或不存在字段。
-- `owner_id` 只能通过创建时指定或 `/assign` 变更；`PATCH` 白名单不包含 `owner_id`；`PATCH` 允许修改 `code`（全局唯一，含已归档任务），不级联修改子任务 `code`。
+- `owner_id` 只能通过创建时指定或 `/assign` 变更；`parent_id` 只能通过 `/move` 变更（写入前校验新上级存在/未归档/非自身或后代，并校验 `can_move` 权限；成功后仅更新目标任务 `parent_id`，其子树随根节点整体移动）；`PATCH` 白名单不包含 `owner_id`/`parent_id`；`PATCH` 允许修改 `code`（全局唯一，含已归档任务），不级联修改子任务 `code`。
 - 已归档任务保留在表中（供同步墓碑、历史、归档列表与恢复）；除恢复、历史、归档列表外，普通任务接口将已归档任务视为不存在（404）。
 - 整树归档：目标节点及其未归档后代共享同一 `delete_batch`、同一 `deleted_at` 与同一新 `rev`；恢复按 `delete_batch` 整批恢复。
 - 祖先链与子树使用递归 CTE 实时查询（`get_ancestors` / `get_subtree`），不维护冗余路径字段。
@@ -191,7 +191,7 @@ erDiagram
 | 实体 | `action` | 触发 |
 |---|---|---|
 | `task` | `create` | 创建任务 |
-| `task` | `update` | 修改任务白名单字段（仅实际变化字段） |
+| `task` | `update` | 修改任务白名单字段或移动任务（`/move` 记录 `changes={"parent_id":[旧,新]}`；仅实际变化字段） |
 | `task` | `assign` | 指派负责人（`changes={"owner_id":[旧,新]}`） |
 | `task` | `archive` | 整树归档（`note` 记录影响任务数） |
 | `task` | `restore` | 整批恢复（`note` 记录影响任务数） |
@@ -241,7 +241,7 @@ erDiagram
 说明：
 
 - 用户管理写操作同样自增全局 `meta.rev`，因此客户端增量同步的 `lastRev` 会推进；但 `GET /tasks?since=...` 只返回 `tasks` 表变化，用户目录需通过 `GET /users` 刷新。
-- 无实际变化的写操作（如 `PATCH` 未改变任何字段、`/assign` 指派给当前负责人、Token 状态已为目标值）直接返回当前 DTO，不自增 `rev`、不写审计。
+- 无实际变化的写操作（如 `PATCH` 未改变任何字段、`/assign` 指派给当前负责人、`/move` 上级未变化、Token 状态已为目标值）直接返回当前 DTO，不自增 `rev`、不写审计。
 - 并发修改同一任务时，先到写事务成功；后到者按 `base_rev` 判定冲突，返回 409 `rev_conflict` 并附最新任务 DTO。
 
 ## 6. 迁移机制

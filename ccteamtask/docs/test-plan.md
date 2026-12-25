@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-24）**：后端测试已落地，执行命令 `.\.venv\Scripts\python.exe -m pytest -q`，结果 **101 passed**（Windows、Python 3.13.2）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-25）**：后端测试已落地，本次执行命令 `python -m pytest -q`，结果 **118 passed**（Windows、Python 3.12）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-MOVE`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_move.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -25,6 +25,7 @@
 - 认证与 Token 生命周期（设计方案 7.3、16.1）。
 - 三角色权限与责任范围矩阵（第八章、16.2）。
 - 负责人创建指定与 `/assign` 指派（9.2、9.3、16.3）。
+- 任务移动 `/move` 的权限、防环、归档校验、审计与乐观锁（9.4.1）。
 - 审计与字段级 diff（9.8、16.4）。
 - 归档（软删除整树）、恢复与彻底删除归档任务（9.5、9.6、8.4、16.5）。
 - 乐观锁并发与事务回滚（9.9、6.2、16.6）。
@@ -77,6 +78,15 @@
 | TC-ASSIGN-02 | 指派给 system_admin、禁用用户或不存在的用户 | 返回 422 | 已通过 |
 | TC-ASSIGN-03 | 指派后旧负责人访问该任务（无祖先覆盖时） | 失去 `own` 权限，按权限矩阵拒绝 | 已通过 |
 | TC-ASSIGN-04 | 指派审计 | 生成 `action='assign'`，`changes={"owner_id":[旧,新]}` | 已通过 |
+
+### 4.3A 任务移动（TC-MOVE）
+
+| 编号 | 测试场景 | 预期结果 | 状态 |
+|---|---|---|---|
+| TC-MOVE-01 | 移动任务成功、子树跟随、审计与无变化 | 有权限且在线时 `POST /tasks/:id/move` 更新目标 `parentId`（子树随根节点移动、后代 `parentId` 不变），`rev` 自增，写 `update` 审计 `changes={"parent_id":[旧,新]}`，`code` 不变；移到当前上级无变化不增 `rev`/审计；旧 `base_rev` 返回 409 `rev_conflict` 并附最新任务 | 已通过 |
+| TC-MOVE-02 | 移动权限矩阵（含移到根） | `system_admin` 可移动任意任务到任意上级/根；`task_admin` 可移动可修改任务且需对新上级满足 `can_create_child`/`can_create_root`；`task_owner` 可在责任范围内移动但不能移到根；无修改权限、无新上级建子权限均 403 `forbidden` | 已通过 |
+| TC-MOVE-03 | 移动非法上级与归档校验 | 新上级不存在 404 `parent_not_found`；新上级已归档 409 `parent_archived`；移入自身或后代 409 `invalid_parent`；已归档目标任务 404 `task_not_found` | 已通过 |
+| TC-MOVE-04 | 移动请求校验与 PATCH 隔离 | 缺少 `base_rev` 或含未知字段 422；`PATCH /tasks/:id` 仍拒绝直接修改 `parent_id`（422） | 已通过 |
 
 ### 4.4 审计（TC-AUDIT）
 

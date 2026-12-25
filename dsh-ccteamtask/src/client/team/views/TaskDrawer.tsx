@@ -10,6 +10,7 @@ import {
   archiveTeamTask,
   createTeamTask,
   fetchHistory,
+  moveTeamTask,
   patchTeamTask,
   suggestTeamTaskId,
   type HistoryEntry,
@@ -25,7 +26,7 @@ import {
   type TaskRecord,
   type TaskTypeOption,
 } from '../../types';
-import { canModifyHint } from '../perm';
+import { canCreateChildHint, canCreateRootHint, canModifyHint } from '../perm';
 import { AssignModal } from './AssignModal';
 
 const FIELD_LABELS: Record<string, string> = {
@@ -41,6 +42,7 @@ const FIELD_LABELS: Record<string, string> = {
   risk_next: '风险/下一步',
   deliverable: '交付物',
   owner_id: '负责人',
+  parent_id: '上级任务',
 };
 
 const ACTION_LABELS: Record<string, string> = {
@@ -240,6 +242,7 @@ export function TaskDrawer(props: Props) {
     return String(identity.userId);
   });
   const [createParentId, setCreateParentId] = useState<string | null>(parentId ?? null);
+  const [editParentId, setEditParentId] = useState<string>(() => (mode === 'edit' && task ? task.parentId ?? '' : ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -264,10 +267,37 @@ export function TaskDrawer(props: Props) {
     return base;
   }, [taskTypes, currentTypeValue]);
   const tagOptions = useMemo(() => allTaskTags(tagRecordsOf(tasks)), [tasks, optionsVersion]);
-  const parentOptions = useMemo(
-    () => [...tasks].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true })),
-    [tasks],
-  );
+  const descendantIds = useMemo(() => {
+    const result = new Set<string>();
+    if (mode !== 'edit' || !task) return result;
+    const children = new Map<string, string[]>();
+    for (const item of tasks) {
+      if (item.parentId == null) continue;
+      const list = children.get(item.parentId) ?? [];
+      list.push(item.id);
+      children.set(item.parentId, list);
+    }
+    result.add(task.id);
+    const stack = [task.id];
+    while (stack.length) {
+      const cur = stack.pop()!;
+      for (const childId of children.get(cur) ?? []) {
+        if (result.has(childId)) continue;
+        result.add(childId);
+        stack.push(childId);
+      }
+    }
+    return result;
+  }, [mode, task, tasks]);
+  const parentOptions = useMemo(() => {
+    const sorted = [...tasks].sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }));
+    if (mode !== 'edit' || !task) return sorted;
+    return sorted.filter(item => (
+      item.id === task.parentId
+      || (!descendantIds.has(item.id) && canCreateChildHint(identity, item, tasks))
+    ));
+  }, [tasks, mode, task, descendantIds, identity]);
+  const showRootParentOption = mode === 'create' || canCreateRootHint(identity) || (task?.parentId == null);
 
   useEffect(() => {
     setError('');
@@ -423,10 +453,18 @@ export function TaskDrawer(props: Props) {
         onClose();
         return;
       }
-      const saved = await patchTeamTask(task.id, { base_rev: baseRev, ...payload } as TaskPatchPayload);
+      let currentRev = baseRev;
+      const nextParentId = editParentId === '' ? null : editParentId;
+      if (nextParentId !== (task.parentId ?? null)) {
+        const moved = await moveTeamTask(task.id, currentRev, nextParentId);
+        currentRev = moved.rev;
+        setBaseRev(currentRev);
+        onChanged?.(moved);
+      }
+      const saved = await patchTeamTask(task.id, { base_rev: currentRev, ...payload } as TaskPatchPayload);
       setBaseRev(saved.rev);
-      setNotice('已保存');
       onChanged?.(saved);
+      onClose();
     } catch (err) {
       if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
         const fresh = err.payload.task as TeamTaskDto;
@@ -442,7 +480,7 @@ export function TaskDrawer(props: Props) {
     } finally {
       setBusy(false);
     }
-  }, [form, mode, ownerId, online, task, baseRev, onChanged, onClose, createParentId]);
+  }, [form, mode, ownerId, online, task, baseRev, editParentId, onChanged, onClose, createParentId]);
 
   const doArchive = async () => {
     if (!task) return;
@@ -520,7 +558,36 @@ export function TaskDrawer(props: Props) {
                   />
                 ))}
                 {formField('parentId', mode === 'edit' ? (
-                  <input className="tl-input" value={parentLabel} disabled />
+                  editableHint ? (
+                    <select
+                      className="tl-select"
+                      value={editParentId}
+                      onChange={e => {
+                        const nextParentId = e.target.value;
+                        setEditParentId(nextParentId);
+                        const nextParent = nextParentId ? tasks.find(item => item.id === nextParentId) : undefined;
+                        setForm(f => {
+                          const nextType = nextParent?.taskType
+                            ? (taskTypeCode(nextParent.taskType) || nextParent.taskType.trim())
+                            : f.taskType;
+                          return {
+                            ...f,
+                            taskType: nextType,
+                            taskId: suggestTeamTaskId(nextType, nextParentId || null, tasks, task?.id),
+                          };
+                        });
+                      }}
+                    >
+                      {showRootParentOption && <option value="">{tr('team.drawer.parentRoot')}</option>}
+                      {parentOptions.map(item => (
+                        <option key={item.id} value={item.id}>
+                          {item.code} · {item.name}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input className="tl-input" value={parentLabel} disabled />
+                  )
                 ) : (
                   <select
                     className="tl-select"

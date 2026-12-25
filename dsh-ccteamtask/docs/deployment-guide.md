@@ -4,7 +4,7 @@
 
 本指南面向两类读者：安装 `dsh-ccteamtask` 插件的使用者，以及维护并发布该 npm 包的开发者。文档依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第二、三、六、七、十一章整理；后端服务部署见 [`../../ccteamtask/docs/deployment-guide.md`](../../ccteamtask/docs/deployment-guide.md)。
 
-**当前状态（2026-12-22）**：已完成团队功能源码与构建产物 `dsh-ccteamtask/lib/client.js`。已验证 `node build.mjs` 构建、`lib/client.js` 模块 ID 与 `npm pack --dry-run` 打包清单；**插件尚未安装到任何 DSH profile，界面手工验收尚未执行**；本机未检测到 `dsh` 命令，DSH 安装/卸载与 npm 登录/发布均未执行（见第 10 节）。
+**当前状态（2026-12-25）**：已完成团队功能源码与构建产物 `dsh-ccteamtask/lib/client.js`（含团队任务移动）。已验证 `node build.mjs` 构建、`lib/client.js` 模块 ID 与 `npm pack --dry-run` 打包清单；**插件尚未安装到任何 DSH profile，界面手工验收尚未执行**；本机未检测到 `dsh` 命令，DSH 安装/卸载与 npm 登录/发布均未执行（见第 10 节）。
 
 | 项目 | 值 |
 |---|---|

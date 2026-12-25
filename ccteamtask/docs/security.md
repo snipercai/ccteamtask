@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的信任边界、认证与 Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输与部署安全、管理员操作与已知风险。前端 Token 存储与界面安全见 [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md)；权限矩阵细节见 [`api-design.md`](api-design.md) 第 5 节；权威要求见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第七章、第八章、第十二章。
 
-**当前状态（2026-12-24）**：后端认证、Token 生命周期、权限矩阵、负责人校验、最后管理员保护、归档恢复与归档任务彻底删除、事务回滚、备份/恢复/旧备份清理、离线备份上传与 GitLab 迁移快照/离线快照校验恢复安全由 pytest 自动化覆盖（101 passed，含真实 uvicorn HTTP/CORS 冒烟与统一任务 ID 迁移）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
+**当前状态（2026-12-25）**：后端认证、Token 生命周期、权限矩阵、负责人校验、任务移动（权限/防环/归档校验）、最后管理员保护、归档恢复与归档任务彻底删除、事务回滚、备份/恢复/旧备份清理、离线备份上传与 GitLab 迁移快照/离线快照校验恢复安全由 pytest 自动化覆盖（118 passed，含真实 uvicorn HTTP/CORS 冒烟与统一任务 ID 迁移）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
 
 安全目标：
 
@@ -68,9 +68,10 @@
   - 创建根任务：`system_admin`、`task_admin`；`task_owner` 403。
   - 创建子任务：`system_admin` 任意父；`task_admin`/`task_owner` 需 `own(父) ∨ under(父)`。
   - 修改/指派：`system_admin` 任意未归档任务；`task_admin` 需根任务或 `own(t) ∨ under(t)`；`task_owner` 需 `own(t) ∨ under(t)`。
+  - 移动任务：需可修改目标任务且对新上级可建子任务（`can_move`）；移到根任务需 `can_create_root`（`task_owner` 不可移到根）；禁止移入自身/后代（409 `invalid_parent`）或已归档任务（409 `parent_archived`）。
   - 整树归档/恢复/彻底删除：`system_admin` 任意；`task_admin` 对根目标任务直接允许，其余要求子树/批次内每个节点满足 `can_modify`；`task_owner` 要求每个节点满足 `can_modify`；任一节点不满足整体 403，不产生部分成功。
   - 查看任务、历史、归档列表：所有已认证用户可访问；归档列表按恢复权限过滤；彻底删除权限复用 `can_restore_subtree`（同归档/恢复）。
-- 负责人变更只能通过创建时指定或 `/assign`；`PATCH` 白名单不包含 `owner_id`，`extra="forbid"` 拒绝非白名单字段（422）；`PATCH` 允许修改 `code`，校验去空白非空、≤100 字符及全局唯一（含已归档任务），重复返回 409 `task_code_exists`。
+- 负责人变更只能通过创建时指定或 `/assign`；上级变更只能通过 `/move`（权限、防环、归档校验与乐观锁在同一事务内完成）；`PATCH` 白名单不包含 `owner_id`/`parent_id`，`extra="forbid"` 拒绝非白名单字段（422）；`PATCH` 允许修改 `code`，校验去空白非空、≤100 字符及全局唯一（含已归档任务），重复返回 409 `task_code_exists`。
 - 已归档任务除恢复、彻底删除、历史、归档列表外视为不存在（404 `task_not_found`），防止对已删除数据继续修改；彻底删除校验 `deleted_at` 非空、整批/后代权限与 `base_rev`，未归档返回 409 `task_not_deleted`。
 
 ## 5. 输入校验与注入防护
@@ -88,7 +89,7 @@
 ## 6. 事务、并发与审计安全
 
 - 所有写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、业务校验、乐观锁校验、数据修改、全局 `rev` 自增与审计写入；任一步异常整体 `ROLLBACK`。
-- 任务修改/指派使用 `WHERE id=? AND rev=?` 并检查 `rowcount=1`，防止校验后并发覆盖；冲突返回 409 `rev_conflict` 并附最新任务 DTO（仅含任务字段，不含敏感信息）。
+- 任务修改/指派/移动使用 `WHERE id=? AND rev=?` 并检查 `rowcount=1`，防止校验后并发覆盖；冲突返回 409 `rev_conflict` 并附最新任务 DTO（仅含任务字段，不含敏感信息）。
 - 归档/恢复整树共享同一 `delete_batch` 与同一新 `rev`；恢复时父任务仍归档返回 409 `parent_deleted`；整树权限任一节点不满足整体 403，避免部分越权修改；彻底删除在单事务内完成权限校验、整批（含批次外归档后代）物理删除、`rev` 自增与 `purge` 审计写入，失败整体回滚。
 - 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希；实体类型支持 `task`、`user`、`task_type`。
 - 全局任务类型元数据：读取对所有已认证用户开放；增删改仅 `can_manage_task_types`（`system_admin`/`task_admin`）允许；服务层在同一写事务内二次校验权限、未归档引用保护、自增 `rev` 与写审计；不记录敏感信息。

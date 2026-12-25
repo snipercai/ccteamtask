@@ -6,7 +6,7 @@ import uuid
 
 from .. import db, permissions
 from ..errors import ApiError
-from ..models import TaskAssignBody, TaskCreate, TaskPatch
+from ..models import TaskAssignBody, TaskCreate, TaskMoveBody, TaskPatch
 from ..task_ids import generate_task_id
 from . import audit_service, user_service
 
@@ -260,6 +260,54 @@ def assign_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, body
             entity_id=task_id,
             entity_label=task["code"],
             changes={"owner_id": [old_owner_id, body.owner_id]},
+            at=now,
+        )
+        row = fetch_task(conn, task_id)
+    return task_to_dto(row)
+
+
+def move_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, body: TaskMoveBody) -> dict:
+    now = db.utc_now()
+    with db.write_tx(conn):
+        task = _not_deleted_task(conn, task_id)
+        ancestors = get_ancestors(conn, task_id)
+        new_parent = None
+        new_parent_ancestors: list[sqlite3.Row] = []
+        if body.parent_id is not None:
+            new_parent = fetch_task(conn, body.parent_id)
+            if new_parent is None:
+                raise ApiError(404, "parent_not_found", "父任务不存在")
+            if new_parent["deleted_at"] is not None:
+                raise ApiError(409, "parent_archived", "父任务已归档，禁止移动")
+            if any(node["id"] == new_parent["id"] for node in get_subtree(conn, task_id)):
+                raise ApiError(409, "invalid_parent", "不能移动到自身或子任务下")
+            new_parent_ancestors = get_ancestors(conn, new_parent["id"])
+        if not permissions.can_move(actor, task, ancestors, new_parent, new_parent_ancestors):
+            raise ApiError(403, "forbidden", "无权移动该任务")
+        if task["rev"] != body.base_rev:
+            raise _rev_conflict(task)
+        old_parent_id = task["parent_id"]
+        new_parent_id = new_parent["id"] if new_parent is not None else None
+        if old_parent_id == new_parent_id:
+            return task_to_dto(task)
+
+        rev = db.bump_rev(conn)
+        cur = conn.execute(
+            "UPDATE tasks SET parent_id = ?, rev = ?, updated_by = ?, updated_at = ? WHERE id = ? AND rev = ?",
+            (new_parent_id, rev, actor["id"], now, task_id, body.base_rev),
+        )
+        if cur.rowcount != 1:
+            latest = fetch_task(conn, task_id)
+            raise _rev_conflict(latest)
+        audit_service.write_audit(
+            conn,
+            actor_id=actor["id"],
+            actor_name=actor["name"],
+            action="update",
+            entity_type="task",
+            entity_id=task_id,
+            entity_label=task["code"],
+            changes={"parent_id": [old_parent_id, new_parent_id]},
             at=now,
         )
         row = fetch_task(conn, task_id)

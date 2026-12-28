@@ -15,6 +15,7 @@
 | `dsh-ccteamtask-0007` | [`0007-backup-offline-upload.md`](0007-backup-offline-upload.md) | 备份恢复页离线上传与整库恢复后缓存同步 | 已采纳 |
 | `dsh-ccteamtask-0008` | [`0008-assistant-native-dialog.md`](0008-assistant-native-dialog.md) | 个人台账助手对齐 DSH 原生对话框与模型选择修复 | 已采纳 |
 | `dsh-ccteamtask-0009` | [`0009-assistant-snapshot-trimming.md`](0009-assistant-snapshot-trimming.md) | 个人台账助手提示词与台账快照按需裁剪 | 已采纳 |
+| `dsh-ccteamtask-0010` | [`0010-assistant-team-ledger.md`](0010-assistant-team-ledger.md) | 台账助手扩展支持团队台账查询与任务操作 | 已采纳 |
 
 ## 约定
 

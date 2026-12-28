@@ -49,7 +49,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 ### 保留的个人台账
 
 - **个人台账**：提供 18 列树形台账并新增只读「历史信息」列（第 19 列）、行内编辑、筛选、排序、页面设置、列偏好、待办提醒、顶部提醒栏、看板、导入导出与 GitLab 同步等个人功能；表格横向滚动与待办提醒一致（右下角短滚动条）；勾选父任务自动勾选其下全部后代任务，取消同理；任务持久化 `history` 字段记录精简修改历史（`时间 修改 字段：旧→新`，空值显示「空」、文本超 12 字截断），覆盖行内编辑、完成弹窗、抽屉保存、删除标签联动与对话助手修改，编辑抽屉底部展示完整历史列表，随导入导出与个人 GitLab 同步传输；任务类型支持新增与修改名称（可覆盖预置名称），GitLab 同步文件会携带 `taskTypes` 并在拉取/回滚时恢复类型名称；GitLab 同步页支持选择同步的台账种类（个人台账/团队台账，可多选，默认仅个人台账），每个台账的连接、文件路径、范围与自动周期独立配置，团队台账仅支持单向推送备份到独立文件；个人数据源使用独立命名的本地个人库，旧版个人台账遗留库不访问。
-- **对话助手**：底部常驻可折叠对话区，样式与交互对齐 DSH 原生对话框（圆角输入卡片、用户气泡、助手 Markdown 渲染、原生审批卡片与技能菜单）；通过注入桥接订阅宿主 `modelDirectories` 服务提供原生模型选择器（提供方分组、模型搜索、推理等级、刷新与失败重试）；提示词采用全量摘要常驻与按需裁剪明细（相关任务/核心字段清单/条件匹配摘要/最近更新兜底，会话增量仅发送新任务与变化字段），不默认提交全量台账明细；复用 DSH 宿主会话、模型、附件与宿主工具能力（可调用 `web_search`/`web_fetch`/`pwsh` 等查询外部网页、GitHub 等信息，需授权时在对话区显示审批条）；会话存储在名为“团队台账”的宿主工作区（`~/.dsh/ccteamtask`，宿主启动时确保目录存在），不使用“未分组”；台账修改仍需人工确认后写入本地个人库，禁止工具直接修改台账。
+- **台账助手（原对话助手）**：底部常驻可折叠对话区，样式与交互对齐 DSH 原生对话框（圆角输入卡片、用户气泡、助手 Markdown 渲染、原生审批卡片与技能菜单）；通过注入桥接订阅宿主 `modelDirectories` 服务提供原生模型选择器（提供方分组、模型搜索、推理等级、刷新与失败重试）；提示词采用全量摘要常驻与按需裁剪明细（相关任务/核心字段清单/条件匹配摘要/最近更新兜底，会话增量仅发送新任务与变化字段），不默认提交全量台账明细；支持双台账：个人台账确认后写入本地个人库，团队台账可查询并确认执行创建/字段修改/批量修改/指派负责人/移动上级/归档（软删除），团队写操作需登录且在线、确认后经 `teamStore` 服务端 API 执行并受权限与 409 校验；未登录不读取/发送团队缓存，离线团队只读；恢复/彻底删除、任务类型与用户管理不在助手范围；复用 DSH 宿主会话、模型、附件与宿主工具能力（可调用 `web_search`/`web_fetch`/`pwsh` 等查询外部网页、GitHub 等信息，需授权时在对话区显示审批条）；会话存储在名为“团队台账”的宿主工作区（`~/.dsh/ccteamtask`，宿主启动时确保目录存在），不使用“未分组”；禁止工具直接修改台账。
 - **数据隔离**：个人库 `users/u<userId>/personal.json`、团队缓存库 `users/u<userId>/team-cache.json` 与 `kv.json` 中个人台账键 `dsh-ccteamtask:*:u<userId>` 均按 `userId` 隔离；未登录时个人台账使用保留命名空间 `u0`；个人数据与历史本地 `taskExt` 永不上传；`teamTasks` 只读，团队写操作必须经过服务端 API。
 
 ## 技术要点
@@ -62,6 +62,7 @@ DeepSeek Harness 客户端插件「团队任务台账」（npm 包名 `dsh-cctea
 - `hostStorage.ts` 负责宿主存储路由调用、`kv.json` 内存缓存与写队列；`db.ts` 使用内存表 + 整库文件持久化，以 `db` facade 兼容个人台账视图，并以变更订阅替代 Dexie liveQuery；`userStorage.ts` 将 `dsh-ccteamtask:*` 键按 `userId` 追加 `:u<userId>` 后缀；切换用户时关闭旧内存库、切换命名空间并加载新用户文件，避免命中旧用户数据。
 - `teamStore.ts` 负责全量/增量同步、写响应更新缓存与 `kv.lastRev` 推进，并同步/缓存后端全局任务类型（`kv.taskTypes`）及提供 `/api/v1/task-types` 新增、修改（`PATCH`）与删除封装及任务移动 `moveTeamTask`（`POST /api/v1/tasks/:id/move`）；`deletedAt` 墓碑从 `teamTasks` 移除但不删除本地 `taskExt`（“我的台账”Tab 已移除，`taskExt` 仅保留既有本地数据）；写操作统一走 API 包装函数。
 - `team/teamImport.ts` 复用 `ImportDialog` 平台提供团队导入分析器与逐行创建（父级先建、子任务复用返回 `id`、失败返回已成功条数）；团队台账复用 `FilterPanel`、`EditableCell`、`TagSelect`、`PageSettingsModal`、`CompleteTaskDialog`、`ResizeGuide`、`LogViewer` 等个人台账共享组件与 `useTablePrefs` 列偏好；团队筛选使用独立键 `dsh-ccteamtask:team-filter`，模块决策见 `docs/decisions/0001-team-ledger-reuse-personal.md`。
+- `team/teamRows.ts` 统一团队 DTO 映射；`chat/teamActions.ts` 负责团队动作规划、确认前校验与按计划 `rev` 逐条调用 `teamStore` API（409 刷新停止、部分成功提示）；`chat/context.ts` 按 `personal`/`team` 隔离快照缓存并支持 `summaryOnly`；台账助手双台账模块决策见 `docs/decisions/0010-assistant-team-ledger.md`。
 - `api.ts` 统一处理 Bearer 头、`credentials: 'omit'`、错误体解析与 401 清理；`auth/tokenStore.ts` 是唯一接触 Token 的文件，Token 不得进入 URL query、`console.log`、错误上报或 `fetch` query 参数。
 - `team/perm.ts` 仅按服务端同口径计算按钮显隐，真实授权以 `ccteamtask/app/permissions.py` 为准；不使用 `dangerouslySetInnerHTML`，依赖 React 默认转义。
 - API 请求类型由 `openapi-typescript` 从后端 OpenAPI 生成到 `src/client/api-types.ts`，不手写共享类型。
@@ -84,9 +85,9 @@ dsh-ccteamtask/
 │   ├── userStorage.ts      # 按 userId 隔离 dsh-ccteamtask:* 键
 │   ├── db.ts               # 内存表 + 个人库/团队缓存库文件持久化
 │   ├── teamStore.ts        # 同步、缓存更新、API 包装
-│   ├── team/               # TeamRoot、perm.ts、teamImport.ts、teamStyles.ts 与团队视图
-│   ├── views/              # 个人台账视图（保留）
-│   └── compute.ts / filter.ts / sync.ts / chat/ 等 # 个人台账逻辑（保留）
+│   ├── team/               # TeamRoot、perm.ts、teamRows.ts、teamImport.ts、teamStyles.ts 与团队视图
+│   ├── views/              # 个人台账视图与 LedgerChatPanel 等（保留）
+│   └── compute.ts / filter.ts / sync.ts / chat/ 等 # 个人台账逻辑与台账助手（保留）
 ├── locale/                 # 插件市场展示元数据（zh/en）
 ├── lib/client.js           # 构建产物（随仓库提交）
 ├── docs/                   # 前端模块文档（索引见 docs/README.md）

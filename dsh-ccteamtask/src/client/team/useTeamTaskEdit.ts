@@ -3,13 +3,11 @@ import { ApiRequestError } from '../api';
 import { getTeamDb, type TeamTaskDto } from '../db';
 import type { Translate } from '../i18n';
 import { applyTaskResponse, patchTeamTask, type TaskPatchPayload } from '../teamStore';
-import type { ColumnId, TaskDerived } from '../types';
+import type { ColumnId } from '../types';
 import type { CompleteDialogState } from '../views/CompleteTaskDialog';
+import type { TeamEditableRow } from './teamRows';
 
-/** 团队任务行：复用个人 TaskDerived 字段模型，附带原始服务端 DTO 用于写操作。 */
-export interface TeamEditableRow extends TaskDerived {
-  teamTask: TeamTaskDto;
-}
+export type { TeamEditableRow } from './teamRows';
 
 /** 表格字段 → PATCH /tasks/:id 白名单字段。 */
 const FIELD_API: Partial<Record<ColumnId, keyof Omit<TaskPatchPayload, 'base_rev'>>> = {

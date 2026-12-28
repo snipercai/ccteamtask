@@ -25,6 +25,7 @@
 ## 主要功能（已实现）
 
 - **个人台账**：提供个人台账功能与交互（含修改历史信息字段与只读列、看板、提醒、筛选、GitLab 同步等）；任务持久化 `history` 记录精简修改动作（`时间 修改 字段：旧→新`），个人台账最右新增只读「历史信息」列并在编辑抽屉展示完整历史，随导入导出与个人 GitLab 同步传输，团队台账与待办提醒列结构不变；GitLab 同步支持按台账独立配置（个人台账双向同步、团队台账单向推送备份到独立文件，默认仅同步个人台账）；个人库位于 `$DSH_HOME/storages/dsh-ccteamtask/users/u<userId>/personal.json`，个人任务删除移入本地 `archive` 归档表，可在归档页恢复或彻底删除；归档页合并展示团队归档与个人归档任务并按“任务来源”区分；旧浏览器数据与旧版个人台账遗留库不读取、不迁移、不删除。
+- **台账助手（双台账）**：底部对话助手在保留个人台账查询/修改的基础上，支持查询/统计团队台账并确认执行创建、字段修改、批量修改、指派负责人、移动上级与归档（软删除）；团队动作带 `ledger:"team"`，确认后经服务端 API 执行并受权限/409 校验；需登录且在线，离线只读；不提供恢复/彻底删除、任务类型与用户管理；属于设计方案 §1.4 “对话助手”排除项的局部例外，详见前端模块决策 `dsh-ccteamtask-0010`。
 - **团队任务台账**：集中式后端存储（FastAPI + SQLite），支持任务树、创建、修改、移动任务（修改上级，专用 `POST /api/v1/tasks/:id/move`，权限/防环/归档校验/审计/乐观锁）、指派负责人、归档（软删除整棵子树）与恢复、操作历史与字段级对比、全局任务类型元数据（`task_types`，预置与个人台账一致的 11 类，接口与页面设置按角色增删改）；前端团队台账页复刻个人台账页功能（18 列树形虚拟表格、行内编辑、编辑抽屉支持修改上级任务移动、高级筛选、页面设置含任务类型增删改、显示排序与分类卡片布局、任务标签、批量归档、导入导出与日志），写操作全部经服务端 API 并处理 409 冲突；待办提醒支持按当前用户本地配置分类（内置分类改名/显隐/排序与自定义筛选分类）。
 - **身份与权限**：个人 Access Token 认证；系统管理员 / 任务管理员 / 任务负责人三级固定角色；权限判断仅在 `ccteamtask/app/permissions.py` 实现。
 - **审计与并发**：审计只追加；乐观锁 `rev` 防止并发覆盖，409 返回最新行。
@@ -130,6 +131,7 @@ node build.mjs                                                         # 产出 
 
 | 文档 | 用途 |
 |---|---|
+| [plugin-development-guide.md](plugin-development-guide.md) | 插件开发指南（基于 ccteamtask 后端）：数据模型、接口规范、权限、台账与任务类型业务字段需求，供自定义插件开发者与 AI 编程助手使用 |
 | [docs/README.md](docs/README.md) | 文档体系索引、分类与命名规则 |
 | [设计方案 V1.5](docs/ccteamtask设计方案V1.5.md) | 产品需求、技术设计、数据模型、API、测试场景与决策 |
 | [docs/ai/README.md](docs/ai/README.md) | AI 研发规范目录与阅读顺序（公共规范） |
@@ -152,6 +154,6 @@ node build.mjs                                                         # 产出 
 | [dsh-ccteamtask/docs/development-guide.md](dsh-ccteamtask/docs/development-guide.md) | 前端开发指南（结构、构建与打包校验、启动/同步行为、开发约束） |
 | [dsh-ccteamtask/docs/test-plan.md](dsh-ccteamtask/docs/test-plan.md) | 前端测试计划（构建/打包校验已通过，界面手工验收待执行） |
 | [dsh-ccteamtask/docs/deployment-guide.md](dsh-ccteamtask/docs/deployment-guide.md) | 前端插件部署与 npm 发布指南（含安装、升级回滚） |
-| [dsh-ccteamtask/docs/decisions/README.md](dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类、`0005` 顶部统计与提醒、`0006` 台账助手宿主工具、`0007` 备份恢复页离线上传与缓存同步） |
+| [dsh-ccteamtask/docs/decisions/README.md](dsh-ccteamtask/docs/decisions/README.md) | 前端模块技术决策记录（`0001` 团队台账复用、`0002` 提醒双台账编辑、`0003` GitLab 分台账同步、`0004` 提醒分类、`0005` 顶部统计与提醒、`0006` 台账助手宿主工具、`0007` 备份恢复页离线上传与缓存同步、`0008` 助手原生对话框、`0009` 助手快照裁剪、`0010` 台账助手扩展团队台账操作） |
 | [docs/decisions/README.md](docs/decisions/README.md) | 技术决策记录约定与公共决策（`0001` 统一任务 ID、`0002` GitLab 团队数据迁移、`0003` 离线备份上传与离线迁移快照恢复） |
 | [CHANGELOG.md](CHANGELOG.md) | 变更记录 |

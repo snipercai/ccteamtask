@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { Identity } from '../auth/tokenStore';
 import { executePlan, planActions, type PlanResult, type PlanRow } from '../chat/actions';
 import {
   createAttachment,
@@ -6,7 +7,14 @@ import {
   uploadAttachment,
   type PendingAttachment,
 } from '../chat/attachments';
-import { buildChatPrompt, buildLedgerSnapshot, clearSnapshotCache, USER_QUESTION_MARKER } from '../chat/context';
+import {
+  buildChatPrompt,
+  buildLedgerSnapshot,
+  clearSnapshotCache,
+  USER_QUESTION_MARKER,
+  type LedgerSnapshot,
+  type TeamChatContext,
+} from '../chat/context';
 import {
   type ModelDirectoryLike,
   type ModelDirectoryServiceLike,
@@ -14,6 +22,13 @@ import {
   type ModelSelectionLike,
 } from '../chat/model';
 import { parseActionBlock, stripActionBlocks } from '../chat/protocol';
+import {
+  executeTeamPlan,
+  planTeamActions,
+  type TeamActionContext,
+  type TeamPlanResult,
+  type TeamPlanRow,
+} from '../chat/teamActions';
 import { log } from '../logger';
 import { scopedGetItem, scopedRemoveItem, scopedSetItem } from '../userStorage';
 import {
@@ -27,9 +42,11 @@ import {
   type VoiceReadiness,
 } from '../chat/voice';
 import { deriveAll } from '../compute';
-import { db } from '../db';
+import { db, getTeamDb, type TeamTaskDto } from '../db';
 import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
+import type { TaskTypeSummary, UserSummary } from '../teamStore';
+import { buildTeamRows, type TeamEditableRow } from '../team/teamRows';
 import type { TaskRecord } from '../types';
 import { ArrowUpIcon, MicIcon, PlusIcon, StopIcon } from './ChatIcons';
 import { MarkdownText } from './MarkdownText';
@@ -38,6 +55,12 @@ import { ModelMenu } from './ModelMenu';
 const SESSION_KEY = 'dsh-ccteamtask:chat-session-id';
 const COLLAPSED_KEY = 'dsh-ccteamtask:chat-collapsed';
 const HINT_KEY = 'dsh-ccteamtask:chat-hint-dismissed';
+const TEAM_MENTION_RE = /团队台账|团队任务|团队/;
+const PERSONAL_MENTION_RE = /个人台账|个人任务|个人/;
+
+type PendingPlan =
+  | { ledger: 'personal'; plan: PlanResult }
+  | { ledger: 'team'; plan: TeamPlanResult };
 
 interface ChatAttachment {
   name: string;
@@ -92,6 +115,8 @@ interface SkillsBridge {
 
 interface Props {
   t: Translate;
+  identity?: Identity | null;
+  online?: boolean;
   sessions?: any;
   fileUpload?: any;
   modelDirectories?: ModelDirectoryServiceLike;
@@ -210,14 +235,45 @@ function describeChanges(row: PlanRow, t: Translate): Array<{ label: string; fro
   return out;
 }
 
+function describeTeamChanges(row: TeamPlanRow, t: Translate): Array<{ label: string; from: string; to: string }> {
+  if (row.op === 'assign') {
+    return [{
+      label: t('columns.owner'),
+      from: displayValue(row.before[0]?.owner),
+      to: displayValue(row.after[0]?.owner),
+    }];
+  }
+  if (row.op === 'move') {
+    return [{
+      label: t('columns.parentId'),
+      from: row.parentLabels?.from ?? t('team.drawer.parentRoot'),
+      to: row.parentLabels?.to ?? t('team.drawer.parentRoot'),
+    }];
+  }
+  if (row.op === 'delete') return [];
+  return describeChanges(row, t);
+}
+
 /**
  * 主面板底部的台账对话助手：复用 DSH 会话，助手输出动作块后由用户确认再落库。
  */
 export function LedgerChatPanel({
-  t, sessions, fileUpload, modelDirectories, uiSession, speech, skills, sessionHome,
+  t, identity, online, sessions, fileUpload, modelDirectories, uiSession, speech, skills, sessionHome,
 }: Props) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const teamRecords = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers =
+    useLiveQuery(async () => {
+      const row = await getTeamDb().kv.get('users');
+      return (row?.value as UserSummary[]) ?? [];
+    }, []) ?? [];
+  const teamTaskTypes =
+    useLiveQuery(async () => {
+      const row = await getTeamDb().kv.get('taskTypes');
+      return (row?.value as TaskTypeSummary[]) ?? [];
+    }, []) ?? [];
+  const teamRows = useMemo(() => buildTeamRows(teamRecords, teamUsers, today), [teamRecords, teamUsers, today]);
 
   const [entries, setEntries] = useState<any[]>([]);
   const [running, setRunning] = useState(false);
@@ -225,7 +281,8 @@ export function LedgerChatPanel({
   const [input, setInput] = useState('');
   const [notice, setNotice] = useState<{ key: string; error?: boolean; detail?: string } | null>(null);
   const [systemMessages, setSystemMessages] = useState<ChatMessage[]>([]);
-  const [plan, setPlan] = useState<PlanResult | null>(null);
+  const [plan, setPlan] = useState<PendingPlan | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
   const [pendingApproval, setPendingApproval] = useState<PendingApprovalLike | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY));
@@ -265,6 +322,18 @@ export function LedgerChatPanel({
   const voiceAbortRef = useRef<AbortController | null>(null);
   const recordsRef = useRef<TaskRecord[]>([]);
   recordsRef.current = records as TaskRecord[];
+  const teamRecordsRef = useRef<TeamTaskDto[]>([]);
+  teamRecordsRef.current = teamRecords;
+  const teamUsersRef = useRef<UserSummary[]>([]);
+  teamUsersRef.current = teamUsers;
+  const teamTaskTypesRef = useRef<TaskTypeSummary[]>([]);
+  teamTaskTypesRef.current = teamTaskTypes;
+  const teamRowsRef = useRef<TeamEditableRow[]>([]);
+  teamRowsRef.current = teamRows;
+  const identityRef = useRef<Identity | null>(identity ?? null);
+  identityRef.current = identity ?? null;
+  const onlineRef = useRef(Boolean(online));
+  onlineRef.current = Boolean(online);
   const todayRef = useRef(today);
   todayRef.current = today;
   const inputRef = useRef(input);
@@ -558,7 +627,28 @@ export function LedgerChatPanel({
       return;
     }
     if (parsed.actions.length === 0) return;
-    setPlan(planActions(parsed.actions, recordsRef.current, todayRef.current));
+    if (parsed.ledger === 'team') {
+      const currentIdentity = identityRef.current;
+      if (!currentIdentity) {
+        appendSystem(t('chat.teamLoginRequired'), true);
+        return;
+      }
+      if (!onlineRef.current) {
+        appendSystem(t('team.offlineWrite'), true);
+        return;
+      }
+      const ctx: TeamActionContext = {
+        identity: currentIdentity,
+        online: onlineRef.current,
+        tasks: teamRecordsRef.current,
+        users: teamUsersRef.current,
+        taskTypes: teamTaskTypesRef.current,
+        today: todayRef.current,
+      };
+      setPlan({ ledger: 'team', plan: planTeamActions(parsed.actions, ctx) });
+      return;
+    }
+    setPlan({ ledger: 'personal', plan: planActions(parsed.actions, recordsRef.current, todayRef.current) });
   }, [entries, running, t, appendSystem]);
 
   const messages = useMemo(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
@@ -883,8 +973,43 @@ export function LedgerChatPanel({
       }
       const derived = deriveAll(recordsRef.current, todayRef.current);
       snapshotSessionId = binding?.session?.sessionId ? String(binding.session.sessionId) : undefined;
-      const snapshot = buildLedgerSnapshot(derived, { userText: text, sessionId: snapshotSessionId, today: todayRef.current });
-      const prompt = buildChatPrompt(text || t('chat.attachmentOnly'), snapshot, todayRef.current);
+      const teamMention = TEAM_MENTION_RE.test(text);
+      const personalMention = PERSONAL_MENTION_RE.test(text);
+      const personalSummaryOnly = teamMention && !personalMention;
+      const teamSummaryOnly = personalMention && !teamMention;
+      const snapshot = buildLedgerSnapshot(derived, {
+        userText: text,
+        sessionId: snapshotSessionId,
+        today: todayRef.current,
+        scope: 'personal',
+        summaryOnly: personalSummaryOnly,
+      });
+      const currentIdentity = identityRef.current;
+      let teamSnapshot: LedgerSnapshot | undefined;
+      if (currentIdentity) {
+        teamSnapshot = buildLedgerSnapshot(teamRowsRef.current, {
+          userText: text,
+          sessionId: snapshotSessionId,
+          today: todayRef.current,
+          scope: 'team',
+          summaryOnly: teamSummaryOnly,
+        });
+      }
+      const teamContext: TeamChatContext = {
+        loggedIn: Boolean(currentIdentity),
+        online: onlineRef.current,
+        snapshot: teamSnapshot,
+        taskTypes: currentIdentity
+          ? teamTaskTypesRef.current.map(item => ({ code: item.code, name: item.name }))
+          : [],
+        assignableUsers: currentIdentity
+          ? teamUsersRef.current
+              .filter(user => user.status === 'active' && user.role !== 'system_admin')
+              .map(user => user.name)
+              .slice(0, 30)
+          : [],
+      };
+      const prompt = buildChatPrompt(text || t('chat.attachmentOnly'), snapshot, todayRef.current, teamContext);
       // 宿主只识别提示词开头的 /skill；台账提示词需要包在后面。
       const skillMatch = /^\/([^\s/]+)/.exec(text);
       const finalPrompt = skillMatch ? `/${skillMatch[1]} ${prompt}` : prompt;
@@ -965,13 +1090,63 @@ export function LedgerChatPanel({
   };
 
   const confirmPlan = async () => {
-    if (!plan) return;
-    const result = await executePlan(plan);
-    setPlan(null);
-    if (result.ok) {
-      appendSystem(t('chat.applied', { count: result.applied }));
-    } else {
-      appendSystem(t(result.messageKey ?? 'chat.rejected'), true);
+    if (!plan || planBusy) return;
+    setPlanBusy(true);
+    try {
+      if (plan.ledger === 'personal') {
+        const result = await executePlan(plan.plan);
+        setPlan(null);
+        if (result.ok) {
+          appendSystem(t('chat.applied', { count: result.applied }));
+        } else {
+          appendSystem(t(result.messageKey ?? 'chat.rejected'), true);
+        }
+        return;
+      }
+      const currentIdentity = identityRef.current;
+      if (!currentIdentity) {
+        setPlan(null);
+        appendSystem(t('chat.teamLoginRequired'), true);
+        return;
+      }
+      if (!onlineRef.current) {
+        setPlan(null);
+        appendSystem(t('team.offlineWrite'), true);
+        return;
+      }
+      const ctx: TeamActionContext = {
+        identity: currentIdentity,
+        online: onlineRef.current,
+        tasks: teamRecordsRef.current,
+        users: teamUsersRef.current,
+        taskTypes: teamTaskTypesRef.current,
+        today: todayRef.current,
+      };
+      const result = await executeTeamPlan(plan.plan, ctx);
+      setPlan(null);
+      if (result.ok) {
+        appendSystem(t('chat.applied', { count: result.applied }));
+      } else if (result.applied > 0) {
+        const message = result.messageKey
+          ? t(result.messageKey)
+          : t('chat.teamExecuteFailed', { message: result.detail ?? '' });
+        appendSystem(t('chat.teamPartial', { count: result.applied, message }), true);
+      } else if (result.messageKey) {
+        appendSystem(t(result.messageKey), true);
+      } else {
+        appendSystem(t('chat.teamExecuteFailed', { message: result.detail ?? '' }), true);
+      }
+    } catch (error) {
+      setPlan(null);
+      if (plan.ledger === 'team') {
+        appendSystem(t('chat.teamExecuteFailed', {
+          message: error instanceof Error ? error.message : String(error),
+        }), true);
+      } else {
+        appendSystem(t('chat.executeFailed'), true);
+      }
+    } finally {
+      setPlanBusy(false);
     }
   };
 
@@ -1040,7 +1215,10 @@ export function LedgerChatPanel({
     ),
   );
 
-  const issueCount = plan ? plan.rows.reduce((sum, row) => sum + row.issues.length, 0) : 0;
+  const planRows: Array<PlanRow | TeamPlanRow> = plan
+    ? (plan.ledger === 'personal' ? plan.plan.rows : plan.plan.rows)
+    : [];
+  const issueCount = planRows.reduce((sum, row) => sum + row.issues.length, 0);
   const showVoice = voicePhase !== 'idle' || Boolean(speechApi);
   const voiceLabel = voicePhase === 'recording'
     ? t('chat.voice.stop')
@@ -1055,7 +1233,7 @@ export function LedgerChatPanel({
     !collapsed && React.createElement('button', {
       className: 'tl-btn',
       onClick: () => void newSession(),
-      disabled: busy || running || voicePhase !== 'idle',
+      disabled: busy || running || planBusy || voicePhase !== 'idle',
     }, t('chat.newSession')),
     React.createElement('button', {
       className: 'tl-btn',
@@ -1258,36 +1436,54 @@ export function LedgerChatPanel({
     React.createElement('div', { className: 'tl-modal', style: { width: 'min(720px, 100%)' } },
       React.createElement('div', { className: 'tl-modal-head' },
         React.createElement('b', null, t('chat.confirmTitle')),
+        React.createElement('span', { className: 'tl-plan-badge' }, t(`chat.ledger.${plan.ledger}`)),
         React.createElement('span', { className: 'tl-grow' }),
         React.createElement('span', { className: 'tl-hint', style: { padding: 0 } },
-          t('chat.actionCount', { count: plan.rows.length })),
+          t('chat.actionCount', { count: planRows.length })),
       ),
       React.createElement('div', { className: 'tl-modal-body' },
-        plan.rows.map(row => React.createElement('div', { key: row.index, className: 'tl-plan-row' },
-          React.createElement('div', { className: 'tl-plan-head' },
-            React.createElement('span', { className: 'tl-plan-badge' }, t(`chat.action.${row.op}`)),
-            React.createElement('span', { className: 'tl-plan-target' }, row.labels.join(' / ') || '—'),
-            row.op === 'delete' && row.deleteIds.length > row.ids.length &&
-              React.createElement('span', { className: 'tl-cell--warn' },
-                t('chat.descendants', { count: row.deleteIds.length - row.ids.length })),
-          ),
-          describeChanges(row, t).map((change, index) => React.createElement('div', {
-            key: index,
-            className: 'tl-plan-change',
-          }, `${change.label}: ${change.from} → ${change.to}`)),
-          row.issues.map((issue, index) => React.createElement('div', {
-            key: `i-${index}`,
-            className: 'tl-plan-issue',
-          }, `${issue.field ? `[${t(`columns.${issue.field}`)}] ` : ''}${t(issue.messageKey, issue.params)}`)),
-        )),
+        planRows.map(row => {
+          const changes = plan.ledger === 'team'
+            ? describeTeamChanges(row as TeamPlanRow, t)
+            : describeChanges(row as PlanRow, t);
+          const actionLabel = plan.ledger === 'team' && row.op === 'delete'
+            ? t('chat.action.archive')
+            : t(`chat.action.${row.op}`);
+          const descendants = row.op === 'delete' && row.deleteIds.length > row.ids.length
+            ? t(plan.ledger === 'team' ? 'chat.archiveDescendants' : 'chat.descendants', {
+                count: row.deleteIds.length - row.ids.length,
+              })
+            : null;
+          return React.createElement('div', { key: row.index, className: 'tl-plan-row' },
+            React.createElement('div', { className: 'tl-plan-head' },
+              React.createElement('span', { className: 'tl-plan-badge' }, actionLabel),
+              React.createElement('span', { className: 'tl-plan-target' }, row.labels.join(' / ') || '—'),
+              descendants && React.createElement('span', { className: 'tl-cell--warn' }, descendants),
+            ),
+            changes.map((change, index) => React.createElement('div', {
+              key: index,
+              className: 'tl-plan-change',
+            }, `${change.label}: ${change.from} → ${change.to}`)),
+            row.issues.map((issue, index) => React.createElement('div', {
+              key: `i-${index}`,
+              className: 'tl-plan-issue',
+            }, `${issue.field ? `[${t(`columns.${issue.field}`)}] ` : ''}${t(issue.messageKey, issue.params)}`)),
+          );
+        }),
       ),
       React.createElement('div', { className: 'tl-modal-foot' },
         issueCount > 0 && React.createElement('span', { className: 'tl-cell--error' },
           t('chat.issueCount', { count: issueCount })),
-        React.createElement('button', { className: 'tl-btn', onClick: () => setPlan(null) }, t('common.cancel')),
+        React.createElement('button', {
+          className: 'tl-btn',
+          disabled: planBusy,
+          onClick: () => {
+            if (!planBusy) setPlan(null);
+          },
+        }, t('common.cancel')),
         React.createElement('button', {
           className: 'tl-btn tl-btn--primary',
-          disabled: issueCount > 0,
+          disabled: issueCount > 0 || planBusy,
           onClick: () => void confirmPlan(),
         }, t('chat.confirmApply')),
       ),

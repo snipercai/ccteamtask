@@ -138,6 +138,8 @@ export function WorkbenchRoot(props: Props) {
     React.createElement(ErrorBoundary, null,
       React.createElement(LedgerChatPanel, {
         t,
+        identity,
+        online,
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
         modelDirectories: aiServices?.modelDirectories,

@@ -17,8 +17,11 @@ export const DELTA_MAX_CHARS = 2000;
 /** 无明确命中时附带最近更新任务的数量。 */
 export const RECENT_FALLBACK_ROWS = 8;
 
-/** 会话级快照缓存的宿主 kv 键前缀。 */
+/** 会话级快照缓存的宿主 kv 键前缀（个人台账）。 */
 export const SNAPSHOT_CACHE_PREFIX = 'dsh-ccteamtask:chat-snapshot:';
+
+/** 会话级快照缓存的宿主 kv 键前缀（团队台账）。 */
+export const TEAM_SNAPSHOT_CACHE_PREFIX = 'dsh-ccteamtask:chat-snapshot-team:';
 
 /** 用户原文在提示词中的分隔标记；投影消息时只展示其后的内容。 */
 export const USER_QUESTION_MARKER = '<<<USER_QUESTION>>>';
@@ -70,7 +73,11 @@ export interface LedgerSnapshot {
   deleted: number;
   truncated: boolean;
   sessionId: string | null;
+  /** 仅全量摘要模式（不附明细、不使用增量缓存）。 */
+  summaryOnly?: boolean;
 }
+
+export type SnapshotScope = 'personal' | 'team';
 
 export interface SnapshotOptions {
   /** 用户本轮输入，用于挑选相关任务与识别意图。 */
@@ -79,6 +86,19 @@ export interface SnapshotOptions {
   sessionId?: string;
   /** 今天的 YYYY-MM-DD；缺省时回退 localToday（仅为兼容旧调用，Panel 应显式传入）。 */
   today?: string;
+  /** 快照所属台账；默认 personal，用于隔离增量缓存键。 */
+  scope?: SnapshotScope;
+  /** 仅输出全量摘要：不生成明细/增量，也不读写缓存。 */
+  summaryOnly?: boolean;
+}
+
+/** 团队台账提示词上下文；不发送 Token、用户 ID/角色明细或审计数据。 */
+export interface TeamChatContext {
+  loggedIn: boolean;
+  online: boolean;
+  snapshot?: LedgerSnapshot;
+  taskTypes?: ReadonlyArray<{ code: string; name: string }>;
+  assignableUsers?: readonly string[];
 }
 
 interface SentEntry {
@@ -479,13 +499,13 @@ function selectRows(
   return { rows, selected, truncated };
 }
 
-function cacheKey(sessionId: string): string {
-  return `${SNAPSHOT_CACHE_PREFIX}${sessionId}`;
+function cacheKey(scope: SnapshotScope, sessionId: string): string {
+  return `${scope === 'team' ? TEAM_SNAPSHOT_CACHE_PREFIX : SNAPSHOT_CACHE_PREFIX}${sessionId}`;
 }
 
-function readCache(sessionId: string): SnapshotCache | null {
+function readCache(scope: SnapshotScope, sessionId: string): SnapshotCache | null {
   try {
-    const raw = scopedGetItem(cacheKey(sessionId));
+    const raw = scopedGetItem(cacheKey(scope, sessionId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<SnapshotCache> | null;
     if (
@@ -515,13 +535,14 @@ function readCache(sessionId: string): SnapshotCache | null {
   }
 }
 
-function writeCache(sessionId: string, cache: SnapshotCache): void {
-  scopedSetItem(cacheKey(sessionId), JSON.stringify(cache));
+function writeCache(scope: SnapshotScope, sessionId: string, cache: SnapshotCache): void {
+  scopedSetItem(cacheKey(scope, sessionId), JSON.stringify(cache));
 }
 
-/** 清理某个会话的快照缓存；持久化异常静默忽略。 */
+/** 清理某个会话的个人与团队快照缓存；持久化异常静默忽略。 */
 export function clearSnapshotCache(sessionId: string): void {
-  scopedRemoveItem(cacheKey(sessionId));
+  scopedRemoveItem(cacheKey('personal', sessionId));
+  scopedRemoveItem(cacheKey('team', sessionId));
 }
 
 function buildSignals(records: readonly TaskDerived[], userText: string, today: string): QuerySignals {
@@ -680,11 +701,39 @@ export function buildLedgerSnapshot(
   records: readonly TaskDerived[],
   options: SnapshotOptions = {},
 ): LedgerSnapshot {
-  const sessionId = options.sessionId ?? null;
+  const scope = options.scope ?? 'personal';
+  const sessionId = options.summaryOnly ? null : (options.sessionId ?? null);
   const userText = options.userText ?? '';
   const today = options.today ?? localToday();
   const total = records.length;
   const summary = buildSummary(records, today);
+
+  if (options.summaryOnly) {
+    return {
+      mode: 'full',
+      summary,
+      matchedSummary: '',
+      matchedCount: 0,
+      relatedRows: '',
+      relatedCount: 0,
+      detailTruncated: false,
+      listRows: '',
+      listCount: 0,
+      listTruncated: false,
+      recentRows: '',
+      recentCount: 0,
+      delta: '',
+      deltaTruncated: false,
+      total,
+      included: 0,
+      added: 0,
+      changed: 0,
+      deleted: 0,
+      truncated: false,
+      sessionId: null,
+      summaryOnly: true,
+    };
+  }
 
   const compactRows = new Map<string, Record<string, unknown>>();
   const currentSignatures: Record<string, string> = {};
@@ -764,7 +813,7 @@ export function buildLedgerSnapshot(
     selectedIds.push(...recent.map(record => record.id));
   }
 
-  const prev = sessionId ? readCache(sessionId) : null;
+  const prev = sessionId ? readCache(scope, sessionId) : null;
   let delta = '';
   let deltaTruncated = false;
   let added = 0;
@@ -802,7 +851,7 @@ export function buildLedgerSnapshot(
     for (const id of Object.keys(currentSignatures)) {
       if (!prevKnown || prevKnown.has(id) || trackIds.has(id)) known.add(id);
     }
-    writeCache(sessionId, { v: 2, sent, known: [...known] });
+    writeCache(scope, sessionId, { v: 2, sent, known: [...known] });
   }
 
   const included = relatedCount + listCount + recentCount + deltaIncludedNew + deltaIncludedChanged;
@@ -831,78 +880,126 @@ export function buildLedgerSnapshot(
   };
 }
 
+function appendSnapshotSections(
+  lines: string[],
+  snapshot: LedgerSnapshot,
+  label: string,
+  summaryOnly: boolean,
+): void {
+  lines.push(`【${label} · 全量摘要${summaryOnly ? '（仅摘要，未附明细）' : ''}】`, snapshot.summary, '');
+  if (summaryOnly) return;
+
+  if (snapshot.matchedSummary) {
+    lines.push(`【${label} · 条件匹配摘要】`, snapshot.matchedSummary, '');
+  }
+  if (snapshot.relatedRows) {
+    lines.push(`【${label} · 本轮相关任务】（完整字段，按相关性选取）`, snapshot.relatedRows, '');
+  }
+  if (snapshot.listRows) {
+    lines.push(`【${label} · 本轮任务清单】（核心字段）`, snapshot.listRows, '');
+  }
+  if (snapshot.matchedCount > 0 && (snapshot.relatedRows || snapshot.listRows || snapshot.detailTruncated || snapshot.listTruncated)) {
+    const includedCount = snapshot.relatedCount + snapshot.listCount;
+    if (snapshot.detailTruncated || snapshot.listTruncated) {
+      lines.push(
+        `注意：${label}本轮共匹配 ${snapshot.matchedCount} 条任务，以上仅提供 ${includedCount} 条（其余未列出）；如需继续扩大范围请先请用户缩小条件，批量操作前必须确认范围。`,
+        '',
+      );
+    } else if (includedCount > 0) {
+      lines.push(`${label}本轮共匹配 ${snapshot.matchedCount} 条任务，已全部列出。`, '');
+    }
+  }
+  if (snapshot.recentRows) {
+    lines.push(`【${label} · 最近更新的任务】（核心字段，仅供参考）`, snapshot.recentRows, '');
+  }
+  if (snapshot.mode === 'delta') {
+    if (!snapshot.delta) {
+      lines.push(`【${label} · 本轮变化】本轮相比上一轮快照无变化。`, '');
+    } else {
+      lines.push(
+        `【${label} · 本轮变化】以下为本会话上一轮同步后的变化（new=新增任务核心字段；changed 仅列变化字段 chg；deleted=删除/归档的任务ID）；未列出的任务视为未变化。`,
+        snapshot.delta,
+        '',
+      );
+      if (snapshot.deltaTruncated) {
+        lines.push(
+          `注意：${label}本轮变化较多（新增 ${snapshot.added} 条、变更 ${snapshot.changed} 条、删除 ${snapshot.deleted} 条），以上为部分变化；需要完整变更时请先请用户缩小范围。`,
+          '',
+        );
+      }
+    }
+  }
+}
+
 /**
  * 组装发送给台账助手的提示词。指令为模型侧协议，不参与界面文案。
  */
-export function buildChatPrompt(userText: string, snapshot: LedgerSnapshot, today: string): string {
+export function buildChatPrompt(
+  userText: string,
+  snapshot: LedgerSnapshot,
+  today: string,
+  team?: TeamChatContext,
+): string {
   const lines: string[] = [
-    '你是「个人台账助手」。用简洁自然语言回答用户。',
+    '你是「台账助手」。用简洁自然语言回答用户，可查询与操作个人台账和团队台账。',
     '需要修改台账时，在回答末尾追加一个 ```ledger-actions 代码块，内容为 JSON：',
-    '{"version":1,"actions":[...]}',
-    '可用动作：',
+    '{"version":1,"ledger":"personal"|"team","actions":[...]}',
+    '可用动作（个人台账与团队台账通用）：',
     '- {"op":"create","task":{name,owner,taskType,plannedDate,parentId?,coOwner?,status?,actualDate?,workload?,progress?,riskNext?,deliverable?,taskTag?}}',
     '- {"op":"update","target":{id|taskId|name},"patch":{字段:新值}}',
     '- {"op":"batchUpdate","targets":[{id|taskId|name}],"patch":{字段:新值}}',
     '- {"op":"delete","targets":[{id|taskId|name}]}',
+    '仅团队台账可用：',
+    '- {"op":"assign","target":{id|taskId|name},"owner":"用户名"}',
+    '- {"op":"move","target":{id|taskId|name},"parent":{id|taskId|name}|null}',
     '规则：',
-    '- 需要修改台账时，只在最终回答末尾输出一个 ```ledger-actions 动作块（单次最多 50 条动作）；没有修改时不输出动作块；不要编造任务 ID。',
-    '- 修改任务时优先使用明细中的任务ID（t）作为 target；明细中没有的任务不要猜测，需要时先请用户缩小范围。',
-    '- 需要查询外部网页、GitHub、本机文件或执行命令时，可正常调用当前会话提供的工具（如 web_search、web_fetch、pwsh 等）；不要使用工具直接修改台账数据（本地库文件或应用状态）。',
+    '- 需要修改台账时，只在最终回答末尾输出一个 ```ledger-actions 动作块（单次最多 50 条动作），且整块只能针对一个台账；没有修改时不输出动作块；不要编造任务 ID。',
+    '- 修改个人台账时输出 "ledger":"personal"（省略时按个人台账处理）；修改团队台账时必须输出 "ledger":"team"。',
+    '- 一次回答只能处理一个台账的动作；如果用户要求同时修改个人与团队，先完成一个台账并提示用户继续另一个。',
+    '- 修改任务时优先使用明细中的任务ID（t）作为 target；明细中没有的任务不要猜测，需要时先请用户缩小范围。团队台账中 t 为任务ID(code)、o 为负责人姓名、p 为上级任务内部ID。',
+    '- 需要查询外部网页、GitHub、本机文件或执行命令时，可正常调用当前会话提供的工具（如 web_search、web_fetch、pwsh 等）；不要使用工具直接修改台账数据（本地库文件、团队缓存或服务端 API）。',
     '- 需要向用户补充确认时直接用自然语言提问，不要调用 ask_user_question。',
     '- 状态只能是 待启动 / 进行中 / 已完成 / 暂停 / 取消；日期格式 YYYY-MM-DD。',
-    '- 标记为「已完成」时必须同时给出 actualDate 与 workload（小时）。',
-    '- 删除父任务会递归删除后代，执行前会由用户确认。',
+    '- 个人台账标记为「已完成」时必须同时给出 actualDate 与 workload（小时）。团队台账标记为「已完成」时必须给出 actualDate；叶子任务还必须给出 workload（小时）；缺少时先询问，不得编造。',
+    '- 个人台账删除父任务会递归移入归档；团队台账 delete 表示归档（软删除，连同子树），不是彻底删除。恢复/彻底删除、任务类型管理、用户管理、备份恢复不在助手操作范围，需要时引导用户到对应界面。',
+    '- 团队台账负责人变更只能使用 assign 动作，不得写入 update.patch.owner；上级变更只能使用 move 动作，不得写入 update.patch.parentId（move 只改上级，不自动改任务类型或任务ID）。',
+    '- 团队台账新建任务可省略 taskId 由系统生成；parentId 只支持已有任务（使用内部ID p 或任务ID t）；父子任务同时新建需分两轮，新建任务也不能在同一批中被后续动作引用。',
+    '- 团队台账的负责人、任务类型只能使用快照中提供的可指派用户/任务类型；不得猜测不存在的用户或类型。system_admin 创建团队任务必须指定负责人，其他角色省略负责人时默认本人。',
+    '- 未指明台账且两边都有匹配时：查询需说明结果来自哪个台账，修改前必须先反问用户确认目标台账。',
+    '- 团队写操作仅在已登录且在线时可执行；未登录/离线时不得声称团队操作已完成；离线可基于缓存回答只读问题。',
     `- 今天是 ${today}。`,
     `- ${FIELD_GLOSSARY}`,
     '- 摘要覆盖全量统计；任务明细是本轮按问题或变化选取的裁剪视图（不是全量清单），未出现的任务不要臆测；需要更完整清单时先请用户按负责人/状态/标签/时间缩小范围，或引导使用台账导出。',
     '- 若提示某段明细或变化被截断，而用户要求批量/全量操作或完整清单，必须先反问用户缩小范围，不能只对已提供的子集执行批量修改，也不能声称已覆盖全部。',
     '- 统计、数量、分布类问题可直接依据摘要与条件匹配摘要回答。',
     '',
-    '【全量摘要】',
-    snapshot.summary,
-    '',
   ];
 
-  if (snapshot.matchedSummary) {
-    lines.push('【条件匹配摘要】', snapshot.matchedSummary, '');
-  }
-  if (snapshot.relatedRows) {
-    lines.push('【本轮相关任务】（完整字段，按相关性选取）', snapshot.relatedRows, '');
-  }
-  if (snapshot.listRows) {
-    lines.push('【本轮任务清单】（核心字段）', snapshot.listRows, '');
-  }
-  if (snapshot.matchedCount > 0 && (snapshot.relatedRows || snapshot.listRows || snapshot.detailTruncated || snapshot.listTruncated)) {
-    const includedCount = snapshot.relatedCount + snapshot.listCount;
-    if (snapshot.detailTruncated || snapshot.listTruncated) {
-      lines.push(
-        `注意：本轮共匹配 ${snapshot.matchedCount} 条任务，以上仅提供 ${includedCount} 条（其余未列出）；如需继续扩大范围请先请用户缩小条件，批量操作前必须确认范围。`,
-        '',
-      );
-    } else if (includedCount > 0) {
-      lines.push(`本轮共匹配 ${snapshot.matchedCount} 条任务，已全部列出。`, '');
+  appendSnapshotSections(lines, snapshot, '个人台账', Boolean(snapshot.summaryOnly));
+
+  if (!team || !team.loggedIn) {
+    lines.push('【团队台账】未登录，无法读取或操作团队台账；如需团队台账查询或修改，请先登录。', '');
+  } else {
+    lines.push(
+      `【团队台账】${team.online
+        ? '在线，可查询与修改；写操作需用户确认并经服务端权限校验。'
+        : '当前服务不可用，以下为本地缓存只读数据，不能执行团队写操作，数据可能过期。'}`,
+      '',
+    );
+    if (team.taskTypes && team.taskTypes.length > 0) {
+      lines.push(`团队任务类型：${team.taskTypes.map(item => `${item.code}（${item.name}）`).join('、')}`, '');
     }
-  }
-  if (snapshot.recentRows) {
-    lines.push('【最近更新的任务】（核心字段，仅供参考）', snapshot.recentRows, '');
-  }
-  if (snapshot.mode === 'delta') {
-    if (!snapshot.delta) {
-      lines.push('【本轮变化】本轮相比上一轮快照无变化。', '');
+    if (team.assignableUsers && team.assignableUsers.length > 0) {
+      const suffix = team.assignableUsers.length >= 30 ? '（仅列出前 30 人，其余省略）' : '';
+      lines.push(`团队可指派用户：${team.assignableUsers.join('、')}${suffix}`, '');
+    }
+    if (team.snapshot) {
+      appendSnapshotSections(lines, team.snapshot, '团队台账', Boolean(team.snapshot.summaryOnly));
     } else {
-      lines.push(
-        '【本轮变化】以下为本会话上一轮同步后的变化（new=新增任务核心字段；changed 仅列变化字段 chg；deleted=删除的任务ID）；未列出的任务视为未变化。',
-        snapshot.delta,
-        '',
-      );
-      if (snapshot.deltaTruncated) {
-        lines.push(
-          `注意：本轮变化较多（新增 ${snapshot.added} 条、变更 ${snapshot.changed} 条、删除 ${snapshot.deleted} 条），以上为部分变化；需要完整变更时请先请用户缩小范围。`,
-          '',
-        );
-      }
+      lines.push('团队台账当前无任务数据。', '');
     }
   }
+
   lines.push(USER_QUESTION_MARKER, userText);
   return lines.join('\n');
 }

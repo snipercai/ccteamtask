@@ -6,7 +6,9 @@ export const ACTION_FENCE = 'ledger-actions';
 /** 单次对话最多允许的动作条数。 */
 export const MAX_ACTIONS = 50;
 
-export type ActionOp = 'create' | 'update' | 'batchUpdate' | 'delete';
+export type ActionLedger = 'personal' | 'team';
+
+export type ActionOp = 'create' | 'update' | 'batchUpdate' | 'delete' | 'assign' | 'move';
 
 /** 任务引用：按 id → taskId → name 的顺序解析。 */
 export interface TaskRef {
@@ -37,9 +39,28 @@ export interface DeleteAction {
   targets: TaskRef[];
 }
 
-export type LedgerAction = CreateAction | UpdateAction | BatchUpdateAction | DeleteAction;
+export interface AssignAction {
+  op: 'assign';
+  target: TaskRef;
+  owner: string;
+}
+
+export interface MoveAction {
+  op: 'move';
+  target: TaskRef;
+  parent: TaskRef | null;
+}
+
+export type LedgerAction =
+  | CreateAction
+  | UpdateAction
+  | BatchUpdateAction
+  | DeleteAction
+  | AssignAction
+  | MoveAction;
 
 export interface ParsedActions {
+  ledger: ActionLedger;
   actions: LedgerAction[];
   /** i18n key；有值时表示整批不可用。 */
   error?: string;
@@ -52,6 +73,15 @@ const PATCH_KEYS = [
 ] as const;
 
 const CREATE_KEYS = PATCH_KEYS;
+
+const ALLOWED_KEYS: Record<ActionOp, readonly string[]> = {
+  create: ['op', 'task'],
+  update: ['op', 'target', 'patch'],
+  batchUpdate: ['op', 'targets', 'patch'],
+  delete: ['op', 'targets'],
+  assign: ['op', 'target', 'owner'],
+  move: ['op', 'target', 'parent'],
+};
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -115,10 +145,11 @@ function readRefs(raw: unknown): TaskRef[] | null {
   return refs;
 }
 
-function readAction(raw: unknown): { action?: LedgerAction; error?: string } {
+function readAction(raw: unknown, ledger: ActionLedger): { action?: LedgerAction; error?: string } {
   if (!isObject(raw)) return { error: 'chat.invalidAction' };
   const op = raw.op;
-  const allowed = ['op', 'task', 'target', 'targets', 'patch'];
+  if (typeof op !== 'string' || !(op in ALLOWED_KEYS)) return { error: 'chat.invalidAction' };
+  const allowed = ALLOWED_KEYS[op as ActionOp];
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) return { error: 'chat.invalidAction' };
   }
@@ -149,38 +180,66 @@ function readAction(raw: unknown): { action?: LedgerAction; error?: string } {
     if (!targets) return { error: 'chat.invalidAction' };
     return { action: { op, targets } };
   }
-  return { error: 'chat.invalidAction' };
+  if (op === 'assign') {
+    if (ledger !== 'team') return { error: 'chat.invalidAction' };
+    const target = readRef(raw.target);
+    if (!target || !nonEmptyString(raw.owner)) return { error: 'chat.invalidAction' };
+    return { action: { op: 'assign', target, owner: raw.owner.trim() } };
+  }
+  // move
+  if (ledger !== 'team') return { error: 'chat.invalidAction' };
+  const target = readRef(raw.target);
+  if (!target) return { error: 'chat.invalidAction' };
+  let parent: TaskRef | null = null;
+  if (raw.parent !== null) {
+    parent = readRef(raw.parent);
+    if (!parent) return { error: 'chat.invalidAction' };
+  }
+  return { action: { op: 'move', target, parent } };
 }
 
 /**
  * 从助手回复中提取最后一个 ```ledger-actions 代码块并做结构校验。
  * 没有动作块时返回空数组；结构问题整批拒绝。
  */
-export function parseActionBlock(text: string): ParsedActions {  const re = /```ledger-actions[^\n]*\n([\s\S]*?)```/g;
+export function parseActionBlock(text: string): ParsedActions {
+  const re = /```ledger-actions[^\n]*\n([\s\S]*?)```/g;
   let last: string | undefined;
   let match: RegExpExecArray | null;
   while ((match = re.exec(text)) !== null) last = match[1];
-  if (last === undefined) return { actions: [] };
+  if (last === undefined) return { ledger: 'personal', actions: [] };
 
   let root: unknown;
   try {
     root = JSON.parse(last);
   } catch {
-    return { actions: [], error: 'chat.parseFailed' };
+    return { ledger: 'personal', actions: [], error: 'chat.parseFailed' };
   }
   if (!isObject(root) || root.version !== 1 || !Array.isArray(root.actions)) {
-    return { actions: [], error: 'chat.parseFailed' };
+    return { ledger: 'personal', actions: [], error: 'chat.parseFailed' };
   }
-  if (root.actions.length === 0) return { actions: [] };
-  if (root.actions.length > MAX_ACTIONS) return { actions: [], error: 'chat.tooManyActions' };
+  for (const key of Object.keys(root)) {
+    if (key !== 'version' && key !== 'ledger' && key !== 'actions') {
+      return { ledger: 'personal', actions: [], error: 'chat.parseFailed' };
+    }
+  }
+  let ledger: ActionLedger = 'personal';
+  if (root.ledger !== undefined) {
+    if (root.ledger !== 'personal' && root.ledger !== 'team') {
+      return { ledger: 'personal', actions: [], error: 'chat.invalidAction' };
+    }
+    ledger = root.ledger;
+  }
+  if (root.actions.length === 0) return { ledger, actions: [] };
+  if (root.actions.length > MAX_ACTIONS) return { ledger, actions: [], error: 'chat.tooManyActions' };
 
   const actions: LedgerAction[] = [];
   for (const item of root.actions) {
-    const { action, error } = readAction(item);
-    if (!action) return { actions: [], error: error ?? 'chat.invalidAction' };
+    const { action, error } = readAction(item, ledger);
+    if (!action) return { ledger, actions: [], error: error ?? 'chat.invalidAction' };
     actions.push(action);
   }
-  return { actions };
+  return { ledger, actions };
 }
 
 /** 展示助手消息时移除动作块，只保留自然语言部分。 */

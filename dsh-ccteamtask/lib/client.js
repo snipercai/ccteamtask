@@ -379,14 +379,14 @@ var zh_default = {
   "dashboard.chart.tag": "\u4EFB\u52A1\u6807\u7B7E\u5206\u5E03",
   "dashboard.chart.owner": "\u8D1F\u8D23\u4EBA\u5206\u5E03",
   "dashboard.chart.delay": "\u5EF6\u671F\u5206\u5E03",
-  "chat.title": "\u4E2A\u4EBA\u53F0\u8D26\u52A9\u624B",
+  "chat.title": "\u53F0\u8D26\u52A9\u624B",
   "chat.placeholder": "\u7528\u81EA\u7136\u8BED\u8A00\u67E5\u8BE2\u6216\u4FEE\u6539\u4EFB\u52A1\uFF0CEnter \u53D1\u9001\uFF0CShift+Enter \u6362\u884C",
   "chat.send": "\u53D1\u9001",
   "chat.stop": "\u505C\u6B62",
   "chat.newSession": "\u65B0\u5EFA\u5BF9\u8BDD",
   "chat.collapse": "\u6536\u8D77",
   "chat.expand": "\u5C55\u5F00",
-  "chat.empty": "\u53EF\u4EE5\u95EE\uFF1A\u672C\u5468\u6709\u54EA\u4E9B\u5EF6\u671F\u4EFB\u52A1\uFF1F\u6216\uFF1A\u628A SP-02 \u6807\u8BB0\u4E3A\u5DF2\u5B8C\u6210\uFF0C\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u4ECA\u5929\uFF0C\u5DE5\u4F5C\u91CF 6 \u5C0F\u65F6\u3002",
+  "chat.empty": "\u53EF\u4EE5\u95EE\uFF1A\u672C\u5468\u6709\u54EA\u4E9B\u5EF6\u671F\u4EFB\u52A1\uFF1F\u6216\uFF1A\u628A\u56E2\u961F\u4EFB\u52A1 SP-02 \u6307\u6D3E\u7ED9\u5F20\u4E09\u3002\u4E5F\u53EF\u4EE5\u8BF4\uFF1A\u628A SP-03 \u6807\u8BB0\u4E3A\u5DF2\u5B8C\u6210\uFF0C\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u4ECA\u5929\uFF0C\u5DE5\u4F5C\u91CF 6 \u5C0F\u65F6\u3002",
   "chat.thinking": "\u6B63\u5728\u56DE\u590D\u2026",
   "chat.thinkingTool": "\u6B63\u5728\u4F7F\u7528\u5DE5\u5177\uFF1A{name}\u2026",
   "chat.approval.title": "\u52A9\u624B\u8BF7\u6C42\u6388\u6743\u4F7F\u7528\u5DE5\u5177\uFF1A{tool}",
@@ -412,8 +412,22 @@ var zh_default = {
   "chat.action.update": "\u4FEE\u6539",
   "chat.action.batchUpdate": "\u6279\u91CF\u4FEE\u6539",
   "chat.action.delete": "\u5220\u9664",
+  "chat.action.assign": "\u6307\u6D3E",
+  "chat.action.move": "\u79FB\u52A8\u4E0A\u7EA7",
+  "chat.action.archive": "\u5F52\u6863",
   "chat.descendants": "\u53E6\u5C06\u5220\u9664 {count} \u4E2A\u540E\u4EE3\u4EFB\u52A1",
-  "chat.privacyHint": "\u5BF9\u8BDD\u4F1A\u628A\u5F53\u524D\u53F0\u8D26\u5FEB\u7167\u53D1\u9001\u7ED9\u6A21\u578B\u63D0\u4F9B\u65B9\uFF1B\u4FEE\u6539\u9700\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\u672C\u5730\u53F0\u8D26\u3002",
+  "chat.archiveDescendants": "\u53E6\u5C06\u5F52\u6863 {count} \u4E2A\u540E\u4EE3\u4EFB\u52A1",
+  "chat.ledger.personal": "\u4E2A\u4EBA\u53F0\u8D26",
+  "chat.ledger.team": "\u56E2\u961F\u53F0\u8D26",
+  "chat.teamLoginRequired": "\u8BF7\u5148\u767B\u5F55\u540E\u518D\u64CD\u4F5C\u56E2\u961F\u53F0\u8D26",
+  "chat.teamOwnerRequired": "\u7CFB\u7EDF\u7BA1\u7406\u5458\u521B\u5EFA\u56E2\u961F\u4EFB\u52A1\u5FC5\u987B\u6307\u5B9A\u8D1F\u8D23\u4EBA",
+  "chat.teamForbiddenHint": "\u5F53\u524D\u7528\u6237\u53EF\u80FD\u65E0\u6743\u6267\u884C\u8BE5\u56E2\u961F\u4EFB\u52A1\u64CD\u4F5C\uFF08\u6700\u7EC8\u4EE5\u670D\u52A1\u7AEF\u6821\u9A8C\u4E3A\u51C6\uFF09",
+  "chat.teamUseAssign": "\u56E2\u961F\u4EFB\u52A1\u8D1F\u8D23\u4EBA\u53D8\u66F4\u8BF7\u4F7F\u7528\u6307\u6D3E\u52A8\u4F5C",
+  "chat.teamUseMove": "\u56E2\u961F\u4EFB\u52A1\u4E0A\u7EA7\u53D8\u66F4\u8BF7\u4F7F\u7528\u79FB\u52A8\u52A8\u4F5C",
+  "chat.teamPartial": "\u5DF2\u6267\u884C {count} \u9879\uFF0C\u540E\u7EED\u5931\u8D25\uFF1A{message}",
+  "chat.teamExecuteFailed": "\u56E2\u961F\u53F0\u8D26\u64CD\u4F5C\u5931\u8D25\uFF1A{message}",
+  "chat.noChanges": "\u6CA1\u6709\u5B9E\u9645\u53D8\u5316",
+  "chat.privacyHint": "\u5BF9\u8BDD\u4F1A\u628A\u5F53\u524D\u4E2A\u4EBA\u53F0\u8D26\u4E0E\u56E2\u961F\u53F0\u8D26\u5FEB\u7167\u53D1\u9001\u7ED9\u6A21\u578B\u63D0\u4F9B\u65B9\uFF1B\u4FEE\u6539\u9700\u786E\u8BA4\u540E\u624D\u4F1A\u5199\u5165\uFF1A\u4E2A\u4EBA\u53F0\u8D26\u5199\u5165\u672C\u5730\uFF0C\u56E2\u961F\u53F0\u8D26\u7ECF\u670D\u52A1\u7AEF API \u5199\u5165\u5E76\u53D7\u6743\u9650\u6821\u9A8C\u3002",
   "chat.attach": "\u9644\u4EF6",
   "chat.removeAttachment": "\u79FB\u9664\u9644\u4EF6",
   "chat.uploading": "\u4E0A\u4F20\u4E2D",
@@ -1011,14 +1025,14 @@ var en_default = {
   "dashboard.chart.tag": "Task tag distribution",
   "dashboard.chart.owner": "Owner distribution",
   "dashboard.chart.delay": "Delay distribution",
-  "chat.title": "Personal Ledger assistant",
+  "chat.title": "Ledger assistant",
   "chat.placeholder": "Ask or modify tasks in natural language. Enter to send, Shift+Enter for a new line",
   "chat.send": "Send",
   "chat.stop": "Stop",
   "chat.newSession": "New chat",
   "chat.collapse": "Collapse",
   "chat.expand": "Expand",
-  "chat.empty": "Try: which tasks are delayed this week? Or: mark SP-02 as done with today's actual date and 6 hours workload.",
+  "chat.empty": "Try: which tasks are delayed this week? Or: assign team task SP-02 to Zhang San. You can also say: mark SP-03 as done with today's actual date and 6 hours workload.",
   "chat.thinking": "Replying\u2026",
   "chat.thinkingTool": "Using tool: {name}\u2026",
   "chat.approval.title": "Assistant requests approval for tool: {tool}",
@@ -1044,8 +1058,22 @@ var en_default = {
   "chat.action.update": "Update",
   "chat.action.batchUpdate": "Batch update",
   "chat.action.delete": "Delete",
+  "chat.action.assign": "Assign",
+  "chat.action.move": "Move parent",
+  "chat.action.archive": "Archive",
   "chat.descendants": "{count} descendant task(s) will also be deleted",
-  "chat.privacyHint": "The current ledger snapshot is sent to the model provider; changes are written locally only after you confirm.",
+  "chat.archiveDescendants": "{count} descendant task(s) will also be archived",
+  "chat.ledger.personal": "Personal ledger",
+  "chat.ledger.team": "Team ledger",
+  "chat.teamLoginRequired": "Please log in before operating the team ledger",
+  "chat.teamOwnerRequired": "System administrators must specify an owner when creating a team task",
+  "chat.teamForbiddenHint": "Current user may not be allowed to perform this team task operation (server validation is authoritative)",
+  "chat.teamUseAssign": "Use assign to change a team task owner",
+  "chat.teamUseMove": "Use move to change a team task parent",
+  "chat.teamPartial": "Applied {count}; then failed: {message}",
+  "chat.teamExecuteFailed": "Team ledger operation failed: {message}",
+  "chat.noChanges": "No actual change",
+  "chat.privacyHint": "Personal and team ledger snapshots are sent to the model provider; changes are written only after you confirm: personal changes locally, team changes via the server API with permission checks.",
   "chat.attach": "Attach",
   "chat.removeAttachment": "Remove attachment",
   "chat.uploading": "Uploading",
@@ -2491,7 +2519,7 @@ function reset_cp() {
 }
 function char_codes(data) {
   var o = [];
-  for (var i = 0, len3 = data.length; i < len3; ++i) o[i] = data.charCodeAt(i);
+  for (var i = 0, len4 = data.length; i < len4; ++i) o[i] = data.charCodeAt(i);
   return o;
 }
 function utf16leread(data) {
@@ -2581,13 +2609,13 @@ var Buffer_from = /* @__PURE__ */ function() {
   return function() {
   };
 }();
-function new_raw_buf(len3) {
-  if (has_buf) return Buffer.alloc ? Buffer.alloc(len3) : new Buffer(len3);
-  return typeof Uint8Array != "undefined" ? new Uint8Array(len3) : new Array(len3);
+function new_raw_buf(len4) {
+  if (has_buf) return Buffer.alloc ? Buffer.alloc(len4) : new Buffer(len4);
+  return typeof Uint8Array != "undefined" ? new Uint8Array(len4) : new Array(len4);
 }
-function new_unsafe_buf(len3) {
-  if (has_buf) return Buffer.allocUnsafe ? Buffer.allocUnsafe(len3) : new Buffer(len3);
-  return typeof Uint8Array != "undefined" ? new Uint8Array(len3) : new Array(len3);
+function new_unsafe_buf(len4) {
+  if (has_buf) return Buffer.allocUnsafe ? Buffer.allocUnsafe(len4) : new Buffer(len4);
+  return typeof Uint8Array != "undefined" ? new Uint8Array(len4) : new Array(len4);
 }
 var s2a = function s2a2(s) {
   if (has_buf) return Buffer_from(s, "binary");
@@ -2619,9 +2647,9 @@ var bconcat = has_buf ? function(bufs) {
     var i = 0, maxlen = 0;
     for (i = 0; i < bufs.length; ++i) maxlen += bufs[i].length;
     var o = new Uint8Array(maxlen);
-    var len3 = 0;
-    for (i = 0, maxlen = 0; i < bufs.length; maxlen += len3, ++i) {
-      len3 = bufs[i].length;
+    var len4 = 0;
+    for (i = 0, maxlen = 0; i < bufs.length; maxlen += len4, ++i) {
+      len4 = bufs[i].length;
       if (bufs[i] instanceof Uint8Array) o.set(bufs[i], maxlen);
       else if (typeof bufs[i] == "string") {
         throw "wtf";
@@ -6448,28 +6476,28 @@ var __utf8 = has_buf ? function utf8_b(b, s, e2) {
   return Buffer.isBuffer(b) ? b.toString("utf8", s, e2) : ___utf8(b, s, e2);
 } : ___utf8;
 var ___lpstr = function(b, i) {
-  var len3 = __readUInt32LE(b, i);
-  return len3 > 0 ? __utf8(b, i + 4, i + 4 + len3 - 1) : "";
+  var len4 = __readUInt32LE(b, i);
+  return len4 > 0 ? __utf8(b, i + 4, i + 4 + len4 - 1) : "";
 };
 var __lpstr = ___lpstr;
 var ___cpstr = function(b, i) {
-  var len3 = __readUInt32LE(b, i);
-  return len3 > 0 ? __utf8(b, i + 4, i + 4 + len3 - 1) : "";
+  var len4 = __readUInt32LE(b, i);
+  return len4 > 0 ? __utf8(b, i + 4, i + 4 + len4 - 1) : "";
 };
 var __cpstr = ___cpstr;
 var ___lpwstr = function(b, i) {
-  var len3 = 2 * __readUInt32LE(b, i);
-  return len3 > 0 ? __utf8(b, i + 4, i + 4 + len3 - 1) : "";
+  var len4 = 2 * __readUInt32LE(b, i);
+  return len4 > 0 ? __utf8(b, i + 4, i + 4 + len4 - 1) : "";
 };
 var __lpwstr = ___lpwstr;
 var ___lpp4 = function lpp4_(b, i) {
-  var len3 = __readUInt32LE(b, i);
-  return len3 > 0 ? __utf16le(b, i + 4, i + 4 + len3) : "";
+  var len4 = __readUInt32LE(b, i);
+  return len4 > 0 ? __utf16le(b, i + 4, i + 4 + len4) : "";
 };
 var __lpp4 = ___lpp4;
 var ___8lpp4 = function(b, i) {
-  var len3 = __readUInt32LE(b, i);
-  return len3 > 0 ? __utf8(b, i + 4, i + 4 + len3) : "";
+  var len4 = __readUInt32LE(b, i);
+  return len4 > 0 ? __utf8(b, i + 4, i + 4 + len4) : "";
 };
 var __8lpp4 = ___8lpp4;
 var ___double = function(b, idx) {
@@ -6482,28 +6510,28 @@ var is_buf = function is_buf_a(a) {
 if (has_buf) {
   __lpstr = function lpstr_b(b, i) {
     if (!Buffer.isBuffer(b)) return ___lpstr(b, i);
-    var len3 = b.readUInt32LE(i);
-    return len3 > 0 ? b.toString("utf8", i + 4, i + 4 + len3 - 1) : "";
+    var len4 = b.readUInt32LE(i);
+    return len4 > 0 ? b.toString("utf8", i + 4, i + 4 + len4 - 1) : "";
   };
   __cpstr = function cpstr_b(b, i) {
     if (!Buffer.isBuffer(b)) return ___cpstr(b, i);
-    var len3 = b.readUInt32LE(i);
-    return len3 > 0 ? b.toString("utf8", i + 4, i + 4 + len3 - 1) : "";
+    var len4 = b.readUInt32LE(i);
+    return len4 > 0 ? b.toString("utf8", i + 4, i + 4 + len4 - 1) : "";
   };
   __lpwstr = function lpwstr_b(b, i) {
     if (!Buffer.isBuffer(b)) return ___lpwstr(b, i);
-    var len3 = 2 * b.readUInt32LE(i);
-    return b.toString("utf16le", i + 4, i + 4 + len3 - 1);
+    var len4 = 2 * b.readUInt32LE(i);
+    return b.toString("utf16le", i + 4, i + 4 + len4 - 1);
   };
   __lpp4 = function lpp4_b(b, i) {
     if (!Buffer.isBuffer(b)) return ___lpp4(b, i);
-    var len3 = b.readUInt32LE(i);
-    return b.toString("utf16le", i + 4, i + 4 + len3);
+    var len4 = b.readUInt32LE(i);
+    return b.toString("utf16le", i + 4, i + 4 + len4);
   };
   __8lpp4 = function lpp4_8b(b, i) {
     if (!Buffer.isBuffer(b)) return ___8lpp4(b, i);
-    var len3 = b.readUInt32LE(i);
-    return b.toString("utf8", i + 4, i + 4 + len3);
+    var len4 = b.readUInt32LE(i);
+    return b.toString("utf8", i + 4, i + 4 + len4);
   };
   __double = function double_(b, i) {
     if (Buffer.isBuffer(b)) return b.readDoubleLE(i);
@@ -6521,24 +6549,24 @@ function cpdoit() {
     return $cptable.utils.decode(65001, b.slice(s, e2));
   };
   __lpstr = function(b, i) {
-    var len3 = __readUInt32LE(b, i);
-    return len3 > 0 ? $cptable.utils.decode(current_ansi, b.slice(i + 4, i + 4 + len3 - 1)) : "";
+    var len4 = __readUInt32LE(b, i);
+    return len4 > 0 ? $cptable.utils.decode(current_ansi, b.slice(i + 4, i + 4 + len4 - 1)) : "";
   };
   __cpstr = function(b, i) {
-    var len3 = __readUInt32LE(b, i);
-    return len3 > 0 ? $cptable.utils.decode(current_codepage, b.slice(i + 4, i + 4 + len3 - 1)) : "";
+    var len4 = __readUInt32LE(b, i);
+    return len4 > 0 ? $cptable.utils.decode(current_codepage, b.slice(i + 4, i + 4 + len4 - 1)) : "";
   };
   __lpwstr = function(b, i) {
-    var len3 = 2 * __readUInt32LE(b, i);
-    return len3 > 0 ? $cptable.utils.decode(1200, b.slice(i + 4, i + 4 + len3 - 1)) : "";
+    var len4 = 2 * __readUInt32LE(b, i);
+    return len4 > 0 ? $cptable.utils.decode(1200, b.slice(i + 4, i + 4 + len4 - 1)) : "";
   };
   __lpp4 = function(b, i) {
-    var len3 = __readUInt32LE(b, i);
-    return len3 > 0 ? $cptable.utils.decode(1200, b.slice(i + 4, i + 4 + len3)) : "";
+    var len4 = __readUInt32LE(b, i);
+    return len4 > 0 ? $cptable.utils.decode(1200, b.slice(i + 4, i + 4 + len4)) : "";
   };
   __8lpp4 = function(b, i) {
-    var len3 = __readUInt32LE(b, i);
-    return len3 > 0 ? $cptable.utils.decode(65001, b.slice(i + 4, i + 4 + len3)) : "";
+    var len4 = __readUInt32LE(b, i);
+    return len4 > 0 ? $cptable.utils.decode(65001, b.slice(i + 4, i + 4 + len4)) : "";
   };
 }
 if (typeof $cptable !== "undefined") cpdoit();
@@ -6972,29 +7000,29 @@ function encode_range(cs, ce) {
 function safe_decode_range(range) {
   var o = { s: { c: 0, r: 0 }, e: { c: 0, r: 0 } };
   var idx = 0, i = 0, cc = 0;
-  var len3 = range.length;
-  for (idx = 0; i < len3; ++i) {
+  var len4 = range.length;
+  for (idx = 0; i < len4; ++i) {
     if ((cc = range.charCodeAt(i) - 64) < 1 || cc > 26) break;
     idx = 26 * idx + cc;
   }
   o.s.c = --idx;
-  for (idx = 0; i < len3; ++i) {
+  for (idx = 0; i < len4; ++i) {
     if ((cc = range.charCodeAt(i) - 48) < 0 || cc > 9) break;
     idx = 10 * idx + cc;
   }
   o.s.r = --idx;
-  if (i === len3 || cc != 10) {
+  if (i === len4 || cc != 10) {
     o.e.c = o.s.c;
     o.e.r = o.s.r;
     return o;
   }
   ++i;
-  for (idx = 0; i != len3; ++i) {
+  for (idx = 0; i != len4; ++i) {
     if ((cc = range.charCodeAt(i) - 64) < 1 || cc > 26) break;
     idx = 26 * idx + cc;
   }
   o.e.c = --idx;
-  for (idx = 0; i != len3; ++i) {
+  for (idx = 0; i != len4; ++i) {
     if ((cc = range.charCodeAt(i) - 48) < 0 || cc > 9) break;
     idx = 10 * idx + cc;
   }
@@ -8014,9 +8042,9 @@ function load_props_pairs(HP, TOP, props, opts) {
   var parts = typeof TOP == "string" ? parseVector(TOP, opts).map(function(x) {
     return x.v;
   }) : TOP;
-  var idx = 0, len3 = 0;
+  var idx = 0, len4 = 0;
   if (parts.length > 0) for (var i = 0; i !== v.length; i += 2) {
-    len3 = +v[i + 1].v;
+    len4 = +v[i + 1].v;
     switch (v[i].v) {
       case "Worksheets":
       case "\u5DE5\u4F5C\u8868":
@@ -8033,24 +8061,24 @@ function load_props_pairs(HP, TOP, props, opts) {
       case "Regneark":
       case "Hojas de c\xE1lculo":
       case "Werkbladen":
-        props.Worksheets = len3;
-        props.SheetNames = parts.slice(idx, idx + len3);
+        props.Worksheets = len4;
+        props.SheetNames = parts.slice(idx, idx + len4);
         break;
       case "Named Ranges":
       case "Rangos con nombre":
       case "\u540D\u524D\u4ED8\u304D\u4E00\u89A7":
       case "Benannte Bereiche":
       case "Navngivne omr\xE5der":
-        props.NamedRanges = len3;
-        props.DefinedNames = parts.slice(idx, idx + len3);
+        props.NamedRanges = len4;
+        props.DefinedNames = parts.slice(idx, idx + len4);
         break;
       case "Charts":
       case "Diagramme":
-        props.Chartsheets = len3;
-        props.ChartNames = parts.slice(idx, idx + len3);
+        props.Chartsheets = len4;
+        props.ChartNames = parts.slice(idx, idx + len4);
         break;
     }
-    idx += len3;
+    idx += len4;
   }
 }
 function parse_ext_props(data, p, opts) {
@@ -8236,9 +8264,9 @@ function parse_dictionary(blob, CodePage) {
   var dict = {};
   for (var j = 0; j != cnt; ++j) {
     var pid = blob.read_shift(4);
-    var len3 = blob.read_shift(4);
-    dict[pid] = blob.read_shift(len3, CodePage === 1200 ? "utf16le" : "utf8").replace(chr0, "").replace(chr1, "!");
-    if (CodePage === 1200 && len3 % 2) blob.l += 2;
+    var len4 = blob.read_shift(4);
+    dict[pid] = blob.read_shift(len4, CodePage === 1200 ? "utf16le" : "utf8").replace(chr0, "").replace(chr1, "!");
+    if (CodePage === 1200 && len4 % 2) blob.l += 2;
   }
   if (blob.l & 3) blob.l = blob.l >> 2 + 1 << 2;
   return dict;
@@ -8581,14 +8609,14 @@ function parse_ControlInfo(blob) {
   return [flags, accel];
 }
 function parse_URLMoniker(blob) {
-  var len3 = blob.read_shift(4), start2 = blob.l;
+  var len4 = blob.read_shift(4), start2 = blob.l;
   var extra = false;
-  if (len3 > 24) {
-    blob.l += len3 - 24;
+  if (len4 > 24) {
+    blob.l += len4 - 24;
     if (blob.read_shift(16) === "795881f43b1d7f48af2c825dc4852763") extra = true;
     blob.l = start2;
   }
-  var url = blob.read_shift((extra ? len3 - 24 : len3) >> 1, "utf16le").replace(chr0, "");
+  var url = blob.read_shift((extra ? len4 - 24 : len4) >> 1, "utf16le").replace(chr0, "");
   if (extra) blob.l += 24;
   return url;
 }
@@ -8619,8 +8647,8 @@ function parse_HyperlinkMoniker(blob, length) {
   }
 }
 function parse_HyperlinkString(blob) {
-  var len3 = blob.read_shift(4);
-  var o = len3 > 0 ? blob.read_shift(len3, "utf16le").replace(chr0, "") : "";
+  var len4 = blob.read_shift(4);
+  var o = len4 > 0 ? blob.read_shift(len4, "utf16le").replace(chr0, "") : "";
   return o;
 }
 function parse_Hyperlink(blob, length) {
@@ -9171,8 +9199,8 @@ function parse_Lbl(blob, length, opts) {
 }
 function parse_ExternSheet(blob, length, opts) {
   if (opts.biff < 8) return parse_BIFF5ExternSheet(blob, length, opts);
-  var o = [], target = blob.l + length, len3 = blob.read_shift(opts.biff > 8 ? 4 : 2);
-  while (len3-- !== 0) o.push(parse_XTI(blob, opts.biff > 8 ? 12 : 6, opts));
+  var o = [], target = blob.l + length, len4 = blob.read_shift(opts.biff > 8 ? 4 : 2);
+  while (len4-- !== 0) o.push(parse_XTI(blob, opts.biff > 8 ? 12 : 6, opts));
   if (blob.l != target) throw new Error("Bad ExternSheet: " + blob.l + " != " + target);
   return o;
 }
@@ -9294,8 +9322,8 @@ function parse_TxO(blob, length, opts) {
     var cchText = blob.read_shift(2);
     blob.read_shift(2);
     parseuint16(blob, 2);
-    var len3 = blob.read_shift(2);
-    blob.l += len3;
+    var len4 = blob.read_shift(2);
+    blob.l += len4;
     for (var i = 1; i < blob.lens.length - 1; ++i) {
       if (blob.l - s != blob.lens[i]) throw new Error("TxO: bad continue record");
       var hdr = blob[blob.l];
@@ -11229,8 +11257,8 @@ var WK_ = /* @__PURE__ */ function() {
     o[1].t = "s";
     if (opts.vers == 20768) {
       blob.l++;
-      var len3 = blob.read_shift(1);
-      o[1].v = blob.read_shift(len3, "utf8");
+      var len4 = blob.read_shift(1);
+      o[1].v = blob.read_shift(len4, "utf8");
       return o;
     }
     if (opts.qpro) blob.l++;
@@ -11571,10 +11599,10 @@ var WK_ = /* @__PURE__ */ function() {
     return blob[blob.l + length - 1] == 0 ? blob.read_shift(length, "cstr") : "";
   }
   function parse_SHEETNAMELP(blob, length) {
-    var len3 = blob[blob.l++];
-    if (len3 > length - 1) len3 = length - 1;
+    var len4 = blob[blob.l++];
+    if (len4 > length - 1) len4 = length - 1;
     var o = "";
-    while (o.length < len3) o += String.fromCharCode(blob[blob.l++]);
+    while (o.length < len4) o += String.fromCharCode(blob[blob.l++]);
     return o;
   }
   function parse_SHEETINFOQP(blob, length, opts) {
@@ -12296,8 +12324,8 @@ function parse_DataSpaceVersionInfo(blob) {
   return o;
 }
 function parse_DataSpaceMapEntry(blob) {
-  var len3 = blob.read_shift(4);
-  var end2 = blob.l + len3 - 4;
+  var len4 = blob.read_shift(4);
+  var end2 = blob.l + len4 - 4;
   var o = {};
   var cnt = blob.read_shift(4);
   var comps = [];
@@ -12475,12 +12503,12 @@ function parse_RC4Header(blob) {
 function crypto_CreatePasswordVerifier_Method1(Password) {
   var Verifier = 0, PasswordArray;
   var PasswordDecoded = _JS2ANSI(Password);
-  var len3 = PasswordDecoded.length + 1, i, PasswordByte;
+  var len4 = PasswordDecoded.length + 1, i, PasswordByte;
   var Intermediate1, Intermediate2, Intermediate3;
-  PasswordArray = new_raw_buf(len3);
+  PasswordArray = new_raw_buf(len4);
   PasswordArray[0] = PasswordDecoded.length;
-  for (i = 1; i != len3; ++i) PasswordArray[i] = PasswordDecoded[i - 1];
-  for (i = len3 - 1; i >= 0; --i) {
+  for (i = 1; i != len4; ++i) PasswordArray[i] = PasswordDecoded[i - 1];
+  for (i = len4 - 1; i >= 0; --i) {
     PasswordByte = PasswordArray[i];
     Intermediate1 = (Verifier & 16384) === 0 ? 0 : 1;
     Intermediate2 = Verifier << 1 & 32767;
@@ -15582,20 +15610,20 @@ function stringify_formula(formula, range, cell, supbooks, opts) {
   return stack[0];
 }
 function parse_ArrayParsedFormula(blob, length, opts) {
-  var target = blob.l + length, len3 = opts.biff == 2 ? 1 : 2;
-  var rgcb, cce = blob.read_shift(len3);
+  var target = blob.l + length, len4 = opts.biff == 2 ? 1 : 2;
+  var rgcb, cce = blob.read_shift(len4);
   if (cce == 65535) return [[], parsenoop(blob, length - 2)];
   var rgce = parse_Rgce(blob, cce, opts);
-  if (length !== cce + len3) rgcb = parse_RgbExtra(blob, length - cce - len3, rgce, opts);
+  if (length !== cce + len4) rgcb = parse_RgbExtra(blob, length - cce - len4, rgce, opts);
   blob.l = target;
   return [rgce, rgcb];
 }
 function parse_XLSCellParsedFormula(blob, length, opts) {
-  var target = blob.l + length, len3 = opts.biff == 2 ? 1 : 2;
-  var rgcb, cce = blob.read_shift(len3);
+  var target = blob.l + length, len4 = opts.biff == 2 ? 1 : 2;
+  var rgcb, cce = blob.read_shift(len4);
   if (cce == 65535) return [[], parsenoop(blob, length - 2)];
   var rgce = parse_Rgce(blob, cce, opts);
-  if (length !== cce + len3) rgcb = parse_RgbExtra(blob, length - cce - len3, rgce, opts);
+  if (length !== cce + len4) rgcb = parse_RgbExtra(blob, length - cce - len4, rgce, opts);
   blob.l = target;
   return [rgce, rgcb];
 }
@@ -26601,13 +26629,13 @@ var XLSRecordEnum = {
 function write_biff_rec(ba, type, payload, length) {
   var t2 = type;
   if (isNaN(t2)) return;
-  var len3 = length || (payload || []).length || 0;
+  var len4 = length || (payload || []).length || 0;
   var o = ba.next(4);
   o.write_shift(2, t2);
-  o.write_shift(2, len3);
+  o.write_shift(2, len4);
   if (
     /*:: len != null &&*/
-    len3 > 0 && is_buf(payload)
+    len4 > 0 && is_buf(payload)
   ) ba.push(payload);
 }
 function html_to_sheet(str, _opts) {
@@ -27705,10 +27733,10 @@ function u8str(u8) {
   return typeof TextDecoder != "undefined" ? new TextDecoder().decode(u8) : utf8read(a2s(u8));
 }
 function u8concat(u8a) {
-  var len3 = u8a.reduce(function(acc, x) {
+  var len4 = u8a.reduce(function(acc, x) {
     return acc + x.length;
   }, 0);
-  var out2 = new Uint8Array(len3);
+  var out2 = new Uint8Array(len4);
   var off = 0;
   u8a.forEach(function(u8) {
     out2.set(u8, off);
@@ -27783,7 +27811,7 @@ function parse_shallow(buf) {
     var num = parse_varint49(buf, ptr);
     var type = num & 7;
     num = Math.floor(num / 8);
-    var len3 = 0;
+    var len4 = 0;
     var res;
     if (num == 0)
       break;
@@ -27797,19 +27825,19 @@ function parse_shallow(buf) {
         }
         break;
       case 5:
-        len3 = 4;
-        res = buf.slice(ptr[0], ptr[0] + len3);
-        ptr[0] += len3;
+        len4 = 4;
+        res = buf.slice(ptr[0], ptr[0] + len4);
+        ptr[0] += len4;
         break;
       case 1:
-        len3 = 8;
-        res = buf.slice(ptr[0], ptr[0] + len3);
-        ptr[0] += len3;
+        len4 = 8;
+        res = buf.slice(ptr[0], ptr[0] + len4);
+        ptr[0] += len4;
         break;
       case 2:
-        len3 = parse_varint49(buf, ptr);
-        res = buf.slice(ptr[0], ptr[0] + len3);
-        ptr[0] += len3;
+        len4 = parse_varint49(buf, ptr);
+        res = buf.slice(ptr[0], ptr[0] + len4);
+        ptr[0] += len4;
         break;
       case 3:
       case 4:
@@ -27833,9 +27861,9 @@ function parse_iwa_file(buf) {
   var _a2;
   var out2 = [], ptr = [0];
   while (ptr[0] < buf.length) {
-    var len3 = parse_varint49(buf, ptr);
-    var ai = parse_shallow(buf.slice(ptr[0], ptr[0] + len3));
-    ptr[0] += len3;
+    var len4 = parse_varint49(buf, ptr);
+    var ai = parse_shallow(buf.slice(ptr[0], ptr[0] + len4));
+    ptr[0] += len4;
     var res = {
       id: varint_to_i32(ai[1][0].data),
       messages: []
@@ -27864,24 +27892,24 @@ function parse_snappy_chunk(type, buf) {
   while (ptr[0] < buf.length) {
     var tag = buf[ptr[0]] & 3;
     if (tag == 0) {
-      var len3 = buf[ptr[0]++] >> 2;
-      if (len3 < 60)
-        ++len3;
+      var len4 = buf[ptr[0]++] >> 2;
+      if (len4 < 60)
+        ++len4;
       else {
-        var c = len3 - 59;
-        len3 = buf[ptr[0]];
+        var c = len4 - 59;
+        len4 = buf[ptr[0]];
         if (c > 1)
-          len3 |= buf[ptr[0] + 1] << 8;
+          len4 |= buf[ptr[0] + 1] << 8;
         if (c > 2)
-          len3 |= buf[ptr[0] + 2] << 16;
+          len4 |= buf[ptr[0] + 2] << 16;
         if (c > 3)
-          len3 |= buf[ptr[0] + 3] << 24;
-        len3 >>>= 0;
-        len3++;
+          len4 |= buf[ptr[0] + 3] << 24;
+        len4 >>>= 0;
+        len4++;
         ptr[0] += c;
       }
-      chunks.push(buf.slice(ptr[0], ptr[0] + len3));
-      ptr[0] += len3;
+      chunks.push(buf.slice(ptr[0], ptr[0] + len4));
+      ptr[0] += len4;
       continue;
     } else {
       var offset = 0, length = 0;
@@ -27925,10 +27953,10 @@ function decompress_iwa_file(buf) {
   var l = 0;
   while (l < buf.length) {
     var t2 = buf[l++];
-    var len3 = buf[l] | buf[l + 1] << 8 | buf[l + 2] << 16;
+    var len4 = buf[l] | buf[l + 1] << 8 | buf[l + 2] << 16;
     l += 3;
-    out2.push(parse_snappy_chunk(t2, buf.slice(l, l + len3)));
-    l += len3;
+    out2.push(parse_snappy_chunk(t2, buf.slice(l, l + len4)));
+    l += len4;
   }
   if (l !== buf.length)
     throw new Error("data is not a valid framed stream!");
@@ -35137,9 +35165,9 @@ var defaultRangeExtractor = (range) => {
   const overscan = range.overscan * Math.max(range.lanes ?? 1, 1);
   const start2 = Math.max(range.startIndex - overscan, 0);
   const end2 = Math.min(range.endIndex + overscan, range.count - 1);
-  const len3 = end2 - start2 + 1;
-  const arr = new Array(len3);
-  for (let i = 0; i < len3; i++) {
+  const len4 = end2 - start2 + 1;
+  const arr = new Array(len4);
+  for (let i = 0; i < len4; i++) {
     arr[i] = start2 + i;
   }
   return arr;
@@ -36474,7 +36502,7 @@ var Virtualizer = class {
       () => [this.getVirtualIndexes(), this.getMeasurements(), this._holdOffset],
       (indexes, measurements, hold) => {
         const virtualItems = [];
-        for (let k = 0, len3 = indexes.length; k < len3; k++) {
+        for (let k = 0, len4 = indexes.length; k < len4; k++) {
           const i = indexes[k];
           const measurement = measurements[i];
           virtualItems.push(
@@ -40692,7 +40720,7 @@ function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
     }
     return false;
   };
-  const pushLimit = (issues, id, field2, value, max4) => {
+  const pushLimit2 = (issues, id, field2, value, max4) => {
     if (len(value) > max4) {
       issues.push({
         id,
@@ -40724,14 +40752,14 @@ function analyzeTeamImport(sourceRows, mapping, _existing, now, ctx) {
     if (!rec.name.trim()) {
       issues.push({ id: rec.id, field: "name", messageKey: "validation.nameRequired" });
     }
-    pushLimit(issues, rec.id, "taskId", rec.taskId.trim(), 100);
-    pushLimit(issues, rec.id, "name", rec.name.trim(), 200);
-    pushLimit(issues, rec.id, "taskType", rec.taskType, 64);
-    pushLimit(issues, rec.id, "taskTag", rec.taskTag, 500);
-    pushLimit(issues, rec.id, "coOwner", rec.coOwner, 500);
-    pushLimit(issues, rec.id, "progress", rec.progress, 5e3);
-    pushLimit(issues, rec.id, "riskNext", rec.riskNext, 5e3);
-    pushLimit(issues, rec.id, "deliverable", rec.deliverable, 5e3);
+    pushLimit2(issues, rec.id, "taskId", rec.taskId.trim(), 100);
+    pushLimit2(issues, rec.id, "name", rec.name.trim(), 200);
+    pushLimit2(issues, rec.id, "taskType", rec.taskType, 64);
+    pushLimit2(issues, rec.id, "taskTag", rec.taskTag, 500);
+    pushLimit2(issues, rec.id, "coOwner", rec.coOwner, 500);
+    pushLimit2(issues, rec.id, "progress", rec.progress, 5e3);
+    pushLimit2(issues, rec.id, "riskNext", rec.riskNext, 5e3);
+    pushLimit2(issues, rec.id, "deliverable", rec.deliverable, 5e3);
     if (!isValidStatus(rec.status)) {
       issues.push({ id: rec.id, field: "status", messageKey: "validation.badStatus", params: { value: rec.status } });
     }
@@ -40999,6 +41027,48 @@ function useTeamTaskEdit(opts) {
     }
   };
   return { patchCell, completeDialog, setCompleteDialog, openCompleteDialog, confirmComplete };
+}
+
+// src/client/team/teamRows.ts
+function ownerLabel(users, id) {
+  const hit = users.find((u) => u.id === id);
+  if (!hit) return `\u7528\u6237#${id}`;
+  return hit.status === "deleted" ? `${hit.name}\uFF08\u5DF2\u5220\u9664\uFF09` : hit.name;
+}
+function buildTeamRows(tasks, users, today) {
+  const parentIds = /* @__PURE__ */ new Set();
+  for (const task of tasks) {
+    if (task.parentId != null) parentIds.add(task.parentId);
+  }
+  return tasks.map((task) => {
+    const base3 = {
+      id: task.id,
+      parentId: task.parentId,
+      taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
+      taskId: task.code,
+      name: task.name,
+      owner: ownerLabel(users, task.ownerId),
+      coOwner: task.coOwners ?? "",
+      status: task.status,
+      plannedDate: task.plannedDate,
+      actualDate: task.actualDate,
+      workload: task.workload,
+      progress: task.progress ?? "",
+      riskNext: task.riskNext ?? "",
+      deliverable: task.deliverable ?? "",
+      taskTag: task.taskTag ?? "",
+      lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
+      history: ""
+    };
+    const delay = computeDelay(base3, today);
+    return {
+      ...base3,
+      isLeaf: !parentIds.has(task.id),
+      isDelayed: delay.isDelayed,
+      delayDays: delay.delayDays,
+      teamTask: task
+    };
+  });
 }
 
 // src/client/team/views/TaskDrawer.tsx
@@ -41957,46 +42027,6 @@ function measureHeaderWidth(label) {
   }
   if (!textWidth) textWidth = label.length * 12;
   return Math.ceil(textWidth) + HEADER_CHROME_WIDTH;
-}
-function ownerLabel(users, id) {
-  const hit = users.find((u) => u.id === id);
-  if (!hit) return `\u7528\u6237#${id}`;
-  return hit.status === "deleted" ? `${hit.name}\uFF08\u5DF2\u5220\u9664\uFF09` : hit.name;
-}
-function buildTeamRows(tasks, users, today) {
-  const parentIds = /* @__PURE__ */ new Set();
-  for (const task of tasks) {
-    if (task.parentId != null) parentIds.add(task.parentId);
-  }
-  return tasks.map((task) => {
-    const base3 = {
-      id: task.id,
-      parentId: task.parentId,
-      taskType: taskTypeCode(task.taskType) || (task.taskType ?? "").trim(),
-      taskId: task.code,
-      name: task.name,
-      owner: ownerLabel(users, task.ownerId),
-      coOwner: task.coOwners ?? "",
-      status: task.status,
-      plannedDate: task.plannedDate,
-      actualDate: task.actualDate,
-      workload: task.workload,
-      progress: task.progress ?? "",
-      riskNext: task.riskNext ?? "",
-      deliverable: task.deliverable ?? "",
-      taskTag: task.taskTag ?? "",
-      lastUpdated: task.updatedAt ? task.updatedAt.slice(0, 10) : null,
-      history: ""
-    };
-    const delay = computeDelay(base3, today);
-    return {
-      ...base3,
-      isLeaf: !parentIds.has(task.id),
-      isDelayed: delay.isDelayed,
-      delayDays: delay.delayDays,
-      teamTask: task
-    };
-  });
 }
 function formatTypeLabel(value, options) {
   if (!value) return "";
@@ -47164,7 +47194,7 @@ function clone(source) {
   if (typeStr === "[object Array]") {
     if (!isPrimitive(source)) {
       result = [];
-      for (var i = 0, len3 = source.length; i < len3; i++) {
+      for (var i = 0, len4 = source.length; i < len4; i++) {
         result[i] = clone(source[i]);
       }
     }
@@ -47175,7 +47205,7 @@ function clone(source) {
         result = Ctor.from(source);
       } else {
         result = new Ctor(source.length);
-        for (var i = 0, len3 = source.length; i < len3; i++) {
+        for (var i = 0, len4 = source.length; i < len4; i++) {
           result[i] = source[i];
         }
       }
@@ -47209,7 +47239,7 @@ function merge(target, source, overwrite) {
 }
 function mergeAll(targetAndSources, overwrite) {
   var result = targetAndSources[0];
-  for (var i = 1, len3 = targetAndSources.length; i < len3; i++) {
+  for (var i = 1, len4 = targetAndSources.length; i < len4; i++) {
     result = merge(result, targetAndSources[i], overwrite);
   }
   return result;
@@ -47228,7 +47258,7 @@ function extend(target, source) {
 }
 function defaults(target, source, overlay) {
   var keysArr = keys2(source);
-  for (var i = 0, len3 = keysArr.length; i < len3; i++) {
+  for (var i = 0, len4 = keysArr.length; i < len4; i++) {
     var key = keysArr[i];
     if (overlay ? source[key] != null : target[key] == null) {
       target[key] = source[key];
@@ -47242,7 +47272,7 @@ function indexOf(array, value) {
     if (array.indexOf) {
       return array.indexOf(value);
     }
-    for (var i = 0, len3 = array.length; i < len3; i++) {
+    for (var i = 0, len4 = array.length; i < len4; i++) {
       if (array[i] === value) {
         return i;
       }
@@ -47297,7 +47327,7 @@ function each(arr, cb, context) {
   if (arr.forEach && arr.forEach === nativeForEach) {
     arr.forEach(cb, context);
   } else if (arr.length === +arr.length) {
-    for (var i = 0, len3 = arr.length; i < len3; i++) {
+    for (var i = 0, len4 = arr.length; i < len4; i++) {
       cb.call(context, arr[i], i, arr);
     }
   } else {
@@ -47319,7 +47349,7 @@ function map(arr, cb, context) {
     return arr.map(cb, context);
   } else {
     var result = [];
-    for (var i = 0, len3 = arr.length; i < len3; i++) {
+    for (var i = 0, len4 = arr.length; i < len4; i++) {
       result.push(cb.call(context, arr[i], i, arr));
     }
     return result;
@@ -47329,7 +47359,7 @@ function reduce(arr, cb, memo3, context) {
   if (!(arr && cb)) {
     return;
   }
-  for (var i = 0, len3 = arr.length; i < len3; i++) {
+  for (var i = 0, len4 = arr.length; i < len4; i++) {
     memo3 = cb.call(context, memo3, arr[i], i, arr);
   }
   return memo3;
@@ -47345,7 +47375,7 @@ function filter(arr, cb, context) {
     return arr.filter(cb, context);
   } else {
     var result = [];
-    for (var i = 0, len3 = arr.length; i < len3; i++) {
+    for (var i = 0, len4 = arr.length; i < len4; i++) {
       if (cb.call(context, arr[i], i, arr)) {
         result.push(arr[i]);
       }
@@ -47357,7 +47387,7 @@ function find(arr, cb, context) {
   if (!(arr && cb)) {
     return;
   }
-  for (var i = 0, len3 = arr.length; i < len3; i++) {
+  for (var i = 0, len4 = arr.length; i < len4; i++) {
     if (cb.call(context, arr[i], i, arr)) {
       return arr[i];
     }
@@ -47445,7 +47475,7 @@ function retrieve() {
   for (var _i = 0; _i < arguments.length; _i++) {
     args[_i] = arguments[_i];
   }
-  for (var i = 0, len3 = args.length; i < len3; i++) {
+  for (var i = 0, len4 = args.length; i < len4; i++) {
     if (args[i] != null) {
       return args[i];
     }
@@ -47468,10 +47498,10 @@ function normalizeCssArray(val) {
   if (typeof val === "number") {
     return [val, val, val, val];
   }
-  var len3 = val.length;
-  if (len3 === 2) {
+  var len4 = val.length;
+  if (len4 === 2) {
     return [val[0], val[1], val[0], val[1]];
-  } else if (len3 === 3) {
+  } else if (len4 === 3) {
     return [val[0], val[1], val[2], val[1]];
   }
   return val;
@@ -47857,8 +47887,8 @@ var Eventful = function() {
     var eventProcessor = this._$eventProcessor;
     if (_h) {
       var argLen = args.length;
-      var len3 = _h.length;
-      for (var i = 0; i < len3; i++) {
+      var len4 = _h.length;
+      for (var i = 0; i < len4; i++) {
         var hItem = _h[i];
         if (eventProcessor && eventProcessor.filter && hItem.query != null && !eventProcessor.filter(eventType, hItem.query)) {
           continue;
@@ -47895,8 +47925,8 @@ var Eventful = function() {
     if (_h) {
       var argLen = args.length;
       var ctx = args[argLen - 1];
-      var len3 = _h.length;
-      for (var i = 0; i < len3; i++) {
+      var len4 = _h.length;
+      for (var i = 0; i < len4; i++) {
         var hItem = _h[i];
         if (eventProcessor && eventProcessor.filter && hItem.query != null && !eventProcessor.filter(type, hItem.query)) {
           continue;
@@ -48183,7 +48213,7 @@ var GestureMgr = function() {
       target,
       event
     };
-    for (var i = 0, len3 = touches.length; i < len3; i++) {
+    for (var i = 0, len4 = touches.length; i < len4; i++) {
       var touch = touches[i];
       var pos = clientToLocal(root, touch, {});
       trackItem.points.push([pos.zrX, pos.zrY]);
@@ -48391,9 +48421,9 @@ var Point = function() {
     return this.x * this.x + this.y * this.y;
   };
   Point2.prototype.normalize = function() {
-    var len3 = this.len();
-    this.x /= len3;
-    this.y /= len3;
+    var len4 = this.len();
+    this.x /= len4;
+    this.y /= len4;
     return this;
   };
   Point2.prototype.distance = function(other) {
@@ -49516,7 +49546,7 @@ var Storage = function() {
     this._displayListLen = 0;
     var roots2 = this._roots;
     var displayList = this._displayList;
-    for (var i = 0, len3 = roots2.length; i < len3; i++) {
+    for (var i = 0, len4 = roots2.length; i < len4; i++) {
       this._updateAndAddDisplayable(roots2[i], null, includeIgnore);
     }
     displayList.length = this._displayListLen;
@@ -50294,9 +50324,9 @@ var LRU = function() {
     var map3 = this._map;
     var removed = null;
     if (map3[key] == null) {
-      var len3 = list.len();
+      var len4 = list.len();
       var entry = this._lastRemovedEntry;
-      if (len3 >= this._maxSize && len3 > 0) {
+      if (len4 >= this._maxSize && len4 > 0) {
         var leastUsedEntry = list.head;
         list.remove(leastUsedEntry);
         delete map3[leastUsedEntry.key];
@@ -50941,16 +50971,16 @@ function interpolateNumber(p0, p1, percent) {
   return (p1 - p0) * percent + p0;
 }
 function interpolate1DArray(out2, p0, p1, percent) {
-  var len3 = p0.length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = p0.length;
+  for (var i = 0; i < len4; i++) {
     out2[i] = interpolateNumber(p0[i], p1[i], percent);
   }
   return out2;
 }
 function interpolate2DArray(out2, p0, p1, percent) {
-  var len3 = p0.length;
-  var len22 = len3 && p0[0].length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = p0.length;
+  var len22 = len4 && p0[0].length;
+  for (var i = 0; i < len4; i++) {
     if (!out2[i]) {
       out2[i] = [];
     }
@@ -50961,16 +50991,16 @@ function interpolate2DArray(out2, p0, p1, percent) {
   return out2;
 }
 function add1DArray(out2, p0, p1, sign) {
-  var len3 = p0.length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = p0.length;
+  for (var i = 0; i < len4; i++) {
     out2[i] = p0[i] + p1[i] * sign;
   }
   return out2;
 }
 function add2DArray(out2, p0, p1, sign) {
-  var len3 = p0.length;
-  var len22 = len3 && p0[0].length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = p0.length;
+  var len22 = len4 && p0[0].length;
+  for (var i = 0; i < len4; i++) {
     if (!out2[i]) {
       out2[i] = [];
     }
@@ -51028,10 +51058,10 @@ function fillArray(val0, val1, arrDim) {
 }
 function cloneValue(value) {
   if (isArrayLike(value)) {
-    var len3 = value.length;
+    var len4 = value.length;
     if (isArrayLike(value[0])) {
       var ret = [];
-      for (var i = 0; i < len3; i++) {
+      for (var i = 0; i < len4; i++) {
         ret.push(arraySlice.call(value[i]));
       }
       return ret;
@@ -51092,7 +51122,7 @@ var Track = function() {
   Track2.prototype.addKeyframe = function(time, rawValue, easing) {
     this._needsSort = true;
     var keyframes = this.keyframes;
-    var len3 = keyframes.length;
+    var len4 = keyframes.length;
     var discrete = false;
     var valType = VALUE_TYPE_UNKOWN;
     var value = rawValue;
@@ -51131,7 +51161,7 @@ var Track = function() {
         value = parsedGradient;
       }
     }
-    if (len3 === 0) {
+    if (len4 === 0) {
       this.valType = valType;
     } else if (valType !== this.valType || valType === VALUE_TYPE_UNKOWN) {
       discrete = true;
@@ -51396,8 +51426,8 @@ var Animator = function() {
     this._clip = null;
     var doneList = this._doneCbs;
     if (doneList) {
-      var len3 = doneList.length;
-      for (var i = 0; i < len3; i++) {
+      var len4 = doneList.length;
+      for (var i = 0; i < len4; i++) {
         doneList[i].call(this);
       }
     }
@@ -52333,8 +52363,8 @@ function innerGetBoundingRect(text3, font, textAlign, textBaseline) {
 }
 function getBoundingRect(text3, font, textAlign, textBaseline) {
   var textLines = ((text3 || "") + "").split("\n");
-  var len3 = textLines.length;
-  if (len3 === 1) {
+  var len4 = textLines.length;
+  if (len4 === 1) {
     return innerGetBoundingRect(textLines[0], font, textAlign, textBaseline);
   } else {
     var uniondRect = new BoundingRect_default(0, 0, 0, 0);
@@ -52796,10 +52826,10 @@ var Element = function() {
     } else {
       var stateObjects = [];
       var currentStates = this.currentStates;
-      var len3 = states.length;
-      var notChange = len3 === currentStates.length;
+      var len4 = states.length;
+      var notChange = len4 === currentStates.length;
       if (notChange) {
-        for (var i = 0; i < len3; i++) {
+        for (var i = 0; i < len4; i++) {
           if (states[i] !== currentStates[i]) {
             notChange = false;
             break;
@@ -52809,7 +52839,7 @@ var Element = function() {
       if (notChange) {
         return;
       }
-      for (var i = 0; i < len3; i++) {
+      for (var i = 0; i < len4; i++) {
         var stateName = states[i];
         var stateObj = void 0;
         if (this.stateProxy) {
@@ -52822,7 +52852,7 @@ var Element = function() {
           stateObjects.push(stateObj);
         }
       }
-      var lastStateObj = stateObjects[len3 - 1];
+      var lastStateObj = stateObjects[len4 - 1];
       var useHoverLayer = !!(lastStateObj && lastStateObj.hoverLayer || forceUseHoverLayer);
       if (useHoverLayer) {
         this._toggleHoverLayerFlag(true);
@@ -53173,9 +53203,9 @@ var Element = function() {
   };
   Element2.prototype.stopAnimation = function(scope, forwardToLast) {
     var animators = this.animators;
-    var len3 = animators.length;
+    var len4 = animators.length;
     var leftAnimators = [];
-    for (var i = 0; i < len3; i++) {
+    for (var i = 0; i < len4; i++) {
       var animator = animators[i];
       if (!scope || scope === animator.scope) {
         animator.stop(forwardToLast);
@@ -53312,8 +53342,8 @@ function animateTo(animatable, target, cfg, animationProps, reverse2) {
   }
   return animators;
 }
-function copyArrShallow(source, target, len3) {
-  for (var i = 0; i < len3; i++) {
+function copyArrShallow(source, target, len4) {
+  for (var i = 0; i < len4; i++) {
     source[i] = target[i];
   }
 }
@@ -53326,10 +53356,10 @@ function copyValue(target, source, key) {
       target[key] = [];
     }
     if (isTypedArray(source[key])) {
-      var len3 = source[key].length;
-      if (target[key].length !== len3) {
-        target[key] = new source[key].constructor(len3);
-        copyArrShallow(target[key], source[key], len3);
+      var len4 = source[key].length;
+      if (target[key].length !== len4) {
+        target[key] = new source[key].constructor(len4);
+        copyArrShallow(target[key], source[key], len4);
       }
     } else {
       var sourceArr = source[key];
@@ -53357,11 +53387,11 @@ function isValueSame(val1, val2) {
   return val1 === val2 || isArrayLike(val1) && isArrayLike(val2) && is1DArraySame(val1, val2);
 }
 function is1DArraySame(arr0, arr1) {
-  var len3 = arr0.length;
-  if (len3 !== arr1.length) {
+  var len4 = arr0.length;
+  if (len4 !== arr1.length) {
     return false;
   }
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     if (arr0[i] !== arr1[i]) {
       return false;
     }
@@ -53654,11 +53684,11 @@ function isDarkMode(backgroundColor2) {
   } else if (backgroundColor2.colorStops) {
     var colorStops = backgroundColor2.colorStops;
     var totalLum = 0;
-    var len3 = colorStops.length;
-    for (var i = 0; i < len3; i++) {
+    var len4 = colorStops.length;
+    for (var i = 0; i < len4; i++) {
       totalLum += lum(colorStops[i].color, 1);
     }
-    totalLum /= len3;
+    totalLum /= len4;
     return totalLum < DARK_MODE_THRESHOLD;
   }
   return false;
@@ -54059,7 +54089,7 @@ function getPercentSeats(valueList, precision) {
   while (currentSum < targetSeats) {
     var max4 = Number.NEGATIVE_INFINITY;
     var maxId = null;
-    for (var i = 0, len3 = remainder.length; i < len3; ++i) {
+    for (var i = 0, len4 = remainder.length; i < len4; ++i) {
       if (remainder[i] > max4) {
         max4 = remainder[i];
         maxId = i;
@@ -54257,7 +54287,7 @@ function defaultEmphasis(opt, key, subOpts) {
     opt[key] = opt[key] || {};
     opt.emphasis = opt.emphasis || {};
     opt.emphasis[key] = opt.emphasis[key] || {};
-    for (var i = 0, len3 = subOpts.length; i < len3; i++) {
+    for (var i = 0, len4 = subOpts.length; i < len4; i++) {
       var subOptName = subOpts[i];
       if (!opt.emphasis[key].hasOwnProperty(subOptName) && opt[key].hasOwnProperty(subOptName)) {
         opt.emphasis[key][subOptName] = opt[key][subOptName];
@@ -54478,7 +54508,7 @@ function compressBatches(batchA, batchB) {
   makeMap(batchB || [], mapB, mapA);
   return [mapToArray(mapA), mapToArray(mapB)];
   function makeMap(sourceBatch, map3, otherMap) {
-    for (var i = 0, len3 = sourceBatch.length; i < len3; i++) {
+    for (var i = 0, len4 = sourceBatch.length; i < len4; i++) {
       var seriesId = convertOptionIdName(sourceBatch[i].seriesId, null);
       if (seriesId == null) {
         return;
@@ -54946,7 +54976,7 @@ function truncateText2(out2, text3, containerWidth, font, ellipsis, options) {
   options = prepareTruncateOptions(containerWidth, font, ellipsis, options);
   var isTruncated = false;
   var truncateOut = {};
-  for (var i = 0, len3 = textLines.length; i < len3; i++) {
+  for (var i = 0, len4 = textLines.length; i < len4; i++) {
     truncateSingleLine(truncateOut, textLines[i], options);
     textLines[i] = truncateOut.textLine;
     isTruncated = isTruncated || truncateOut.isTruncated;
@@ -55013,7 +55043,7 @@ function truncateSingleLine(out2, textLine, options) {
 function estimateLength(text3, contentWidth, ascCharWidth, cnCharWidth) {
   var width = 0;
   var i = 0;
-  for (var len3 = text3.length; i < len3 && width < contentWidth; i++) {
+  for (var len4 = text3.length; i < len4 && width < contentWidth; i++) {
     var charCode = text3.charCodeAt(i);
     width += 0 <= charCode && charCode <= 127 ? ascCharWidth : cnCharWidth;
   }
@@ -56031,29 +56061,29 @@ var PathProxy = function() {
     return this._len;
   };
   PathProxy2.prototype.setData = function(data) {
-    var len3 = data.length;
-    if (!(this.data && this.data.length === len3) && hasTypedArray) {
-      this.data = new Float32Array(len3);
+    var len4 = data.length;
+    if (!(this.data && this.data.length === len4) && hasTypedArray) {
+      this.data = new Float32Array(len4);
     }
-    for (var i = 0; i < len3; i++) {
+    for (var i = 0; i < len4; i++) {
       this.data[i] = data[i];
     }
-    this._len = len3;
+    this._len = len4;
   };
   PathProxy2.prototype.appendPath = function(path) {
     if (!(path instanceof Array)) {
       path = [path];
     }
-    var len3 = path.length;
+    var len4 = path.length;
     var appendSize = 0;
     var offset = this._len;
-    for (var i = 0; i < len3; i++) {
+    for (var i = 0; i < len4; i++) {
       appendSize += path[i].len();
     }
     if (hasTypedArray && this.data instanceof Float32Array) {
       this.data = new Float32Array(offset + appendSize);
     }
-    for (var i = 0; i < len3; i++) {
+    for (var i = 0; i < len4; i++) {
       var appendPathData = path[i].data;
       for (var k = 0; k < appendPathData.length; k++) {
         this.data[offset++] = appendPathData[k];
@@ -56183,7 +56213,7 @@ var PathProxy = function() {
   };
   PathProxy2.prototype._calculateLength = function() {
     var data = this.data;
-    var len3 = this._len;
+    var len4 = this._len;
     var ux = this._ux;
     var uy = this._uy;
     var xi = 0;
@@ -56196,7 +56226,7 @@ var PathProxy = function() {
     var pathSegLen = this._pathSegLen;
     var pathTotalLen = 0;
     var segCount = 0;
-    for (var i = 0; i < len3; ) {
+    for (var i = 0; i < len4; ) {
       var cmd = data[i++];
       var isFirst = i === 1;
       if (isFirst) {
@@ -56216,7 +56246,7 @@ var PathProxy = function() {
           var y2 = data[i++];
           var dx = x2 - xi;
           var dy = y2 - yi;
-          if (mathAbs(dx) > ux || mathAbs(dy) > uy || i === len3 - 1) {
+          if (mathAbs(dx) > ux || mathAbs(dy) > uy || i === len4 - 1) {
             l = Math.sqrt(dx * dx + dy * dy);
             xi = x2;
             yi = y2;
@@ -56291,7 +56321,7 @@ var PathProxy = function() {
     var d = this.data;
     var ux = this._ux;
     var uy = this._uy;
-    var len3 = this._len;
+    var len4 = this._len;
     var x0;
     var y0;
     var xi;
@@ -56318,7 +56348,7 @@ var PathProxy = function() {
         return;
       }
     }
-    lo: for (var i = 0; i < len3; ) {
+    lo: for (var i = 0; i < len4; ) {
       var cmd = d[i++];
       var isFirst = i === 1;
       if (isFirst) {
@@ -56771,7 +56801,7 @@ function windingArc(cx, cy, r, startAngle, endAngle, anticlockwise, x, y) {
 }
 function containPath(path, lineWidth, isStroke, x, y) {
   var data = path.data;
-  var len3 = path.len();
+  var len4 = path.len();
   var w = 0;
   var xi = 0;
   var yi = 0;
@@ -56779,7 +56809,7 @@ function containPath(path, lineWidth, isStroke, x, y) {
   var y0 = 0;
   var x1;
   var y1;
-  for (var i = 0; i < len3; ) {
+  for (var i = 0; i < len4; ) {
     var cmd = data[i++];
     var isFirst = i === 1;
     if (cmd === CMD2.M && i > 1) {
@@ -58693,7 +58723,7 @@ function transformPath(path, m2) {
     return;
   }
   var data = path.data;
-  var len3 = path.len();
+  var len4 = path.len();
   var cmd;
   var nPoint;
   var i;
@@ -58706,7 +58736,7 @@ function transformPath(path, m2) {
   var R = CMD3.R;
   var A = CMD3.A;
   var Q = CMD3.Q;
-  for (i = 0, j = 0; i < len3; ) {
+  for (i = 0, j = 0; i < len4; ) {
     cmd = data[i++];
     j = i;
     nPoint = 0;
@@ -58845,7 +58875,7 @@ function createPathProxyFromString(data) {
       var fs = void 0;
       var x1 = cpx;
       var y1 = cpy;
-      var len3 = void 0;
+      var len4 = void 0;
       var pathData = void 0;
       switch (cmdStr) {
         case "l":
@@ -58913,11 +58943,11 @@ function createPathProxyFromString(data) {
         case "S":
           ctlPtx = cpx;
           ctlPty = cpy;
-          len3 = path.len();
+          len4 = path.len();
           pathData = path.data;
           if (prevCmd === CMD6.C) {
-            ctlPtx += cpx - pathData[len3 - 4];
-            ctlPty += cpy - pathData[len3 - 3];
+            ctlPtx += cpx - pathData[len4 - 4];
+            ctlPty += cpy - pathData[len4 - 3];
           }
           cmd = CMD6.C;
           x1 = p[off++];
@@ -58929,11 +58959,11 @@ function createPathProxyFromString(data) {
         case "s":
           ctlPtx = cpx;
           ctlPty = cpy;
-          len3 = path.len();
+          len4 = path.len();
           pathData = path.data;
           if (prevCmd === CMD6.C) {
-            ctlPtx += cpx - pathData[len3 - 4];
-            ctlPty += cpy - pathData[len3 - 3];
+            ctlPtx += cpx - pathData[len4 - 4];
+            ctlPty += cpy - pathData[len4 - 3];
           }
           cmd = CMD6.C;
           x1 = cpx + p[off++];
@@ -58961,11 +58991,11 @@ function createPathProxyFromString(data) {
         case "T":
           ctlPtx = cpx;
           ctlPty = cpy;
-          len3 = path.len();
+          len4 = path.len();
           pathData = path.data;
           if (prevCmd === CMD6.Q) {
-            ctlPtx += cpx - pathData[len3 - 4];
-            ctlPty += cpy - pathData[len3 - 3];
+            ctlPtx += cpx - pathData[len4 - 4];
+            ctlPty += cpy - pathData[len4 - 3];
           }
           cpx = p[off++];
           cpy = p[off++];
@@ -58975,11 +59005,11 @@ function createPathProxyFromString(data) {
         case "t":
           ctlPtx = cpx;
           ctlPty = cpy;
-          len3 = path.len();
+          len4 = path.len();
           pathData = path.data;
           if (prevCmd === CMD6.Q) {
-            ctlPtx += cpx - pathData[len3 - 4];
-            ctlPty += cpy - pathData[len3 - 3];
+            ctlPtx += cpx - pathData[len4 - 4];
+            ctlPty += cpy - pathData[len4 - 3];
           }
           cpx += p[off++];
           cpy += p[off++];
@@ -59075,8 +59105,8 @@ function extendFromString(str, defaultOpts) {
 }
 function mergePath(pathEls, opts) {
   var pathList = [];
-  var len3 = pathEls.length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = pathEls.length;
+  for (var i = 0; i < len4; i++) {
     var pathEl = pathEls[i];
     pathList.push(pathEl.getUpdatedPathProxy(true));
   }
@@ -59247,15 +59277,15 @@ function computeCornerTangents(x0, y0, x1, y1, radius, cr, clockwise) {
 function normalizeCornerRadius(cr) {
   var arr;
   if (isArray(cr)) {
-    var len3 = cr.length;
-    if (!len3) {
+    var len4 = cr.length;
+    if (!len4) {
       return cr;
     }
-    if (len3 === 1) {
+    if (len4 === 1) {
       arr = [cr[0], cr[0], 0, 0];
-    } else if (len3 === 2) {
+    } else if (len4 === 2) {
       arr = [cr[0], cr[0], cr[1], cr[1]];
-    } else if (len3 === 3) {
+    } else if (len4 === 3) {
       arr = cr.concat(cr[2]);
     } else {
       arr = cr;
@@ -59475,20 +59505,20 @@ function smoothBezier(points4, smooth, isLoop, constraint) {
   if (constraint) {
     min4 = [Infinity, Infinity];
     max4 = [-Infinity, -Infinity];
-    for (var i = 0, len3 = points4.length; i < len3; i++) {
+    for (var i = 0, len4 = points4.length; i < len4; i++) {
       min2(min4, min4, points4[i]);
       max2(max4, max4, points4[i]);
     }
     min2(min4, min4, constraint[0]);
     max2(max4, max4, constraint[1]);
   }
-  for (var i = 0, len3 = points4.length; i < len3; i++) {
+  for (var i = 0, len4 = points4.length; i < len4; i++) {
     var point = points4[i];
     if (isLoop) {
-      prevPoint = points4[i ? i - 1 : len3 - 1];
-      nextPoint = points4[(i + 1) % len3];
+      prevPoint = points4[i ? i - 1 : len4 - 1];
+      nextPoint = points4[(i + 1) % len4];
     } else {
-      if (i === 0 || i === len3 - 1) {
+      if (i === 0 || i === len4 - 1) {
         cps.push(clone2(points4[i]));
         continue;
       } else {
@@ -59532,11 +59562,11 @@ function buildPath3(ctx, shape, closePath) {
     if (smooth) {
       var controlPoints = smoothBezier(points4, smooth, closePath, shape.smoothConstraint);
       ctx.moveTo(points4[0][0], points4[0][1]);
-      var len3 = points4.length;
-      for (var i = 0; i < (closePath ? len3 : len3 - 1); i++) {
+      var len4 = points4.length;
+      for (var i = 0; i < (closePath ? len4 : len4 - 1); i++) {
         var cp1 = controlPoints[i * 2];
         var cp2 = controlPoints[i * 2 + 1];
-        var p = points4[(i + 1) % len3];
+        var p = points4[(i + 1) % len4];
         ctx.bezierCurveTo(cp1[0], cp1[1], cp2[0], cp2[1], p[0], p[1]);
       }
     } else {
@@ -61536,9 +61566,9 @@ var fullLeveledFormatter = {
 };
 var primaryTimeUnits = ["year", "month", "day", "hour", "minute", "second", "millisecond"];
 var timeUnits = ["year", "half-year", "quarter", "month", "week", "half-week", "day", "half-day", "quarter-day", "hour", "minute", "second", "millisecond"];
-function pad2(str, len3) {
+function pad2(str, len4) {
   str += "";
-  return "0000".substr(0, len3 - str.length) + str;
+  return "0000".substr(0, len4 - str.length) + str;
 }
 function getPrimaryTimeUnit(timeUnit) {
   switch (timeUnit) {
@@ -62402,7 +62432,7 @@ function makeSeriesEncodeForNameBased(seriesModel, source, dimCount) {
     var idxRes0 = {};
     var idxRes1 = {};
     var guessRecords = [];
-    for (var i = 0, len3 = Math.min(5, dimCount); i < len3; i++) {
+    for (var i = 0, len4 = Math.min(5, dimCount); i < len4; i++) {
       var guessResult = doGuessOrdinal(source.data, sourceFormat, source.seriesLayoutBy, dimensionsDefine, source.startIndex, i);
       guessRecords.push(guessResult);
       var isPureNumber = guessResult === BE_ORDINAL.Not;
@@ -63259,7 +63289,7 @@ var OptionManager = (
       if (!mediaList.length && !mediaDefault) {
         return result;
       }
-      for (var i = 0, len3 = mediaList.length; i < len3; i++) {
+      for (var i = 0, len4 = mediaList.length; i < len4; i++) {
         if (applyMediaQuery(mediaList[i].query, ecWidth, ecHeight)) {
           indices.push(i);
         }
@@ -63384,7 +63414,7 @@ function compatEC2ItemStyle(opt) {
   if (!itemStyleOpt) {
     return;
   }
-  for (var i = 0, len3 = POSSIBLE_STYLES.length; i < len3; i++) {
+  for (var i = 0, len4 = POSSIBLE_STYLES.length; i < len4; i++) {
     var styleName = POSSIBLE_STYLES[i];
     var normalItemStyleOpt = itemStyleOpt.normal;
     var emphasisItemStyleOpt = itemStyleOpt.emphasis;
@@ -63460,7 +63490,7 @@ function compatTextStyle(opt, propName) {
     if (false) {
       deprecateLog("textStyle hierarchy in " + propName + " has been removed since 4.0. All textStyle properties are configured in " + propName + " directly now.");
     }
-    for (var i = 0, len3 = TEXT_STYLE_OPTIONS.length; i < len3; i++) {
+    for (var i = 0, len4 = TEXT_STYLE_OPTIONS.length; i < len4; i++) {
       var textPropName = TEXT_STYLE_OPTIONS[i];
       if (textStyle.hasOwnProperty(textPropName)) {
         labelOptSingle[textPropName] = textStyle[textPropName];
@@ -63984,7 +64014,7 @@ function detectSourceFormat(data) {
     if (data.length === 0) {
       sourceFormat = SOURCE_FORMAT_ARRAY_ROWS;
     }
-    for (var i = 0, len3 = data.length; i < len3; i++) {
+    for (var i = 0, len4 = data.length; i < len4; i++) {
       var item = data[i];
       if (item == null) {
         continue;
@@ -64431,10 +64461,10 @@ var DataFormatMixin = (
       } else if (isString(formatter)) {
         var str = formatTpl(formatter, params);
         return str.replace(DIMENSION_LABEL_REG, function(origin, dimStr) {
-          var len3 = dimStr.length;
+          var len4 = dimStr.length;
           var dimLoose = dimStr;
-          if (dimLoose.charAt(0) === "[" && dimLoose.charAt(len3 - 1) === "]") {
-            dimLoose = +dimLoose.slice(1, len3 - 1);
+          if (dimLoose.charAt(0) === "[" && dimLoose.charAt(len4 - 1) === "]") {
+            dimLoose = +dimLoose.slice(1, len4 - 1);
             if (false) {
               if (isNaN(dimLoose)) {
                 error("Invalide label formatter: @" + dimStr + ", only support @[0], @[1], @[2], ...");
@@ -64913,13 +64943,13 @@ function cloneRawData(upstream) {
   }
   if (sourceFormat === SOURCE_FORMAT_ARRAY_ROWS) {
     var result = [];
-    for (var i = 0, len3 = data.length; i < len3; i++) {
+    for (var i = 0, len4 = data.length; i < len4; i++) {
       result.push(data[i].slice());
     }
     return result;
   } else if (sourceFormat === SOURCE_FORMAT_OBJECT_ROWS) {
     var result = [];
-    for (var i = 0, len3 = data.length; i < len3; i++) {
+    for (var i = 0, len4 = data.length; i < len4; i++) {
       result.push(extend({}, data[i]));
     }
     return result;
@@ -64974,10 +65004,10 @@ function applyDataTransform(rawTransOption, sourceList, infoForPrint) {
     }
     throwError(errMsg);
   }
-  for (var i = 0, len3 = pipeLen; i < len3; i++) {
+  for (var i = 0, len4 = pipeLen; i < len4; i++) {
     var transOption = pipedTransOption[i];
     sourceList = applySingleDataTransform(transOption, sourceList, infoForPrint, pipeLen === 1 ? null : i);
-    if (i !== len3 - 1) {
+    if (i !== len4 - 1) {
       sourceList.length = Math.max(sourceList.length, 1);
     }
   }
@@ -65178,12 +65208,12 @@ var DataStore = (
       var dim = this._dimensions[dimIdx];
       var rawExtents = this._rawExtent;
       var offset = dim.ordinalOffset || 0;
-      var len3 = chunk.length;
+      var len4 = chunk.length;
       if (offset === 0) {
         rawExtents[dimIdx] = getInitialExtent();
       }
       var dimRawExtent = rawExtents[dimIdx];
-      for (var i = offset; i < len3; i++) {
+      for (var i = offset; i < len4; i++) {
         var val = chunk[i] = ordinalMeta.parseAndCollect(chunk[i]);
         if (!isNaN(val)) {
           dimRawExtent[0] = Math.min(val, dimRawExtent[0]);
@@ -65191,7 +65221,7 @@ var DataStore = (
         }
       }
       dim.ordinalMeta = ordinalMeta;
-      dim.ordinalOffset = len3;
+      dim.ordinalOffset = len4;
       dim.type = "ordinal";
     };
     DataStore2.prototype.getOrdinalMeta = function(dimIdx) {
@@ -65308,7 +65338,7 @@ var DataStore = (
       } else {
         dimArr = dimensions;
       }
-      for (var i = 0, len3 = dimArr.length; i < len3; i++) {
+      for (var i = 0, len4 = dimArr.length; i < len4; i++) {
         values.push(this.get(dimArr[i], idx));
       }
       return values;
@@ -65324,7 +65354,7 @@ var DataStore = (
       var dimData = this._chunks[dim];
       var sum3 = 0;
       if (dimData) {
-        for (var i = 0, len3 = this.count(); i < len3; i++) {
+        for (var i = 0, len4 = this.count(); i < len4; i++) {
           var value = this.get(dim, i);
           if (!isNaN(value)) {
             sum3 += value;
@@ -65343,8 +65373,8 @@ var DataStore = (
       var sortedDimDataArray = dimDataArray.sort(function(a, b) {
         return a - b;
       });
-      var len3 = this.count();
-      return len3 === 0 ? 0 : len3 % 2 === 1 ? sortedDimDataArray[(len3 - 1) / 2] : (sortedDimDataArray[len3 / 2] + sortedDimDataArray[len3 / 2 - 1]) / 2;
+      var len4 = this.count();
+      return len4 === 0 ? 0 : len4 % 2 === 1 ? sortedDimDataArray[(len4 - 1) / 2] : (sortedDimDataArray[len4 / 2] + sortedDimDataArray[len4 / 2 - 1]) / 2;
     };
     DataStore2.prototype.indexOfRawIndex = function(rawIndex) {
       if (rawIndex >= this._rawCount || rawIndex < 0) {
@@ -65385,7 +65415,7 @@ var DataStore = (
       var minDist = Infinity;
       var minDiff = -1;
       var nearestIndicesLen = 0;
-      for (var i = 0, len3 = this.count(); i < len3; i++) {
+      for (var i = 0, len4 = this.count(); i < len4; i++) {
         var dataIndex = this.getRawIndex(i);
         var diff = value - dimData[dataIndex];
         var dist3 = Math.abs(diff);
@@ -65469,8 +65499,8 @@ var DataStore = (
     };
     DataStore2.prototype.selectRange = function(range) {
       var newStore = this.clone();
-      var len3 = newStore._count;
-      if (!len3) {
+      var len4 = newStore._count;
+      if (!len4) {
         return this;
       }
       var dims = keys2(range);
@@ -65491,7 +65521,7 @@ var DataStore = (
         var idx = 0;
         if (dimSize === 1) {
           var dimStorage = storeArr[dims[0]];
-          for (var i = 0; i < len3; i++) {
+          for (var i = 0; i < len4; i++) {
             var val = dimStorage[i];
             if (val >= min4 && val <= max4 || isNaN(val)) {
               newIndices[offset++] = idx;
@@ -65504,7 +65534,7 @@ var DataStore = (
           var dimStorage2 = storeArr[dims[1]];
           var min23 = range[dims[1]][0];
           var max23 = range[dims[1]][1];
-          for (var i = 0; i < len3; i++) {
+          for (var i = 0; i < len4; i++) {
             var val = dimStorage[i];
             var val2 = dimStorage2[i];
             if ((val >= min4 && val <= max4 || isNaN(val)) && (val2 >= min23 && val2 <= max23 || isNaN(val2))) {
@@ -65601,18 +65631,18 @@ var DataStore = (
       var target = this.clone([valueDimension], true);
       var targetStorage = target._chunks;
       var dimStore = targetStorage[valueDimension];
-      var len3 = this.count();
+      var len4 = this.count();
       var sampledIndex = 0;
       var frameSize = Math.floor(1 / rate);
       var currentRawIndex = this.getRawIndex(0);
       var maxArea;
       var area;
       var nextRawIndex;
-      var newIndices = new (getIndicesCtor(this._rawCount))(Math.min((Math.ceil(len3 / frameSize) + 2) * 2, len3));
+      var newIndices = new (getIndicesCtor(this._rawCount))(Math.min((Math.ceil(len4 / frameSize) + 2) * 2, len4));
       newIndices[sampledIndex++] = currentRawIndex;
-      for (var i = 1; i < len3 - 1; i += frameSize) {
-        var nextFrameStart = Math.min(i + frameSize, len3 - 1);
-        var nextFrameEnd = Math.min(i + frameSize * 2, len3);
+      for (var i = 1; i < len4 - 1; i += frameSize) {
+        var nextFrameStart = Math.min(i + frameSize, len4 - 1);
+        var nextFrameEnd = Math.min(i + frameSize * 2, len4);
         var avgX = (nextFrameEnd + nextFrameStart) / 2;
         var avgY = 0;
         for (var idx = nextFrameStart; idx < nextFrameEnd; idx++) {
@@ -65625,7 +65655,7 @@ var DataStore = (
         }
         avgY /= nextFrameEnd - nextFrameStart;
         var frameStart = i;
-        var frameEnd = Math.min(i + frameSize, len3);
+        var frameEnd = Math.min(i + frameSize, len4);
         var pointAX = i - 1;
         var pointAY = dimStore[currentRawIndex];
         maxArea = -1;
@@ -65655,7 +65685,7 @@ var DataStore = (
         newIndices[sampledIndex++] = nextRawIndex;
         currentRawIndex = nextRawIndex;
       }
-      newIndices[sampledIndex++] = this.getRawIndex(len3 - 1);
+      newIndices[sampledIndex++] = this.getRawIndex(len4 - 1);
       target._count = sampledIndex;
       target._indices = newIndices;
       target.getRawIndex = this._getRawIdx;
@@ -65666,17 +65696,17 @@ var DataStore = (
       var targetStorage = target._chunks;
       var frameSize = Math.floor(1 / rate);
       var dimStore = targetStorage[valueDimension];
-      var len3 = this.count();
-      var newIndices = new (getIndicesCtor(this._rawCount))(Math.ceil(len3 / frameSize) * 2);
+      var len4 = this.count();
+      var newIndices = new (getIndicesCtor(this._rawCount))(Math.ceil(len4 / frameSize) * 2);
       var offset = 0;
-      for (var i = 0; i < len3; i += frameSize) {
+      for (var i = 0; i < len4; i += frameSize) {
         var minIndex = i;
         var minValue = dimStore[this.getRawIndex(minIndex)];
         var maxIndex = i;
         var maxValue = dimStore[this.getRawIndex(maxIndex)];
         var thisFrameSize = frameSize;
-        if (i + frameSize > len3) {
-          thisFrameSize = len3 - i;
+        if (i + frameSize > len4) {
+          thisFrameSize = len4 - i;
         }
         for (var k = 0; k < thisFrameSize; k++) {
           var rawIndex = this.getRawIndex(i + k);
@@ -65711,13 +65741,13 @@ var DataStore = (
       var frameValues = [];
       var frameSize = Math.floor(1 / rate);
       var dimStore = targetStorage[dimension];
-      var len3 = this.count();
+      var len4 = this.count();
       var rawExtentOnDim = target._rawExtent[dimension] = getInitialExtent();
-      var newIndices = new (getIndicesCtor(this._rawCount))(Math.ceil(len3 / frameSize));
+      var newIndices = new (getIndicesCtor(this._rawCount))(Math.ceil(len4 / frameSize));
       var offset = 0;
-      for (var i = 0; i < len3; i += frameSize) {
-        if (frameSize > len3 - i) {
-          frameSize = len3 - i;
+      for (var i = 0; i < len4; i += frameSize) {
+        if (frameSize > len4 - i) {
+          frameSize = len4 - i;
           frameValues.length = frameSize;
         }
         for (var k = 0; k < frameSize; k++) {
@@ -65725,7 +65755,7 @@ var DataStore = (
           frameValues[k] = dimStore[dataIdx];
         }
         var value = sampleValue(frameValues);
-        var sampleFrameIdx = this.getRawIndex(Math.min(i + sampleIndex(frameValues, value) || 0, len3 - 1));
+        var sampleFrameIdx = this.getRawIndex(Math.min(i + sampleIndex(frameValues, value) || 0, len4 - 1));
         dimStore[sampleFrameIdx] = value;
         if (value < rawExtentOnDim[0]) {
           rawExtentOnDim[0] = value;
@@ -65746,7 +65776,7 @@ var DataStore = (
       }
       var dimSize = dims.length;
       var chunks = this._chunks;
-      for (var i = 0, len3 = this.count(); i < len3; i++) {
+      for (var i = 0, len4 = this.count(); i < len4; i++) {
         var rawIdx = this.getRawIndex(i);
         switch (dimSize) {
           case 0:
@@ -66704,8 +66734,8 @@ var SeriesModel = (
       var _a2, _b2;
       var option = this.option;
       var selectedMode = option.selectedMode;
-      var len3 = innerDataIndices.length;
-      if (!selectedMode || !len3) {
+      var len4 = innerDataIndices.length;
+      if (!selectedMode || !len4) {
         return;
       }
       if (selectedMode === "series") {
@@ -66715,14 +66745,14 @@ var SeriesModel = (
           option.selectedMap = {};
         }
         var selectedMap = option.selectedMap;
-        for (var i = 0; i < len3; i++) {
+        for (var i = 0; i < len4; i++) {
           var dataIndex = innerDataIndices[i];
           var nameOrId = getSelectionKey(data, dataIndex);
           selectedMap[nameOrId] = true;
           this._selectedDataIndicesMap[nameOrId] = data.getRawIndex(dataIndex);
         }
       } else if (selectedMode === "single" || selectedMode === true) {
-        var lastDataIndex = innerDataIndices[len3 - 1];
+        var lastDataIndex = innerDataIndices[len4 - 1];
         var nameOrId = getSelectionKey(data, lastDataIndex);
         option.selectedMap = (_a2 = {}, _a2[nameOrId] = true, _a2);
         this._selectedDataIndicesMap = (_b2 = {}, _b2[nameOrId] = data.getRawIndex(lastDataIndex), _b2);
@@ -69047,12 +69077,12 @@ function brushIncremental(ctx, el, scope) {
     inHover: scope.inHover
   };
   var i;
-  var len3;
-  for (i = el.getCursor(), len3 = displayables.length; i < len3; i++) {
+  var len4;
+  for (i = el.getCursor(), len4 = displayables.length; i < len4; i++) {
     var displayable = displayables[i];
     displayable.beforeBrush && displayable.beforeBrush();
     displayable.innerBeforeBrush();
-    brush(ctx, displayable, innerScope, i === len3 - 1);
+    brush(ctx, displayable, innerScope, i === len4 - 1);
     displayable.innerAfterBrush();
     displayable.afterBrush && displayable.afterBrush();
     innerScope.prevEl = displayable;
@@ -71954,7 +71984,7 @@ var SeriesData = (
     };
     SeriesData2.prototype.hasValue = function(idx) {
       var dataDimIndicesOnCoord = this._dimSummary.dataDimIndicesOnCoord;
-      for (var i = 0, len3 = dataDimIndicesOnCoord.length; i < len3; i++) {
+      for (var i = 0, len4 = dataDimIndicesOnCoord.length; i < len4; i++) {
         if (isNaN(this._store.get(dataDimIndicesOnCoord[i], idx))) {
           return false;
         }
@@ -71962,7 +71992,7 @@ var SeriesData = (
       return true;
     };
     SeriesData2.prototype.indexOfName = function(name) {
-      for (var i = 0, len3 = this._store.count(); i < len3; i++) {
+      for (var i = 0, len4 = this._store.count(); i < len4; i++) {
         if (this.getName(i) === name) {
           return i;
         }
@@ -73038,7 +73068,7 @@ var OrdinalScale = (
       var ticksByOrdinal = this._ticksByOrdinalNumber = [];
       var tickNum = 0;
       var allCategoryLen = this._ordinalMeta.categories.length;
-      for (var len3 = Math.min(allCategoryLen, infoOrdinalNumbers.length); tickNum < len3; ++tickNum) {
+      for (var len4 = Math.min(allCategoryLen, infoOrdinalNumbers.length); tickNum < len4; ++tickNum) {
         var ordinalNumber = infoOrdinalNumbers[tickNum];
         ordinalsByTick[tickNum] = ordinalNumber;
         ticksByOrdinal[ordinalNumber] = tickNum;
@@ -74571,10 +74601,10 @@ function centroid(points4) {
   var signedArea = 0;
   var cx = 0;
   var cy = 0;
-  var len3 = points4.length;
-  var x0 = points4[len3 - 1][0];
-  var y0 = points4[len3 - 1][1];
-  for (var i = 0; i < len3; i++) {
+  var len4 = points4.length;
+  var x0 = points4[len4 - 1][0];
+  var y0 = points4[len4 - 1][1];
+  for (var i = 0; i < len4; i++) {
     var x1 = points4[i][0];
     var y1 = points4[i][1];
     var a = x0 * y1 - x1 * y0;
@@ -74688,7 +74718,7 @@ var GeoJSONRegion = (
       if (!rect.contain(coord[0], coord[1])) {
         return false;
       }
-      loopGeo: for (var i = 0, len3 = geometries.length; i < len3; i++) {
+      loopGeo: for (var i = 0, len4 = geometries.length; i < len4; i++) {
         var geo = geometries[i];
         if (geo.type !== "polygon") {
           continue;
@@ -75224,10 +75254,10 @@ var Axis = (
     Axis2.prototype.getBandWidth = function() {
       var axisExtent = this._extent;
       var dataExtent = this.scale.getExtent();
-      var len3 = dataExtent[1] - dataExtent[0] + (this.onBand ? 1 : 0);
-      len3 === 0 && (len3 = 1);
+      var len4 = dataExtent[1] - dataExtent[0] + (this.onBand ? 1 : 0);
+      len4 === 0 && (len4 = 1);
       var size = Math.abs(axisExtent[1] - axisExtent[0]);
-      return Math.abs(size) / len3;
+      return Math.abs(size) / len4;
     };
     Axis2.prototype.calculateCategoryInterval = function() {
       return calculateCategoryInterval(this);
@@ -75237,8 +75267,8 @@ var Axis = (
 );
 function fixExtentWithBands(extent3, nTick) {
   var size = extent3[1] - extent3[0];
-  var len3 = nTick;
-  var margin = size / len3 / 2;
+  var len4 = nTick;
+  var margin = size / len4 / 2;
   extent3[0] += margin;
   extent3[1] -= margin;
 }
@@ -75514,14 +75544,14 @@ function updateLabelLinePoints(target, labelLineModel) {
   var anchorPoint = labelGuideConfig.anchor;
   var targetTransform = target.getComputedTransform();
   var targetInversedTransform = targetTransform && invert([], targetTransform);
-  var len3 = labelLineModel.get("length2") || 0;
+  var len4 = labelLineModel.get("length2") || 0;
   if (anchorPoint) {
     pt2.copy(anchorPoint);
   }
   for (var i = 0; i < searchSpace.length; i++) {
     var candidate = searchSpace[i];
     getCandidateAnchor(candidate, 0, labelRect, pt0, dir);
-    Point_default.scaleAndAdd(pt1, pt0, dir, len3);
+    Point_default.scaleAndAdd(pt1, pt0, dir, len4);
     pt1.transform(targetInversedTransform);
     var boundingRect = target.getBoundingRect();
     var dist3 = anchorPoint ? anchorPoint.distance(pt1) : target instanceof Path_default ? nearestPointOnPath(pt1, target.path, pt2) : nearestPointOnRect(pt1, boundingRect, pt2);
@@ -75759,8 +75789,8 @@ function prepareLayoutList(input) {
   return list;
 }
 function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
-  var len3 = list.length;
-  if (len3 < 2) {
+  var len4 = list.length;
+  if (len4 < 2) {
     return;
   }
   list.sort(function(a, b) {
@@ -75771,7 +75801,7 @@ function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
   var adjusted = false;
   var shifts = [];
   var totalShifts = 0;
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     var item = list[i];
     var rect = item.rect;
     delta = rect[xyDim] - lastPos;
@@ -75786,10 +75816,10 @@ function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
     lastPos = rect[xyDim] + rect[sizeDim];
   }
   if (totalShifts > 0 && balanceShift) {
-    shiftList(-totalShifts / len3, 0, len3);
+    shiftList(-totalShifts / len4, 0, len4);
   }
   var first = list[0];
-  var last = list[len3 - 1];
+  var last = list[len4 - 1];
   var minGap;
   var maxGap;
   updateMinMaxGap();
@@ -75813,7 +75843,7 @@ function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
     if (gapThisBound < 0) {
       var moveFromMaxGap = Math.min(gapOtherBound, -gapThisBound);
       if (moveFromMaxGap > 0) {
-        shiftList(moveFromMaxGap * moveDir, 0, len3);
+        shiftList(moveFromMaxGap * moveDir, 0, len4);
         var remained = moveFromMaxGap + gapThisBound;
         if (remained < 0) {
           squeezeGaps(-remained * moveDir, 1);
@@ -75837,7 +75867,7 @@ function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
   function squeezeGaps(delta2, maxSqeezePercent) {
     var gaps = [];
     var totalGaps = 0;
-    for (var i2 = 1; i2 < len3; i2++) {
+    for (var i2 = 1; i2 < len4; i2++) {
       var prevItemRect = list[i2 - 1].rect;
       var gap = Math.max(list[i2].rect[xyDim] - prevItemRect[xyDim] - prevItemRect[sizeDim], 0);
       gaps.push(gap);
@@ -75848,26 +75878,26 @@ function shiftLayout(list, xyDim, sizeDim, minBound, maxBound, balanceShift) {
     }
     var squeezePercent = Math.min(Math.abs(delta2) / totalGaps, maxSqeezePercent);
     if (delta2 > 0) {
-      for (var i2 = 0; i2 < len3 - 1; i2++) {
+      for (var i2 = 0; i2 < len4 - 1; i2++) {
         var movement = gaps[i2] * squeezePercent;
         shiftList(movement, 0, i2 + 1);
       }
     } else {
-      for (var i2 = len3 - 1; i2 > 0; i2--) {
+      for (var i2 = len4 - 1; i2 > 0; i2--) {
         var movement = gaps[i2 - 1] * squeezePercent;
-        shiftList(-movement, i2, len3);
+        shiftList(-movement, i2, len4);
       }
     }
   }
   function squeezeWhenBailout(delta2) {
     var dir3 = delta2 < 0 ? -1 : 1;
     delta2 = Math.abs(delta2);
-    var moveForEachLabel = Math.ceil(delta2 / (len3 - 1));
-    for (var i2 = 0; i2 < len3 - 1; i2++) {
+    var moveForEachLabel = Math.ceil(delta2 / (len4 - 1));
+    for (var i2 = 0; i2 < len4 - 1; i2++) {
       if (dir3 > 0) {
         shiftList(moveForEachLabel, 0, i2 + 1);
       } else {
-        shiftList(-moveForEachLabel, len3 - i2 - 1, len3);
+        shiftList(-moveForEachLabel, len4 - i2 - 1, len4);
       }
       delta2 -= moveForEachLabel;
       if (delta2 <= 0) {
@@ -76664,11 +76694,11 @@ function createCompoundPathCSSAnimation(el, attrs, scope) {
     var cssAnims = subScope.cssAnims;
     var cssNodes = subScope.cssNodes;
     var animNames = keys2(cssAnims);
-    var len3 = animNames.length;
-    if (!len3) {
+    var len4 = animNames.length;
+    if (!len4) {
       return;
     }
-    cssAnimationName = animNames[len3 - 1];
+    cssAnimationName = animNames[len4 - 1];
     var lastAnim = cssAnims[cssAnimationName];
     for (var percent in lastAnim) {
       var kf = lastAnim[percent];
@@ -76694,20 +76724,20 @@ function getEasingFunc(easing) {
 }
 function createCSSAnimation(el, attrs, scope, onlyShape) {
   var animators = el.animators;
-  var len3 = animators.length;
+  var len4 = animators.length;
   var cssAnimations = [];
   if (el instanceof CompoundPath_default) {
     var animationCfg = createCompoundPathCSSAnimation(el, attrs, scope);
     if (animationCfg) {
       cssAnimations.push(animationCfg);
-    } else if (!len3) {
+    } else if (!len4) {
       return;
     }
-  } else if (!len3) {
+  } else if (!len4) {
     return;
   }
   var groupAnimators = {};
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     var animator = animators[i];
     var cfgArr = [animator.getMaxTime() / 1e3 + "s"];
     var easing = getEasingFunc(animator.getClip().easing);
@@ -76729,7 +76759,7 @@ function createCSSAnimation(el, attrs, scope, onlyShape) {
   }
   function createSingleCSSAnimation(groupAnimator) {
     var animators2 = groupAnimator[1];
-    var len4 = animators2.length;
+    var len5 = animators2.length;
     var transformKfs = {};
     var shapeKfs = {};
     var finalKfs = {};
@@ -76761,7 +76791,7 @@ function createCSSAnimation(el, attrs, scope, onlyShape) {
         }
       }
     }
-    for (var i2 = 0; i2 < len4; i2++) {
+    for (var i2 = 0; i2 < len5; i2++) {
       var animator2 = animators2[i2];
       var targetProp = animator2.targetName;
       if (!targetProp) {
@@ -76813,7 +76843,7 @@ function createCSSAnimation(el, attrs, scope, onlyShape) {
       }
     }
     if (!onlyShape) {
-      for (var i2 = 0; i2 < len4; i2++) {
+      for (var i2 = 0; i2 < len5; i2++) {
         var animator2 = animators2[i2];
         var targetProp = animator2.targetName;
         if (targetProp === "style") {
@@ -77208,7 +77238,7 @@ function setGradient(style, attrs, target, scope) {
   }
   var colors = val.colorStops;
   var colorStops = [];
-  for (var i = 0, len3 = colors.length; i < len3; ++i) {
+  for (var i = 0, len4 = colors.length; i < len4; ++i) {
     var offset = round4(colors[i].offset) * 100 + "%";
     var stopColor = colors[i].color;
     var _a2 = normalizeColor(stopColor), color = _a2.color, opacity = _a2.opacity;
@@ -77713,10 +77743,10 @@ var SVGPainter = function() {
       var displayable = list[i];
       if (!displayable.invisible) {
         var clipPaths = displayable.__clipPaths;
-        var len3 = clipPaths && clipPaths.length || 0;
+        var len4 = clipPaths && clipPaths.length || 0;
         var prevLen = prevClipPaths && prevClipPaths.length || 0;
         var lca = void 0;
-        for (lca = Math.max(len3 - 1, prevLen - 1); lca >= 0; lca--) {
+        for (lca = Math.max(len4 - 1, prevLen - 1); lca >= 0; lca--) {
           if (clipPaths && prevClipPaths && clipPaths[lca] === prevClipPaths[lca]) {
             break;
           }
@@ -77725,7 +77755,7 @@ var SVGPainter = function() {
           clipPathsGroupsStackDepth--;
           currentClipPathGroup = clipPathsGroupsStack[clipPathsGroupsStackDepth - 1];
         }
-        for (var i_2 = lca + 1; i_2 < len3; i_2++) {
+        for (var i_2 = lca + 1; i_2 < len4; i_2++) {
           var groupAttrs = {};
           setClipPath(clipPaths[i_2], groupAttrs, scope);
           var g = createVNode("g", "clip-g-" + clipGroupNodeIdx++, groupAttrs, []);
@@ -78249,10 +78279,10 @@ var CanvasPainter = function() {
     this._paintHoverList(this.storage.getDisplayList(false));
   };
   CanvasPainter2.prototype._paintHoverList = function(list) {
-    var len3 = list.length;
+    var len4 = list.length;
     var hoverLayer = this._hoverlayer;
     hoverLayer && hoverLayer.clear();
-    if (!len3) {
+    if (!len4) {
       return;
     }
     var scope = {
@@ -78261,7 +78291,7 @@ var CanvasPainter = function() {
       viewHeight: this._height
     };
     var ctx;
-    for (var i = 0; i < len3; i++) {
+    for (var i = 0; i < len4; i++) {
       var el = list[i];
       if (el.__inHover) {
         if (!hoverLayer) {
@@ -78271,7 +78301,7 @@ var CanvasPainter = function() {
           ctx = hoverLayer.ctx;
           ctx.save();
         }
-        brush(ctx, el, scope, i === len3 - 1);
+        brush(ctx, el, scope, i === len4 - 1);
       }
     }
     if (ctx) {
@@ -78456,7 +78486,7 @@ var CanvasPainter = function() {
   CanvasPainter2.prototype.insertLayer = function(zlevel, layer) {
     var layersMap = this._layers;
     var zlevelList = this._zlevelList;
-    var len3 = zlevelList.length;
+    var len4 = zlevelList.length;
     var domRoot = this._domRoot;
     var prevLayer = null;
     var i = -1;
@@ -78472,8 +78502,8 @@ var CanvasPainter = function() {
       }
       return;
     }
-    if (len3 > 0 && zlevel > zlevelList[0]) {
-      for (i = 0; i < len3 - 1; i++) {
+    if (len4 > 0 && zlevel > zlevelList[0]) {
+      for (i = 0; i < len4 - 1; i++) {
         if (zlevelList[i] < zlevel && zlevelList[i + 1] > zlevel) {
           break;
         }
@@ -78718,9 +78748,9 @@ var CanvasPainter = function() {
         viewHeight: this._height
       };
       var displayList = this.storage.getDisplayList(true);
-      for (var i = 0, len3 = displayList.length; i < len3; i++) {
+      for (var i = 0, len4 = displayList.length; i < len4; i++) {
         var el = displayList[i];
-        brush(ctx, el, scope, i === len3 - 1);
+        brush(ctx, el, scope, i === len4 - 1);
       }
     }
     return imageLayer.dom;
@@ -78851,11 +78881,11 @@ var LineSeries_default = LineSeriesModel;
 // node_modules/echarts/lib/chart/helper/labelHelper.js
 function getDefaultLabel(data, dataIndex) {
   var labelDims = data.mapDimensionsAll("defaultedLabel");
-  var len3 = labelDims.length;
-  if (len3 === 1) {
+  var len4 = labelDims.length;
+  if (len4 === 1) {
     var rawVal = retrieveRawValue(data, dataIndex, labelDims[0]);
     return rawVal != null ? rawVal + "" : null;
-  } else if (len3) {
+  } else if (len4) {
     var vals = [];
     for (var i = 0; i < labelDims.length; i++) {
       vals.push(retrieveRawValue(data, dataIndex, labelDims[i]));
@@ -79427,11 +79457,11 @@ function lineAnimationDiff(oldData, newData, oldStackedOnPoints, newStackedOnPoi
   sortedIndices.sort(function(a, b) {
     return rawIndices[a] - rawIndices[b];
   });
-  var len3 = currPoints.length;
-  var sortedCurrPoints = createFloat32Array(len3);
-  var sortedNextPoints = createFloat32Array(len3);
-  var sortedCurrStackedPoints = createFloat32Array(len3);
-  var sortedNextStackedPoints = createFloat32Array(len3);
+  var len4 = currPoints.length;
+  var sortedCurrPoints = createFloat32Array(len4);
+  var sortedNextPoints = createFloat32Array(len4);
+  var sortedCurrStackedPoints = createFloat32Array(len4);
+  var sortedNextStackedPoints = createFloat32Array(len4);
   var sortedStatus = [];
   for (var i = 0; i < sortedIndices.length; i++) {
     var idx = sortedIndices[i];
@@ -79622,21 +79652,21 @@ var ECPolyline = (
     ECPolyline2.prototype.buildPath = function(ctx, shape) {
       var points4 = shape.points;
       var i = 0;
-      var len3 = points4.length / 2;
+      var len4 = points4.length / 2;
       if (shape.connectNulls) {
-        for (; len3 > 0; len3--) {
-          if (!isPointNull(points4[len3 * 2 - 2], points4[len3 * 2 - 1])) {
+        for (; len4 > 0; len4--) {
+          if (!isPointNull(points4[len4 * 2 - 2], points4[len4 * 2 - 1])) {
             break;
           }
         }
-        for (; i < len3; i++) {
+        for (; i < len4; i++) {
           if (!isPointNull(points4[i * 2], points4[i * 2 + 1])) {
             break;
           }
         }
       }
-      while (i < len3) {
-        i += drawSegment(ctx, points4, i, len3, len3, 1, shape.smooth, shape.smoothMonotone, shape.connectNulls) + 1;
+      while (i < len4) {
+        i += drawSegment(ctx, points4, i, len4, len4, 1, shape.smooth, shape.smoothMonotone, shape.connectNulls) + 1;
       }
     };
     ECPolyline2.prototype.getPointOn = function(xOrY, dim) {
@@ -79728,23 +79758,23 @@ var ECPolygon = (
       var points4 = shape.points;
       var stackedOnPoints = shape.stackedOnPoints;
       var i = 0;
-      var len3 = points4.length / 2;
+      var len4 = points4.length / 2;
       var smoothMonotone = shape.smoothMonotone;
       if (shape.connectNulls) {
-        for (; len3 > 0; len3--) {
-          if (!isPointNull(points4[len3 * 2 - 2], points4[len3 * 2 - 1])) {
+        for (; len4 > 0; len4--) {
+          if (!isPointNull(points4[len4 * 2 - 2], points4[len4 * 2 - 1])) {
             break;
           }
         }
-        for (; i < len3; i++) {
+        for (; i < len4; i++) {
           if (!isPointNull(points4[i * 2], points4[i * 2 + 1])) {
             break;
           }
         }
       }
-      while (i < len3) {
-        var k = drawSegment(ctx, points4, i, len3, len3, 1, shape.smooth, smoothMonotone, shape.connectNulls);
-        drawSegment(ctx, stackedOnPoints, i + k - 1, k, len3, -1, shape.stackedOnSmooth, smoothMonotone, shape.connectNulls);
+      while (i < len4) {
+        var k = drawSegment(ctx, points4, i, len4, len4, 1, shape.smooth, smoothMonotone, shape.connectNulls);
+        drawSegment(ctx, stackedOnPoints, i + k - 1, k, len4, -1, shape.stackedOnSmooth, smoothMonotone, shape.connectNulls);
         i += k + 1;
         ctx.closePath();
       }
@@ -79897,9 +79927,9 @@ function getStackedOnPoints(coordSys, data, dataCoordInfo) {
   if (!dataCoordInfo.valueDim) {
     return [];
   }
-  var len3 = data.count();
-  var points4 = createFloat32Array(len3 * 2);
-  for (var idx = 0; idx < len3; idx++) {
+  var len4 = data.count();
+  var points4 = createFloat32Array(len4 * 2);
+  for (var idx = 0; idx < len4; idx++) {
     var pt = getStackedOnPoint(dataCoordInfo, coordSys, data, idx);
     points4[idx * 2] = pt[0];
     points4[idx * 2 + 1] = pt[1];
@@ -79956,7 +79986,7 @@ function turnPointsIntoStep(points4, basePoints, coordSys, stepTurnAt, connectNu
 }
 function clipColorStops(colorStops, maxSize) {
   var newColorStops = [];
-  var len3 = colorStops.length;
+  var len4 = colorStops.length;
   var prevOutOfRangeColorStop;
   var prevInRangeColorStop;
   function lerpStop(stop0, stop1, clippedCoord) {
@@ -79968,7 +79998,7 @@ function clipColorStops(colorStops, maxSize) {
       color
     };
   }
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     var stop_1 = colorStops[i];
     var coord = stop_1.coord;
     if (coord < 0) {
@@ -80104,25 +80134,25 @@ function isPointNull2(x, y) {
   return isNaN(x) || isNaN(y);
 }
 function getLastIndexNotNull(points4) {
-  var len3 = points4.length / 2;
-  for (; len3 > 0; len3--) {
-    if (!isPointNull2(points4[len3 * 2 - 2], points4[len3 * 2 - 1])) {
+  var len4 = points4.length / 2;
+  for (; len4 > 0; len4--) {
+    if (!isPointNull2(points4[len4 * 2 - 2], points4[len4 * 2 - 1])) {
       break;
     }
   }
-  return len3 - 1;
+  return len4 - 1;
 }
 function getPointAtIndex(points4, idx) {
   return [points4[idx * 2], points4[idx * 2 + 1]];
 }
 function getIndexRange(points4, xOrY, dim) {
-  var len3 = points4.length / 2;
+  var len4 = points4.length / 2;
   var dimIdx = dim === "x" ? 0 : 1;
   var a;
   var b;
   var prevIndex = 0;
   var nextIndex = -1;
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     b = points4[i * 2 + dimIdx];
     if (isNaN(b) || isNaN(points4[i * 2 + 1 - dimIdx])) {
       continue;
@@ -81639,7 +81669,7 @@ var BarView = (
       var scale4 = baseAxis.scale;
       var ordinalDataDim = data.mapDimension(baseAxis.dim);
       var lastValue = Number.MAX_VALUE;
-      for (var tickNum = 0, len3 = scale4.getOrdinalMeta().categories.length; tickNum < len3; ++tickNum) {
+      for (var tickNum = 0, len4 = scale4.getOrdinalMeta().categories.length; tickNum < len4; ++tickNum) {
         var rawIdx = data.rawIndexOf(ordinalDataDim, scale4.getRawOrdinalNumber(tickNum));
         var value = rawIdx < 0 ? Number.MIN_VALUE : orderMapping(data.indexOfRawIndex(rawIdx));
         if (value > lastValue) {
@@ -82086,7 +82116,7 @@ function largePathFindDataIndex(largePath, x, y) {
   var startPoint = [];
   var size = [];
   var barWidth = largePath.barWidth;
-  for (var i = 0, len3 = points4.length / 3; i < len3; i++) {
+  for (var i = 0, len4 = points4.length / 3; i < len4; i++) {
     var ii = i * 3;
     size[baseDimIdx] = barWidth;
     size[valueDimIdx] = points4[ii + 2];
@@ -82412,8 +82442,8 @@ function adjustSingleSide(list, cx, cy, r, dir3, viewWidth, viewHeight, viewLeft
     recalculateXOnSemiToAlignOnEllipseCurve(topSemi);
     recalculateXOnSemiToAlignOnEllipseCurve(bottomSemi);
   }
-  var len3 = list.length;
-  for (var i = 0; i < len3; i++) {
+  var len4 = list.length;
+  for (var i = 0; i < len4; i++) {
     if (list[i].position === "outer" && list[i].labelAlignTo === "labelLine") {
       var dx = list[i].label.x - farthestX;
       list[i].linePoints[1][0] += dx;
@@ -83417,9 +83447,9 @@ var LargeSymbolDraw = (
       var points4 = data.getLayout("points");
       this.group.eachChild(function(child) {
         if (child.startIndex != null) {
-          var len3 = (child.endIndex - child.startIndex) * 2;
+          var len4 = (child.endIndex - child.startIndex) * 2;
           var byteOffset = child.startIndex * 4 * 2;
-          points4 = new Float32Array(points4.buffer, byteOffset, len3);
+          points4 = new Float32Array(points4.buffer, byteOffset, len4);
         }
         child.setShape("points", points4);
         child.reset();
@@ -84220,12 +84250,12 @@ var Grid = (
       function updateAxisTicks(axes) {
         var alignTo;
         var axesIndices = keys2(axes);
-        var len3 = axesIndices.length;
-        if (!len3) {
+        var len4 = axesIndices.length;
+        if (!len4) {
           return;
         }
         var axisNeedsAlign = [];
-        for (var i = len3 - 1; i >= 0; i--) {
+        for (var i = len4 - 1; i >= 0; i--) {
           var idx = +axesIndices[i];
           var axis = axes[idx];
           var model = axis.model;
@@ -85929,7 +85959,7 @@ var RadarSeriesModel = (
         var values = data_1.getValues(map(coordSys.dimensions, function(dim) {
           return data_1.mapDimension(dim);
         }), dataIndex);
-        for (var i = 0, len3 = values.length; i < len3; i++) {
+        for (var i = 0, len4 = values.length; i < len4; i++) {
           if (!isNaN(values[i])) {
             var indicatorAxes = coordSys.getIndicatorAxes();
             return coordSys.coordToPoint(indicatorAxes[i].dataToCoord(values[i]), i);
@@ -88294,7 +88324,7 @@ var MapSeries = (
       });
       var dataNameIndexMap = createHashMap();
       var toAppendItems = [];
-      for (var i = 0, len3 = data.count(); i < len3; i++) {
+      for (var i = 0, len4 = data.count(); i < len4; i++) {
         var name_2 = data.getName(i);
         dataNameIndexMap.set(name_2, i);
       }
@@ -88468,8 +88498,8 @@ function dataStatistics(datas, statisticType) {
     var sum3 = 0;
     var min4 = Infinity;
     var max4 = -Infinity;
-    var len3 = dataNameMap[mapKey].length;
-    for (var i = 0; i < len3; i++) {
+    var len4 = dataNameMap[mapKey].length;
+    for (var i = 0; i < len4; i++) {
       min4 = Math.min(min4, dataNameMap[mapKey][i]);
       max4 = Math.max(max4, dataNameMap[mapKey][i]);
       sum3 += dataNameMap[mapKey][i];
@@ -88480,11 +88510,11 @@ function dataStatistics(datas, statisticType) {
     } else if (statisticType === "max") {
       result = max4;
     } else if (statisticType === "average") {
-      result = sum3 / len3;
+      result = sum3 / len4;
     } else {
       result = sum3;
     }
-    return len3 === 0 ? NaN : result;
+    return len4 === 0 ? NaN : result;
   });
 }
 function mapDataStatistic(ecModel) {
@@ -90206,7 +90236,7 @@ var TreeNode = (
       if (this.getId() === id) {
         return this;
       }
-      for (var i = 0, children = this.children, len3 = children.length; i < len3; i++) {
+      for (var i = 0, children = this.children, len4 = children.length; i < len4; i++) {
         var res = children[i].getNodeById(id);
         if (res) {
           return res;
@@ -90217,7 +90247,7 @@ var TreeNode = (
       if (node === this) {
         return true;
       }
-      for (var i = 0, children = this.children, len3 = children.length; i < len3; i++) {
+      for (var i = 0, children = this.children, len4 = children.length; i < len4; i++) {
         var res = children[i].contains(node);
         if (res) {
           return res;
@@ -90333,10 +90363,10 @@ var Tree = (
     Tree2.prototype.update = function() {
       var data = this.data;
       var nodes = this._nodes;
-      for (var i = 0, len3 = nodes.length; i < len3; i++) {
+      for (var i = 0, len4 = nodes.length; i < len4; i++) {
         nodes[i].dataIndex = -1;
       }
-      for (var i = 0, len3 = data.count(); i < len3; i++) {
+      for (var i = 0, len4 = data.count(); i < len4; i++) {
         nodes[data.getRawIndex(i)].dataIndex = i;
       }
     };
@@ -91231,7 +91261,7 @@ var AnimationWrap = (
           _this._finishedCallback && _this._finishedCallback();
         }
       };
-      for (var i = 0, len3 = this._storage.length; i < len3; i++) {
+      for (var i = 0, len4 = this._storage.length; i < len4; i++) {
         var item = this._storage[i];
         item.el.animateTo(item.target, {
           duration: item.duration,
@@ -92055,7 +92085,7 @@ var VisualMapping = (
     VisualMapping2.findPieceIndex = function(value, pieceList, findClosestWhenOutside) {
       var possibleI;
       var abs2 = Infinity;
-      for (var i = 0, len3 = pieceList.length; i < len3; i++) {
+      for (var i = 0, len4 = pieceList.length; i < len4; i++) {
         var pieceValue = pieceList[i].value;
         if (pieceValue != null) {
           if (pieceValue === value || isString(pieceValue) && pieceValue === value + "") {
@@ -92064,7 +92094,7 @@ var VisualMapping = (
           findClosestWhenOutside && updatePossible(pieceValue, i);
         }
       }
-      for (var i = 0, len3 = pieceList.length; i < len3; i++) {
+      for (var i = 0, len4 = pieceList.length; i < len4; i++) {
         var piece = pieceList[i];
         var interval = piece.interval;
         var close_1 = piece.close;
@@ -92570,7 +92600,7 @@ function squarify(node, options, hideChildren, depth) {
   var best = Infinity;
   var row = [];
   row.area = 0;
-  for (var i = 0, len3 = viewChildren.length; i < len3; ) {
+  for (var i = 0, len4 = viewChildren.length; i < len4; ) {
     var child = viewChildren[i];
     row.push(child);
     row.area += child.getLayout().area;
@@ -92595,7 +92625,7 @@ function squarify(node, options, hideChildren, depth) {
       hideChildren = true;
     }
   }
-  for (var i = 0, len3 = viewChildren.length; i < len3; i++) {
+  for (var i = 0, len4 = viewChildren.length; i < len4; i++) {
     squarify(viewChildren[i], options, hideChildren, depth + 1);
   }
 }
@@ -92619,7 +92649,7 @@ function initChildren(node, nodeModel, totalArea, options, hideChildren, depth) 
   if (info.sum === 0) {
     return node.viewChildren = [];
   }
-  for (var i = 0, len3 = viewChildren.length; i < len3; i++) {
+  for (var i = 0, len4 = viewChildren.length; i < len4; i++) {
     var area = viewChildren[i].getValue() / info.sum * totalArea;
     viewChildren[i].setLayout({
       area
@@ -92642,16 +92672,16 @@ function filterByThreshold(nodeModel, totalArea, sum3, orderBy, orderedChildren)
     return sum3;
   }
   var visibleMin = nodeModel.get("visibleMin");
-  var len3 = orderedChildren.length;
-  var deletePoint = len3;
-  for (var i = len3 - 1; i >= 0; i--) {
-    var value = orderedChildren[orderBy === "asc" ? len3 - i - 1 : i].getValue();
+  var len4 = orderedChildren.length;
+  var deletePoint = len4;
+  for (var i = len4 - 1; i >= 0; i--) {
+    var value = orderedChildren[orderBy === "asc" ? len4 - i - 1 : i].getValue();
     if (value / sum3 * totalArea < visibleMin) {
       deletePoint = i;
       sum3 -= value;
     }
   }
-  orderBy === "asc" ? orderedChildren.splice(0, len3 - deletePoint) : orderedChildren.splice(deletePoint, len3 - deletePoint);
+  orderBy === "asc" ? orderedChildren.splice(0, len4 - deletePoint) : orderedChildren.splice(deletePoint, len4 - deletePoint);
   return sum3;
 }
 function sort2(viewChildren, orderBy) {
@@ -92665,7 +92695,7 @@ function sort2(viewChildren, orderBy) {
 }
 function statistic(nodeModel, children, orderBy) {
   var sum3 = 0;
-  for (var i = 0, len3 = children.length; i < len3; i++) {
+  for (var i = 0, len4 = children.length; i < len4; i++) {
     sum3 += children[i].getValue();
   }
   var dimension = nodeModel.get("visualDimension");
@@ -92691,7 +92721,7 @@ function statistic(nodeModel, children, orderBy) {
 function worst(row, rowFixedLength, ratio) {
   var areaMax = 0;
   var areaMin = Infinity;
-  for (var i = 0, area = void 0, len3 = row.length; i < len3; i++) {
+  for (var i = 0, area = void 0, len4 = row.length; i < len4; i++) {
     area = row[i].getLayout().area;
     if (area) {
       area < areaMin && (areaMin = area);
@@ -92740,7 +92770,7 @@ function estimateRootSize(seriesModel, targetInfo, viewRoot, containerWidth, con
   while (parent = currNode.parentNode) {
     var sum3 = 0;
     var siblings = parent.children;
-    for (var i = 0, len3 = siblings.length; i < len3; i++) {
+    for (var i = 0, len4 = siblings.length; i < len4; i++) {
       sum3 += siblings[i].getValue();
     }
     var currNodeValue = currNode.getValue();
@@ -92964,9 +92994,9 @@ var createCurveness = function(seriesModel, appendLength) {
   if (appendLength > length) {
     length = appendLength;
   }
-  var len3 = length % 2 ? length + 2 : length + 3;
+  var len4 = length % 2 ? length + 2 : length + 3;
   curvenessList = [];
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     curvenessList.push((i % 2 ? i + 1 : i) / 10 * (i % 2 ? -1 : 1));
   }
   seriesModel.__curvenessList = curvenessList;
@@ -92985,9 +93015,9 @@ var getEdgeFromMap = function(edge, seriesModel) {
   return seriesModel.__edgeMap[key];
 };
 var getTotalLengthBetweenNodes = function(edge, seriesModel) {
-  var len3 = getEdgeMapLengthWithKey(getKeyOfEdges(edge.node1, edge.node2, seriesModel), seriesModel);
+  var len4 = getEdgeMapLengthWithKey(getKeyOfEdges(edge.node1, edge.node2, seriesModel), seriesModel);
   var lenV = getEdgeMapLengthWithKey(getKeyOfEdges(edge.node2, edge.node1, seriesModel), seriesModel);
-  return len3 + lenV;
+  return len4 + lenV;
 };
 var getEdgeMapLengthWithKey = function(key, seriesModel) {
   var edgeMap = seriesModel.__edgeMap;
@@ -93042,20 +93072,20 @@ function getCurvenessForEdge(edge, seriesModel, index, needReverse) {
   var parityCorrection = isArrayParam ? 0 : totalLen % 2 ? 0 : 1;
   if (!edgeArray.isForward) {
     var oppositeKey = getOppositeKey(curKey);
-    var len3 = getEdgeMapLengthWithKey(oppositeKey, seriesModel);
-    var resValue = curvenessList[edgeIndex + len3 + parityCorrection];
+    var len4 = getEdgeMapLengthWithKey(oppositeKey, seriesModel);
+    var resValue = curvenessList[edgeIndex + len4 + parityCorrection];
     if (needReverse) {
       if (isArrayParam) {
         if (autoCurvenessParams && autoCurvenessParams[0] === 0) {
-          return (len3 + parityCorrection) % 2 ? resValue : -resValue;
+          return (len4 + parityCorrection) % 2 ? resValue : -resValue;
         } else {
-          return ((len3 % 2 ? 0 : 1) + parityCorrection) % 2 ? resValue : -resValue;
+          return ((len4 % 2 ? 0 : 1) + parityCorrection) % 2 ? resValue : -resValue;
         }
       } else {
-        return (len3 + parityCorrection) % 2 ? resValue : -resValue;
+        return (len4 + parityCorrection) % 2 ? resValue : -resValue;
       }
     } else {
-      return curvenessList[edgeIndex + len3 + parityCorrection];
+      return curvenessList[edgeIndex + len4 + parityCorrection];
     }
   } else {
     return curvenessList[parityCorrection + edgeIndex];
@@ -94504,8 +94534,8 @@ var Graph = (
     ;
     Graph2.prototype.eachNode = function(cb, context) {
       var nodes = this.nodes;
-      var len3 = nodes.length;
-      for (var i = 0; i < len3; i++) {
+      var len4 = nodes.length;
+      for (var i = 0; i < len4; i++) {
         if (nodes[i].dataIndex >= 0) {
           cb.call(context, nodes[i], i);
         }
@@ -94514,8 +94544,8 @@ var Graph = (
     ;
     Graph2.prototype.eachEdge = function(cb, context) {
       var edges = this.edges;
-      var len3 = edges.length;
-      for (var i = 0; i < len3; i++) {
+      var len4 = edges.length;
+      for (var i = 0; i < len4; i++) {
         if (edges[i].dataIndex >= 0 && edges[i].node1.dataIndex >= 0 && edges[i].node2.dataIndex >= 0) {
           cb.call(context, edges[i], i);
         }
@@ -94559,20 +94589,20 @@ var Graph = (
       var edgeData = this.edgeData;
       var nodes = this.nodes;
       var edges = this.edges;
-      for (var i = 0, len3 = nodes.length; i < len3; i++) {
+      for (var i = 0, len4 = nodes.length; i < len4; i++) {
         nodes[i].dataIndex = -1;
       }
-      for (var i = 0, len3 = data.count(); i < len3; i++) {
+      for (var i = 0, len4 = data.count(); i < len4; i++) {
         nodes[data.getRawIndex(i)].dataIndex = i;
       }
       edgeData.filterSelf(function(idx) {
         var edge = edges[edgeData.getRawIndex(idx)];
         return edge.node1.dataIndex >= 0 && edge.node2.dataIndex >= 0;
       });
-      for (var i = 0, len3 = edges.length; i < len3; i++) {
+      for (var i = 0, len4 = edges.length; i < len4; i++) {
         edges[i].dataIndex = -1;
       }
-      for (var i = 0, len3 = edgeData.count(); i < len3; i++) {
+      for (var i = 0, len4 = edgeData.count(); i < len4; i++) {
         edges[edgeData.getRawIndex(i)].dataIndex = i;
       }
     };
@@ -96045,7 +96075,7 @@ function getSortedIndices(data, sort4) {
   });
   var indices = [];
   var isAscending = sort4 === "ascending";
-  for (var i = 0, len3 = data.count(); i < len3; i++) {
+  for (var i = 0, len4 = data.count(); i < len4; i++) {
     indices[i] = i;
   }
   if (isFunction2(sort4)) {
@@ -97097,8 +97127,8 @@ var Parallel = (
     return Parallel2;
   }()
 );
-function restrict2(len3, extent3) {
-  return mathMin9(mathMax9(len3, extent3[0]), extent3[1]);
+function restrict2(len4, extent3) {
+  return mathMin9(mathMax9(len4, extent3[0]), extent3[1]);
 }
 function layoutAxisWithoutExpand(axisIndex, layoutInfo) {
   var step = layoutInfo.layoutLength / (layoutInfo.axisCount - 1);
@@ -97206,7 +97236,7 @@ var ParallelAxisModel = (
           return "active";
         }
       } else {
-        for (var i = 0, len3 = activeIntervals.length; i < len3; i++) {
+        for (var i = 0, len4 = activeIntervals.length; i < len4; i++) {
           if (activeIntervals[i][0] <= value && value <= activeIntervals[i][1]) {
             return "active";
           }
@@ -98781,8 +98811,8 @@ function relaxRightToLeft(nodesByBreadth, alpha, orient) {
       if (node.outEdges.length) {
         var y = sum2(node.outEdges, weightedTarget, orient) / sum2(node.outEdges, getEdgeValue);
         if (isNaN(y)) {
-          var len3 = node.outEdges.length;
-          y = len3 ? sum2(node.outEdges, centerTarget, orient) / len3 : 0;
+          var len4 = node.outEdges.length;
+          y = len4 ? sum2(node.outEdges, centerTarget, orient) / len4 : 0;
         }
         if (orient === "vertical") {
           var nodeX = node.getLayout().x + (y - center2(node, orient)) * alpha;
@@ -98819,9 +98849,9 @@ function getEdgeValue(edge) {
 }
 function sum2(array, cb, orient) {
   var sum3 = 0;
-  var len3 = array.length;
+  var len4 = array.length;
   var i = -1;
-  while (++i < len3) {
+  while (++i < len4) {
     var value = +cb(array[i], orient);
     if (!isNaN(value)) {
       sum3 += value;
@@ -98835,8 +98865,8 @@ function relaxLeftToRight(nodesByBreadth, alpha, orient) {
       if (node.inEdges.length) {
         var y = sum2(node.inEdges, weightedSource, orient) / sum2(node.inEdges, getEdgeValue);
         if (isNaN(y)) {
-          var len3 = node.inEdges.length;
-          y = len3 ? sum2(node.inEdges, centerSource, orient) / len3 : 0;
+          var len4 = node.inEdges.length;
+          y = len4 ? sum2(node.inEdges, centerSource, orient) / len4 : 0;
         }
         if (orient === "vertical") {
           var nodeX = node.getLayout().x + (y - center2(node, orient)) * alpha;
@@ -100496,22 +100526,22 @@ var EffectPolyline = (
     EffectPolyline2.prototype._updateAnimationPoints = function(symbol, points4) {
       this._points = points4;
       var accLenArr = [0];
-      var len3 = 0;
+      var len4 = 0;
       for (var i = 1; i < points4.length; i++) {
         var p1 = points4[i - 1];
         var p2 = points4[i];
-        len3 += dist(p1, p2);
-        accLenArr.push(len3);
+        len4 += dist(p1, p2);
+        accLenArr.push(len4);
       }
-      if (len3 === 0) {
+      if (len4 === 0) {
         this._length = 0;
         return;
       }
       for (var i = 0; i < accLenArr.length; i++) {
-        accLenArr[i] /= len3;
+        accLenArr[i] /= len4;
       }
       this._offsets = accLenArr;
-      this._length = len3;
+      this._length = len4;
     };
     ;
     EffectPolyline2.prototype._getLineLength = function() {
@@ -100522,27 +100552,27 @@ var EffectPolyline = (
       var t2 = symbol.__t < 1 ? symbol.__t : 2 - symbol.__t;
       var points4 = this._points;
       var offsets = this._offsets;
-      var len3 = points4.length;
+      var len4 = points4.length;
       if (!offsets) {
         return;
       }
       var lastFrame = this._lastFrame;
       var frame;
       if (t2 < this._lastFramePercent) {
-        var start2 = Math.min(lastFrame + 1, len3 - 1);
+        var start2 = Math.min(lastFrame + 1, len4 - 1);
         for (frame = start2; frame >= 0; frame--) {
           if (offsets[frame] <= t2) {
             break;
           }
         }
-        frame = Math.min(frame, len3 - 2);
+        frame = Math.min(frame, len4 - 2);
       } else {
-        for (frame = lastFrame; frame < len3; frame++) {
+        for (frame = lastFrame; frame < len4; frame++) {
           if (offsets[frame] > t2) {
             break;
           }
         }
-        frame = Math.min(frame - 1, len3 - 2);
+        frame = Math.min(frame - 1, len4 - 2);
       }
       var p = (t2 - offsets[frame]) / (offsets[frame + 1] - offsets[frame]);
       var p0 = points4[frame];
@@ -100837,11 +100867,11 @@ var linesLayout = {
           var offset = 0;
           var pt = [];
           for (var i = params.start; i < params.end; i++) {
-            var len3 = seriesModel.getLineCoords(i, lineCoords);
+            var len4 = seriesModel.getLineCoords(i, lineCoords);
             if (isPolyline) {
-              points4[offset++] = len3;
+              points4[offset++] = len4;
             }
-            for (var k = 0; k < len3; k++) {
+            for (var k = 0; k < len4; k++) {
               pt = coordSys.dataToPoint(lineCoords[k], false, pt);
               points4[offset++] = pt[0];
               points4[offset++] = pt[1];
@@ -100851,10 +100881,10 @@ var linesLayout = {
         } else {
           for (var i = params.start; i < params.end; i++) {
             var itemModel = lineData.getItemModel(i);
-            var len3 = seriesModel.getLineCoords(i, lineCoords);
+            var len4 = seriesModel.getLineCoords(i, lineCoords);
             var pts = [];
             if (isPolyline) {
-              for (var j = 0; j < len3; j++) {
+              for (var j = 0; j < len4; j++) {
                 pts.push(coordSys.dataToPoint(lineCoords[j]));
               }
             } else {
@@ -101092,13 +101122,13 @@ var LinesSeriesModel = (
     LinesSeriesModel2.prototype.getLineCoords = function(idx, out2) {
       if (this._flatCoordsOffset) {
         var offset = this._flatCoordsOffset[idx * 2];
-        var len3 = this._flatCoordsOffset[idx * 2 + 1];
-        for (var i = 0; i < len3; i++) {
+        var len4 = this._flatCoordsOffset[idx * 2 + 1];
+        for (var i = 0; i < len4; i++) {
           out2[i] = out2[i] || [];
           out2[i][0] = this._flatCoords[offset + i * 2];
           out2[i][1] = this._flatCoords[offset + i * 2 + 1];
         }
-        return len3;
+        return len4;
       } else {
         var coords = this._getCoordsFromItemModel(idx);
         for (var i = 0; i < coords.length; i++) {
@@ -101115,13 +101145,13 @@ var LinesSeriesModel = (
         startOffset = this._flatCoords.length;
       }
       if (isNumber(data[0])) {
-        var len3 = data.length;
-        var coordsOffsetAndLenStorage = new Uint32Arr(len3);
-        var coordsStorage = new Float64Arr(len3);
+        var len4 = data.length;
+        var coordsOffsetAndLenStorage = new Uint32Arr(len4);
+        var coordsStorage = new Float64Arr(len4);
         var coordsCursor = 0;
         var offsetCursor = 0;
         var dataCount = 0;
-        for (var i = 0; i < len3; ) {
+        for (var i = 0; i < len4; ) {
           dataCount++;
           var count3 = data[i++];
           coordsOffsetAndLenStorage[offsetCursor++] = coordsCursor + startOffset;
@@ -101131,7 +101161,7 @@ var LinesSeriesModel = (
             var y = data[i++];
             coordsStorage[coordsCursor++] = x;
             coordsStorage[coordsCursor++] = y;
-            if (i > len3) {
+            if (i > len4) {
               if (false) {
                 throw new Error("Invalid data format.");
               }
@@ -101318,10 +101348,10 @@ var HeatmapLayer = (
       var r = this.pointSize + this.blurSize;
       var canvas = this.canvas;
       var ctx = canvas.getContext("2d");
-      var len3 = data.length;
+      var len4 = data.length;
       canvas.width = width;
       canvas.height = height;
-      for (var i = 0; i < len3; ++i) {
+      for (var i = 0; i < len4; ++i) {
         var p = data[i];
         var x = p[0];
         var y = p[1];
@@ -101401,18 +101431,18 @@ function getIsInPiecewiseRange(dataExtent, pieceList, selected) {
       interval: [(piece.interval[0] - dataExtent[0]) / dataSpan, (piece.interval[1] - dataExtent[0]) / dataSpan]
     };
   });
-  var len3 = pieceList.length;
+  var len4 = pieceList.length;
   var lastIndex = 0;
   return function(val) {
     var i;
-    for (i = lastIndex; i < len3; i++) {
+    for (i = lastIndex; i < len4; i++) {
       var interval = pieceList[i].interval;
       if (interval[0] <= val && val <= interval[1]) {
         lastIndex = i;
         break;
       }
     }
-    if (i === len3) {
+    if (i === len4) {
       for (i = lastIndex - 1; i >= 0; i--) {
         var interval = pieceList[i].interval;
         if (interval[0] <= val && val <= interval[1]) {
@@ -101421,7 +101451,7 @@ function getIsInPiecewiseRange(dataExtent, pieceList, selected) {
         }
       }
     }
-    return i >= 0 && i < len3 && selected[i];
+    return i >= 0 && i < len4 && selected[i];
   };
 }
 function getIsInContinuousRange(dataExtent, range) {
@@ -106668,8 +106698,8 @@ var angelAxisElementsBuilders = {
     var r0 = Math.min(radiusExtent[0], radiusExtent[1]);
     var r1 = Math.max(radiusExtent[0], radiusExtent[1]);
     var clockwise = angleAxisModel.get("clockwise");
-    for (var i = 1, len3 = ticksAngles.length; i <= len3; i++) {
-      var coord = i === len3 ? ticksAngles[0].coord : ticksAngles[i].coord;
+    for (var i = 1, len4 = ticksAngles.length; i <= len4; i++) {
+      var coord = i === len4 ? ticksAngles[0].coord : ticksAngles[i].coord;
       var colorIndex = lineCount++ % areaColors.length;
       splitAreas[colorIndex] = splitAreas[colorIndex] || [];
       splitAreas[colorIndex].push(new Sector_default({
@@ -106895,7 +106925,7 @@ function barLayoutPolar(seriesType2, ecModel, api2) {
     var valueAxisModel = valueAxis2.model;
     var startValue = valueAxisModel.get("startValue");
     var valueAxisStart = valueAxis2.dataToCoord(startValue || 0);
-    for (var idx = 0, len3 = data.count(); idx < len3; idx++) {
+    for (var idx = 0, len4 = data.count(); idx < len4; idx++) {
       var value = data.get(valueDim, idx);
       var baseValue = data.get(baseDim, idx);
       var sign = value >= 0 ? "p" : "n";
@@ -111118,7 +111148,7 @@ function testStyle(styleProps) {
     return;
   }
   var style = document.documentElement.style;
-  for (var i = 0, len3 = styleProps.length; i < len3; i++) {
+  for (var i = 0, len4 = styleProps.length; i < len4; i++) {
     if (styleProps[i] in style) {
       return styleProps[i];
     }
@@ -112393,7 +112423,7 @@ function applyVisual(stateList, visualMappings, data, getValueState, scope, dime
     var valueState = getValueState.call(scope, valueOrIndex);
     var mappings = visualMappings[valueState];
     var visualTypes = visualTypesMap[valueState];
-    for (var i = 0, len3 = visualTypes.length; i < len3; i++) {
+    for (var i = 0, len4 = visualTypes.length; i < len4; i++) {
       var type = visualTypes[i];
       mappings[type] && mappings[type].applyVisual(valueOrIndex, getVisual, setVisual);
     }
@@ -112428,7 +112458,7 @@ function incrementalApplyVisual(stateList, visualMappings, getValueState, dim) {
         var valueState = getValueState(value);
         var mappings = visualMappings[valueState];
         var visualTypes = visualTypesMap[valueState];
-        for (var i = 0, len3 = visualTypes.length; i < len3; i++) {
+        for (var i = 0, len4 = visualTypes.length; i < len4; i++) {
           var type = visualTypes[i];
           mappings[type] && mappings[type].applyVisual(value, getVisual, setVisual);
         }
@@ -112647,7 +112677,7 @@ function doDispatch(api2, brushSelected) {
   }
 }
 function checkInRange(seriesModel, rangeInfoList, data, dataIndex) {
-  for (var i = 0, len3 = rangeInfoList.length; i < len3; i++) {
+  for (var i = 0, len4 = rangeInfoList.length; i < len4; i++) {
     var area = rangeInfoList[i];
     if (seriesModel.brushSelector(dataIndex, data, area.selectors, area)) {
       return true;
@@ -112665,7 +112695,7 @@ var boundingRectBuilders = {
   polygon: function(area) {
     var minMax;
     var range = area.range;
-    for (var i = 0, len3 = range.length; i < len3; i++) {
+    for (var i = 0, len4 = range.length; i < len4; i++) {
       minMax = minMax || [[Infinity, -Infinity], [Infinity, -Infinity]];
       var rg = range[i];
       rg[0] < minMax[0][0] && (minMax[0][0] = rg[0]);
@@ -115814,8 +115844,8 @@ function isUseHoverLayer(api2) {
   var list = api2.getZr().storage.getDisplayList();
   var emphasisState;
   var i = 0;
-  var len3 = list.length;
-  while (i < len3 && !(emphasisState = list[i].states.emphasis)) {
+  var len4 = list.length;
+  while (i < len4 && !(emphasisState = list[i].states.emphasis)) {
     i++;
   }
   return emphasisState && emphasisState.hoverLayer;
@@ -118688,7 +118718,7 @@ function getColorVisual(seriesModel, visualMapModel, value, valueState) {
     color: getVisualFromData(seriesModel.getData(), "color")
     // default color.
   };
-  for (var i = 0, len3 = visualTypes.length; i < len3; i++) {
+  for (var i = 0, len4 = visualTypes.length; i < len4; i++) {
     var type = visualTypes[i];
     var mapping = mappings[type === "opacity" ? "__alphaForOpacity" : type];
     mapping && mapping.applyVisual(value, getVisual, setVisual);
@@ -119739,7 +119769,7 @@ var filterTransform = {
       }
     });
     var resultData = [];
-    for (var i = 0, len3 = upstream.count(); i < len3; i++) {
+    for (var i = 0, len4 = upstream.count(); i < len4; i++) {
       rawItem = upstream.getRawDataItem(i);
       if (condition.evaluate()) {
         resultData.push(rawItem);
@@ -119828,7 +119858,7 @@ var sortTransform = {
       throwError(errMsg);
     }
     var resultData = [];
-    for (var i = 0, len3 = upstream.count(); i < len3; i++) {
+    for (var i = 0, len4 = upstream.count(); i < len4; i++) {
       resultData.push(upstream.getRawDataItem(i));
     }
     resultData.sort(function(item0, item1) {
@@ -119916,7 +119946,7 @@ function aroundEqual(a, b) {
 }
 function pathToBezierCurves(path) {
   var data = path.data;
-  var len3 = path.len();
+  var len4 = path.len();
   var bezierArrayGroups = [];
   var currentSubpath;
   var xi = 0;
@@ -119936,7 +119966,7 @@ function pathToBezierCurves(path) {
   }
   function addArc(startAngle2, endAngle2, cx2, cy2, rx2, ry2) {
     var delta = Math.abs(endAngle2 - startAngle2);
-    var len4 = Math.tan(delta / 4) * 4 / 3;
+    var len5 = Math.tan(delta / 4) * 4 / 3;
     var dir3 = endAngle2 < startAngle2 ? -1 : 1;
     var c1 = Math.cos(startAngle2);
     var s1 = Math.sin(startAngle2);
@@ -119946,15 +119976,15 @@ function pathToBezierCurves(path) {
     var y12 = s1 * ry2 + cy2;
     var x4 = c2 * rx2 + cx2;
     var y4 = s2 * ry2 + cy2;
-    var hx = rx2 * len4 * dir3;
-    var hy = ry2 * len4 * dir3;
+    var hx = rx2 * len5 * dir3;
+    var hy = ry2 * len5 * dir3;
     currentSubpath.push(x12 - hx * s1, y12 + hy * c1, x4 + hx * s2, y4 - hy * c2, x4, y4);
   }
   var x1;
   var y1;
   var x2;
   var y2;
-  for (var i = 0; i < len3; ) {
+  for (var i = 0; i < len4; ) {
     var cmd = data[i++];
     var isFirst = i === 1;
     if (isFirst) {
@@ -120210,8 +120240,8 @@ function projPtOnLine(pt, lineA, lineB) {
   dir3.normalize();
   var dir22 = new Point_default();
   Point_default.sub(dir22, pt, lineA);
-  var len3 = dir22.dot(dir3);
-  return len3;
+  var len4 = dir22.dot(dir3);
+  return len4;
 }
 function addToPoly(poly, pt) {
   var last = poly[poly.length - 1];
@@ -120221,11 +120251,11 @@ function addToPoly(poly, pt) {
   poly.push(pt);
 }
 function splitPolygonByLine(points4, lineA, lineB) {
-  var len3 = points4.length;
+  var len4 = points4.length;
   var intersections = [];
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     var p0 = points4[i];
-    var p1 = points4[(i + 1) % len3];
+    var p1 = points4[(i + 1) % len4];
     var intersectionPt = lineLineIntersect2(p0[0], p0[1], p1[0], p1[1], lineA.x, lineA.y, lineB.x, lineB.y);
     if (intersectionPt) {
       intersections.push({
@@ -120257,8 +120287,8 @@ function splitPolygonByLine(points4, lineA, lineB) {
   }
   addToPoly(newPolyA, splitPt1Arr);
   addToPoly(newPolyA, splitPt0Arr);
-  for (var i = splitPt1.idx + 1; i <= splitPt0.idx + len3; i++) {
-    addToPoly(newPolyB, points4[i % len3].slice());
+  for (var i = splitPt1.idx + 1; i <= splitPt0.idx + len4; i++) {
+    addToPoly(newPolyB, points4[i % len4].slice());
   }
   addToPoly(newPolyB, splitPt0Arr);
   addToPoly(newPolyB, splitPt1Arr);
@@ -120456,9 +120486,9 @@ function alignSubpath(subpath1, subpath2) {
   return shorterPath === subpath1 ? [newSubpath, subpath2] : [subpath1, newSubpath];
 }
 function createSubpath(lastSubpathSubpath, otherSubpath) {
-  var len3 = lastSubpathSubpath.length;
-  var lastX = lastSubpathSubpath[len3 - 2];
-  var lastY = lastSubpathSubpath[len3 - 1];
+  var len4 = lastSubpathSubpath.length;
+  var lastX = lastSubpathSubpath[len4 - 2];
+  var lastY = lastSubpathSubpath[len4 - 1];
   var newSubpath = [];
   for (var i = 0; i < otherSubpath.length; ) {
     newSubpath[i++] = lastX;
@@ -120497,8 +120527,8 @@ function centroid2(array) {
   var signedArea = 0;
   var cx = 0;
   var cy = 0;
-  var len3 = array.length;
-  for (var i = 0, j = len3 - 2; i < len3; j = i, i += 2) {
+  var len4 = array.length;
+  for (var i = 0, j = len4 - 2; i < len4; j = i, i += 2) {
     var x0 = array[j];
     var y0 = array[j + 1];
     var x1 = array[i];
@@ -120517,12 +120547,12 @@ function findBestRingOffset(fromSubBeziers, toSubBeziers, fromCp, toCp) {
   var bezierCount = (fromSubBeziers.length - 2) / 6;
   var bestScore = Infinity;
   var bestOffset = 0;
-  var len3 = fromSubBeziers.length;
-  var len22 = len3 - 2;
+  var len4 = fromSubBeziers.length;
+  var len22 = len4 - 2;
   for (var offset = 0; offset < bezierCount; offset++) {
     var cursorOffset = offset * 6;
     var score = 0;
-    for (var k = 0; k < len3; k += 2) {
+    for (var k = 0; k < len4; k += 2) {
       var idx = k === 0 ? cursorOffset : (cursorOffset + k - 2) % len22 + 2;
       var x0 = fromSubBeziers[idx] - fromCp[0];
       var y0 = fromSubBeziers[idx + 1] - fromCp[1];
@@ -120541,10 +120571,10 @@ function findBestRingOffset(fromSubBeziers, toSubBeziers, fromCp, toCp) {
 }
 function reverse(array) {
   var newArr = [];
-  var len3 = array.length;
-  for (var i = 0; i < len3; i += 2) {
-    newArr[i] = array[len3 - i - 2];
-    newArr[i + 1] = array[len3 - i - 1];
+  var len4 = array.length;
+  for (var i = 0; i < len4; i += 2) {
+    newArr[i] = array[len4 - i - 2];
+    newArr[i + 1] = array[len4 - i - 1];
   }
   return newArr;
 }
@@ -120564,12 +120594,12 @@ function findBestMorphingRotation(fromArr, toArr2, searchAngleIteration, searchA
     var bestAngle = 0;
     var bestScore = Infinity;
     var tmpArr2 = [];
-    var len3 = fromSubpathBezier.length;
+    var len4 = fromSubpathBezier.length;
     if (fromNeedsReverse) {
       fromSubpathBezier = reverse(fromSubpathBezier);
     }
     var offset = findBestRingOffset(fromSubpathBezier, toSubpathBezier, fromCp, toCp) * 6;
-    var len22 = len3 - 2;
+    var len22 = len4 - 2;
     for (var k = 0; k < len22; k += 2) {
       var idx = (offset + k) % len22 + 2;
       newFromSubpathBezier[k + 2] = fromSubpathBezier[idx] - fromCp[0];
@@ -120605,7 +120635,7 @@ function findBestMorphingRotation(fromArr, toArr2, searchAngleIteration, searchA
         }
       }
     } else {
-      for (var i_1 = 0; i_1 < len3; i_1 += 2) {
+      for (var i_1 = 0; i_1 < len4; i_1 += 2) {
         newToSubpathBezier[i_1] = toSubpathBezier[i_1] - toCp[0];
         newToSubpathBezier[i_1 + 1] = toSubpathBezier[i_1 + 1] - toCp[1];
       }
@@ -121002,9 +121032,9 @@ function prepareMorphBatches(one, many) {
     });
   }
   for (var i = 0; i < many.length; i++) {
-    var len3 = many[i].length;
+    var len4 = many[i].length;
     var k = void 0;
-    for (k = 0; k < len3; k++) {
+    for (k = 0; k < len4; k++) {
       batches[k % batchCount].many.push(many[i][k]);
     }
   }
@@ -121019,9 +121049,9 @@ function prepareMorphBatches(one, many) {
           return batches;
         }
       }
-      var len3 = moveFrom.length;
-      var mid = Math.ceil(len3 / 2);
-      batches[i].many = moveFrom.slice(mid, len3);
+      var len4 = moveFrom.length;
+      var mid = Math.ceil(len4 / 2);
+      batches[i].many = moveFrom.slice(mid, len4);
       batches[off].many = moveFrom.slice(0, mid);
       off++;
     }
@@ -121243,11 +121273,11 @@ function animateElementStyles(el, dataIndex, seriesModel) {
   });
 }
 function isAllIdSame(oldDiffItems, newDiffItems) {
-  var len3 = oldDiffItems.length;
-  if (len3 !== newDiffItems.length) {
+  var len4 = oldDiffItems.length;
+  if (len4 !== newDiffItems.length) {
     return false;
   }
-  for (var i = 0; i < len3; i++) {
+  for (var i = 0; i < len4; i++) {
     var oldItem = oldDiffItems[i];
     var newItem = newDiffItems[i];
     if (oldItem.data.getId(oldItem.dataIndex) !== newItem.data.getId(newItem.dataIndex)) {
@@ -121714,8 +121744,8 @@ function statusPieOption(stats, statusLabels) {
     series: [{ type: "pie", radius: ["40%", "70%"], data, label: { formatter: "{b}: {c}" } }]
   };
 }
-function tagBarOption(stats, labelOf2 = (s) => s) {
-  const data = Object.entries(stats.tagCounts).map(([k, v]) => ({ name: labelOf2(k), value: v }));
+function tagBarOption(stats, labelOf3 = (s) => s) {
+  const data = Object.entries(stats.tagCounts).map(([k, v]) => ({ name: labelOf3(k), value: v }));
   return {
     tooltip: { trigger: "axis" },
     grid: { left: 8, right: 8, top: 8, bottom: 8, containLabel: true },
@@ -121724,13 +121754,13 @@ function tagBarOption(stats, labelOf2 = (s) => s) {
     series: [{ type: "bar", data: data.map((d) => d.value) }]
   };
 }
-function ownerBarOption(stats, labelOf2 = (s) => s) {
+function ownerBarOption(stats, labelOf3 = (s) => s) {
   const data = Object.entries(stats.ownerCounts).sort((a, b) => b[1] - a[1]);
   return {
     tooltip: { trigger: "axis" },
     grid: { left: 8, right: 8, top: 8, bottom: 8, containLabel: true },
     xAxis: { type: "value", minInterval: 1 },
-    yAxis: { type: "category", data: data.map((d) => labelOf2(d[0])) },
+    yAxis: { type: "category", data: data.map((d) => labelOf3(d[0])) },
     series: [{ type: "bar", data: data.map((d) => d[1]) }]
   };
 }
@@ -122664,8 +122694,8 @@ ${this.state.info}`),
 var import_react34 = __toESM(require("react"), 1);
 
 // src/client/chat/actions.ts
-function toPlanIssue(issue) {
-  return { messageKey: issue.messageKey, params: issue.params, field: issue.field };
+function toPlanIssue(issue2) {
+  return { messageKey: issue2.messageKey, params: issue2.params, field: issue2.field };
 }
 function labelOf(record) {
   const id = record.taskId || record.id;
@@ -122694,9 +122724,9 @@ function resolveTargets(refs, working) {
   const ids = [];
   const issues = [];
   for (const ref of refs) {
-    const { ids: hit, issue } = resolveRef(ref, working);
-    if (issue) {
-      issues.push(issue);
+    const { ids: hit, issue: issue2 } = resolveRef(ref, working);
+    if (issue2) {
+      issues.push(issue2);
       continue;
     }
     for (const id of hit ?? []) {
@@ -122733,6 +122763,19 @@ function planActions(actions2, records, today) {
   const rows = [];
   actions2.forEach((action, index) => {
     const issues = [];
+    if (action.op === "assign" || action.op === "move") {
+      rows.push({
+        index,
+        op: action.op,
+        ids: [],
+        labels: [],
+        before: [],
+        after: [],
+        deleteIds: [],
+        issues: [{ messageKey: "chat.invalidAction" }]
+      });
+      return;
+    }
     if (action.op === "create") {
       const record = materializeCreate(action.task, working, today);
       const problems = validateTask(record, working).map(toPlanIssue);
@@ -122811,7 +122854,7 @@ function planActions(actions2, records, today) {
 }
 async function executePlan(plan) {
   if (plan.rows.length === 0) return { ok: false, applied: 0, messageKey: "chat.rejected" };
-  if (plan.rows.some((row) => row.issues.length > 0)) {
+  if (plan.rows.some((row) => row.issues.length > 0 || row.op === "assign" || row.op === "move")) {
     return { ok: false, applied: 0, messageKey: "chat.rejected" };
   }
   let applied = 0;
@@ -122898,6 +122941,7 @@ var LIST_PROJECTION_MAX_ROWS = 60;
 var DELTA_MAX_CHARS = 2e3;
 var RECENT_FALLBACK_ROWS = 8;
 var SNAPSHOT_CACHE_PREFIX = "dsh-ccteamtask:chat-snapshot:";
+var TEAM_SNAPSHOT_CACHE_PREFIX = "dsh-ccteamtask:chat-snapshot-team:";
 var USER_QUESTION_MARKER = "<<<USER_QUESTION>>>";
 var TEXT_MAX = 80;
 var LIST_HINT_RE = /列出|清单|列表|哪些|明细|所有|全部|每个|分别|有哪些/;
@@ -123207,12 +123251,12 @@ function selectRows(ordered, rowOf, maxChars, maxRows) {
   }
   return { rows, selected, truncated };
 }
-function cacheKey(sessionId) {
-  return `${SNAPSHOT_CACHE_PREFIX}${sessionId}`;
+function cacheKey(scope, sessionId) {
+  return `${scope === "team" ? TEAM_SNAPSHOT_CACHE_PREFIX : SNAPSHOT_CACHE_PREFIX}${sessionId}`;
 }
-function readCache(sessionId) {
+function readCache(scope, sessionId) {
   try {
-    const raw = scopedGetItem(cacheKey(sessionId));
+    const raw = scopedGetItem(cacheKey(scope, sessionId));
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.v !== 2 || typeof parsed.sent !== "object" || parsed.sent === null || !Array.isArray(parsed.known)) {
@@ -123229,11 +123273,12 @@ function readCache(sessionId) {
     return null;
   }
 }
-function writeCache(sessionId, cache) {
-  scopedSetItem(cacheKey(sessionId), JSON.stringify(cache));
+function writeCache(scope, sessionId, cache) {
+  scopedSetItem(cacheKey(scope, sessionId), JSON.stringify(cache));
 }
 function clearSnapshotCache(sessionId) {
-  scopedRemoveItem(cacheKey(sessionId));
+  scopedRemoveItem(cacheKey("personal", sessionId));
+  scopedRemoveItem(cacheKey("team", sessionId));
 }
 function buildSignals(records, userText, today) {
   const intentText = userText.replace(ASSIGNMENT_TAIL_RE, "").trim();
@@ -123361,11 +123406,38 @@ function buildDelta(records, prev, compactRows, signatures) {
   };
 }
 function buildLedgerSnapshot(records, options = {}) {
-  const sessionId = options.sessionId ?? null;
+  const scope = options.scope ?? "personal";
+  const sessionId = options.summaryOnly ? null : options.sessionId ?? null;
   const userText = options.userText ?? "";
   const today = options.today ?? localToday();
   const total = records.length;
   const summary = buildSummary(records, today);
+  if (options.summaryOnly) {
+    return {
+      mode: "full",
+      summary,
+      matchedSummary: "",
+      matchedCount: 0,
+      relatedRows: "",
+      relatedCount: 0,
+      detailTruncated: false,
+      listRows: "",
+      listCount: 0,
+      listTruncated: false,
+      recentRows: "",
+      recentCount: 0,
+      delta: "",
+      deltaTruncated: false,
+      total,
+      included: 0,
+      added: 0,
+      changed: 0,
+      deleted: 0,
+      truncated: false,
+      sessionId: null,
+      summaryOnly: true
+    };
+  }
   const compactRows = /* @__PURE__ */ new Map();
   const currentSignatures = {};
   for (const record of records) {
@@ -123429,7 +123501,7 @@ function buildLedgerSnapshot(records, options = {}) {
     recentRows = recent.length > 0 ? JSON.stringify(recent.map(coreRow)) : "";
     selectedIds.push(...recent.map((record) => record.id));
   }
-  const prev = sessionId ? readCache(sessionId) : null;
+  const prev = sessionId ? readCache(scope, sessionId) : null;
   let delta = "";
   let deltaTruncated = false;
   let added = 0;
@@ -123463,7 +123535,7 @@ function buildLedgerSnapshot(records, options = {}) {
     for (const id of Object.keys(currentSignatures)) {
       if (!prevKnown || prevKnown.has(id) || trackIds.has(id)) known.add(id);
     }
-    writeCache(sessionId, { v: 2, sent, known: [...known] });
+    writeCache(scope, sessionId, { v: 2, sent, known: [...known] });
   }
   const included = relatedCount + listCount + recentCount + deltaIncludedNew + deltaIncludedChanged;
   return {
@@ -123490,72 +123562,104 @@ function buildLedgerSnapshot(records, options = {}) {
     sessionId
   };
 }
-function buildChatPrompt(userText, snapshot, today) {
-  const lines = [
-    "\u4F60\u662F\u300C\u4E2A\u4EBA\u53F0\u8D26\u52A9\u624B\u300D\u3002\u7528\u7B80\u6D01\u81EA\u7136\u8BED\u8A00\u56DE\u7B54\u7528\u6237\u3002",
-    "\u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u5728\u56DE\u7B54\u672B\u5C3E\u8FFD\u52A0\u4E00\u4E2A ```ledger-actions \u4EE3\u7801\u5757\uFF0C\u5185\u5BB9\u4E3A JSON\uFF1A",
-    '{"version":1,"actions":[...]}',
-    "\u53EF\u7528\u52A8\u4F5C\uFF1A",
-    '- {"op":"create","task":{name,owner,taskType,plannedDate,parentId?,coOwner?,status?,actualDate?,workload?,progress?,riskNext?,deliverable?,taskTag?}}',
-    '- {"op":"update","target":{id|taskId|name},"patch":{\u5B57\u6BB5:\u65B0\u503C}}',
-    '- {"op":"batchUpdate","targets":[{id|taskId|name}],"patch":{\u5B57\u6BB5:\u65B0\u503C}}',
-    '- {"op":"delete","targets":[{id|taskId|name}]}',
-    "\u89C4\u5219\uFF1A",
-    "- \u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u53EA\u5728\u6700\u7EC8\u56DE\u7B54\u672B\u5C3E\u8F93\u51FA\u4E00\u4E2A ```ledger-actions \u52A8\u4F5C\u5757\uFF08\u5355\u6B21\u6700\u591A 50 \u6761\u52A8\u4F5C\uFF09\uFF1B\u6CA1\u6709\u4FEE\u6539\u65F6\u4E0D\u8F93\u51FA\u52A8\u4F5C\u5757\uFF1B\u4E0D\u8981\u7F16\u9020\u4EFB\u52A1 ID\u3002",
-    "- \u4FEE\u6539\u4EFB\u52A1\u65F6\u4F18\u5148\u4F7F\u7528\u660E\u7EC6\u4E2D\u7684\u4EFB\u52A1ID\uFF08t\uFF09\u4F5C\u4E3A target\uFF1B\u660E\u7EC6\u4E2D\u6CA1\u6709\u7684\u4EFB\u52A1\u4E0D\u8981\u731C\u6D4B\uFF0C\u9700\u8981\u65F6\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002",
-    "- \u9700\u8981\u67E5\u8BE2\u5916\u90E8\u7F51\u9875\u3001GitHub\u3001\u672C\u673A\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u65F6\uFF0C\u53EF\u6B63\u5E38\u8C03\u7528\u5F53\u524D\u4F1A\u8BDD\u63D0\u4F9B\u7684\u5DE5\u5177\uFF08\u5982 web_search\u3001web_fetch\u3001pwsh \u7B49\uFF09\uFF1B\u4E0D\u8981\u4F7F\u7528\u5DE5\u5177\u76F4\u63A5\u4FEE\u6539\u53F0\u8D26\u6570\u636E\uFF08\u672C\u5730\u5E93\u6587\u4EF6\u6216\u5E94\u7528\u72B6\u6001\uFF09\u3002",
-    "- \u9700\u8981\u5411\u7528\u6237\u8865\u5145\u786E\u8BA4\u65F6\u76F4\u63A5\u7528\u81EA\u7136\u8BED\u8A00\u63D0\u95EE\uFF0C\u4E0D\u8981\u8C03\u7528 ask_user_question\u3002",
-    "- \u72B6\u6001\u53EA\u80FD\u662F \u5F85\u542F\u52A8 / \u8FDB\u884C\u4E2D / \u5DF2\u5B8C\u6210 / \u6682\u505C / \u53D6\u6D88\uFF1B\u65E5\u671F\u683C\u5F0F YYYY-MM-DD\u3002",
-    "- \u6807\u8BB0\u4E3A\u300C\u5DF2\u5B8C\u6210\u300D\u65F6\u5FC5\u987B\u540C\u65F6\u7ED9\u51FA actualDate \u4E0E workload\uFF08\u5C0F\u65F6\uFF09\u3002",
-    "- \u5220\u9664\u7236\u4EFB\u52A1\u4F1A\u9012\u5F52\u5220\u9664\u540E\u4EE3\uFF0C\u6267\u884C\u524D\u4F1A\u7531\u7528\u6237\u786E\u8BA4\u3002",
-    `- \u4ECA\u5929\u662F ${today}\u3002`,
-    `- ${FIELD_GLOSSARY}`,
-    "- \u6458\u8981\u8986\u76D6\u5168\u91CF\u7EDF\u8BA1\uFF1B\u4EFB\u52A1\u660E\u7EC6\u662F\u672C\u8F6E\u6309\u95EE\u9898\u6216\u53D8\u5316\u9009\u53D6\u7684\u88C1\u526A\u89C6\u56FE\uFF08\u4E0D\u662F\u5168\u91CF\u6E05\u5355\uFF09\uFF0C\u672A\u51FA\u73B0\u7684\u4EFB\u52A1\u4E0D\u8981\u81C6\u6D4B\uFF1B\u9700\u8981\u66F4\u5B8C\u6574\u6E05\u5355\u65F6\u5148\u8BF7\u7528\u6237\u6309\u8D1F\u8D23\u4EBA/\u72B6\u6001/\u6807\u7B7E/\u65F6\u95F4\u7F29\u5C0F\u8303\u56F4\uFF0C\u6216\u5F15\u5BFC\u4F7F\u7528\u53F0\u8D26\u5BFC\u51FA\u3002",
-    "- \u82E5\u63D0\u793A\u67D0\u6BB5\u660E\u7EC6\u6216\u53D8\u5316\u88AB\u622A\u65AD\uFF0C\u800C\u7528\u6237\u8981\u6C42\u6279\u91CF/\u5168\u91CF\u64CD\u4F5C\u6216\u5B8C\u6574\u6E05\u5355\uFF0C\u5FC5\u987B\u5148\u53CD\u95EE\u7528\u6237\u7F29\u5C0F\u8303\u56F4\uFF0C\u4E0D\u80FD\u53EA\u5BF9\u5DF2\u63D0\u4F9B\u7684\u5B50\u96C6\u6267\u884C\u6279\u91CF\u4FEE\u6539\uFF0C\u4E5F\u4E0D\u80FD\u58F0\u79F0\u5DF2\u8986\u76D6\u5168\u90E8\u3002",
-    "- \u7EDF\u8BA1\u3001\u6570\u91CF\u3001\u5206\u5E03\u7C7B\u95EE\u9898\u53EF\u76F4\u63A5\u4F9D\u636E\u6458\u8981\u4E0E\u6761\u4EF6\u5339\u914D\u6458\u8981\u56DE\u7B54\u3002",
-    "",
-    "\u3010\u5168\u91CF\u6458\u8981\u3011",
-    snapshot.summary,
-    ""
-  ];
+function appendSnapshotSections(lines, snapshot, label, summaryOnly) {
+  lines.push(`\u3010${label} \xB7 \u5168\u91CF\u6458\u8981${summaryOnly ? "\uFF08\u4EC5\u6458\u8981\uFF0C\u672A\u9644\u660E\u7EC6\uFF09" : ""}\u3011`, snapshot.summary, "");
+  if (summaryOnly) return;
   if (snapshot.matchedSummary) {
-    lines.push("\u3010\u6761\u4EF6\u5339\u914D\u6458\u8981\u3011", snapshot.matchedSummary, "");
+    lines.push(`\u3010${label} \xB7 \u6761\u4EF6\u5339\u914D\u6458\u8981\u3011`, snapshot.matchedSummary, "");
   }
   if (snapshot.relatedRows) {
-    lines.push("\u3010\u672C\u8F6E\u76F8\u5173\u4EFB\u52A1\u3011\uFF08\u5B8C\u6574\u5B57\u6BB5\uFF0C\u6309\u76F8\u5173\u6027\u9009\u53D6\uFF09", snapshot.relatedRows, "");
+    lines.push(`\u3010${label} \xB7 \u672C\u8F6E\u76F8\u5173\u4EFB\u52A1\u3011\uFF08\u5B8C\u6574\u5B57\u6BB5\uFF0C\u6309\u76F8\u5173\u6027\u9009\u53D6\uFF09`, snapshot.relatedRows, "");
   }
   if (snapshot.listRows) {
-    lines.push("\u3010\u672C\u8F6E\u4EFB\u52A1\u6E05\u5355\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF09", snapshot.listRows, "");
+    lines.push(`\u3010${label} \xB7 \u672C\u8F6E\u4EFB\u52A1\u6E05\u5355\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF09`, snapshot.listRows, "");
   }
   if (snapshot.matchedCount > 0 && (snapshot.relatedRows || snapshot.listRows || snapshot.detailTruncated || snapshot.listTruncated)) {
     const includedCount = snapshot.relatedCount + snapshot.listCount;
     if (snapshot.detailTruncated || snapshot.listTruncated) {
       lines.push(
-        `\u6CE8\u610F\uFF1A\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u4EE5\u4E0A\u4EC5\u63D0\u4F9B ${includedCount} \u6761\uFF08\u5176\u4F59\u672A\u5217\u51FA\uFF09\uFF1B\u5982\u9700\u7EE7\u7EED\u6269\u5927\u8303\u56F4\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u6761\u4EF6\uFF0C\u6279\u91CF\u64CD\u4F5C\u524D\u5FC5\u987B\u786E\u8BA4\u8303\u56F4\u3002`,
+        `\u6CE8\u610F\uFF1A${label}\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u4EE5\u4E0A\u4EC5\u63D0\u4F9B ${includedCount} \u6761\uFF08\u5176\u4F59\u672A\u5217\u51FA\uFF09\uFF1B\u5982\u9700\u7EE7\u7EED\u6269\u5927\u8303\u56F4\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u6761\u4EF6\uFF0C\u6279\u91CF\u64CD\u4F5C\u524D\u5FC5\u987B\u786E\u8BA4\u8303\u56F4\u3002`,
         ""
       );
     } else if (includedCount > 0) {
-      lines.push(`\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u5DF2\u5168\u90E8\u5217\u51FA\u3002`, "");
+      lines.push(`${label}\u672C\u8F6E\u5171\u5339\u914D ${snapshot.matchedCount} \u6761\u4EFB\u52A1\uFF0C\u5DF2\u5168\u90E8\u5217\u51FA\u3002`, "");
     }
   }
   if (snapshot.recentRows) {
-    lines.push("\u3010\u6700\u8FD1\u66F4\u65B0\u7684\u4EFB\u52A1\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF0C\u4EC5\u4F9B\u53C2\u8003\uFF09", snapshot.recentRows, "");
+    lines.push(`\u3010${label} \xB7 \u6700\u8FD1\u66F4\u65B0\u7684\u4EFB\u52A1\u3011\uFF08\u6838\u5FC3\u5B57\u6BB5\uFF0C\u4EC5\u4F9B\u53C2\u8003\uFF09`, snapshot.recentRows, "");
   }
   if (snapshot.mode === "delta") {
     if (!snapshot.delta) {
-      lines.push("\u3010\u672C\u8F6E\u53D8\u5316\u3011\u672C\u8F6E\u76F8\u6BD4\u4E0A\u4E00\u8F6E\u5FEB\u7167\u65E0\u53D8\u5316\u3002", "");
+      lines.push(`\u3010${label} \xB7 \u672C\u8F6E\u53D8\u5316\u3011\u672C\u8F6E\u76F8\u6BD4\u4E0A\u4E00\u8F6E\u5FEB\u7167\u65E0\u53D8\u5316\u3002`, "");
     } else {
       lines.push(
-        "\u3010\u672C\u8F6E\u53D8\u5316\u3011\u4EE5\u4E0B\u4E3A\u672C\u4F1A\u8BDD\u4E0A\u4E00\u8F6E\u540C\u6B65\u540E\u7684\u53D8\u5316\uFF08new=\u65B0\u589E\u4EFB\u52A1\u6838\u5FC3\u5B57\u6BB5\uFF1Bchanged \u4EC5\u5217\u53D8\u5316\u5B57\u6BB5 chg\uFF1Bdeleted=\u5220\u9664\u7684\u4EFB\u52A1ID\uFF09\uFF1B\u672A\u5217\u51FA\u7684\u4EFB\u52A1\u89C6\u4E3A\u672A\u53D8\u5316\u3002",
+        `\u3010${label} \xB7 \u672C\u8F6E\u53D8\u5316\u3011\u4EE5\u4E0B\u4E3A\u672C\u4F1A\u8BDD\u4E0A\u4E00\u8F6E\u540C\u6B65\u540E\u7684\u53D8\u5316\uFF08new=\u65B0\u589E\u4EFB\u52A1\u6838\u5FC3\u5B57\u6BB5\uFF1Bchanged \u4EC5\u5217\u53D8\u5316\u5B57\u6BB5 chg\uFF1Bdeleted=\u5220\u9664/\u5F52\u6863\u7684\u4EFB\u52A1ID\uFF09\uFF1B\u672A\u5217\u51FA\u7684\u4EFB\u52A1\u89C6\u4E3A\u672A\u53D8\u5316\u3002`,
         snapshot.delta,
         ""
       );
       if (snapshot.deltaTruncated) {
         lines.push(
-          `\u6CE8\u610F\uFF1A\u672C\u8F6E\u53D8\u5316\u8F83\u591A\uFF08\u65B0\u589E ${snapshot.added} \u6761\u3001\u53D8\u66F4 ${snapshot.changed} \u6761\u3001\u5220\u9664 ${snapshot.deleted} \u6761\uFF09\uFF0C\u4EE5\u4E0A\u4E3A\u90E8\u5206\u53D8\u5316\uFF1B\u9700\u8981\u5B8C\u6574\u53D8\u66F4\u65F6\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002`,
+          `\u6CE8\u610F\uFF1A${label}\u672C\u8F6E\u53D8\u5316\u8F83\u591A\uFF08\u65B0\u589E ${snapshot.added} \u6761\u3001\u53D8\u66F4 ${snapshot.changed} \u6761\u3001\u5220\u9664 ${snapshot.deleted} \u6761\uFF09\uFF0C\u4EE5\u4E0A\u4E3A\u90E8\u5206\u53D8\u5316\uFF1B\u9700\u8981\u5B8C\u6574\u53D8\u66F4\u65F6\u8BF7\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002`,
           ""
         );
       }
+    }
+  }
+}
+function buildChatPrompt(userText, snapshot, today, team) {
+  const lines = [
+    "\u4F60\u662F\u300C\u53F0\u8D26\u52A9\u624B\u300D\u3002\u7528\u7B80\u6D01\u81EA\u7136\u8BED\u8A00\u56DE\u7B54\u7528\u6237\uFF0C\u53EF\u67E5\u8BE2\u4E0E\u64CD\u4F5C\u4E2A\u4EBA\u53F0\u8D26\u548C\u56E2\u961F\u53F0\u8D26\u3002",
+    "\u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u5728\u56DE\u7B54\u672B\u5C3E\u8FFD\u52A0\u4E00\u4E2A ```ledger-actions \u4EE3\u7801\u5757\uFF0C\u5185\u5BB9\u4E3A JSON\uFF1A",
+    '{"version":1,"ledger":"personal"|"team","actions":[...]}',
+    "\u53EF\u7528\u52A8\u4F5C\uFF08\u4E2A\u4EBA\u53F0\u8D26\u4E0E\u56E2\u961F\u53F0\u8D26\u901A\u7528\uFF09\uFF1A",
+    '- {"op":"create","task":{name,owner,taskType,plannedDate,parentId?,coOwner?,status?,actualDate?,workload?,progress?,riskNext?,deliverable?,taskTag?}}',
+    '- {"op":"update","target":{id|taskId|name},"patch":{\u5B57\u6BB5:\u65B0\u503C}}',
+    '- {"op":"batchUpdate","targets":[{id|taskId|name}],"patch":{\u5B57\u6BB5:\u65B0\u503C}}',
+    '- {"op":"delete","targets":[{id|taskId|name}]}',
+    "\u4EC5\u56E2\u961F\u53F0\u8D26\u53EF\u7528\uFF1A",
+    '- {"op":"assign","target":{id|taskId|name},"owner":"\u7528\u6237\u540D"}',
+    '- {"op":"move","target":{id|taskId|name},"parent":{id|taskId|name}|null}',
+    "\u89C4\u5219\uFF1A",
+    "- \u9700\u8981\u4FEE\u6539\u53F0\u8D26\u65F6\uFF0C\u53EA\u5728\u6700\u7EC8\u56DE\u7B54\u672B\u5C3E\u8F93\u51FA\u4E00\u4E2A ```ledger-actions \u52A8\u4F5C\u5757\uFF08\u5355\u6B21\u6700\u591A 50 \u6761\u52A8\u4F5C\uFF09\uFF0C\u4E14\u6574\u5757\u53EA\u80FD\u9488\u5BF9\u4E00\u4E2A\u53F0\u8D26\uFF1B\u6CA1\u6709\u4FEE\u6539\u65F6\u4E0D\u8F93\u51FA\u52A8\u4F5C\u5757\uFF1B\u4E0D\u8981\u7F16\u9020\u4EFB\u52A1 ID\u3002",
+    '- \u4FEE\u6539\u4E2A\u4EBA\u53F0\u8D26\u65F6\u8F93\u51FA "ledger":"personal"\uFF08\u7701\u7565\u65F6\u6309\u4E2A\u4EBA\u53F0\u8D26\u5904\u7406\uFF09\uFF1B\u4FEE\u6539\u56E2\u961F\u53F0\u8D26\u65F6\u5FC5\u987B\u8F93\u51FA "ledger":"team"\u3002',
+    "- \u4E00\u6B21\u56DE\u7B54\u53EA\u80FD\u5904\u7406\u4E00\u4E2A\u53F0\u8D26\u7684\u52A8\u4F5C\uFF1B\u5982\u679C\u7528\u6237\u8981\u6C42\u540C\u65F6\u4FEE\u6539\u4E2A\u4EBA\u4E0E\u56E2\u961F\uFF0C\u5148\u5B8C\u6210\u4E00\u4E2A\u53F0\u8D26\u5E76\u63D0\u793A\u7528\u6237\u7EE7\u7EED\u53E6\u4E00\u4E2A\u3002",
+    "- \u4FEE\u6539\u4EFB\u52A1\u65F6\u4F18\u5148\u4F7F\u7528\u660E\u7EC6\u4E2D\u7684\u4EFB\u52A1ID\uFF08t\uFF09\u4F5C\u4E3A target\uFF1B\u660E\u7EC6\u4E2D\u6CA1\u6709\u7684\u4EFB\u52A1\u4E0D\u8981\u731C\u6D4B\uFF0C\u9700\u8981\u65F6\u5148\u8BF7\u7528\u6237\u7F29\u5C0F\u8303\u56F4\u3002\u56E2\u961F\u53F0\u8D26\u4E2D t \u4E3A\u4EFB\u52A1ID(code)\u3001o \u4E3A\u8D1F\u8D23\u4EBA\u59D3\u540D\u3001p \u4E3A\u4E0A\u7EA7\u4EFB\u52A1\u5185\u90E8ID\u3002",
+    "- \u9700\u8981\u67E5\u8BE2\u5916\u90E8\u7F51\u9875\u3001GitHub\u3001\u672C\u673A\u6587\u4EF6\u6216\u6267\u884C\u547D\u4EE4\u65F6\uFF0C\u53EF\u6B63\u5E38\u8C03\u7528\u5F53\u524D\u4F1A\u8BDD\u63D0\u4F9B\u7684\u5DE5\u5177\uFF08\u5982 web_search\u3001web_fetch\u3001pwsh \u7B49\uFF09\uFF1B\u4E0D\u8981\u4F7F\u7528\u5DE5\u5177\u76F4\u63A5\u4FEE\u6539\u53F0\u8D26\u6570\u636E\uFF08\u672C\u5730\u5E93\u6587\u4EF6\u3001\u56E2\u961F\u7F13\u5B58\u6216\u670D\u52A1\u7AEF API\uFF09\u3002",
+    "- \u9700\u8981\u5411\u7528\u6237\u8865\u5145\u786E\u8BA4\u65F6\u76F4\u63A5\u7528\u81EA\u7136\u8BED\u8A00\u63D0\u95EE\uFF0C\u4E0D\u8981\u8C03\u7528 ask_user_question\u3002",
+    "- \u72B6\u6001\u53EA\u80FD\u662F \u5F85\u542F\u52A8 / \u8FDB\u884C\u4E2D / \u5DF2\u5B8C\u6210 / \u6682\u505C / \u53D6\u6D88\uFF1B\u65E5\u671F\u683C\u5F0F YYYY-MM-DD\u3002",
+    "- \u4E2A\u4EBA\u53F0\u8D26\u6807\u8BB0\u4E3A\u300C\u5DF2\u5B8C\u6210\u300D\u65F6\u5FC5\u987B\u540C\u65F6\u7ED9\u51FA actualDate \u4E0E workload\uFF08\u5C0F\u65F6\uFF09\u3002\u56E2\u961F\u53F0\u8D26\u6807\u8BB0\u4E3A\u300C\u5DF2\u5B8C\u6210\u300D\u65F6\u5FC5\u987B\u7ED9\u51FA actualDate\uFF1B\u53F6\u5B50\u4EFB\u52A1\u8FD8\u5FC5\u987B\u7ED9\u51FA workload\uFF08\u5C0F\u65F6\uFF09\uFF1B\u7F3A\u5C11\u65F6\u5148\u8BE2\u95EE\uFF0C\u4E0D\u5F97\u7F16\u9020\u3002",
+    "- \u4E2A\u4EBA\u53F0\u8D26\u5220\u9664\u7236\u4EFB\u52A1\u4F1A\u9012\u5F52\u79FB\u5165\u5F52\u6863\uFF1B\u56E2\u961F\u53F0\u8D26 delete \u8868\u793A\u5F52\u6863\uFF08\u8F6F\u5220\u9664\uFF0C\u8FDE\u540C\u5B50\u6811\uFF09\uFF0C\u4E0D\u662F\u5F7B\u5E95\u5220\u9664\u3002\u6062\u590D/\u5F7B\u5E95\u5220\u9664\u3001\u4EFB\u52A1\u7C7B\u578B\u7BA1\u7406\u3001\u7528\u6237\u7BA1\u7406\u3001\u5907\u4EFD\u6062\u590D\u4E0D\u5728\u52A9\u624B\u64CD\u4F5C\u8303\u56F4\uFF0C\u9700\u8981\u65F6\u5F15\u5BFC\u7528\u6237\u5230\u5BF9\u5E94\u754C\u9762\u3002",
+    "- \u56E2\u961F\u53F0\u8D26\u8D1F\u8D23\u4EBA\u53D8\u66F4\u53EA\u80FD\u4F7F\u7528 assign \u52A8\u4F5C\uFF0C\u4E0D\u5F97\u5199\u5165 update.patch.owner\uFF1B\u4E0A\u7EA7\u53D8\u66F4\u53EA\u80FD\u4F7F\u7528 move \u52A8\u4F5C\uFF0C\u4E0D\u5F97\u5199\u5165 update.patch.parentId\uFF08move \u53EA\u6539\u4E0A\u7EA7\uFF0C\u4E0D\u81EA\u52A8\u6539\u4EFB\u52A1\u7C7B\u578B\u6216\u4EFB\u52A1ID\uFF09\u3002",
+    "- \u56E2\u961F\u53F0\u8D26\u65B0\u5EFA\u4EFB\u52A1\u53EF\u7701\u7565 taskId \u7531\u7CFB\u7EDF\u751F\u6210\uFF1BparentId \u53EA\u652F\u6301\u5DF2\u6709\u4EFB\u52A1\uFF08\u4F7F\u7528\u5185\u90E8ID p \u6216\u4EFB\u52A1ID t\uFF09\uFF1B\u7236\u5B50\u4EFB\u52A1\u540C\u65F6\u65B0\u5EFA\u9700\u5206\u4E24\u8F6E\uFF0C\u65B0\u5EFA\u4EFB\u52A1\u4E5F\u4E0D\u80FD\u5728\u540C\u4E00\u6279\u4E2D\u88AB\u540E\u7EED\u52A8\u4F5C\u5F15\u7528\u3002",
+    "- \u56E2\u961F\u53F0\u8D26\u7684\u8D1F\u8D23\u4EBA\u3001\u4EFB\u52A1\u7C7B\u578B\u53EA\u80FD\u4F7F\u7528\u5FEB\u7167\u4E2D\u63D0\u4F9B\u7684\u53EF\u6307\u6D3E\u7528\u6237/\u4EFB\u52A1\u7C7B\u578B\uFF1B\u4E0D\u5F97\u731C\u6D4B\u4E0D\u5B58\u5728\u7684\u7528\u6237\u6216\u7C7B\u578B\u3002system_admin \u521B\u5EFA\u56E2\u961F\u4EFB\u52A1\u5FC5\u987B\u6307\u5B9A\u8D1F\u8D23\u4EBA\uFF0C\u5176\u4ED6\u89D2\u8272\u7701\u7565\u8D1F\u8D23\u4EBA\u65F6\u9ED8\u8BA4\u672C\u4EBA\u3002",
+    "- \u672A\u6307\u660E\u53F0\u8D26\u4E14\u4E24\u8FB9\u90FD\u6709\u5339\u914D\u65F6\uFF1A\u67E5\u8BE2\u9700\u8BF4\u660E\u7ED3\u679C\u6765\u81EA\u54EA\u4E2A\u53F0\u8D26\uFF0C\u4FEE\u6539\u524D\u5FC5\u987B\u5148\u53CD\u95EE\u7528\u6237\u786E\u8BA4\u76EE\u6807\u53F0\u8D26\u3002",
+    "- \u56E2\u961F\u5199\u64CD\u4F5C\u4EC5\u5728\u5DF2\u767B\u5F55\u4E14\u5728\u7EBF\u65F6\u53EF\u6267\u884C\uFF1B\u672A\u767B\u5F55/\u79BB\u7EBF\u65F6\u4E0D\u5F97\u58F0\u79F0\u56E2\u961F\u64CD\u4F5C\u5DF2\u5B8C\u6210\uFF1B\u79BB\u7EBF\u53EF\u57FA\u4E8E\u7F13\u5B58\u56DE\u7B54\u53EA\u8BFB\u95EE\u9898\u3002",
+    `- \u4ECA\u5929\u662F ${today}\u3002`,
+    `- ${FIELD_GLOSSARY}`,
+    "- \u6458\u8981\u8986\u76D6\u5168\u91CF\u7EDF\u8BA1\uFF1B\u4EFB\u52A1\u660E\u7EC6\u662F\u672C\u8F6E\u6309\u95EE\u9898\u6216\u53D8\u5316\u9009\u53D6\u7684\u88C1\u526A\u89C6\u56FE\uFF08\u4E0D\u662F\u5168\u91CF\u6E05\u5355\uFF09\uFF0C\u672A\u51FA\u73B0\u7684\u4EFB\u52A1\u4E0D\u8981\u81C6\u6D4B\uFF1B\u9700\u8981\u66F4\u5B8C\u6574\u6E05\u5355\u65F6\u5148\u8BF7\u7528\u6237\u6309\u8D1F\u8D23\u4EBA/\u72B6\u6001/\u6807\u7B7E/\u65F6\u95F4\u7F29\u5C0F\u8303\u56F4\uFF0C\u6216\u5F15\u5BFC\u4F7F\u7528\u53F0\u8D26\u5BFC\u51FA\u3002",
+    "- \u82E5\u63D0\u793A\u67D0\u6BB5\u660E\u7EC6\u6216\u53D8\u5316\u88AB\u622A\u65AD\uFF0C\u800C\u7528\u6237\u8981\u6C42\u6279\u91CF/\u5168\u91CF\u64CD\u4F5C\u6216\u5B8C\u6574\u6E05\u5355\uFF0C\u5FC5\u987B\u5148\u53CD\u95EE\u7528\u6237\u7F29\u5C0F\u8303\u56F4\uFF0C\u4E0D\u80FD\u53EA\u5BF9\u5DF2\u63D0\u4F9B\u7684\u5B50\u96C6\u6267\u884C\u6279\u91CF\u4FEE\u6539\uFF0C\u4E5F\u4E0D\u80FD\u58F0\u79F0\u5DF2\u8986\u76D6\u5168\u90E8\u3002",
+    "- \u7EDF\u8BA1\u3001\u6570\u91CF\u3001\u5206\u5E03\u7C7B\u95EE\u9898\u53EF\u76F4\u63A5\u4F9D\u636E\u6458\u8981\u4E0E\u6761\u4EF6\u5339\u914D\u6458\u8981\u56DE\u7B54\u3002",
+    ""
+  ];
+  appendSnapshotSections(lines, snapshot, "\u4E2A\u4EBA\u53F0\u8D26", Boolean(snapshot.summaryOnly));
+  if (!team || !team.loggedIn) {
+    lines.push("\u3010\u56E2\u961F\u53F0\u8D26\u3011\u672A\u767B\u5F55\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u6216\u64CD\u4F5C\u56E2\u961F\u53F0\u8D26\uFF1B\u5982\u9700\u56E2\u961F\u53F0\u8D26\u67E5\u8BE2\u6216\u4FEE\u6539\uFF0C\u8BF7\u5148\u767B\u5F55\u3002", "");
+  } else {
+    lines.push(
+      `\u3010\u56E2\u961F\u53F0\u8D26\u3011${team.online ? "\u5728\u7EBF\uFF0C\u53EF\u67E5\u8BE2\u4E0E\u4FEE\u6539\uFF1B\u5199\u64CD\u4F5C\u9700\u7528\u6237\u786E\u8BA4\u5E76\u7ECF\u670D\u52A1\u7AEF\u6743\u9650\u6821\u9A8C\u3002" : "\u5F53\u524D\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u4EE5\u4E0B\u4E3A\u672C\u5730\u7F13\u5B58\u53EA\u8BFB\u6570\u636E\uFF0C\u4E0D\u80FD\u6267\u884C\u56E2\u961F\u5199\u64CD\u4F5C\uFF0C\u6570\u636E\u53EF\u80FD\u8FC7\u671F\u3002"}`,
+      ""
+    );
+    if (team.taskTypes && team.taskTypes.length > 0) {
+      lines.push(`\u56E2\u961F\u4EFB\u52A1\u7C7B\u578B\uFF1A${team.taskTypes.map((item) => `${item.code}\uFF08${item.name}\uFF09`).join("\u3001")}`, "");
+    }
+    if (team.assignableUsers && team.assignableUsers.length > 0) {
+      const suffix = team.assignableUsers.length >= 30 ? "\uFF08\u4EC5\u5217\u51FA\u524D 30 \u4EBA\uFF0C\u5176\u4F59\u7701\u7565\uFF09" : "";
+      lines.push(`\u56E2\u961F\u53EF\u6307\u6D3E\u7528\u6237\uFF1A${team.assignableUsers.join("\u3001")}${suffix}`, "");
+    }
+    if (team.snapshot) {
+      appendSnapshotSections(lines, team.snapshot, "\u56E2\u961F\u53F0\u8D26", Boolean(team.snapshot.summaryOnly));
+    } else {
+      lines.push("\u56E2\u961F\u53F0\u8D26\u5F53\u524D\u65E0\u4EFB\u52A1\u6570\u636E\u3002", "");
     }
   }
   lines.push(USER_QUESTION_MARKER, userText);
@@ -123582,6 +123686,14 @@ var PATCH_KEYS = [
   "lastUpdated"
 ];
 var CREATE_KEYS = PATCH_KEYS;
+var ALLOWED_KEYS = {
+  create: ["op", "task"],
+  update: ["op", "target", "patch"],
+  batchUpdate: ["op", "targets", "patch"],
+  delete: ["op", "targets"],
+  assign: ["op", "target", "owner"],
+  move: ["op", "target", "parent"]
+};
 function isObject5(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -123639,10 +123751,11 @@ function readRefs(raw) {
   }
   return refs;
 }
-function readAction(raw) {
+function readAction(raw, ledger) {
   if (!isObject5(raw)) return { error: "chat.invalidAction" };
   const op = raw.op;
-  const allowed = ["op", "task", "target", "targets", "patch"];
+  if (typeof op !== "string" || !(op in ALLOWED_KEYS)) return { error: "chat.invalidAction" };
+  const allowed = ALLOWED_KEYS[op];
   for (const key of Object.keys(raw)) {
     if (!allowed.includes(key)) return { error: "chat.invalidAction" };
   }
@@ -123653,12 +123766,12 @@ function readAction(raw) {
     return { action: { op, task: patch2 } };
   }
   if (op === "update") {
-    const target = readRef(raw.target);
+    const target2 = readRef(raw.target);
     const { patch: patch2, error: error2 } = readPatch(raw.patch, PATCH_KEYS);
-    if (!target || error2 || !patch2 || Object.keys(patch2).length === 0) {
+    if (!target2 || error2 || !patch2 || Object.keys(patch2).length === 0) {
       return { error: error2 ?? "chat.invalidAction" };
     }
-    return { action: { op, target, patch: patch2 } };
+    return { action: { op, target: target2, patch: patch2 } };
   }
   if (op === "batchUpdate") {
     const targets = readRefs(raw.targets);
@@ -123673,35 +123786,652 @@ function readAction(raw) {
     if (!targets) return { error: "chat.invalidAction" };
     return { action: { op, targets } };
   }
-  return { error: "chat.invalidAction" };
+  if (op === "assign") {
+    if (ledger !== "team") return { error: "chat.invalidAction" };
+    const target2 = readRef(raw.target);
+    if (!target2 || !nonEmptyString(raw.owner)) return { error: "chat.invalidAction" };
+    return { action: { op: "assign", target: target2, owner: raw.owner.trim() } };
+  }
+  if (ledger !== "team") return { error: "chat.invalidAction" };
+  const target = readRef(raw.target);
+  if (!target) return { error: "chat.invalidAction" };
+  let parent = null;
+  if (raw.parent !== null) {
+    parent = readRef(raw.parent);
+    if (!parent) return { error: "chat.invalidAction" };
+  }
+  return { action: { op: "move", target, parent } };
 }
 function parseActionBlock(text3) {
   const re = /```ledger-actions[^\n]*\n([\s\S]*?)```/g;
   let last;
   let match;
   while ((match = re.exec(text3)) !== null) last = match[1];
-  if (last === void 0) return { actions: [] };
+  if (last === void 0) return { ledger: "personal", actions: [] };
   let root;
   try {
     root = JSON.parse(last);
   } catch {
-    return { actions: [], error: "chat.parseFailed" };
+    return { ledger: "personal", actions: [], error: "chat.parseFailed" };
   }
   if (!isObject5(root) || root.version !== 1 || !Array.isArray(root.actions)) {
-    return { actions: [], error: "chat.parseFailed" };
+    return { ledger: "personal", actions: [], error: "chat.parseFailed" };
   }
-  if (root.actions.length === 0) return { actions: [] };
-  if (root.actions.length > MAX_ACTIONS) return { actions: [], error: "chat.tooManyActions" };
+  for (const key of Object.keys(root)) {
+    if (key !== "version" && key !== "ledger" && key !== "actions") {
+      return { ledger: "personal", actions: [], error: "chat.parseFailed" };
+    }
+  }
+  let ledger = "personal";
+  if (root.ledger !== void 0) {
+    if (root.ledger !== "personal" && root.ledger !== "team") {
+      return { ledger: "personal", actions: [], error: "chat.invalidAction" };
+    }
+    ledger = root.ledger;
+  }
+  if (root.actions.length === 0) return { ledger, actions: [] };
+  if (root.actions.length > MAX_ACTIONS) return { ledger, actions: [], error: "chat.tooManyActions" };
   const actions2 = [];
   for (const item of root.actions) {
-    const { action, error: error2 } = readAction(item);
-    if (!action) return { actions: [], error: error2 ?? "chat.invalidAction" };
+    const { action, error: error2 } = readAction(item, ledger);
+    if (!action) return { ledger, actions: [], error: error2 ?? "chat.invalidAction" };
     actions2.push(action);
   }
-  return { actions: actions2 };
+  return { ledger, actions: actions2 };
 }
 function stripActionBlocks(text3) {
   return text3.replace(/```ledger-actions[^\n]*\n[\s\S]*?```/g, "").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+// src/client/chat/teamActions.ts
+var TEAM_PATCH_KEYS = /* @__PURE__ */ new Set([
+  "taskType",
+  "taskId",
+  "name",
+  "coOwner",
+  "status",
+  "plannedDate",
+  "actualDate",
+  "workload",
+  "progress",
+  "riskNext",
+  "deliverable",
+  "taskTag"
+]);
+function issue(messageKey, field2, params) {
+  return { messageKey, field: field2, params };
+}
+function refValue2(ref) {
+  return ref.id ?? ref.taskId ?? ref.name ?? "";
+}
+function labelOf2(row) {
+  const id = row.taskId || row.id;
+  return row.name ? `${id} ${row.name}` : id;
+}
+function matchesRef(row, ref) {
+  if (ref.id !== void 0) return row.id === ref.id;
+  if (ref.taskId !== void 0) return row.taskId === ref.taskId;
+  if (ref.name !== void 0) return row.name === ref.name;
+  return false;
+}
+function resolveRef2(ref, working) {
+  const hits = working.filter((row) => matchesRef(row, ref));
+  if (hits.length === 0) {
+    return { issue: issue("chat.targetNotFound", void 0, { value: refValue2(ref) }) };
+  }
+  if (hits.length > 1) {
+    return { issue: issue("chat.targetAmbiguous", void 0, { value: refValue2(ref), count: hits.length }) };
+  }
+  return { row: hits[0] };
+}
+function resolveTargets2(refs, working) {
+  const rows = [];
+  const issues = [];
+  for (const ref of refs) {
+    const resolved = resolveRef2(ref, working);
+    if (resolved.issue) {
+      issues.push(resolved.issue);
+      continue;
+    }
+    if (resolved.row && !rows.some((row) => row.id === resolved.row.id)) rows.push(resolved.row);
+  }
+  return { rows, issues };
+}
+function tasksOf(rows) {
+  return rows.map((row) => row.teamTask);
+}
+function isLeafIn(id, rows) {
+  return !rows.some((row) => row.parentId === id);
+}
+function findAssignable2(users, name) {
+  const target = name.trim();
+  if (!target) return void 0;
+  return users.find((user) => user.name === target && user.status === "active" && user.role !== "system_admin");
+}
+function ownerUsers(ctx) {
+  if (ctx.users.some((user) => user.id === ctx.identity.userId)) return [...ctx.users];
+  return [
+    ...ctx.users,
+    {
+      id: ctx.identity.userId,
+      name: ctx.identity.name,
+      role: ctx.identity.role,
+      status: "active"
+    }
+  ];
+}
+function len3(value) {
+  return Array.from(value).length;
+}
+function pushLimit(issues, field2, value, max4) {
+  if (len3(value) > max4) {
+    issues.push(issue("team.import.tooLong", field2, {
+      field: tr(`columns.${field2}`),
+      max: String(max4)
+    }));
+  }
+}
+function normalizeTaskType(value) {
+  return taskTypeCode(value) || value.trim();
+}
+function normalizePatch(patch2) {
+  const out2 = {};
+  if (patch2.name !== void 0) out2.name = patch2.name.trim();
+  if (patch2.taskId !== void 0) out2.taskId = patch2.taskId.trim();
+  if (patch2.taskType !== void 0) out2.taskType = normalizeTaskType(patch2.taskType);
+  if (patch2.coOwner !== void 0) out2.coOwner = patch2.coOwner.trim();
+  if (patch2.status !== void 0) out2.status = patch2.status;
+  if (patch2.plannedDate !== void 0) out2.plannedDate = patch2.plannedDate === "" ? null : patch2.plannedDate;
+  if (patch2.actualDate !== void 0) out2.actualDate = patch2.actualDate === "" ? null : patch2.actualDate;
+  if (patch2.workload !== void 0) out2.workload = patch2.workload;
+  if (patch2.progress !== void 0) out2.progress = patch2.progress;
+  if (patch2.riskNext !== void 0) out2.riskNext = patch2.riskNext;
+  if (patch2.deliverable !== void 0) out2.deliverable = patch2.deliverable;
+  if (patch2.taskTag !== void 0) out2.taskTag = patch2.taskTag.trim();
+  return out2;
+}
+function validateTeamFields(row, isLeaf, issues, opts) {
+  if (opts.checkName) {
+    if (!row.name.trim()) issues.push(issue("validation.nameRequired", "name"));
+    else if (len3(row.name.trim()) > 200) issues.push(issue("team.validation.nameTooLong", "name"));
+  }
+  if (opts.checkTaskId) {
+    if (!row.taskId.trim()) issues.push(issue("validation.taskIdRequired", "taskId"));
+    else if (len3(row.taskId.trim()) > 100) {
+      issues.push(issue("team.import.tooLong", "taskId", { field: tr("columns.taskId"), max: "100" }));
+    }
+  }
+  pushLimit(issues, "taskType", row.taskType.trim(), 64);
+  pushLimit(issues, "taskTag", row.taskTag.trim(), 500);
+  pushLimit(issues, "coOwner", row.coOwner.trim(), 500);
+  pushLimit(issues, "progress", row.progress, 5e3);
+  pushLimit(issues, "riskNext", row.riskNext, 5e3);
+  pushLimit(issues, "deliverable", row.deliverable, 5e3);
+  if (!isValidStatus(row.status)) {
+    issues.push(issue("validation.badStatus", "status", { value: String(row.status) }));
+  }
+  if (row.plannedDate !== null && !parseDate(row.plannedDate)) {
+    issues.push(issue("validation.badDate", "plannedDate", { value: row.plannedDate }));
+  }
+  if (row.actualDate !== null && !parseDate(row.actualDate)) {
+    issues.push(issue("validation.badDate", "actualDate", { value: row.actualDate }));
+  }
+  if (row.workload !== null && (!Number.isFinite(row.workload) || row.workload < 0)) {
+    issues.push(issue("team.validation.badWorkload", "workload"));
+  }
+  if (row.status === "\u5DF2\u5B8C\u6210") {
+    if (!row.actualDate) issues.push(issue("validation.completedNeedsActual", "actualDate"));
+    if (isLeaf && row.workload === null) issues.push(issue("validation.completedNeedsWorkload", "workload"));
+  }
+}
+function applyPatchToRow(row, patch2, working) {
+  const next = { ...row, ...patch2 };
+  next.isLeaf = isLeafIn(row.id, working);
+  next.teamTask = {
+    ...row.teamTask,
+    code: next.taskId,
+    name: next.name,
+    taskType: next.taskType || null,
+    taskTag: next.taskTag || null,
+    status: next.status,
+    plannedDate: next.plannedDate,
+    actualDate: next.actualDate,
+    workload: next.workload,
+    coOwners: next.coOwner || null,
+    progress: next.progress,
+    riskNext: next.riskNext,
+    deliverable: next.deliverable
+  };
+  return next;
+}
+function codeInUse(code, working, created, excludeId) {
+  return working.some((row) => row.id !== excludeId && row.taskId === code) || created.some((row) => row.taskId === code);
+}
+function hasTargetAncestor(row, targetIds, working) {
+  const seen = /* @__PURE__ */ new Set();
+  let parentId = row.parentId;
+  while (parentId && !seen.has(parentId)) {
+    seen.add(parentId);
+    if (targetIds.has(parentId)) return true;
+    parentId = working.find((item) => item.id === parentId)?.parentId ?? null;
+  }
+  return false;
+}
+function planTeamActions(actions2, ctx) {
+  const working = buildTeamRows(ctx.tasks, ownerUsers(ctx), ctx.today);
+  const created = [];
+  const rows = [];
+  actions2.forEach((action, index) => {
+    const issues = [];
+    if (action.op === "create") {
+      const raw = action.task;
+      const rawParent = raw.parentId ?? null;
+      let parent;
+      if (rawParent) {
+        parent = working.find((row) => row.id === rawParent) ?? working.find((row) => row.taskId === rawParent);
+        if (!parent) {
+          issues.push(issue("validation.parentMissing", "parentId", { value: rawParent }));
+        } else if (!canCreateChildHint(ctx.identity, parent.teamTask, tasksOf(working))) {
+          issues.push(issue("team.import.forbiddenChild", "parentId"));
+        }
+      } else if (!canCreateRootHint(ctx.identity)) {
+        issues.push(issue("team.import.forbiddenRoot", "parentId"));
+      }
+      const rawOwner = (raw.owner ?? "").trim();
+      let ownerId = ctx.identity.userId;
+      if (rawOwner) {
+        const owner = findAssignable2(ctx.users, rawOwner);
+        if (!owner) issues.push(issue("team.import.ownerUnknown", "owner", { value: rawOwner }));
+        else ownerId = owner.id;
+      } else if (ctx.identity.role === "system_admin") {
+        issues.push(issue("chat.teamOwnerRequired", "owner"));
+      }
+      const defaultType = ctx.taskTypes.find((item) => item.code === "SP")?.code ?? ctx.taskTypes[0]?.code ?? "SP";
+      const taskType = normalizeTaskType((raw.taskType ?? "").trim() || defaultType);
+      const parentId = parent?.id ?? null;
+      let taskId = (raw.taskId ?? "").trim();
+      if (!taskId) {
+        taskId = suggestTeamTaskId(taskType, parentId, [
+          ...working.map((row) => row.teamTask),
+          ...created.map((row) => row.teamTask)
+        ]);
+      }
+      const status = raw.status ?? "\u5F85\u542F\u52A8";
+      const candidate = buildTeamRows([{
+        id: `__pending_${index}`,
+        code: taskId,
+        parentId,
+        ownerId,
+        name: (raw.name ?? "").trim(),
+        taskType: taskType || null,
+        taskTag: raw.taskTag?.trim() || null,
+        status,
+        plannedDate: raw.plannedDate === void 0 ? null : raw.plannedDate || null,
+        actualDate: raw.actualDate === void 0 ? null : raw.actualDate || null,
+        workload: raw.workload ?? null,
+        coOwners: raw.coOwner?.trim() || null,
+        progress: raw.progress ?? "",
+        riskNext: raw.riskNext ?? "",
+        deliverable: raw.deliverable ?? "",
+        rev: 0,
+        createdBy: ctx.identity.userId,
+        createdAt: ctx.today,
+        updatedBy: ctx.identity.userId,
+        updatedAt: ctx.today,
+        deletedAt: null,
+        deletedBy: null,
+        deleteBatch: null
+      }], ownerUsers(ctx), ctx.today)[0];
+      if (taskId && codeInUse(taskId, working, created)) {
+        issues.push(issue("team.import.duplicateTaskId", "taskId", { value: taskId }));
+      }
+      validateTeamFields(candidate, true, issues, { checkName: true, checkTaskId: true });
+      created.push(candidate);
+      rows.push({
+        index,
+        op: action.op,
+        ids: [candidate.id],
+        labels: [labelOf2(candidate)],
+        before: [],
+        after: [candidate],
+        deleteIds: [],
+        issues
+      });
+      return;
+    }
+    if (action.op === "update" || action.op === "batchUpdate") {
+      const rawPatch = action.patch;
+      const patch2 = {};
+      for (const key of Object.keys(rawPatch)) {
+        if (key === "owner") {
+          issues.push(issue("chat.teamUseAssign", "owner"));
+          continue;
+        }
+        if (key === "parentId") {
+          issues.push(issue("chat.teamUseMove", "parentId"));
+          continue;
+        }
+        if (!TEAM_PATCH_KEYS.has(key)) {
+          issues.push(issue("chat.invalidAction", key));
+          continue;
+        }
+        patch2[key] = rawPatch[key];
+      }
+      const normalized = normalizePatch(patch2);
+      const refs = action.op === "update" ? [action.target] : action.targets;
+      const resolved2 = resolveTargets2(refs, working);
+      issues.push(...resolved2.issues);
+      const beforeRows = [];
+      const afterRows = [];
+      const baseRevs2 = [];
+      for (const target of resolved2.rows) {
+        const before = working.find((row) => row.id === target.id);
+        if (!before) continue;
+        const after = applyPatchToRow(before, normalized, working);
+        beforeRows.push(before);
+        afterRows.push(after);
+        baseRevs2.push(before.teamTask.rev);
+        const targetIssues = [];
+        validateTeamFields(after, isLeafIn(before.id, working), targetIssues, {
+          checkName: normalized.name !== void 0,
+          checkTaskId: normalized.taskId !== void 0
+        });
+        if (normalized.taskId !== void 0 && codeInUse(after.taskId, working, created, before.id)) {
+          targetIssues.push(issue("team.import.duplicateTaskId", "taskId", { value: after.taskId }));
+        }
+        if (!canModifyHint(ctx.identity, before.teamTask, tasksOf(working))) {
+          targetIssues.push(issue("chat.teamForbiddenHint"));
+        }
+        const changed = Object.keys(normalized).some((key) => {
+          const field2 = key;
+          return String(before[field2] ?? "") !== String(after[field2] ?? "");
+        });
+        if (!changed) targetIssues.push(issue("chat.noChanges"));
+        issues.push(...targetIssues);
+        const at = working.findIndex((row) => row.id === before.id);
+        if (at >= 0) working[at] = after;
+      }
+      rows.push({
+        index,
+        op: action.op,
+        ids: beforeRows.map((row) => row.id),
+        labels: beforeRows.map(labelOf2),
+        before: beforeRows,
+        after: afterRows,
+        deleteIds: [],
+        issues,
+        baseRevs: baseRevs2
+      });
+      return;
+    }
+    if (action.op === "assign") {
+      const resolved2 = resolveRef2(action.target, working);
+      if (resolved2.issue || !resolved2.row) {
+        rows.push({
+          index,
+          op: action.op,
+          ids: [],
+          labels: [],
+          before: [],
+          after: [],
+          deleteIds: [],
+          issues: resolved2.issue ? [resolved2.issue] : [issue("chat.targetNotFound")]
+        });
+        return;
+      }
+      const before = resolved2.row;
+      const owner = findAssignable2(ctx.users, action.owner);
+      if (!owner) issues.push(issue("team.import.ownerUnknown", "owner", { value: action.owner }));
+      if (!canModifyHint(ctx.identity, before.teamTask, tasksOf(working))) {
+        issues.push(issue("chat.teamForbiddenHint"));
+      }
+      if (owner && before.owner === owner.name) {
+        issues.push(issue("chat.noChanges", "owner"));
+      }
+      const after = owner ? {
+        ...before,
+        owner: owner.name,
+        teamTask: { ...before.teamTask, ownerId: owner.id }
+      } : before;
+      const at = working.findIndex((row) => row.id === before.id);
+      if (at >= 0) working[at] = after;
+      rows.push({
+        index,
+        op: action.op,
+        ids: [before.id],
+        labels: [labelOf2(before)],
+        before: [before],
+        after: [after],
+        deleteIds: [],
+        issues,
+        baseRevs: [before.teamTask.rev]
+      });
+      return;
+    }
+    if (action.op === "move") {
+      const resolved2 = resolveRef2(action.target, working);
+      if (resolved2.issue || !resolved2.row) {
+        rows.push({
+          index,
+          op: action.op,
+          ids: [],
+          labels: [],
+          before: [],
+          after: [],
+          deleteIds: [],
+          issues: resolved2.issue ? [resolved2.issue] : [issue("chat.targetNotFound")]
+        });
+        return;
+      }
+      const before = resolved2.row;
+      let parent = null;
+      if (action.parent !== null) {
+        const parentResolved = resolveRef2(action.parent, working);
+        if (parentResolved.issue || !parentResolved.row) {
+          rows.push({
+            index,
+            op: action.op,
+            ids: [before.id],
+            labels: [labelOf2(before)],
+            before: [before],
+            after: [before],
+            deleteIds: [],
+            issues: parentResolved.issue ? [parentResolved.issue] : [issue("validation.parentMissing")],
+            baseRevs: [before.teamTask.rev]
+          });
+          return;
+        }
+        parent = parentResolved.row;
+      }
+      const nextParentId = parent?.id ?? null;
+      if ((before.parentId ?? null) === nextParentId) {
+        issues.push(issue("chat.noChanges", "parentId"));
+      } else if (parent && (parent.id === before.id || subtreeIds(before.id, working).has(parent.id))) {
+        issues.push(issue("team.import.parentCycle", "parentId"));
+      } else if (!canModifyHint(ctx.identity, before.teamTask, tasksOf(working))) {
+        issues.push(issue("chat.teamForbiddenHint"));
+      } else if (parent && !canCreateChildHint(ctx.identity, parent.teamTask, tasksOf(working))) {
+        issues.push(issue("chat.teamForbiddenHint", "parentId"));
+      } else if (!parent && !canCreateRootHint(ctx.identity)) {
+        issues.push(issue("chat.teamForbiddenHint", "parentId"));
+      }
+      const fromParent = before.parentId ? working.find((row) => row.id === before.parentId) : void 0;
+      const after = {
+        ...before,
+        parentId: nextParentId,
+        teamTask: { ...before.teamTask, parentId: nextParentId }
+      };
+      const at = working.findIndex((row) => row.id === before.id);
+      if (at >= 0) working[at] = after;
+      rows.push({
+        index,
+        op: action.op,
+        ids: [before.id],
+        labels: [labelOf2(before)],
+        before: [before],
+        after: [after],
+        deleteIds: [],
+        issues,
+        baseRevs: [before.teamTask.rev],
+        parentLabels: {
+          from: before.parentId ? fromParent ? labelOf2(fromParent) : before.parentId : null,
+          to: parent ? labelOf2(parent) : null
+        }
+      });
+      return;
+    }
+    const resolved = resolveTargets2(action.targets, working);
+    issues.push(...resolved.issues);
+    const targetIds = new Set(resolved.rows.map((row) => row.id));
+    const topLevel = resolved.rows.filter((row) => !hasTargetAncestor(row, targetIds, working));
+    const ids = [];
+    const labels = [];
+    const baseRevs = [];
+    const deleteCounts = [];
+    const deleteIds = /* @__PURE__ */ new Set();
+    for (const row of topLevel) {
+      ids.push(row.id);
+      labels.push(labelOf2(row));
+      baseRevs.push(row.teamTask.rev);
+      const subtree = subtreeIds(row.id, working);
+      deleteIds.add(row.id);
+      for (const childId of subtree) deleteIds.add(childId);
+      deleteCounts.push(subtree.size + 1);
+      if (!canModifyHint(ctx.identity, row.teamTask, tasksOf(working))) {
+        issues.push(issue("chat.teamForbiddenHint"));
+      }
+    }
+    for (let i = working.length - 1; i >= 0; i--) {
+      if (deleteIds.has(working[i].id)) working.splice(i, 1);
+    }
+    rows.push({
+      index,
+      op: action.op,
+      ids,
+      labels,
+      before: [],
+      after: [],
+      deleteIds: Array.from(deleteIds),
+      issues,
+      baseRevs,
+      deleteCounts
+    });
+  });
+  return { rows };
+}
+function buildCreatePayload(after) {
+  return {
+    code: after.taskId.trim(),
+    name: after.name.trim(),
+    parent_id: after.parentId,
+    owner_id: after.teamTask.ownerId,
+    task_type: after.taskType.trim() || null,
+    task_tag: after.taskTag.trim() || null,
+    status: after.status,
+    planned_date: after.plannedDate,
+    actual_date: after.actualDate,
+    workload: after.workload,
+    co_owners: after.coOwner.trim() || null,
+    progress: after.progress,
+    risk_next: after.riskNext,
+    deliverable: after.deliverable
+  };
+}
+function buildPatchPayload(before, after, baseRev) {
+  const payload = { base_rev: baseRev };
+  let changed = false;
+  const set3 = (key, value) => {
+    payload[key] = value;
+    changed = true;
+  };
+  if (after.name !== before.name) set3("name", after.name.trim());
+  if (after.taskId !== before.taskId) set3("code", after.taskId.trim());
+  if (after.taskType !== before.taskType) set3("task_type", after.taskType.trim() || null);
+  if (after.coOwner !== before.coOwner) set3("co_owners", after.coOwner.trim() || null);
+  if (after.status !== before.status) set3("status", after.status);
+  if (after.plannedDate !== before.plannedDate) set3("planned_date", after.plannedDate);
+  if (after.actualDate !== before.actualDate) set3("actual_date", after.actualDate);
+  if (after.workload !== before.workload) set3("workload", after.workload);
+  if (after.progress !== before.progress) set3("progress", after.progress);
+  if (after.riskNext !== before.riskNext) set3("risk_next", after.riskNext);
+  if (after.deliverable !== before.deliverable) set3("deliverable", after.deliverable);
+  if (after.taskTag !== before.taskTag) set3("task_tag", after.taskTag.trim() || null);
+  return changed ? payload : null;
+}
+async function executeTeamPlan(plan, ctx) {
+  if (plan.rows.length === 0) return { ok: false, applied: 0, messageKey: "chat.rejected" };
+  if (plan.rows.some((row) => row.issues.length > 0)) {
+    return { ok: false, applied: 0, messageKey: "chat.rejected" };
+  }
+  if (!ctx.online) return { ok: false, applied: 0, messageKey: "team.offlineWrite" };
+  let applied = 0;
+  for (const row of plan.rows) {
+    try {
+      if (row.op === "create") {
+        const after = row.after[0];
+        if (!after) return { ok: false, applied, messageKey: "chat.rejected" };
+        await createTeamTask(buildCreatePayload(after));
+        applied += 1;
+      } else if (row.op === "update" || row.op === "batchUpdate") {
+        for (let i = 0; i < row.after.length; i++) {
+          const before = row.before[i];
+          const after = row.after[i];
+          if (!before || !after) continue;
+          const baseRev = row.baseRevs?.[i] ?? before.teamTask.rev;
+          const payload = buildPatchPayload(before, after, baseRev);
+          if (!payload) {
+            applied += 1;
+            continue;
+          }
+          await patchTeamTask(before.teamTask.id, payload);
+          applied += 1;
+        }
+      } else if (row.op === "assign") {
+        const before = row.before[0];
+        const after = row.after[0];
+        if (!before || !after) return { ok: false, applied, messageKey: "chat.rejected" };
+        await assignTeamTask(
+          before.teamTask.id,
+          row.baseRevs?.[0] ?? before.teamTask.rev,
+          after.teamTask.ownerId
+        );
+        applied += 1;
+      } else if (row.op === "move") {
+        const before = row.before[0];
+        const after = row.after[0];
+        if (!before || !after) return { ok: false, applied, messageKey: "chat.rejected" };
+        await moveTeamTask(
+          before.teamTask.id,
+          row.baseRevs?.[0] ?? before.teamTask.rev,
+          after.parentId ?? null
+        );
+        applied += 1;
+      } else if (row.op === "delete") {
+        for (let i = 0; i < row.ids.length; i++) {
+          const baseRev = row.baseRevs?.[i];
+          if (baseRev === void 0) return { ok: false, applied, messageKey: "chat.rejected" };
+          await archiveTeamTask(row.ids[i], baseRev);
+          applied += row.deleteCounts?.[i] ?? 1;
+        }
+      } else {
+        return { ok: false, applied, messageKey: "chat.rejected" };
+      }
+    } catch (err) {
+      if (err instanceof ApiRequestError && err.status === 409 && err.payload?.task) {
+        await applyTaskResponse(err.payload.task);
+        return { ok: false, applied, messageKey: "team.conflictRetry" };
+      }
+      if (err instanceof ApiRequestError) {
+        return { ok: false, applied, detail: err.message };
+      }
+      return {
+        ok: false,
+        applied,
+        detail: err instanceof Error ? err.message : void 0
+      };
+    }
+  }
+  return { ok: true, applied };
 }
 
 // src/client/chat/voice.ts
@@ -124645,6 +125375,8 @@ function triggerAriaLabel(t2, model, effort) {
 var SESSION_KEY = "dsh-ccteamtask:chat-session-id";
 var COLLAPSED_KEY = "dsh-ccteamtask:chat-collapsed";
 var HINT_KEY = "dsh-ccteamtask:chat-hint-dismissed";
+var TEAM_MENTION_RE = /团队台账|团队任务|团队/;
+var PERSONAL_MENTION_RE = /个人台账|个人任务|个人/;
 function isApprovalInteraction(value) {
   if (!value || typeof value.answer !== "function") return false;
   return value.kind === "approval" || typeof value.toolName === "string";
@@ -124752,8 +125484,28 @@ function describeChanges(row, t2) {
   });
   return out2;
 }
+function describeTeamChanges(row, t2) {
+  if (row.op === "assign") {
+    return [{
+      label: t2("columns.owner"),
+      from: displayValue(row.before[0]?.owner),
+      to: displayValue(row.after[0]?.owner)
+    }];
+  }
+  if (row.op === "move") {
+    return [{
+      label: t2("columns.parentId"),
+      from: row.parentLabels?.from ?? t2("team.drawer.parentRoot"),
+      to: row.parentLabels?.to ?? t2("team.drawer.parentRoot")
+    }];
+  }
+  if (row.op === "delete") return [];
+  return describeChanges(row, t2);
+}
 function LedgerChatPanel({
   t: t2,
+  identity: identity3,
+  online,
   sessions,
   fileUpload,
   modelDirectories,
@@ -124764,6 +125516,16 @@ function LedgerChatPanel({
 }) {
   const today = useToday();
   const records = useLiveQuery(() => db.tasks.toArray(), []) ?? [];
+  const teamRecords = useLiveQuery(() => getTeamDb().teamTasks.toArray(), []) ?? [];
+  const teamUsers = useLiveQuery(async () => {
+    const row = await getTeamDb().kv.get("users");
+    return row?.value ?? [];
+  }, []) ?? [];
+  const teamTaskTypes = useLiveQuery(async () => {
+    const row = await getTeamDb().kv.get("taskTypes");
+    return row?.value ?? [];
+  }, []) ?? [];
+  const teamRows = (0, import_react34.useMemo)(() => buildTeamRows(teamRecords, teamUsers, today), [teamRecords, teamUsers, today]);
   const [entries, setEntries] = (0, import_react34.useState)([]);
   const [running2, setRunning] = (0, import_react34.useState)(false);
   const [busy, setBusy] = (0, import_react34.useState)(false);
@@ -124771,6 +125533,7 @@ function LedgerChatPanel({
   const [notice, setNotice] = (0, import_react34.useState)(null);
   const [systemMessages, setSystemMessages] = (0, import_react34.useState)([]);
   const [plan, setPlan] = (0, import_react34.useState)(null);
+  const [planBusy, setPlanBusy] = (0, import_react34.useState)(false);
   const [pendingApproval, setPendingApproval] = (0, import_react34.useState)(null);
   const [activeSessionId, setActiveSessionId] = (0, import_react34.useState)(null);
   const [collapsed, setCollapsed] = (0, import_react34.useState)(() => readFlag(COLLAPSED_KEY));
@@ -124809,6 +125572,18 @@ function LedgerChatPanel({
   const voiceAbortRef = (0, import_react34.useRef)(null);
   const recordsRef = (0, import_react34.useRef)([]);
   recordsRef.current = records;
+  const teamRecordsRef = (0, import_react34.useRef)([]);
+  teamRecordsRef.current = teamRecords;
+  const teamUsersRef = (0, import_react34.useRef)([]);
+  teamUsersRef.current = teamUsers;
+  const teamTaskTypesRef = (0, import_react34.useRef)([]);
+  teamTaskTypesRef.current = teamTaskTypes;
+  const teamRowsRef = (0, import_react34.useRef)([]);
+  teamRowsRef.current = teamRows;
+  const identityRef = (0, import_react34.useRef)(identity3 ?? null);
+  identityRef.current = identity3 ?? null;
+  const onlineRef = (0, import_react34.useRef)(Boolean(online));
+  onlineRef.current = Boolean(online);
   const todayRef = (0, import_react34.useRef)(today);
   todayRef.current = today;
   const inputRef = (0, import_react34.useRef)(input);
@@ -125067,7 +125842,28 @@ function LedgerChatPanel({
       return;
     }
     if (parsed.actions.length === 0) return;
-    setPlan(planActions(parsed.actions, recordsRef.current, todayRef.current));
+    if (parsed.ledger === "team") {
+      const currentIdentity = identityRef.current;
+      if (!currentIdentity) {
+        appendSystem(t2("chat.teamLoginRequired"), true);
+        return;
+      }
+      if (!onlineRef.current) {
+        appendSystem(t2("team.offlineWrite"), true);
+        return;
+      }
+      const ctx = {
+        identity: currentIdentity,
+        online: onlineRef.current,
+        tasks: teamRecordsRef.current,
+        users: teamUsersRef.current,
+        taskTypes: teamTaskTypesRef.current,
+        today: todayRef.current
+      };
+      setPlan({ ledger: "team", plan: planTeamActions(parsed.actions, ctx) });
+      return;
+    }
+    setPlan({ ledger: "personal", plan: planActions(parsed.actions, recordsRef.current, todayRef.current) });
   }, [entries, running2, t2, appendSystem]);
   const messages = (0, import_react34.useMemo)(() => [...projectMessages(entries), ...systemMessages], [entries, systemMessages]);
   (0, import_react34.useEffect)(() => {
@@ -125370,8 +126166,36 @@ function LedgerChatPanel({
       }
       const derived = deriveAll(recordsRef.current, todayRef.current);
       snapshotSessionId = binding?.session?.sessionId ? String(binding.session.sessionId) : void 0;
-      const snapshot = buildLedgerSnapshot(derived, { userText: text3, sessionId: snapshotSessionId, today: todayRef.current });
-      const prompt = buildChatPrompt(text3 || t2("chat.attachmentOnly"), snapshot, todayRef.current);
+      const teamMention = TEAM_MENTION_RE.test(text3);
+      const personalMention = PERSONAL_MENTION_RE.test(text3);
+      const personalSummaryOnly = teamMention && !personalMention;
+      const teamSummaryOnly = personalMention && !teamMention;
+      const snapshot = buildLedgerSnapshot(derived, {
+        userText: text3,
+        sessionId: snapshotSessionId,
+        today: todayRef.current,
+        scope: "personal",
+        summaryOnly: personalSummaryOnly
+      });
+      const currentIdentity = identityRef.current;
+      let teamSnapshot;
+      if (currentIdentity) {
+        teamSnapshot = buildLedgerSnapshot(teamRowsRef.current, {
+          userText: text3,
+          sessionId: snapshotSessionId,
+          today: todayRef.current,
+          scope: "team",
+          summaryOnly: teamSummaryOnly
+        });
+      }
+      const teamContext = {
+        loggedIn: Boolean(currentIdentity),
+        online: onlineRef.current,
+        snapshot: teamSnapshot,
+        taskTypes: currentIdentity ? teamTaskTypesRef.current.map((item) => ({ code: item.code, name: item.name })) : [],
+        assignableUsers: currentIdentity ? teamUsersRef.current.filter((user) => user.status === "active" && user.role !== "system_admin").map((user) => user.name).slice(0, 30) : []
+      };
+      const prompt = buildChatPrompt(text3 || t2("chat.attachmentOnly"), snapshot, todayRef.current, teamContext);
       const skillMatch = /^\/([^\s/]+)/.exec(text3);
       const finalPrompt = skillMatch ? `/${skillMatch[1]} ${prompt}` : prompt;
       const parts = [
@@ -125443,13 +126267,61 @@ function LedgerChatPanel({
     writeFlag(HINT_KEY, true);
   };
   const confirmPlan = async () => {
-    if (!plan) return;
-    const result = await executePlan(plan);
-    setPlan(null);
-    if (result.ok) {
-      appendSystem(t2("chat.applied", { count: result.applied }));
-    } else {
-      appendSystem(t2(result.messageKey ?? "chat.rejected"), true);
+    if (!plan || planBusy) return;
+    setPlanBusy(true);
+    try {
+      if (plan.ledger === "personal") {
+        const result2 = await executePlan(plan.plan);
+        setPlan(null);
+        if (result2.ok) {
+          appendSystem(t2("chat.applied", { count: result2.applied }));
+        } else {
+          appendSystem(t2(result2.messageKey ?? "chat.rejected"), true);
+        }
+        return;
+      }
+      const currentIdentity = identityRef.current;
+      if (!currentIdentity) {
+        setPlan(null);
+        appendSystem(t2("chat.teamLoginRequired"), true);
+        return;
+      }
+      if (!onlineRef.current) {
+        setPlan(null);
+        appendSystem(t2("team.offlineWrite"), true);
+        return;
+      }
+      const ctx = {
+        identity: currentIdentity,
+        online: onlineRef.current,
+        tasks: teamRecordsRef.current,
+        users: teamUsersRef.current,
+        taskTypes: teamTaskTypesRef.current,
+        today: todayRef.current
+      };
+      const result = await executeTeamPlan(plan.plan, ctx);
+      setPlan(null);
+      if (result.ok) {
+        appendSystem(t2("chat.applied", { count: result.applied }));
+      } else if (result.applied > 0) {
+        const message = result.messageKey ? t2(result.messageKey) : t2("chat.teamExecuteFailed", { message: result.detail ?? "" });
+        appendSystem(t2("chat.teamPartial", { count: result.applied, message }), true);
+      } else if (result.messageKey) {
+        appendSystem(t2(result.messageKey), true);
+      } else {
+        appendSystem(t2("chat.teamExecuteFailed", { message: result.detail ?? "" }), true);
+      }
+    } catch (error2) {
+      setPlan(null);
+      if (plan.ledger === "team") {
+        appendSystem(t2("chat.teamExecuteFailed", {
+          message: error2 instanceof Error ? error2.message : String(error2)
+        }), true);
+      } else {
+        appendSystem(t2("chat.executeFailed"), true);
+      }
+    } finally {
+      setPlanBusy(false);
     }
   };
   const answerApproval = async (decision) => {
@@ -125523,7 +126395,8 @@ function LedgerChatPanel({
       )
     )
   );
-  const issueCount = plan ? plan.rows.reduce((sum3, row) => sum3 + row.issues.length, 0) : 0;
+  const planRows = plan ? plan.ledger === "personal" ? plan.plan.rows : plan.plan.rows : [];
+  const issueCount = planRows.reduce((sum3, row) => sum3 + row.issues.length, 0);
   const showVoice = voicePhase !== "idle" || Boolean(speechApi);
   const voiceLabel = voicePhase === "recording" ? t2("chat.voice.stop") : voicePhase === "transcribing" ? t2("chat.voice.transcribing") : t2("chat.voice.start");
   const head = import_react34.default.createElement(
@@ -125535,7 +126408,7 @@ function LedgerChatPanel({
     !collapsed && import_react34.default.createElement("button", {
       className: "tl-btn",
       onClick: () => void newSession(),
-      disabled: busy || running2 || voicePhase !== "idle"
+      disabled: busy || running2 || planBusy || voicePhase !== "idle"
     }, t2("chat.newSession")),
     import_react34.default.createElement("button", {
       className: "tl-btn",
@@ -125767,39 +126640,43 @@ function LedgerChatPanel({
         "div",
         { className: "tl-modal-head" },
         import_react34.default.createElement("b", null, t2("chat.confirmTitle")),
+        import_react34.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.ledger.${plan.ledger}`)),
         import_react34.default.createElement("span", { className: "tl-grow" }),
         import_react34.default.createElement(
           "span",
           { className: "tl-hint", style: { padding: 0 } },
-          t2("chat.actionCount", { count: plan.rows.length })
+          t2("chat.actionCount", { count: planRows.length })
         )
       ),
       import_react34.default.createElement(
         "div",
         { className: "tl-modal-body" },
-        plan.rows.map((row) => import_react34.default.createElement(
-          "div",
-          { key: row.index, className: "tl-plan-row" },
-          import_react34.default.createElement(
+        planRows.map((row) => {
+          const changes = plan.ledger === "team" ? describeTeamChanges(row, t2) : describeChanges(row, t2);
+          const actionLabel = plan.ledger === "team" && row.op === "delete" ? t2("chat.action.archive") : t2(`chat.action.${row.op}`);
+          const descendants = row.op === "delete" && row.deleteIds.length > row.ids.length ? t2(plan.ledger === "team" ? "chat.archiveDescendants" : "chat.descendants", {
+            count: row.deleteIds.length - row.ids.length
+          }) : null;
+          return import_react34.default.createElement(
             "div",
-            { className: "tl-plan-head" },
-            import_react34.default.createElement("span", { className: "tl-plan-badge" }, t2(`chat.action.${row.op}`)),
-            import_react34.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
-            row.op === "delete" && row.deleteIds.length > row.ids.length && import_react34.default.createElement(
-              "span",
-              { className: "tl-cell--warn" },
-              t2("chat.descendants", { count: row.deleteIds.length - row.ids.length })
-            )
-          ),
-          describeChanges(row, t2).map((change, index) => import_react34.default.createElement("div", {
-            key: index,
-            className: "tl-plan-change"
-          }, `${change.label}: ${change.from} \u2192 ${change.to}`)),
-          row.issues.map((issue, index) => import_react34.default.createElement("div", {
-            key: `i-${index}`,
-            className: "tl-plan-issue"
-          }, `${issue.field ? `[${t2(`columns.${issue.field}`)}] ` : ""}${t2(issue.messageKey, issue.params)}`))
-        ))
+            { key: row.index, className: "tl-plan-row" },
+            import_react34.default.createElement(
+              "div",
+              { className: "tl-plan-head" },
+              import_react34.default.createElement("span", { className: "tl-plan-badge" }, actionLabel),
+              import_react34.default.createElement("span", { className: "tl-plan-target" }, row.labels.join(" / ") || "\u2014"),
+              descendants && import_react34.default.createElement("span", { className: "tl-cell--warn" }, descendants)
+            ),
+            changes.map((change, index) => import_react34.default.createElement("div", {
+              key: index,
+              className: "tl-plan-change"
+            }, `${change.label}: ${change.from} \u2192 ${change.to}`)),
+            row.issues.map((issue2, index) => import_react34.default.createElement("div", {
+              key: `i-${index}`,
+              className: "tl-plan-issue"
+            }, `${issue2.field ? `[${t2(`columns.${issue2.field}`)}] ` : ""}${t2(issue2.messageKey, issue2.params)}`))
+          );
+        })
       ),
       import_react34.default.createElement(
         "div",
@@ -125809,10 +126686,16 @@ function LedgerChatPanel({
           { className: "tl-cell--error" },
           t2("chat.issueCount", { count: issueCount })
         ),
-        import_react34.default.createElement("button", { className: "tl-btn", onClick: () => setPlan(null) }, t2("common.cancel")),
+        import_react34.default.createElement("button", {
+          className: "tl-btn",
+          disabled: planBusy,
+          onClick: () => {
+            if (!planBusy) setPlan(null);
+          }
+        }, t2("common.cancel")),
         import_react34.default.createElement("button", {
           className: "tl-btn tl-btn--primary",
-          disabled: issueCount > 0,
+          disabled: issueCount > 0 || planBusy,
           onClick: () => void confirmPlan()
         }, t2("chat.confirmApply"))
       )
@@ -126134,6 +127017,8 @@ function WorkbenchRoot(props) {
       null,
       import_react36.default.createElement(LedgerChatPanel, {
         t: t2,
+        identity: identity3,
+        online,
         sessions: aiServices?.sessions,
         fileUpload: aiServices?.fileUpload,
         modelDirectories: aiServices?.modelDirectories,

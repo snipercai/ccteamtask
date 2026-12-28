@@ -101,14 +101,15 @@ flowchart TB
 | `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接（含语音、技能、模型目录注入桥接与就绪订阅、`uiSession` 审批交互） | 视图、i18n、logger |
 | `src/client/team/TeamRoot.tsx` | 启动加载（boot/app）、未登录打开本地 `u0` 库并进入工作台、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、WorkbenchRoot |
 | `src/client/team/views/LoginView.tsx` | 登录弹窗表单：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
-| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区（透传 `sessions`/`fileUpload`/`modelDirectories`/`uiSession`/`speech`/`skills`/`sessionHome` 到 `LedgerChatPanel`）；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签、用户管理与备份恢复，点击登录按钮才弹出 `LoginView` 弹窗；`system_admin` 在“用户管理”后看到“备份恢复” | 各视图、LoginView、ReminderBar、LedgerChatPanel |
+| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区（透传 `identity`/`online`/`sessions`/`fileUpload`/`modelDirectories`/`uiSession`/`speech`/`skills`/`sessionHome` 到 `LedgerChatPanel`）；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签、用户管理与备份恢复，点击登录按钮才弹出 `LoginView` 弹窗；`system_admin` 在“用户管理”后看到“备份恢复” | 各视图、LoginView、ReminderBar、LedgerChatPanel |
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：复用个人台账页的树形虚拟表格、列偏好/页面设置（含全局任务类型增删改与显示排序）、筛选、排序、行内编辑、完成弹窗、标签、批量归档、导入导出与日志；18 列映射团队 DTO，写操作经 `teamStore` API 并处理 409 | teamStore、perm、teamImport、useTeamTaskEdit、个人台账共享组件（FilterPanel/EditableCell/TagSelect/PageSettingsModal/CompleteTaskDialog/ResizeGuide/import/export）与 TaskDrawer |
-| `src/client/team/useTeamTaskEdit.ts` | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”补填实际完成与工时 | api、db、teamStore、CompleteTaskDialog |
+| `src/client/team/useTeamTaskEdit.ts` | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”补填实际完成与工时；从 `teamRows.ts` 复用 `TeamEditableRow` | api、db、teamStore、CompleteTaskDialog、teamRows |
+| `src/client/team/teamRows.ts` | 团队任务 DTO → 个人台账字段模型映射与派生字段（延期/叶子/负责人名），供团队台账、待办提醒、顶部提醒栏与台账助手快照/动作规划复用 | compute、db、teamStore、types |
 | `src/client/views/PageSettingsModal.tsx` | 页面设置弹窗（台账与待办提醒复用）：分类卡片布局（标题/副标题、显示设置滑块卡片、列设置卡片含冻结列与显示列计数、任务类型卡片）；类型列表支持上移/下移与恢复默认；可选 `typeManager` 为团队台账提供全局任务类型新增、行内编辑（编码+名称、保存/取消、Enter/Esc）与删除（权限提示、错误提示、确认）；可选 `topBarSettings` 在待办提醒页显示“顶部统计与提醒”配置区 | useTablePrefs、types、TopBarSettingsSection |
-| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `TeamLedgerView` 导出的 `buildTeamRows` 映射团队 DTO 与用户目录），按用户本地分类配置顺序渲染可见分区（内置四分类 + 自定义筛选分类，隐藏不渲染、全部隐藏空状态），工具栏提供“团队 / 本人”负责人范围单选筛选（状态提升至 `WorkbenchRoot`，默认团队=负责人为所有人，本人=负责人为当前登录用户，作用于全部分类并同步驱动顶部提醒栏统计）与独立“分类设置”入口；各分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），各分类表头支持按任务ID/负责人/计划完成/实际完成/延期/工时排序（默认计划完成升序、各分类独立），个人任务保持行内编辑、列偏好与页面设置；打开页面设置时传入 `topBarSettings` 显示顶部栏配置区 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、TeamLedgerView、PageSettingsModal、ReminderCategoryModal、reminderCategories、filter 等 |
+| `src/client/views/ReminderView.tsx` | 待办提醒：聚合个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks` 的叶子任务（复用 `teamRows.ts` 的 `buildTeamRows` 映射团队 DTO 与用户目录），按用户本地分类配置顺序渲染可见分区（内置四分类 + 自定义筛选分类，隐藏不渲染、全部隐藏空状态），工具栏提供“团队 / 本人”负责人范围单选筛选（状态提升至 `WorkbenchRoot`，默认团队=负责人为所有人，本人=负责人为当前登录用户，作用于全部分类并同步驱动顶部提醒栏统计）与独立“分类设置”入口；各分类表新增首列“任务来源”徽标区分团队台账与个人台账；团队任务复刻团队台账编辑（复用 `useTeamTaskEdit` 与团队 `TaskDrawer`，权限提示与离线只读），各分类表头支持按任务ID/负责人/计划完成/实际完成/延期/工时排序（默认计划完成升序、各分类独立），个人任务保持行内编辑、列偏好与页面设置；打开页面设置时传入 `topBarSettings` 显示顶部栏配置区 | db、teamStore、perm、useTeamTaskEdit、TaskDrawer、teamRows、PageSettingsModal、ReminderCategoryModal、reminderCategories、filter 等 |
 | `src/client/reminderCategories.ts` | 待办提醒分类配置模型与清洗：内置四分类默认配置、自定义分类（名称/显隐/筛选条件）、`sanitizeReminderCategories`（补齐缺失内置、丢弃非法或空规则自定义、保证 id 唯一） | filter |
 | `src/client/views/ReminderCategoryModal.tsx` | 待办提醒分类配置弹窗：草稿式管理内置分类改名/显隐/上移下移/恢复默认（不可删除），新增/编辑/删除自定义分类；自定义规则嵌入 `FilterPanel` 并实时统计叶子任务命中数，保存后一次性写入 `useTablePrefs` | filter、reminderCategories、FilterPanel、types |
-| `src/client/views/ReminderBar.tsx` | 顶部提醒栏：聚合个人库与团队缓存的叶子任务计算 16 项可选统计（按 `topBarConfig` 多选展示，并接收工作台传入的 `ownerScope` 与 `identity` 同步按“团队 / 本人”负责人范围统计）；按 `topBarConfig.groups` 渲染可配置提醒头与提示按钮；勾选状态使用 `dsh-ccteamtask:reminder-checks` v2 结构（兼容旧版按日/周迁移）并按按钮所选周期键自动重置 | db、teamStore、TeamLedgerView、store、reminderBarConfig、userStorage |
+| `src/client/views/ReminderBar.tsx` | 顶部提醒栏：聚合个人库与团队缓存的叶子任务计算 16 项可选统计（按 `topBarConfig` 多选展示，并接收工作台传入的 `ownerScope` 与 `identity` 同步按“团队 / 本人”负责人范围统计）；按 `topBarConfig.groups` 渲染可配置提醒头与提示按钮；勾选状态使用 `dsh-ccteamtask:reminder-checks` v2 结构（兼容旧版按日/周迁移）并按按钮所选周期键自动重置 | db、teamStore、teamRows、store、reminderBarConfig、userStorage |
 | `src/client/reminderBarConfig.ts` | 顶部统计与提醒配置模型：16 项统计清单、默认 3 项统计与 5 组/8 按钮默认配置、`resolveTopBarConfig` 清洗（保留统计项、提醒头与按钮的已配置顺序）、唯一 id 生成、`periodKeyFor` 日/周/月/季度/年度周期键 | i18n、compute |
 | `src/client/views/TopBarSettingsSection.tsx` | 内嵌页面设置弹窗的顶部栏配置区（紧凑单页布局）：标题栏右侧固定“恢复默认/保存顶部栏配置”，校验错误显示在其下；统计项以 4 列紧凑网格展示复选框多选与 ↑ ↓ 顺序调整；提醒头单列折叠列表（显示标题输入、字数、按钮数量与 ↑ ↓/删除，默认折叠，点击 ▸ 展开编辑按钮与新增按钮）；保存写入 `useTablePrefs.topBarConfig` | store、reminderBarConfig |
 | `src/client/team/teamImport.ts` | 团队导入行校验分析与逐行创建：负责人按用户目录匹配、父级先建、受角色/权限限制，失败返回已成功条数 | import、teamStore、perm |
@@ -128,8 +129,10 @@ flowchart TB
 | `src/client/taskHistory.ts` | 个人任务历史信息：按 `FIELD_ORDER`（除 `id/history`）对比字段差异、生成精简文案（`时间 修改 字段：旧→新`，空值显示「空」、超 12 字截断）、追加与解析（历史行/最新一条）；供行内编辑、抽屉、删除标签与对话助手复用 | types、import（`FIELD_ORDER`）、i18n |
 | `src/client/teamStore.ts` | 全量/增量同步、30s + focus 同步循环、写响应更新缓存、用户目录与全局任务类型缓存（`kv.taskTypes`）、任务类型新增/修改/删除 API 封装（`createTeamTaskType`/`updateTeamTaskType`/`deleteTeamTaskType`）、任务移动封装（`moveTeamTask` → `POST /api/v1/tasks/:id/move`）、API 包装、`kv.lastRev`、`kv.taskCacheVersion`（版本不匹配时强制全量刷新以清理旧数字任务 ID 缓存；整库恢复等服务端 rev 回退时自动全量重建缓存，`lastRev` 以服务端 rev 为准）；任务 ID 类型为字符串 | api、db |
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
-| `src/client/chat/context.ts` | 台账快照与提示词组装：全量摘要常驻（含今天/本周/下周计划完成口径与未完成数）、意图识别（字段/状态/延期/日期/列表/统计/修改）、相关任务详细行（≤3000 字符/20 行）、核心字段清单（≤3500 字符/60 行）、最近更新兜底（8 行）、条件匹配摘要、增量变化字段级（`new` 核心行 / `changed` 仅 `chg` / `deleted`，≤2000 字符）与缓存 `v2`（保存上次发送行用于计算变化字段；增量截断时未发送的新任务下一轮继续提示） | compute、dashboard、types、userStorage |
-| `src/client/views/ModelMenu.tsx` | 个人台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
+| `src/client/chat/context.ts` | 台账快照与提示词组装：全量摘要常驻（含今天/本周/下周计划完成口径与未完成数）、意图识别（字段/状态/延期/日期/列表/统计/修改）、相关任务详细行（≤3000 字符/20 行）、核心字段清单（≤3500 字符/60 行）、最近更新兜底（8 行）、条件匹配摘要、增量变化字段级（`new` 核心行 / `changed` 仅 `chg` / `deleted`，≤2000 字符）与缓存 `v2`（保存上次发送行用于计算变化字段；增量截断时未发送的新任务下一轮继续提示）；支持 `scope: personal/team` 隔离缓存键、`summaryOnly` 仅摘要模式（不读写缓存）与双台账提示词（`ledger` 字段、团队 assign/move/归档/权限/离线规则） | compute、dashboard、types、userStorage |
+| `src/client/chat/teamActions.ts` | 团队动作规划与执行：解析任务引用、归一化字段、校验长度/日期/工时/状态/已完成规则/任务ID唯一性/负责人可指派/上级防环/权限提示/无变化；生成确认计划；执行时按计划 `rev` 作为 `base_rev` 逐条调用 `teamStore` API，409 刷新缓存并停止，返回部分成功数量 | teamStore、perm、teamRows、compute、types |
+| `src/client/views/LedgerChatPanel.tsx` | 底部台账助手面板：读取个人库与团队缓存（`teamTasks`/`users`/`taskTypes`）生成双台账快照；按台账意图选择 `summaryOnly`；解析 `ledger-actions` 并按 `ledger` 路由到个人 `actions.ts` 或团队 `teamActions.ts`；确认弹窗展示台账来源、字段前后值、归档后代数与阻塞问题，执行期间禁用按钮 | chat/context、chat/protocol、chat/actions、chat/teamActions、teamRows、db、hooks |
+| `src/client/views/ModelMenu.tsx` | 台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
 | `src/client/views/MarkdownText.tsx` | 助手回复轻量安全 Markdown 渲染（标题、列表、引用、代码块、行内代码、表格、链接、分隔线），React 节点输出不使用 HTML 注入 | react |
 | `src/client/views/ChatIcons.tsx` | 助手输入卡片图标（附件加号、发送箭头、停止方块、麦克风） | react |
 | `src/client/views/`、`compute.ts`、`filter.ts`、`options.ts`、`store.ts`、`sync.ts`、`merge.ts`、`dashboard.ts`、`import.ts`、`export.ts`、`chat/`、`i18n.ts`、`logger.ts` 等 | 个人台账视图、计算、筛选、导入导出、GitLab 同步（按台账独立配置：个人双向同步；团队台账只读缓存映射后单向推送备份）、对话助手（提示词允许宿主工具查询外部信息、台账写入仍需动作块确认、订阅 `uiSession` 审批交互并显示活跃工具名）、日志等（保留） | 个人库、团队缓存库、宿主能力 |
@@ -166,6 +169,14 @@ flowchart TB
 - 任务新增持久化字段 `history`（多行文本）：行内编辑（`useTaskInlineEdit`）、完成补填弹窗、抽屉保存（`TaskLedgerView`/`ReminderView`）、删除标签联动（`TaskDetailDrawer.removeTag`）与对话助手确认修改（`chat/actions.ts`）写入成功后通过 `taskHistory.ts` 追加一条精简历史；个人台账表格新增只读列「历史信息」（`PERSONAL_COLUMN_IDS`，团队台账仍用 18 列 `COLUMN_IDS`），抽屉底部展示完整历史；`history` 纳入 `FIELD_ORDER` 随导入导出与个人 GitLab 同步传输，团队映射记录固定为空串。
 - “我的台账”Tab 页及 `MyLedgerView` 视图已移除；`taskExt` 表结构与既有本地数据保留（不迁移、不删除、永不上传），仅不再提供界面查看/编辑。
 
+### 5.4 台账助手（双台账）
+
+1. `LedgerChatPanel` 读取个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks`、`kv.users`、`kv.taskTypes`；个人行用 `deriveAll()`、团队行用 `teamRows.ts` 的 `buildTeamRows()` 生成，复用同一套快照裁剪逻辑。
+2. 发送前按用户文本判断显式台账：仅提到团队时个人快照 `summaryOnly`，仅提到个人时团队快照 `summaryOnly`，否则两边完整生成；未登录不生成团队快照，离线时团队快照标注只读；团队快照只附加任务类型与可指派用户姓名，不发送 Token 或用户敏感字段。
+3. 助手输出 `ledger-actions` 动作块：根对象 `ledger` 省略按 `personal`；`personal` 走 `chat/actions.ts` 的本地规划与事务执行；`team` 先检查登录/在线，再由 `chat/teamActions.ts` 生成确认计划（含 `base_rev`），确认后逐条调用 `teamStore` API；个人台账不直接触碰团队缓存，团队台账不直接写本地缓存。
+4. 团队确认弹窗显示台账来源、字段前后值、指派/移动目标与归档后代数量；阻塞问题存在或执行期间禁用确认；取消不产生写入。
+5. 团队执行遇到 409 时使用响应任务刷新缓存并中止，提示用户重试；多动作逐条执行，失败时返回已成功数量，由面板提示部分成功；归档子树后代缓存由后续增量同步清理，与团队批量归档一致。
+
 ## 6. 本地存储架构
 
 前端持久化全部位于 DSH 家目录：`$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`）。浏览器 IndexedDB 与 localStorage 不再作为持久化介质；旧数据不读取、不迁移、不删除。
@@ -185,6 +196,7 @@ flowchart TB
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 
 - 团队缓存 `kv` 键：`lastRev`、`taskCacheVersion`（当前 `2`）、`users`、`usersFetchedAt`、`me`。
+- 台账助手快照缓存：个人键 `dsh-ccteamtask:chat-snapshot:<sessionId>`，团队键 `dsh-ccteamtask:chat-snapshot-team:<sessionId>`；均按 `userId` 隔离，`clearSnapshotCache()` 同时清理两边。
 - `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；随“我的台账”Tab 页移除不再提供界面读写，仅保留以兼容既有本地缓存文件，永不上传。
 - `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录时打开保留命名空间 `u0`，个人台账与偏好写入 `:u0` 键，不读写任何真实用户数据。
 - 切换用户时先关闭旧用户内存库再加载新用户文件，不删除旧用户文件；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。
@@ -216,5 +228,5 @@ flowchart TB
 - [`development-guide.md`](development-guide.md) — 前端开发指南
 - [`test-plan.md`](test-plan.md) — 前端测试计划
 - [`deployment-guide.md`](deployment-guide.md) — 前端插件部署与 npm 发布指南
-- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0009`）
+- [`decisions/README.md`](decisions/README.md) — 前端模块技术决策记录索引（`0001`–`0010`）
 - [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) — 后端模块设计概览

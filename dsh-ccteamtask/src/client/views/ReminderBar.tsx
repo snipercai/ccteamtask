@@ -5,7 +5,7 @@ import { useLiveQuery, useToday } from '../hooks';
 import type { Translate } from '../i18n';
 import { scopedGetItem, scopedSetItem } from '../userStorage';
 import { useTablePrefs } from '../store';
-import { buildTeamRows } from '../team/views/TeamLedgerView';
+import { buildTeamRows } from '../team/teamRows';
 import type { UserSummary } from '../teamStore';
 import type { Identity } from '../auth/tokenStore';
 import {

@@ -112,6 +112,19 @@ export function planActions(actions: readonly LedgerAction[], records: readonly 
 
   actions.forEach((action, index) => {
     const issues: PlanIssue[] = [];
+    if (action.op === 'assign' || action.op === 'move') {
+      rows.push({
+        index,
+        op: action.op,
+        ids: [],
+        labels: [],
+        before: [],
+        after: [],
+        deleteIds: [],
+        issues: [{ messageKey: 'chat.invalidAction' }],
+      });
+      return;
+    }
     if (action.op === 'create') {
       const record = materializeCreate(action.task, working, today);
       const problems = validateTask(record, working).map(toPlanIssue);
@@ -202,7 +215,7 @@ export interface ExecuteResult {
 /** 计划无阻塞问题时，在一个事务中执行；任一条失败整批回滚。 */
 export async function executePlan(plan: PlanResult): Promise<ExecuteResult> {
   if (plan.rows.length === 0) return { ok: false, applied: 0, messageKey: 'chat.rejected' };
-  if (plan.rows.some(row => row.issues.length > 0)) {
+  if (plan.rows.some(row => row.issues.length > 0 || row.op === 'assign' || row.op === 'move')) {
     return { ok: false, applied: 0, messageKey: 'chat.rejected' };
   }
 

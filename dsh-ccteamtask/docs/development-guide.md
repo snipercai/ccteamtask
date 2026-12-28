@@ -4,7 +4,7 @@
 
 本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、实现现状、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
 
-**当前状态（2026-12-25）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码与任务移动已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`npm pack --dry-run` 打包清单校验通过；`api-types.ts` 已由最新 OpenAPI 重新生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
+**当前状态（2026-12-28）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码、任务移动与台账助手团队台账操作已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由最新 OpenAPI 重新生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
 
@@ -39,16 +39,18 @@
 | `src/client/teamStore.ts` | 新增 | 同步、缓存写入、API 包装（含任务移动 `moveTeamTask`）、KV、`taskExt` |
 | `src/client/team/TeamRoot.tsx` | 新增 | 启动门禁、登录、`GET /me` 校验、401/退出处理、离线降级、切换用户重挂载 |
 | `src/client/team/perm.ts`、`teamStyles.ts` | 新增 | 前端按钮权限提示；团队视图样式（`--dsw-alias-*` token） |
-| `src/client/team/useTeamTaskEdit.ts` | 新增 | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存、完成弹窗提交；团队台账与待办提醒共用 |
+| `src/client/team/useTeamTaskEdit.ts` | 新增 | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存、完成弹窗提交；团队台账与待办提醒共用；`TeamEditableRow` 从 `teamRows.ts` 复用 |
+| `src/client/team/teamRows.ts` | 新增 | 团队 DTO → 个人台账字段模型映射（`buildTeamRows`/`TeamEditableRow`），供团队台账、待办提醒、顶部提醒栏与台账助手复用 |
+| `src/client/chat/teamActions.ts` | 新增 | 台账助手团队动作规划与执行：引用解析、字段/权限/防环/已完成校验、确认计划、按计划 `rev` 调用 `teamStore` API 并处理 409 与部分成功 |
 | `src/client/team/views/` | 新增 | `LoginView`、`TeamLedgerView`（复刻个人台账页功能并映射团队 DTO）、`TaskDrawer`（新增抽屉复刻个人新增抽屉；编辑抽屉支持修改上级任务移动；含 `HistoryPanel`）、`AssignModal`、`ArchiveView`（合并团队与个人归档任务、任务来源列、恢复/历史/彻底删除）、`UsersAdminView` |
 | `src/client/team/teamImport.ts` | 新增 | 团队导入分析器与逐行 `POST /tasks` 创建（父级先建、负责人匹配、权限行校验、失败返回已成功条数） |
-| 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、聊天助手等保持原有功能与交互；聊天助手提示词允许使用宿主工具查询外部网页/GitHub，台账写入仍走确认动作块，审批交互通过可选 `uiSession` 桥接（见模块决策 `dsh-ccteamtask-0006`）；`views/CompactHScroll.tsx` 为待办提醒、团队台账与个人台账共用的横向短滚动条容器 |
+| 其余原 `src/client/` 文件与 `views/` | 沿用 | 个人台账、看板、提醒、同步、台账助手等保持原有功能与交互；台账助手提示词允许使用宿主工具查询外部网页/GitHub，台账写入仍走确认动作块，审批交互通过可选 `uiSession` 桥接（见模块决策 `dsh-ccteamtask-0006`）；台账助手已扩展团队台账查询与任务操作（见模块决策 `dsh-ccteamtask-0010`）；`views/CompactHScroll.tsx` 为待办提醒、团队台账与个人台账共用的横向短滚动条容器 |
 
 ## 4. 本地存储与配置
 
 - 前端全部持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件；浏览器 IndexedDB 与 localStorage 不再作为持久化介质。
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
-- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。
+- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。台账助手快照缓存分个人键 `dsh-ccteamtask:chat-snapshot:<sessionId>` 与团队键 `dsh-ccteamtask:chat-snapshot-team:<sessionId>`，清理时同时移除两边。
 - 两库 JSON 文件（均按 `userId` 隔离）：
   - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）、`sync`（个人台账 GitLab 同步基准）与 `archive`（`ArchivedPersonalTask { task, archivedAt, archiveBatch }`，本地归档任务，不参与 GitLab 同步）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存，主键为字符串任务 ID）、`kv`（`lastRev`、`taskCacheVersion`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，仅保留兼容既有文件、界面不再展示，永不上传；旧数字键不迁移不删除）。
@@ -63,7 +65,7 @@
 | 安装依赖 | `npm install --legacy-peer-deps` | `dsh-ccteamtask/` | 已验证 |
 | 构建插件 | `node build.mjs` → `lib/client.js`（构建产物提交） | `dsh-ccteamtask/` | 已验证（构建通过） |
 | 生成 API 类型 | 后端启动后 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`（或传入导出的 openapi.json 文件） | `dsh-ccteamtask/` | 已验证 |
-| 打包清单校验 | `npm pack --dry-run`（当前 22 个文件，含 `docs/` 下 14 篇文档与决策记录，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
+| 打包清单校验 | `npm pack --dry-run`（当前 27 个文件，含 `docs/` 下 19 篇文档与决策记录，不含 `node_modules`） | `dsh-ccteamtask/` | 已验证 |
 | 前端自动化单测 | 无测试框架配置 | — | 未配置 |
 | 插件安装调试 | 按[部署与 npm 发布指南](deployment-guide.md)独立安装 | — | 待执行（本机 DSH profile 未被修改，本机未检测到 `dsh` 命令） |
 | 界面手工验收 | 按[前端测试计划](test-plan.md)逐项验收 | DSH 宿主 | 未执行 |
@@ -92,6 +94,7 @@
 - **宿主存储路由**：所有持久化必须经 `hostStorage.ts` 调用 `/api/dsh-ccteamtask/storage`；不要在客户端直接使用 `localStorage`/`indexedDB`，也不要绕过路由直接拼文件路径。
 - **`taskExt` 永不上传**：“我的台账”Tab 已移除，`taskExt` 仅保留既有本地数据以兼容缓存文件，不清理、不上传；个人库数据同样不上传。
 - **权限仅做按钮提示**：`team/perm.ts` 只按服务端同口径计算按钮显隐，真实授权以服务端 `ccteamtask/app/permissions.py` 为准，不要在前端把提示当安全边界。
+- **台账助手团队动作**：动作块必须显式 `ledger:"team"`；团队负责人只走 `assign`、上级只走 `move`、`delete` 表示归档；确认前由 `chat/teamActions.ts` 校验，确认后经 `teamStore` API 执行，禁止直接改团队缓存；执行使用计划阶段 `rev` 作为 `base_rev`，409 刷新缓存并停止，不自动合并；多动作逐条执行并如实提示部分成功；未登录/离线禁止团队写操作；快照提示词只发必要字段与用户姓名，不得发送 Token 或用户敏感字段。
 - **插件 id 与构建产物**：`dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；槽位注册 id 为 `ccteamtask`。修改源码后必须重新执行 `node build.mjs` 并提交 `lib/client.js`。
 - **渲染安全与文案**：不使用 `dangerouslySetInnerHTML`；界面文案走 i18n，中英文词典保持一致；`locale/*.json` 的 `meta.detail` 指向根目录 `docs/ccteamtask设计方案V1.5.md`，移动文档时需同步更新。
 - **API 类型同步**：后端请求模型变化后，在后端运行状态下重新执行 `npx openapi-typescript http://localhost:8000/openapi.json -o src/client/api-types.ts`，不要手写共享类型。
@@ -111,6 +114,7 @@
 | 团队台账与个人台账的列/筛选/编辑关系？ | 团队台账复刻个人台账页功能：18 列映射团队 DTO，共用 `useTablePrefs` 列偏好/页面设置与筛选/编辑组件；筛选使用独立键 `dsh-ccteamtask:team-filter`。团队工时为服务端存储值，负责人只读经指派变更，上级任务在编辑抽屉通过 `/move` 移动，勾选批量操作为批量归档（软删除），详见模块决策 `dsh-ccteamtask-0001` |
 | 团队任务如何修改上级或移动？ | 在团队任务编辑抽屉中修改“上级任务”并保存：选择新上级后自动按新上级同步任务类型并重算任务 ID 输入框建议值（选根保留当前类型按根规则重算，仍可手动修改）；若上级变化先调用 `moveTeamTask`（`POST /api/v1/tasks/:id/move`，`parent_id=null` 为根）再以新 `base_rev` 调用 PATCH 保存其余字段；候选项排除自身与后代并按 `canCreateChildHint` 过滤，根选项仅在 `canCreateRootHint` 或当前已是根任务时显示；移动不自动改任务 ID、不级联子任务 ID，权限/防环/已归档校验与审计均由服务端完成 |
 | 团队任务类型如何管理？ | 后端全局元数据表 `task_types`，`GET /api/v1/task-types` 同步到团队 `kv.taskTypes`；团队台账“页面设置”（分类卡片布局：显示设置/列设置/任务类型）支持类型显示排序与新增、行内编辑、删除（仅 `system_admin`/`task_admin`，`task_owner` 只读）；修改编码被未归档任务引用/重复或删除仍被引用返回 409 提示引用数；团队新增任务抽屉只从全局列表选择，不提供类型管理；个人台账本地类型目录独立不变 |
+| 台账助手能否操作团队台账？ | 可以。同一助手支持查询/统计团队台账并确认执行创建、字段修改、批量修改、指派负责人、移动上级、归档（软删除）；团队动作带 `ledger:"team"`，确认后经 `teamStore` 服务端 API 执行并受权限/409 校验；需登录且在线，离线只读；恢复/彻底删除、任务类型与用户管理不在助手范围；详见模块决策 `dsh-ccteamtask-0010` |
 | 待办提醒的数据范围与任务来源？ | 待办提醒同时读取个人库 `db.tasks` 与团队缓存 `getTeamDb().teamTasks`（经 `TeamLedgerView` 导出的 `buildTeamRows` 映射并关联用户目录显示负责人名），按同一叶子/时间口径聚合；四个分类表新增首列“任务来源”（默认显示，复用提醒页 `reminder.*` 列偏好与页面设置），团队任务使用品牌色徽标、个人任务使用中性色徽标；未登录或团队缓存为空时仅展示个人任务 |
 | 待办提醒中团队任务如何编辑？ | 复刻团队台账页：团队行复用 `useTeamTaskEdit`（行内编辑校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”弹窗补填实际完成与工时）与团队 `TaskDrawer`（任务名称旁 “＋/✎” 新增子任务或编辑，保留历史/指派/归档入口）；权限由 `team/perm.ts` 提示（`canModifyHint`/`canCreateChildHint`），无权限或离线只读并显示离线只读提示，离线时新增子任务按钮禁用；写操作仍统一走服务端 API，不在本地改写团队缓存 |
 | 待办提醒分类如何配置？ | 提醒页工具栏独立“分类设置”打开 `ReminderCategoryModal`：内置四分类可改名/显隐/上移下移/恢复默认（不可删除，规则固定）；自定义分类复用 `FilterPanel` 高级筛选条件，仅命中个人与团队叶子任务且可重复命中；弹窗内为草稿式编辑，保存后写入按用户隔离的 `dsh-ccteamtask:table-prefs:u<userId>`（`reminderCategories` 字段，经 `sanitizeReminderCategories` 兜底），仅本地生效、不参与同步、不改后端 |
@@ -157,6 +161,7 @@
 | 2026-12-25 | 团队任务移动：`teamStore` 新增 `moveTeamTask`（`POST /api/v1/tasks/:id/move`）；`TaskDrawer` 编辑模式上级任务改为可选（排除自身/后代与无权限上级，当前上级保留，根选项按可建根或当前为根显示），保存时若上级变化先移动再 PATCH 其余字段，不自动改任务 ID；`api-types.ts` 由 OpenAPI 重新生成（新增 `TaskMoveBody` 与 `/move`）；任务历史 `parent_id` 显示为「上级任务」 |
 | 2026-12-25 | 编辑抽屉切换上级自动同步：`TaskDrawer` 编辑模式上级下拉变更时，按所选新上级的 `taskType` 同步任务类型，并用 `suggestTeamTaskId(新类型, 新上级ID, tasks, 当前任务ID)` 重算任务 ID 输入框建议值；选择“无（根任务）”时保留当前任务类型并按根任务规则重算任务 ID；仅更新表单草稿，仍可手动修改后保存 |
 | 2026-12-25 | 编辑抽屉保存结果处理：`TaskDrawer` 编辑模式保存修改成功后调用 `onClose()` 关闭抽屉；保存失败（校验/权限/父任务异常/409 冲突/服务不可用）不关闭抽屉并展示错误或冲突提示，保留草稿 |
+| 2026-12-28 | 台账助手扩展团队台账：动作块支持 `ledger` 字段与团队 `assign`/`move`；新增 `chat/teamActions.ts`（规划/校验/逐条执行、计划 `rev`、409 刷新停止、部分成功）；快照缓存分个人/团队键并支持 `summaryOnly` 意图裁剪；提取 `team/teamRows.ts`；面板确认弹窗显示台账来源/归档后代/指派移动变化；更新隐私提示、设计文档例外说明与模块决策 `dsh-ccteamtask-0010` |
 | 2026-12-24 | 备份恢复页布局与反馈优化：`BackupAdminView` 改为“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片，共用操作记录移至两场景之后；备份列表、操作记录、GitLab 历史备份使用固定表格布局百分比列宽与 `tm-list-scroll` 限高滚动（表头吸顶）；顶部工具栏与反馈区固定，操作结果使用 `tm-alert` 醒目提示条（成功淡绿、错误红、预览中性）且跨场景可见；页面挂载时按本地已保存的完整 GitLab 配置自动静默刷新一次历史备份（`useEffect` 仅执行一次，配置不完整静默跳过） |
 | 2026-12-24 | 个人台账助手迭代：修复模型无法选择（`index.ts` 新增 `modelDirectories` 注入桥接与就绪订阅，`LedgerChatPanel` 在服务就绪/会话恢复后补绑模型目录）；新增 `views/ModelMenu.tsx` 对齐 DSH 原生模型菜单（根菜单、提供方分组、搜索、推理等级、刷新/加载/失败重试、选中态与失败提示），扩展 `chat/model.ts` 搜索/分组/推理档位投影；`LedgerChatPanel.tsx` 改为原生对话框风格（圆角输入卡片、附件/语音/模型/圆形发送停止按钮、自适应输入框、用户气泡、`MarkdownText.tsx` 安全 Markdown 渲染、原生审批卡片与技能菜单），`styles.ts` 与中英文词典同步更新 |
 | 2026-12-24 | 个人台账助手提示词与快照裁剪：`chat/context.ts` 取消默认全量明细与每 6 轮全量重发，改为全量摘要（新增今天/本周/下周计划完成口径）+ 按意图选择相关任务详细行（≤3000 字符/20 行）或核心字段清单（≤3500 字符/60 行）+ 统计类条件匹配摘要 + 模糊问题最近更新 8 行；增量仅发送新任务核心行、变化字段 `chg` 与删除任务ID（≤2000 字符）；截断时提示匹配/总数并约束批量操作先缩小范围；快照缓存升级 `v2`（见 `dsh-ccteamtask-0009`） |

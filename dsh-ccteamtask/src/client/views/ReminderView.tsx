@@ -12,7 +12,7 @@ import { useTablePrefs } from '../store';
 import type { TaskTypeSummary, UserSummary } from '../teamStore';
 import { canCreateChildHint, canModifyHint } from '../team/perm';
 import { useTeamTaskEdit, type TeamEditableRow } from '../team/useTeamTaskEdit';
-import { buildTeamRows } from '../team/views/TeamLedgerView';
+import { buildTeamRows } from '../team/teamRows';
 import { TaskDrawer } from '../team/views/TaskDrawer';
 import { splitTaskTags, statusTone, taskTypeCode, taskTypeLabel, TASK_STATUSES, type TaskDerived, type TaskTypeOption } from '../types';
 import { PageSettingsModal } from './PageSettingsModal';

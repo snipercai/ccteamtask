@@ -238,3 +238,78 @@ class MigrationPreviewBody(ApiModel):
 
 class MigrationRestoreBody(MigrationPreviewBody):
     commit_id: str | None = Field(default=None, max_length=100)
+
+
+class HelpUpdate(ApiModel):
+    title: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=200000)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("帮助文档标题不能为空")
+        return value
+
+    @field_validator("content")
+    @classmethod
+    def _content(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("帮助文档内容不能为空")
+        return value
+
+
+class FeedbackCreate(ApiModel):
+    title: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("反馈标题不能为空")
+        return value
+
+    @field_validator("content")
+    @classmethod
+    def _content(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("反馈内容不能为空")
+        return value
+
+
+class FeedbackUpdate(ApiModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    content: str | None = Field(default=None, min_length=1, max_length=5000)
+
+    @field_validator("title", "content", mode="before")
+    @classmethod
+    def _reject_null(cls, value):
+        if value is None:
+            raise ValueError("字段不能为 null")
+        return value
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("反馈标题不能为空")
+        return value
+
+    @field_validator("content")
+    @classmethod
+    def _content(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("反馈内容不能为空")
+        return value
+
+    @model_validator(mode="after")
+    def _require_field(self):
+        if self.title is None and self.content is None:
+            raise ValueError("至少提供 title 或 content")
+        return self

@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-29）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、任务移动 `/tasks/{id}/move`、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 119 项 pytest 测试已落地并通过（含 SQLite 连接跨线程使用回归）；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-29）**：M0–M3 后端代码、迁移脚本（`001`–`005`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、任务移动 `/tasks/{id}/move`、帮助文档与反馈留言接口、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 128 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -40,7 +40,7 @@ flowchart TB
   end
 
   subgraph DATA["数据层"]
-    SQLITE[("SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log / task_types")]
+    SQLITE[("SQLite 单文件 ccteamtask/data/ccteamtask.db（WAL）<br/>meta / users / tasks / audit_log / task_types / help_document / feedback")]
   end
 
   UI -->|HTTPS + Authorization: Bearer| RP
@@ -67,7 +67,7 @@ flowchart TB
 1. 进程启动：`python -m app`（`app/__main__.py`）读取配置 `HOST`/`PORT` 并启动 uvicorn；或 `uvicorn app.main:app`。
 2. 导入 `app.config` 时加载 `ccteamtask/.env`（进程环境变量优先），读取 `HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`、`BACKUP_ENABLED`、`BACKUP_TIME`、`BACKUP_DIR`。
 3. FastAPI `lifespan` 启动阶段调用 `db.init_db()`：连接 `DB_PATH`，读取 `PRAGMA user_version`，按数字前缀升序执行未应用的 `app/migrations/NNN_*.sql`，每个脚本在事务内执行并更新 `user_version`。
-4. `create_app()` 注册 CORS 中间件、统一异常处理器（`ApiError`、`RequestValidationError`、Starlette HTTPException）、`/health` 与六个路由模块（`me`、`users`、`audit`、`tasks`、`archive`、`backups`）。
+4. `create_app()` 注册 CORS 中间件、统一异常处理器（`ApiError`、`RequestValidationError`、Starlette HTTPException）、`/health` 与全部路由模块（`me`、`users`、`audit`、`tasks`、`task_types`、`archive`、`backups`、`migrations`、`help`、`feedback`）。
 5. 每个 API 请求通过依赖 `get_db` 创建独立 `sqlite3` 连接（启用 WAL 等 PRAGMA、`check_same_thread=False`），请求结束关闭连接；路由使用同步 `def`，由 FastAPI 放入线程池执行。同步依赖进入/退出与路由可能落在不同 AnyIO 线程，连接按请求独占、顺序使用，因此关闭线程检查是安全的。
 6. 当 `BACKUP_ENABLED=true` 时，`lifespan` 启动 `backup_scheduler.run()` 后台任务，按服务器本地时间每日触发自动备份；关闭应用时取消该任务。自动备份只记录到备份目录操作文件，不修改业务数据库或递增 `rev`。
 
@@ -96,6 +96,10 @@ flowchart TB
 | `app/services/task_type_service.py` | 任务类型 DTO、列表、新增/删除、未归档引用保护、rev 与审计 | db、permissions、models、audit_service |
 | `app/routes/archive.py` | `GET /api/v1/archive` 归档列表、`DELETE /api/v1/archive/{task_id}` 归档任务彻底删除 | auth、models、task_service |
 | `app/routes/backups.py` | `/api/v1/admin/backups*` 备份列表、手工备份、离线上传、整库恢复、操作记录；上传与恢复接口使用短连接认证 | auth、models、backup_service、backup_scheduler |
+| `app/routes/help.py` | `GET /api/v1/help` 全局帮助文档查询、`PATCH /api/v1/admin/help` 系统管理员保存 | auth、models、help_service |
+| `app/routes/feedback.py` | `GET/POST /api/v1/feedback`、`PATCH /api/v1/feedback/{id}`、`POST /api/v1/feedback/{id}/close|reopen`、`DELETE /api/v1/feedback/{id}` | auth、models、feedback_service |
+| `app/services/help_service.py` | 帮助文档 DTO、读取、upsert 保存、无变化跳过、rev 与审计 | db、permissions、models、audit_service |
+| `app/services/feedback_service.py` | 反馈 DTO、分页/条件检索（LIKE 转义）、创建、作者编辑、管理员关闭/重开/软删除、rev 与审计 | db、permissions、models、audit_service |
 | `app/services/backup_service.py` | SQLite 在线备份、备份文件列表与校验、暂存迁移、安全恢复与操作记录 `operations.jsonl`；向迁移恢复提供 `create_safety_backup`/`append_operation` 与操作互斥锁 | config、db、maintenance、errors |
 | `app/routes/migrations.py` | `/api/v1/admin/migrations/export`、`preview`、`restore`：管理员导出业务快照、校验预览与恢复；恢复接口使用短连接认证 | auth、models、migration_service |
 | `app/services/migration_service.py` | 团队业务快照导出（排除 Token 凭据）、结构/校验和/引用校验、恢复计划预览、完全覆盖/合并/选择覆盖执行（用户同名保留 Token、任务归档墓碑、新全局 rev、审计映射）、安全备份与操作记录 | backup_service、db、maintenance、task_ids |
@@ -207,9 +211,15 @@ HTTP 写请求
 - **离线快照**：前端可读取本地导出的迁移快照 JSON（裸快照或 `{"snapshot": 快照}`），经现有 `preview`/`restore` 接口提交，无需连接 GitLab；快照校验、恢复计划、安全备份与操作记录逻辑与 GitLab 快照一致。
 - **模式**：完全覆盖（全部域替换）、合并导入（已存在跳过、缺失新增、审计按指纹去重追加、不删除本机）、选择覆盖（按 `users`/`tasks`/`audit` 数据域勾选，任务域包含任务类型）。
 
+### 6.8 帮助与反馈
+
+- **帮助文档**：`help_document` 单行表（`id=1`）保存全局文档；`GET /api/v1/help` 返回 `{"help": ... | null}`；`PATCH /api/v1/admin/help` 仅 `system_admin`，同事务完成权限校验、upsert、`rev` 自增与 `help.update` 审计（仅记录标题变化与内容长度变化，不保存整篇 Markdown）；无变化不写审计/不增 `rev`。
+- **反馈留言**：`feedback` 表保存标题、正文、`open/closed` 状态、作者 id/姓名快照、时间与软删除字段；`GET /api/v1/feedback` 支持分页、关键字/提出人/UTC 日期范围/状态筛选并按 `created_at DESC, id DESC` 排序，LIKE 模式转义 `%`/`_`/`\`；作者可 `PATCH` 自己的未删除留言（已关闭仍可修改正文/标题，状态不变）；仅 `system_admin` 可关闭、重新打开、软删除；所有写操作同事务完成权限、修改、`rev` 与审计；无变化/重复状态操作直接返回。
+- **迁移与范围**：`005_help_feedback.sql` 建表、索引并重建 `audit_log` 扩展实体类型 `help`/`feedback`；帮助/反馈不进入 GitLab 迁移快照，整库备份自动包含。
+
 ## 7. 存储与部署架构
 
-- SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log`/`task_types` 五表；表结构与索引见 [`database-design.md`](database-design.md)。
+- SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL），`meta`/`users`/`tasks`/`audit_log`/`task_types`/`help_document`/`feedback` 七表；表结构与索引见 [`database-design.md`](database-design.md)。
 - 迁移：`app/migrations/NNN_*.sql` 只追加，启动自动执行，`PRAGMA user_version` 记录版本。
 - 部署：单进程单副本 uvicorn；支持本地（Linux/Windows）、Docker、Kubernetes 三种部署载体；生产由反向代理或 Ingress 终结 TLS 并转发 `Authorization` 头；数据库位于本地磁盘或 `ReadWriteOnce` 持久卷；默认备份目录位于数据库同级的 `backup/`（同一持久卷），也可用 `BACKUP_DIR` 指向授权备份目录；在线备份恢复 API 与自动调度见 6.6（部署详见 [`deployment-guide.md`](deployment-guide.md)，决策见 [`decisions/0001-deployment-offline-release.md`](decisions/0001-deployment-offline-release.md)）。
 - 不引入依赖编排系统的多副本/水平扩容架构、Redis、消息队列、微服务、多节点高可用；Docker/K8s 仅作单进程单副本部署载体，不得多副本共享同一 SQLite 文件；无独立前端服务或中转服务。

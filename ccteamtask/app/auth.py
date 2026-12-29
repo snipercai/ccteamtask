@@ -89,3 +89,9 @@ def require_task_type_manager(user: sqlite3.Row = Depends(get_current_user)) -> 
     if not permissions.can_manage_task_types(user):
         raise ApiError(403, "forbidden", "需要系统管理员或任务管理员权限")
     return user
+
+
+def require_feedback_admin(user: sqlite3.Row = Depends(get_current_user)) -> sqlite3.Row:
+    if not permissions.can_manage_feedback(user):
+        raise ApiError(403, "forbidden", "需要系统管理员权限")
+    return user

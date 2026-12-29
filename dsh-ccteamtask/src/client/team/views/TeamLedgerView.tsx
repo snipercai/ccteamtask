@@ -10,6 +10,7 @@ import { countValidConditions, evaluateFilter, loadFilter, saveFilter, type Filt
 import { useLiveQuery, useOptionsVersion, useToday } from '../../hooks';
 import type { Translate } from '../../i18n';
 import { log } from '../../logger';
+import { displayUserName } from '../../userDisplay';
 import { allTaskTags, getTaskTypeOrder, orderTaskTypes, saveTaskTypeOrder } from '../../options';
 import { useTablePrefs } from '../../store';
 import {
@@ -843,7 +844,7 @@ export function TeamLedgerView({ t, identity, online }: Props) {
             </span>
           )}
           <div className="tl-grow" />
-          <span className="tm-muted">共 {records.length} 个任务 · 当前用户 {identity.name}</span>
+          <span className="tm-muted">共 {records.length} 个任务 · 当前用户 {displayUserName(identity.name, identity.role)}</span>
           <button
             className={'tl-btn' + (showPageSettings ? ' tl-btn--active' : '')}
             onClick={() => setShowPageSettings(v => !v)}

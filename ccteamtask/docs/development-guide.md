@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask/` 的开发环境、实际结构、运行方式、API 速查与调试约定，适用于后端开发人员与 AI。
 
-**当前状态（2026-12-29）**：M0–M3 后端代码与测试已实现；`pytest -q` 119 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、任务移动、备份恢复/离线上传/清理、GitLab 数据迁移快照与离线快照、归档任务彻底删除与 SQLite 连接跨线程使用回归测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理与迁移快照导出/校验预览/恢复已实现，生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.12.4（`pyproject.toml` 声明 `requires-python >= 3.12`）。
+**当前状态（2026-12-29）**：M0–M3 后端代码、帮助文档与反馈留言接口及测试已实现；`pytest -q` 128 passed（含真实 uvicorn HTTP 冒烟、统一任务 ID 迁移、任务移动、备份恢复/离线上传/清理、GitLab 数据迁移快照与离线快照、归档任务彻底删除、帮助/反馈与 SQLite 连接跨线程使用回归测试）；生产环境定时自动备份与真实 GitLab 仓库联调尚未实操。实际开发环境 Python 3.12.4（`pyproject.toml` 声明 `requires-python >= 3.12`）。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖后端模块。
 
@@ -52,7 +52,7 @@
 | 删除管理员（软删除，供重建） | `.\.venv\Scripts\python.exe -m app.cli delete-admin --name <名字>` 后再执行 `init-admin --name <名字>` | `ccteamtask/` | 已验证（旧 Token 失效，任务与审计保留，可重新初始化） |
 | 启动后端 | `.\.venv\Scripts\python.exe -m app`（读取 `.env` 的 HOST/PORT 等）；或 `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 0.0.0.0 --port 8000` | `ccteamtask/` | 已验证（真实 `python -m app` 冒烟） |
 | 健康检查 | `GET /health` → `{"status":"ok"}` | — | 已验证 |
-| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：119 passed |
+| 运行全部测试 | `.\.venv\Scripts\python.exe -m pytest -q` | `ccteamtask/` | 已验证：128 passed |
 
 ## 6. 实际 API 速查
 
@@ -89,6 +89,13 @@
 | `POST /api/v1/admin/backups/upload` | system_admin | `multipart/form-data` 文件字段 `file`（`.db`，≤512 MB） | 201 `{"backup":{...}, "operation":{...}}`，校验后保存为 `upload-*.db` 并记 `trigger=upload` 操作；非法 422/409、超限 413 |
 | `POST /api/v1/admin/backups/restore` | system_admin | `{"backup_id":"YYYY-MM/文件名.db"}` | `{"operation","backup","safetyBackup"}`；同步整库恢复并自动生成恢复前安全备份 |
 | `GET /api/v1/admin/backups/operations?limit=200` | system_admin | — | `{"operations":[...]}`，备份/恢复操作记录倒序 |
+| `GET /api/v1/help` | 已认证 | — | `{"help": {...} \| null}` |
+| `PATCH /api/v1/admin/help` | system_admin | `{title, content}` | 帮助 DTO；无变化不增 rev/审计 |
+| `GET /api/v1/feedback` | 已认证 | 查询 `page`/`page_size`/`keyword`/`author`/`date_from`/`date_to`/`status` | `{items,total,page,pageSize,totalPages}` |
+| `POST /api/v1/feedback` | 已认证 | `{title, content}` | 201 反馈 DTO |
+| `PATCH /api/v1/feedback/{id}` | 作者本人 | `{title?, content?}` | 反馈 DTO；非作者 403 |
+| `POST /api/v1/feedback/{id}/close` / `reopen` | system_admin | — | 反馈 DTO；重复状态无变化 |
+| `DELETE /api/v1/feedback/{id}` | system_admin | — | 反馈 DTO（软删除） |
 
 任务 DTO 字段：`id, code, parentId, ownerId, name, taskType, taskTag, status, plannedDate, actualDate, workload, coOwners, progress, riskNext, deliverable, rev, createdBy, createdAt, updatedBy, updatedAt, deletedAt, deletedBy, deleteBatch`。`id` 与 `parentId`（可空）均为字符串，格式 `T-YYYYMMDD-XXXXXXXX`；`parent_id` 请求字段同样为字符串。
 
@@ -110,7 +117,7 @@
 - 路由使用同步 `def`，SQLite 使用同步 `sqlite3`，由 FastAPI 自动放入线程池；不改为 `async def` 或 `aiosqlite`。`db.connect` 使用 `check_same_thread=False`：同一连接按请求独占、顺序使用（认证依赖 → 路由 → 关闭），FastAPI 同步依赖进入/退出与路由可能落在不同 AnyIO 线程；不得让多个线程并发使用同一连接。
 - 写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、数据修改、`rev` 自增与审计写入；写事务内不夹网络请求。任何步骤异常整体回滚。
 - 权限判断只在 `app/permissions.py` 实现，路由/服务层调用它。
-- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）、`002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）、`003_recode_tasks.sql`（存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev`）与 `004_unify_task_ids.sql`（重建 `tasks`/`audit_log`，将存量任务 `id`/`parent_id` 与任务审计引用迁移为统一 `T-YYYYMMDD-XXXXXXXX` 格式并推进全局 `rev`；迁移期间 `db.init_db` 临时关闭外键并在结束后执行 `PRAGMA foreign_key_check`）。
+- 迁移由 `app/migrations/NNN_*.sql` 按序执行并写 `PRAGMA user_version`；只追加，已发布不可修改；当前包含 `001_init.sql`（四表）、`002_task_types.sql`（`task_types` 表+11 个预置类型+重建 `audit_log` 扩展 `task_type` 实体）、`003_recode_tasks.sql`（存量任务 `code` 按个人台账任务ID规则一次性重排并推进变更行 `rev`）与 `004_unify_task_ids.sql`（重建 `tasks`/`audit_log`，将存量任务 `id`/`parent_id` 与任务审计引用迁移为统一 `T-YYYYMMDD-XXXXXXXX` 格式并推进全局 `rev`；迁移期间 `db.init_db` 临时关闭外键并在结束后执行 `PRAGMA foreign_key_check`）与 `005_help_feedback.sql`（新增 `help_document`/`feedback` 表并重建 `audit_log` 扩展 `help`/`feedback` 实体类型）。
 - Token 生成 `cct_` + `secrets.token_urlsafe(32)`，存 SHA-256 十六进制与前 8 位前缀；明文只在创建/重置响应与 CLI 输出一次；日志/审计/错误不出现明文或哈希。
 - 详细技术约束见 [`../../docs/ai/coding-standards.md`](../../docs/ai/coding-standards.md)，模块安全设计见 [`security.md`](security.md)，公共安全要求见 [`../../docs/ai/security-standards.md`](../../docs/ai/security-standards.md)。
 

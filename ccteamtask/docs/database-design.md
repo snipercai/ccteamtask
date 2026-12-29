@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的 SQLite 数据库结构、约束、索引、迁移机制与数据规则，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第六章与 [`app/migrations/001_init.sql`](../app/migrations/001_init.sql)、[`app/db.py`](../app/db.py) 实际实现整理。
 
-**当前状态（2026-12-29）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 119 项通过（含任务移动 `parent_id` 校验与审计、SQLite 连接跨线程使用回归）；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理与 GitLab 业务数据迁移恢复已实现并由 pytest 覆盖（恢复将快照外未归档任务归档为墓碑、快照外用户软删除并清 Token，不物理删除；生产部署环境与真实 GitLab 联调尚未实操）。
+**当前状态（2026-12-29）**：迁移 `001_init.sql`、`002_task_types.sql`、`003_recode_tasks.sql`、`004_unify_task_ids.sql`、`005_help_feedback.sql` 已落地并随应用启动自动执行；后端 `pytest -q` 128 项通过；数据库为 SQLite 单文件（默认 `ccteamtask/data/ccteamtask.db`，WAL 模式），仅支持单进程访问；在线备份/恢复 API、旧备份自动清理、GitLab 业务数据迁移恢复、帮助文档与反馈留言已实现并由 pytest 覆盖（生产部署环境与真实 GitLab 联调尚未实操）。
 
 ## 2. 数据库与连接约定
 
@@ -18,7 +18,7 @@
 | 写事务 | `BEGIN IMMEDIATE`；异常整体 `ROLLBACK`，正常 `COMMIT` |
 | 时间格式 | UTC ISO-8601 字符串，精确到秒，`Z` 结尾（`2026-12-22T08:00:00Z`） |
 | 迁移版本 | `PRAGMA user_version`，脚本位于 `app/migrations/NNN_*.sql`，只追加 |
-| 物理删除 | 不提供任务/用户/审计物理删除；任务使用归档软删除，用户使用 `status='deleted'` 软删除 |
+| 物理删除 | 不提供任务/用户/审计/反馈物理删除；任务使用归档软删除，用户使用 `status='deleted'` 软删除，反馈使用 `deleted_at` 软删除（已归档任务彻底删除接口除外） |
 
 WAL 模式下运行时可能同时存在 `ccteamtask.db-wal` 与 `ccteamtask.db-shm`；备份必须使用 SQLite 在线备份机制（服务内置 `backup_service` 使用 Python `sqlite3` 备份 API），不得直接拷贝 WAL 模式下的 `.db` 文件。恢复时会先对活动库执行 WAL checkpoint，再在进程内独占门控下原子替换数据库文件并清理残留 `-wal`/`-shm`。
 
@@ -178,7 +178,7 @@ erDiagram
 | `actor_id` | INTEGER | NOT NULL | 操作人用户 id（逻辑关联，无外键；用户删除后仍保留 id） |
 | `actor_name` | TEXT | NOT NULL | 操作时用户名快照 |
 | `action` | TEXT | NOT NULL | 动作编码（见下表） |
-| `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`,`task_type`) | 实体类型（`002_task_types.sql` 重建表以扩展） |
+| `entity_type` | TEXT | NOT NULL, CHECK IN (`task`,`user`,`task_type`,`help`,`feedback`) | 实体类型（`002`、`005` 重建表以扩展） |
 | `entity_id` | TEXT | NOT NULL | 实体 id（任务/用户/任务类型，含义由 `entity_type` 决定；统一存字符串，任务为统一格式 id，用户/任务类型为原整数 id 的字符串形式） |
 | `entity_label` | TEXT | — | 实体标签快照：任务 `code`、用户名或任务类型 `code` |
 | `changes` | TEXT | — | 字段级变更 JSON 文本：`{"字段": [旧值, 新值]}`；无字段 diff 时可为 NULL |
@@ -205,6 +205,11 @@ erDiagram
 | `task_type` | `task_type.create` | 新增全局任务类型（`changes={"code":[null,code],"name":[null,name]}`） |
 | `task_type` | `task_type.update` | 修改全局任务类型编码或名称（`changes` 仅记录实际变化字段） |
 | `task_type` | `task_type.delete` | 删除全局任务类型（`changes` 记录删除前值） |
+| `help` | `help.update` | 系统管理员保存帮助文档（`changes` 记录标题变化与 `contentLength`，`note="帮助文档已更新"`） |
+| `feedback` | `feedback.create` | 创建反馈留言（`changes` 记录标题/正文） |
+| `feedback` | `feedback.update` | 作者修改自己的反馈留言（仅变化字段） |
+| `feedback` | `feedback.close` / `feedback.reopen` | 系统管理员关闭/重新打开反馈（`changes={"status":[旧,新]}`） |
+| `feedback` | `feedback.delete` | 系统管理员软删除反馈（`changes={"deleted_at":[null,时间]}`） |
 
 ### 4.5 `task_types`（全局任务类型元数据，`002_task_types.sql`）
 
@@ -221,6 +226,49 @@ erDiagram
 - 修改编码时若目标编码重复返回 409 `task_type_exists`，若旧编码/旧名称仍被未归档任务引用返回 409 `task_type_in_use`；仅改名称不受引用限制。
 - 删除前检查未归档任务引用（`task_type` 精确等于 `code`/`name` 或旧格式 `名称(CODE)`）；仍被引用返回 409 `task_type_in_use` 与引用数，不删除；已归档任务不阻止删除。
 - `tasks.task_type` 保持自由字符串不加外键，兼容历史数据；前端新增/编辑抽屉与页面设置以全局类型列表为准。
+
+### 4.6 `help_document`（全局帮助文档，`005_help_feedback.sql`）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY, CHECK (`id = 1`) | 单行全局文档 |
+| `title` | TEXT | NOT NULL | 文档标题（1–200 字符，去空白非空） |
+| `content` | TEXT | NOT NULL | Markdown 正文（1–200000 字符，去空白非空） |
+| `updated_by` | INTEGER | NOT NULL | 最近保存人用户 id（逻辑关联，无外键） |
+| `updated_at` | TEXT | NOT NULL | 最近保存时间（UTC ISO） |
+
+- 无记录时 `GET /api/v1/help` 返回 `help: null`；保存为 upsert，同事务自增 `meta.rev` 并写 `help.update` 审计；无变化不增 `rev`/不写审计。
+- 仅系统管理员可保存；正文不进入审计 `changes`（仅记录内容长度变化）。
+
+### 4.7 `feedback`（反馈留言，`005_help_feedback.sql`）
+
+| 字段 | 类型 | 约束 | 说明 |
+|---|---|---|---|
+| `id` | INTEGER | PRIMARY KEY AUTOINCREMENT | 留言 id |
+| `title` | TEXT | NOT NULL | 标题（1–200 字符） |
+| `content` | TEXT | NOT NULL | 正文（1–5000 字符） |
+| `status` | TEXT | NOT NULL DEFAULT `open`, CHECK IN (`open`,`closed`) | 处理状态 |
+| `author_id` | INTEGER | NOT NULL | 作者用户 id（逻辑关联，无外键） |
+| `author_name` | TEXT | NOT NULL | 提交时用户名快照 |
+| `created_at` | TEXT | NOT NULL | 创建时间 |
+| `updated_at` | TEXT | NOT NULL | 最近更新时间 |
+| `updated_by` | INTEGER | NOT NULL | 最近更新人用户 id |
+| `closed_at` | TEXT | — | 关闭时间；重新打开时清空 |
+| `closed_by` | INTEGER | — | 关闭操作人用户 id；重新打开时清空 |
+| `deleted_at` | TEXT | — | 软删除时间；非空表示已删除 |
+| `deleted_by` | INTEGER | — | 删除操作人用户 id |
+
+索引：
+
+- `ix_feedback_created ON feedback(deleted_at, created_at DESC, id DESC)`：列表过滤与倒序分页。
+- `ix_feedback_author ON feedback(author_id)`、`ix_feedback_status ON feedback(status)`：按作者/状态检索辅助。
+
+数据规则：
+
+- 所有列表查询排除 `deleted_at IS NOT NULL`；已删除留言编辑/关闭/重开/删除均返回 404 `feedback_not_found`。
+- 仅作者可编辑自己的未删除留言；已关闭留言仍可编辑，状态不变；仅 `system_admin` 可关闭/重新打开/删除。
+- 搜索关键字与提出人使用转义后的 LIKE；时间筛选按 `substr(created_at,1,10)` 的 UTC 日期闭区间。
+- 写操作同事务自增 `meta.rev` 并写 `feedback.*` 审计；无变化与重复状态操作直接返回。
 
 - 审计只追加：不提供修改或删除审计的 API。
 - `changes` 只记录实际变化字段；无变化时任务修改/指派、Token 状态重复设置等不写审计、不增 `rev`。

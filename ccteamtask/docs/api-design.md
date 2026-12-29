@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-29）**：全部接口（含任务移动 `/tasks/{id}/move`、数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 119 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、迁移校验/恢复、彻底删除与 SQLite 连接跨线程使用回归测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-29）**：全部接口（含任务移动 `/tasks/{id}/move`、数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口、归档任务彻底删除接口与帮助/反馈接口）已实现；后端 `pytest -q` 128 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、迁移校验/恢复、彻底删除、帮助/反馈与 SQLite 连接跨线程使用回归测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 
@@ -49,6 +49,10 @@
 
 其中 `changes` 为字段级 diff 对象（如 `{"owner_id":[旧,新]}`），无 diff 时为 `null`。
 
+**帮助 DTO**：`{title, content, updatedBy, updatedByName, updatedAt}`。
+
+**反馈 DTO**（`feedback_to_dto`）：`id, title, content, status, authorId, authorName, createdAt, updatedAt, closedAt, closedBy, deletedAt`；`status` 为 `open`/`closed`；`authorName` 为提交时姓名快照；`deletedAt` 非空表示已软删除。
+
 ## 3. 错误码与状态码
 
 | HTTP | `error.code` | 触发场景 |
@@ -71,6 +75,7 @@
 | 409 | `task_type_exists` | 新增任务类型时编码已存在 |
 | 409 | `task_type_in_use` | 删除任务类型时仍被未归档任务引用；响应顶层附 `count`（引用任务数） |
 | 404 | `task_type_not_found` | 删除的任务类型编码不存在 |
+| 404 | `feedback_not_found` | 反馈留言不存在或已删除 |
 | 404 | `backup_not_found` | 备份文件不存在或备份 ID 非法/越界 |
 | 409 | `backup_incompatible` | 备份文件 `user_version` 高于当前服务支持版本，或当前数据库配置不支持在线恢复 |
 | 422 | `invalid_backup` | 备份文件损坏、缺少核心数据表或版本信息无效 |
@@ -106,7 +111,7 @@
 | `POST /api/v1/admin/users/{id}/token/disable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
 | `POST /api/v1/admin/users/{id}/token/enable` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
 | `DELETE /api/v1/admin/users/{id}/token` | `system_admin` | — | 200 `{"user": 用户 DTO}` |
-| `GET /api/v1/admin/audit` | `system_admin` | 查询 `entity_type=user\|task\|task_type`（默认 `user`）、`limit=1..1000`（默认 200） | 200 `{"audit":[审计 DTO]}` |
+| `GET /api/v1/admin/audit` | `system_admin` | 查询 `entity_type=user\|task\|task_type\|help\|feedback`（默认 `user`）、`limit=1..1000`（默认 200） | 200 `{"audit":[审计 DTO]}` |
 
 要点：
 
@@ -268,6 +273,26 @@ GitLab API 调用由管理员浏览器端执行；后端只负责快照生成、
 - 任务按 `code` 映射本机任务 ID，父子关系重建；所有写入/更新/归档任务使用本次新的全局 `rev`，覆盖模式下快照外本机未归档任务写为归档墓碑（软删除），避免物理删除并让客户端增量同步感知删除；`meta.rev` 单调递增。
 - 操作记录写入 `operations.jsonl` 的 `migration_restore` 条目，不写业务审计；`actorActive=false` 表示当前管理员恢复后不在快照中或非启用状态，Token 已失效，需重新登录或 CLI `reset-admin`。
 - 离线快照：管理员可在前端读取本地导出的迁移快照 JSON（裸快照或 `{"snapshot": 快照}` 导出响应），复用上述 `preview`/`restore` 接口提交完整快照并恢复，不连接 GitLab；恢复时省略 `commit_id`，操作记录 `trigger=upload`、`gitlabCommitId=null`。
+
+### 4.7 帮助与反馈
+
+| 方法与路径 | 认证/权限 | 请求 | 成功响应 |
+|---|---|---|---|
+| `GET /api/v1/help` | 已认证 | — | 200 `{"help": 帮助 DTO \| null}` |
+| `PATCH /api/v1/admin/help` | `system_admin` | `{title, content}`（标题 1–200、正文 1–200000，去空白非空） | 200 帮助 DTO；无变化直接返回，不增 `rev`/审计；更新写 `help.update` 审计并自增 `rev` |
+| `GET /api/v1/feedback` | 已认证 | 查询 `page`（≥1，默认 1）、`page_size`（1–100，默认 10）、`keyword`（≤200，标题/正文模糊）、`author`（≤100，提出人姓名快照模糊）、`date_from`/`date_to`（`YYYY-MM-DD`，UTC 日期闭区间）、`status`（`open\|closed`） | 200 `{"items":[反馈 DTO], "total", "page", "pageSize", "totalPages"}`，按 `created_at DESC, id DESC` |
+| `POST /api/v1/feedback` | 已认证 | `{title, content}`（标题 1–200、正文 1–5000，去空白非空） | 201 反馈 DTO；写 `feedback.create` 审计并自增 `rev` |
+| `PATCH /api/v1/feedback/{id}` | 已认证且为作者 | `{title?, content?}`（至少一个，禁止 null） | 200 反馈 DTO；非作者 403；不存在/已删除 404；无变化不增 `rev`/审计；已关闭仍可编辑且状态不变 |
+| `POST /api/v1/feedback/{id}/close` | `system_admin` | — | 200 反馈 DTO；已关闭直接返回；否则写 `feedback.close` 审计并自增 `rev` |
+| `POST /api/v1/feedback/{id}/reopen` | `system_admin` | — | 200 反馈 DTO；已打开直接返回；否则写 `feedback.reopen` 审计并自增 `rev` |
+| `DELETE /api/v1/feedback/{id}` | `system_admin` | — | 200 反馈 DTO（软删除，含 `deletedAt`）；写 `feedback.delete` 审计并自增 `rev`；不存在/已删除 404 |
+
+要点：
+
+- 反馈检索的 `keyword`/`author` 使用 LIKE 并转义 `%`/`_`/`\`，特殊字符按字面匹配；`date_from > date_to` 或日期格式非法返回 422 `validation_error`；`keyword`/`author` 去空白后为空按未提供处理。
+- 帮助无文档时返回 `help: null`；保存为 upsert（`id=1`），审计 `changes` 记录标题变化与 `contentLength` 变化，不保存整篇 Markdown。
+- 帮助编辑与反馈管理仅 `system_admin`；反馈编辑仅作者本人（`permissions.can_edit_feedback`），系统管理员也不能编辑他人留言，只能关闭/重开/删除。
+- 帮助与反馈写操作同样自增全局 `meta.rev`，但 `GET /tasks?since=` 不会返回新任务；GitLab 迁移快照不包含帮助/反馈数据。
 
 ## 5. 权限矩阵（服务端唯一权威）
 

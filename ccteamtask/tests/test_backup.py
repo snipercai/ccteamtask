@@ -70,7 +70,7 @@ def test_manual_backup_list_and_operations(client, admin, task_admin, tmp_path):
     assert backup["month"] == MONTH
     assert backup["sizeBytes"] > 0
     assert len(backup["sha256"]) == 64
-    assert backup["userVersion"] == 4
+    assert backup["userVersion"] == 5
     backup_path = _backup_root(tmp_path) / backup["id"]
     assert backup_path.is_file()
 
@@ -85,7 +85,7 @@ def test_manual_backup_list_and_operations(client, admin, task_admin, tmp_path):
     assert operation["trigger"] == "manual"
     assert operation["status"] == "success"
     assert operation["actorId"] == admin["id"]
-    assert operation["actorName"] == admin["name"]
+    assert operation["actorName"] == "系统管理员"
     assert operation["backupId"] == backup["id"]
     assert operation["error"] is None
 
@@ -417,7 +417,7 @@ def test_upload_offline_backup_and_restore(client, admin, task_admin, owner1, tm
     operation = data["operation"]
     assert backup["id"].startswith(f"{MONTH}/upload-")
     assert backup["trigger"] == "upload"
-    assert backup["userVersion"] == 4
+    assert backup["userVersion"] == 5
     assert backup["sha256"] == source["sha256"]
     assert (_backup_root(tmp_path) / backup["id"]).is_file()
     assert operation["type"] == "backup"

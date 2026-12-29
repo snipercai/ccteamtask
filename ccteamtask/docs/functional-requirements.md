@@ -4,7 +4,7 @@
 
 本文档描述团队任务台账后端服务 `ccteamtask` 的功能需求、使用方式、数据边界与验收要点，作为后端开发、测试与交付的需求依据。接口细节见 [`api-design.md`](api-design.md)，数据库结构见 [`database-design.md`](database-design.md)，架构见 [`architecture.md`](architecture.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-29）**：M0–M3 后端功能与任务移动已实现；`pytest -q` 119 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、GitLab 数据迁移与离线快照、归档任务彻底删除与 SQLite 连接跨线程使用回归测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
+**当前状态（2026-12-29）**：M0–M3 后端功能、任务移动、帮助文档与反馈留言已实现；`pytest -q` 128 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、GitLab 数据迁移与离线快照、归档任务彻底删除、SQLite 连接跨线程使用回归与帮助/反馈测试）；在线备份/恢复 API、离线备份上传、旧备份自动清理及 GitLab 业务数据迁移快照导出/校验/恢复已实现并由 pytest 覆盖；生产环境定时自动备份实操、真实 GitLab 仓库联调、生产反向代理/HTTPS 尚未验证；前端界面手工验收尚未执行（见前端 [`test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)）。
 
 | 分类 | 状态 |
 |---|---|
@@ -14,6 +14,7 @@
 | 团队任务 CRUD、树形编号、指派、乐观锁 | 已实现，pytest 通过 |
 | 整树归档/恢复、归档任务彻底删除、历史、审计与字段级 diff | 已实现，pytest 通过 |
 | 用户管理、Token 管理、管理审计 API | 已实现，pytest 通过 |
+| 全局帮助文档、反馈留言分页检索与管理员管理 | 已实现，pytest 通过 |
 | 数据库在线备份、恢复、操作记录、离线备份上传与自动备份调度 | 已实现，pytest 通过（自动调度到点实操待部署环境验证） |
 | 真实双线程并发、归档期间并发修改 | 部分/未执行（见测试计划） |
 | 生产 HTTPS/反向代理、生产部署实操 | 未执行 |
@@ -34,7 +35,8 @@
 - **认证与 Token**：Bearer Access Token 校验、Token 生成/哈希/前缀、创建/重置/禁用/启用/删除。
 - **用户管理**：用户列表（含可指派候选）、创建、修改姓名/角色/状态、软删除、保护规则。
 - **任务管理**：任务树、服务端 `code`、创建/修改/指派、乐观锁、归档/恢复、历史与增量同步。
-- **审计**：任务与用户操作审计、字段级 diff、只追加、管理审计查询。
+- **审计**：任务、用户、任务类型、帮助与反馈操作审计、字段级 diff、只追加、管理审计查询。
+- **帮助与反馈**：单个全局帮助文档（系统管理员维护，其他用户查看）；反馈留言提交、分页检索、作者编辑与系统管理员关闭/重新打开/软删除。
 - **管理员引导**：CLI `init-admin` / `reset-admin` / `delete-admin`。
 - **运维**：配置、部署、在线备份与恢复 API、自动备份调度、升级回滚（见部署指南）。
 
@@ -125,11 +127,19 @@
 - 任意已认证用户可拉取全量团队任务；不做按用户过滤。
 - 不提供实时推送（WebSocket/SSE）；客户端通过定时与聚焦增量拉取。
 
+### 7.6 帮助与反馈
+
+- **帮助文档**：全局唯一文档，`GET /api/v1/help` 对所有已认证用户返回 `{"help": HelpDto | null}`；`PATCH /api/v1/admin/help` 仅系统管理员可保存（标题 1–200 字符、正文 1–200000 字符，去空白后非空），无文档时创建、有文档时整体更新；标题与正文均无变化时不增 `rev`、不写审计；更新写 `help.update` 审计（记录标题变化与内容长度变化，不重复保存整篇 Markdown）。
+- **反馈留言**：所有已认证用户可创建（标题 1–200、正文 1–5000 字符）、查看全部未删除留言、按 `page`/`page_size` 分页（默认 1/10，`page_size` 上限 100）；支持 `keyword`（标题/正文模糊）、`author`（提出人姓名快照模糊）、`date_from`/`date_to`（UTC 日期闭区间）、`status`（`open`/`closed`）检索，按 `created_at DESC, id DESC` 排序；LIKE 特殊字符按字面匹配。
+- **编辑与管理**：作者只能修改自己的留言（已关闭仍可修改，状态不变）；仅系统管理员可关闭、重新打开、软删除留言；删除后列表隐藏且后续编辑/管理返回 404 `feedback_not_found`；重复关闭/重开与无变化编辑不增 `rev`、不写审计；所有写操作同事务完成权限、修改、`rev` 自增与审计（`feedback.create/update/close/reopen/delete`）。
+- **数据范围**：`author_name` 保存提交时姓名快照；帮助/反馈不进入 GitLab 业务迁移快照，整库 SQLite 备份自动包含新表。
+- **展示规则**：工作台所有位置展示系统管理员姓名时统一使用“系统管理员”代称，不显示具体用户名；后端对审计操作人、任务历史、帮助更新人、反馈提出人、备份/迁移操作人与快照创建人按当前角色脱敏，前端对顶部用户信息、当前管理员/用户、用户列表、任务负责人/历史、归档与分配等位置统一处理；用户管理编辑系统管理员姓名时输入框不回显原名，留空表示不修改。
+
 ## 8. 审计需求
 
 - 审计只追加，不提供修改/删除 API。
-- 记录字段：时间、操作者 id 与姓名快照、动作、实体类型（`task`/`user`）、实体 id、实体标签、字段级 diff（JSON）、备注。
-- 动作覆盖：任务 `create/update/assign/archive/restore/purge`；用户 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`。
+- 记录字段：时间、操作者 id 与姓名快照、动作、实体类型（`task`/`user`/`task_type`/`help`/`feedback`）、实体 id、实体标签、字段级 diff（JSON）、备注。
+- 动作覆盖：任务 `create/update/assign/archive/restore/purge`；用户 `user.create/user.update/user.disable/user.enable/user.delete/user.reset_token/token.disable/token.enable/token.delete`；任务类型 `task_type.create/update/delete`；帮助 `help.update`；反馈 `feedback.create/update/close/reopen/delete`。
 - 字段级 diff 只记录实际变化字段 `[旧, 新]`；无变化不写审计；归档/恢复一条审计记录影响数量。
 - 任务历史接口按实体返回倒序审计；管理审计接口支持按实体类型查询最近条目（limit 1–1000，默认 200）。
 
@@ -156,8 +166,8 @@
 
 ## 10. 安全需求
 
-- 权限判断只在 `app/permissions.py` 实现；服务端为唯一授权边界。
-- 操作者身份只来自 Token；所有输入由 Pydantic 校验（`extra="forbid"`）；SQL 使用参数绑定，动态列名仅来自白名单常量。
+- 权限判断只在 `app/permissions.py` 实现；服务端为唯一授权边界；帮助编辑与反馈关闭/重开/删除仅 `system_admin`，反馈编辑仅作者本人且未删除。
+- 操作者身份只来自 Token；所有输入由 Pydantic 校验（`extra="forbid"`）；SQL 使用参数绑定，动态列名仅来自白名单常量；反馈 LIKE 检索转义 `%`/`_`/`\\`。
 - 错误响应不泄露 Token、数据库路径、SQL 或内部堆栈；401/403/404/409/422 按 API 设计使用。
 - 生产环境使用 HTTPS（反向代理终结 TLS）；CORS 默认 `*` 仅便于本地/受控环境，公网应收紧来源；`/docs` 等默认文档端点应限制访问。
 - 数据库与备份文件权限仅授予服务进程与授权运维；CLI 仅在服务器本机执行。
@@ -167,14 +177,15 @@
 
 - 不实现多团队/多租户、自定义角色、SSO/LDAP、消息队列、Redis、微服务、多节点高可用、依赖编排系统的多副本/水平扩容架构、分发/签收/拒绝流程、未归档任务物理删除（已归档任务仅允许按 7.4 彻底删除）、离线团队写队列；Docker/K8s 仅作为单进程单副本部署载体（见模块决策 `ccteamtask-0001`）。
 - 不接触个人数据与 `taskExt`；个人数据仅存前端本地，永不上传后端。
+- 帮助文档仅支持单个全局文档与 Markdown 文本；反馈留言不提供评论/回复、附件、标签或作者自行删除；GitLab 迁移快照不包含帮助/反馈数据（整库备份包含）。
 - 无 Token 过期/刷新、登录限流/锁定、应用层字段加密、审计防篡改哈希链；`last_used_at` 当前未更新。
 - 真实双线程并发与归档期间并发修改未做自动化验证（`TC-CONC-01` 为顺序模拟，`TC-CONC-04` 未执行）。
 - 生产 HTTPS/反向代理、日志检查、生产部署下的每日定时自动备份尚未实操验证；在线备份/恢复 API 已在 pytest（临时数据库）验证。
 
 ## 12. 验收要点
 
-- 运行 `pytest -q` 通过（当前 101 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复与归档任务彻底删除、冲突与事务回滚、迁移 003/004、备份权限/手工备份/离线备份上传/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、GitLab 迁移快照导出排除凭据/校验拒绝/三种恢复模式/离线快照触发标记/增量同步、配置与真实 uvicorn HTTP/CORS 冒烟。
-- 数据库迁移可在空库自动初始化并创建五表（含 `task_types` 与预置类型）与索引；WAL/PRAGMA 生效；`002_task_types.sql` 可平滑升级已有库并重建审计表。
+- 运行 `pytest -q` 通过（当前 128 passed），覆盖认证/Token 生命周期、权限矩阵、负责人校验、任务 CRUD/统一 ID/编号、指派、审计 diff、整树归档恢复与归档任务彻底删除、冲突与事务回滚、迁移 003/004/005、备份权限/手工备份/离线备份上传/恢复校验与旧版本迁移/操作记录、旧备份按天清理与关闭清理、GitLab 迁移快照导出排除凭据/校验拒绝/三种恢复模式/离线快照触发标记/增量同步、帮助文档与反馈留言权限/校验/分页检索/审计、配置与真实 uvicorn HTTP/CORS 冒烟。
+- 数据库迁移可在空库自动初始化并创建 `help_document`、`feedback` 等表与索引；WAL/PRAGMA 生效；`002_task_types.sql`、`004_unify_task_ids.sql`、`005_help_feedback.sql` 可平滑升级已有库并保留审计行。
 - CLI `init-admin`/`reset-admin`/`delete-admin` 行为与一次性 Token 输出符合要求。
 - API 请求/响应字段命名、错误体、状态码、权限与并发语义符合 [`api-design.md`](api-design.md)。
 - 生产部署验证项（HTTPS、反向代理、备份恢复、日志检查）在部署环境执行并记录结果；未执行项不得描述为已通过。

@@ -4,7 +4,7 @@
 
 本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、实现现状、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
 
-**当前状态（2026-12-28）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能源码、任务移动与台账助手团队台账操作已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由最新 OpenAPI 重新生成。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
+**当前状态（2026-12-29）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能、帮助与反馈标签页源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由最新 OpenAPI 重新生成（含 `HelpUpdate`、`FeedbackCreate`、`FeedbackUpdate` 与帮助/反馈路径）。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
 
@@ -158,6 +158,7 @@
 | 2026-12-24 | 归档页支持双台账与彻底删除：`db.ts` 新增 `archive` 表与归档/恢复/彻底删除操作，个人台账与对话助手删除改为移入归档；`teamStore.purgeTeamTask` 调用 `DELETE /api/v1/archive/:id`；`ArchiveView` 合并团队/个人归档、新增“任务来源”列与恢复/历史/彻底删除，离线仅个人归档可用；`api-types.ts` 重新生成；中英文删除提示文案同步更新 |
 | 2026-12-24 | 整库恢复后团队台账刷新修复：`teamStore.fullSync` 将 `lastRev` 设为服务端 `rev`，`incrementalSync` 检测到服务端 `rev` 回退时改为全量同步；`BackupAdminView` 整库恢复成功后立即执行 `syncNow(true)` |
 | 2026-12-24 | 备份恢复页支持离线上传：`api.ts` 新增 `api.upload`（`FormData` 的 `file` 字段上传）；`BackupAdminView` 数据库区新增“上传备份文件”调用 `POST /api/v1/admin/backups/upload` 并刷新列表；`gitlabMigration.readOfflineMigrationSnapshot` 解析本地快照 JSON，`BackupAdminView` 新增“选择离线快照文件”复用快照详情/校验预览/恢复，操作记录触发方式新增“离线上传” |
+| 2026-12-29 | 新增“帮助与反馈”标签页（始终最后）：`HelpFeedbackView`/`HelpPanel`/`FeedbackPanel`；帮助为单个全局 Markdown 文档（`MarkdownText` 渲染，系统管理员上传 `.md` 到编辑区预览后保存或手工编辑）；反馈支持提交、分页、关键字/提出人/日期/状态检索、作者行内编辑、系统管理员关闭/重新打开/删除；`WorkbenchRoot` 接线与 `teamStyles` 样式补充，`api-types.ts` 重新生成 |
 | 2026-12-25 | 团队任务移动：`teamStore` 新增 `moveTeamTask`（`POST /api/v1/tasks/:id/move`）；`TaskDrawer` 编辑模式上级任务改为可选（排除自身/后代与无权限上级，当前上级保留，根选项按可建根或当前为根显示），保存时若上级变化先移动再 PATCH 其余字段，不自动改任务 ID；`api-types.ts` 由 OpenAPI 重新生成（新增 `TaskMoveBody` 与 `/move`）；任务历史 `parent_id` 显示为「上级任务」 |
 | 2026-12-25 | 编辑抽屉切换上级自动同步：`TaskDrawer` 编辑模式上级下拉变更时，按所选新上级的 `taskType` 同步任务类型，并用 `suggestTeamTaskId(新类型, 新上级ID, tasks, 当前任务ID)` 重算任务 ID 输入框建议值；选择“无（根任务）”时保留当前任务类型并按根任务规则重算任务 ID；仅更新表单草稿，仍可手动修改后保存 |
 | 2026-12-25 | 编辑抽屉保存结果处理：`TaskDrawer` 编辑模式保存修改成功后调用 `onClose()` 关闭抽屉；保存失败（校验/权限/父任务异常/409 冲突/服务不可用）不关闭抽屉并展示错误或冲突提示，保留草稿 |

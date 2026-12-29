@@ -63,7 +63,7 @@ def test_migration_003_recode_existing_tasks(tmp_path):
     assert by_name["根一"]["parent_id"] is None
     assert meta_rev == 3
     assert all(row["rev"] == 3 for row in rows)
-    assert user_version == 4
+    assert user_version == 5
 
 
 def test_migration_004_unifies_ids_and_audit(tmp_path):
@@ -132,7 +132,7 @@ def test_migration_004_unifies_ids_and_audit(tmp_path):
     assert audits[("task_type", "SP")] == "7"
     assert all(isinstance(value, str) for value in audits.values())
     assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
-    assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 4
+    assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 5
     conn.close()
 
     before = {"root": root["id"], "child": child["id"]}
@@ -141,4 +141,65 @@ def test_migration_004_unifies_ids_and_audit(tmp_path):
     after_rows = conn.execute("SELECT name, id FROM tasks").fetchall()
     assert {row["name"]: row["id"] for row in after_rows} == before
     assert conn.execute("SELECT value FROM meta WHERE key = 'rev'").fetchone()["value"] == 6
+    conn.close()
+
+
+def test_migration_005_help_feedback_preserves_audit(tmp_path):
+    path = tmp_path / "v4.db"
+    conn = sqlite3.connect(path)
+    for name in ("001_init.sql", "002_task_types.sql", "003_recode_tasks.sql", "004_unify_task_ids.sql"):
+        conn.executescript((MIGRATIONS / name).read_text(encoding="utf-8"))
+    conn.execute("PRAGMA user_version = 4")
+    now = "2026-12-29T08:00:00Z"
+    conn.execute(
+        "INSERT INTO users (id, name, role, status, created_at, updated_at)"
+        " VALUES (1, 'admin', 'system_admin', 'active', ?, ?)",
+        (now, now),
+    )
+    conn.execute(
+        "INSERT INTO audit_log (at, actor_id, actor_name, action, entity_type, entity_id, entity_label)"
+        " VALUES (?, 1, 'admin', 'create', 'task', 'T-20261223-AAAAAAA2', 'SP-01')",
+        (now,),
+    )
+    conn.execute(
+        "INSERT INTO audit_log (at, actor_id, actor_name, action, entity_type, entity_id, entity_label)"
+        " VALUES (?, 1, 'admin', 'task_type.create', 'task_type', '7', 'SP')",
+        (now,),
+    )
+    conn.commit()
+    conn.close()
+
+    db.init_db(str(path))
+
+    conn = db.connect(str(path))
+    assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 5
+    rows = conn.execute("SELECT entity_type, entity_id FROM audit_log ORDER BY id").fetchall()
+    assert [(row["entity_type"], row["entity_id"]) for row in rows] == [
+        ("task", "T-20261223-AAAAAAA2"),
+        ("task_type", "7"),
+    ]
+    conn.execute(
+        "INSERT INTO audit_log (at, actor_id, actor_name, action, entity_type, entity_id, entity_label)"
+        " VALUES (?, 1, 'admin', 'feedback.create', 'feedback', '1', '测试')",
+        (now,),
+    )
+    conn.execute(
+        "INSERT INTO help_document (id, title, content, updated_by, updated_at) VALUES (1, '帮助', '# 内容', 1, ?)",
+        (now,),
+    )
+    conn.execute(
+        "INSERT INTO feedback (title, content, author_id, author_name, created_at, updated_at, updated_by)"
+        " VALUES ('标题', '内容', 1, 'admin', ?, ?, 1)",
+        (now, now),
+    )
+    conn.commit()
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    conn.close()
+
+    # 再次启动不重复执行、不破坏新数据
+    db.init_db(str(path))
+    conn = db.connect(str(path))
+    assert conn.execute("SELECT COUNT(*) AS c FROM help_document").fetchone()["c"] == 1
+    assert conn.execute("SELECT COUNT(*) AS c FROM feedback").fetchone()["c"] == 1
+    assert int(conn.execute("PRAGMA user_version").fetchone()[0]) == 5
     conn.close()

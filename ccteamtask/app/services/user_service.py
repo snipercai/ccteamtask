@@ -310,7 +310,8 @@ def delete_token(conn: sqlite3.Connection, actor: sqlite3.Row, user_id: int) -> 
 
 def list_user_audit(conn: sqlite3.Connection, entity_type: str = "user", limit: int = 200) -> list[dict]:
     rows = conn.execute(
-        "SELECT * FROM audit_log WHERE entity_type = ? ORDER BY id DESC LIMIT ?",
+        "SELECT a.*, u.role AS actor_role FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id"
+        " WHERE a.entity_type = ? ORDER BY a.id DESC LIMIT ?",
         (entity_type, limit),
     ).fetchall()
     return [audit_service.audit_to_dto(row) for row in rows]

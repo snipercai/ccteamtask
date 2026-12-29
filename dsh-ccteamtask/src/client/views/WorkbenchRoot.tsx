@@ -8,6 +8,8 @@ import { LoginView } from '../team/views/LoginView';
 import { ArchiveView } from '../team/views/ArchiveView';
 import { UsersAdminView } from '../team/views/UsersAdminView';
 import { BackupAdminView } from '../team/views/BackupAdminView';
+import { HelpFeedbackView } from '../team/views/HelpFeedbackView';
+import { displayUserName } from '../userDisplay';
 import { TaskLedgerView } from './TaskLedgerView';
 import { ReminderView, type OwnerScope } from './ReminderView';
 import { DashboardView } from './DashboardView';
@@ -52,7 +54,7 @@ interface Props {
   onLogout: () => void;
 }
 
-type TabKey = 'team' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users' | 'backup';
+type TabKey = 'team' | 'ledger' | 'reminder' | 'sync' | 'dashboard' | 'archive' | 'users' | 'backup' | 'help';
 
 const ROLE_LABELS: Record<string, string> = {
   system_admin: '系统管理员',
@@ -79,6 +81,7 @@ export function WorkbenchRoot(props: Props) {
     if (isAdmin) tabs.push(['users', '用户管理', false]);
     if (isAdmin) tabs.push(['backup', '备份恢复', false]);
   }
+  tabs.push(['help', '帮助与反馈', false]);
 
   const label = (text: string, translate: boolean) => (translate ? t(text) : text);
 
@@ -101,12 +104,22 @@ export function WorkbenchRoot(props: Props) {
     : identity && tab === 'users' ? React.createElement(UsersAdminView, { identity, online })
     : identity && tab === 'backup'
       ? React.createElement(BackupAdminView, { identity, online, onLogout })
+    : tab === 'help'
+      ? (identity
+          ? React.createElement(HelpFeedbackView, { identity, online })
+          : React.createElement('div', { className: 'tl-empty' },
+              React.createElement('div', null, '登录后可查看帮助与反馈'),
+              React.createElement('button', {
+                className: 'tl-btn tl-btn--primary',
+                onClick: () => setLoginOpen(true),
+              }, '登录'),
+            ))
     : React.createElement(TaskLedgerView, { t });
 
   const authNode = identity
     ? React.createElement(React.Fragment, null,
         React.createElement('span', { className: 'tl-reminder-auth-user' },
-          React.createElement('span', { className: 'tl-reminder-auth-name' }, identity.name),
+          React.createElement('span', { className: 'tl-reminder-auth-name' }, displayUserName(identity.name, identity.role)),
           React.createElement('span', { className: 'tl-reminder-auth-role' }, ROLE_LABELS[identity.role] ?? identity.role)),
         React.createElement('span', {
           className: online ? 'tm-muted' : 'tm-banner--warn',

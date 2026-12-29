@@ -2,6 +2,34 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-29（系统管理员姓名统一展示为“系统管理员”）
+
+- 后端新增 `app/display.py`：`display_user_name` / `actor_display_name` 按角色返回“系统管理员”；帮助更新人、反馈提出人（含按“系统管理员”筛选）、审计操作人、任务历史操作人、备份/迁移操作记录与快照创建人统一脱敏；旧备份操作记录在查询时按用户当前角色脱敏。
+- 前端新增 `userDisplay.ts` 的 `displayUserName`，应用于工作台顶部用户信息、团队/归档当前用户、用户管理列表与提示、任务负责人/历史、分配、备份恢复当前管理员与快照创建人、助手团队动作；用户管理编辑系统管理员姓名时输入框不回显原名，留空表示不修改。
+- 测试：新增管理员姓名脱敏用例，更新备份/帮助/迁移断言；后端 `pytest -q` **128 passed**；前端 `node build.mjs` 构建通过。
+- 文档：更新用户帮助文档、前后端功能需求/安全/架构/测试计划、设计方案与 README。
+
+## 2026-12-29（新增“帮助与反馈”功能迭代）
+
+### 后端（ccteamtask）
+
+- 迁移 `app/migrations/005_help_feedback.sql`：新增 `help_document`（单行 `id=1` 全局文档）与 `feedback`（反馈留言，含状态、作者快照、关闭与软删除字段）及索引；重建 `audit_log` 将实体类型扩展为 `task/user/task_type/help/feedback`，保留既有审计行。
+- 权限与认证：`permissions.py` 新增 `can_manage_help`、`can_manage_feedback`（仅 `system_admin`）与 `can_edit_feedback`（仅作者且未删除）；`auth.py` 新增 `require_feedback_admin`。
+- 模型/服务/路由：新增 `HelpUpdate`、`FeedbackCreate`、`FeedbackUpdate`；新增 `help_service.py`、`feedback_service.py`、`routes/help.py`、`routes/feedback.py` 并注册；`GET /api/v1/help`、`PATCH /api/v1/admin/help`、`GET/POST /api/v1/feedback`、`PATCH /api/v1/feedback/{id}`、`POST /api/v1/feedback/{id}/close|reopen`、`DELETE /api/v1/feedback/{id}`；反馈支持分页及关键字/提出人/UTC 日期/状态检索（LIKE 转义）；写操作同事务完成权限、修改、`rev` 自增与审计，无变化/重复状态不增 `rev`；反馈软删除。
+- 审计查询 `entity_type` 扩展支持 `help`/`feedback`；帮助审计仅记录标题变化与内容长度，不保存整篇 Markdown。
+- 测试：新增 `tests/test_help_feedback.py`，更新迁移/备份测试版本断言并新增 `005` 迁移保留审计测试；后端 `pytest -q` **127 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- 新增 `HelpFeedbackView.tsx`、`HelpPanel.tsx`、`FeedbackPanel.tsx`：工作台最后新增“帮助与反馈”标签页，含“帮助”“反馈”子页；帮助使用 `MarkdownText` 安全渲染，系统管理员可上传 `.md`/`.markdown` 到编辑区预览后保存或手工编辑；反馈支持提交、分页、关键字/提出人/日期/状态筛选、作者行内编辑、系统管理员关闭/重新打开/删除（二次确认）；离线禁用写操作。
+- `WorkbenchRoot.tsx` 接入标签（始终最后，未登录显示登录提示）；`teamStyles.ts` 补充子标签、编辑器、反馈卡片与分页样式；`api-types.ts` 由最新 OpenAPI 重新生成。
+- 文档同步：更新设计方案 §1.4/§7.5/§11.1、前后端功能需求/架构/API/数据库/安全/测试计划/开发指南/README。
+
+### 验证与未执行
+
+- 已通过：后端 `.\.venv\Scripts\python.exe -m pytest -q` **127 passed**；前端 `node build.mjs` 构建通过并产出 `lib/client.js`（模块 ID `dsh-ccteamtask`）。
+- 未执行：DSH 宿主内界面手工验收（`TC-UI-HELP-*`/`TC-UI-FEEDBACK-*`）、前端自动化测试（项目无前端测试框架）、生产部署与真实 GitLab 联调；需重启后端服务以加载迁移 `005` 与新路由。
+
 ## 2026-12-29（修复同步依赖跨线程使用 SQLite 连接异常）
 
 ### 后端（ccteamtask）

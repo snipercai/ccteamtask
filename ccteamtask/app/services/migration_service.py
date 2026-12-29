@@ -9,6 +9,7 @@ import uuid
 from typing import Any
 
 from .. import db, maintenance
+from ..display import actor_display_name
 from ..errors import ApiError
 from ..models import TASK_STATUSES
 from ..task_ids import generate_task_id
@@ -202,7 +203,7 @@ def export_snapshot(conn: sqlite3.Connection, actor) -> dict:
         "schema": SNAPSHOT_SCHEMA,
         "version": SNAPSHOT_VERSION,
         "createdAt": db.utc_now(),
-        "createdBy": {"id": int(actor["id"]), "name": str(actor["name"])},
+        "createdBy": {"id": int(actor["id"]), "name": actor_display_name(actor)},
         "databaseVersion": db.latest_version(),
         "counts": {
             "users": len(users),
@@ -1008,7 +1009,7 @@ def restore_snapshot(actor, body) -> dict:
                         sha256=snapshot.get("checksum"),
                         user_version=snapshot.get("databaseVersion"),
                         actor_id=int(actor["id"]),
-                        actor_name=str(actor["name"]),
+                        actor_name=actor_display_name(actor),
                         extra={
                             "mode": mode,
                             "domains": sorted(plan["effective"]),
@@ -1046,7 +1047,7 @@ def restore_snapshot(actor, body) -> dict:
                     sha256=snapshot_for_error.get("checksum") if snapshot_for_error else None,
                     user_version=snapshot_for_error.get("databaseVersion") if snapshot_for_error else None,
                     actor_id=int(actor["id"]),
-                    actor_name=str(actor["name"]),
+                    actor_name=actor_display_name(actor),
                     error=exc.message,
                     extra={
                         "mode": mode,
@@ -1079,7 +1080,7 @@ def restore_snapshot(actor, body) -> dict:
                     sha256=snapshot_for_error.get("checksum") if snapshot_for_error else None,
                     user_version=snapshot_for_error.get("databaseVersion") if snapshot_for_error else None,
                     actor_id=int(actor["id"]),
-                    actor_name=str(actor["name"]),
+                    actor_name=actor_display_name(actor),
                     error="GitLab 数据恢复失败",
                     extra={
                         "mode": mode,

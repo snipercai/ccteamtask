@@ -79,7 +79,7 @@ def test_export_snapshot_excludes_tokens(client, admin, task_admin, owner1):
     assert snapshot["counts"]["tasks"] == len(snapshot["data"]["tasks"])
     assert snapshot["counts"]["auditLogs"] == len(snapshot["data"]["auditLogs"])
     assert migration_service._checksum(snapshot["data"]) == snapshot["checksum"]
-    assert snapshot["createdBy"] == {"id": admin["id"], "name": admin["name"]}
+    assert snapshot["createdBy"] == {"id": admin["id"], "name": "系统管理员"}
 
     raw = str(snapshot)
     assert admin["token"] not in raw

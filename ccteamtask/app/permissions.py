@@ -68,6 +68,24 @@ def can_manage_backups(user: Any) -> bool:
     return is_system_admin(user)
 
 
+def can_manage_help(user: Any) -> bool:
+    """全局帮助文档上传/编辑权限：仅系统管理员。"""
+    return is_system_admin(user)
+
+
+def can_manage_feedback(user: Any) -> bool:
+    """反馈留言关闭/重新打开/删除权限：仅系统管理员。"""
+    return is_system_admin(user)
+
+
+def can_edit_feedback(user: Any, feedback: Any) -> bool:
+    """反馈留言编辑权限：仅作者本人且留言未删除。"""
+    if _get(feedback, "deleted_at", "deletedAt") is not None:
+        return False
+    author_id = _get(feedback, "author_id", "authorId")
+    return author_id is not None and author_id == _get(user, "id")
+
+
 def can_create_root(user: Any) -> bool:
     return _get(user, "role") in (SYSTEM_ADMIN, TASK_ADMIN)
 

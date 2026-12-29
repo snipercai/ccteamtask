@@ -4,7 +4,7 @@
 
 本文档说明 `dsh-ccteamtask` 前端插件的运行架构、模块划分、依赖关系、数据流、本地存储与构建分发方式，是前端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-25）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地（含团队任务移动与 `api-types.ts` 重新生成），`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
+**当前状态（2026-12-29）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地（含帮助与反馈标签页与 `api-types.ts` 重新生成），`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
 
 架构目标：
 
@@ -31,7 +31,7 @@ flowchart TB
     TEAMROOT["team/TeamRoot.tsx<br/>启动加载 / 登录入口 / 401 / 离线降级"]
     LOGIN["team/views/LoginView.tsx"]
     WORKBENCH["views/WorkbenchRoot.tsx<br/>标签栏 / 用户栏 / 提醒栏 / 对话区"]
-    TEAMVIEWS["team/views/<br/>TeamLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView、<br/>BackupAdminView"]
+    TEAMVIEWS["team/views/<br/>TeamLedgerView、TaskDrawer、<br/>AssignModal、ArchiveView、UsersAdminView、<br/>BackupAdminView、HelpFeedbackView"]
     PERSONAL["个人台账视图与逻辑<br/>TaskLedgerView、ReminderView、DashboardView、<br/>SyncView、LedgerChatPanel 等"]
     TEAMSTORE["teamStore.ts<br/>同步 / 缓存更新 / API 包装"]
     API["api.ts<br/>fetch 封装 / 401 处理"]
@@ -101,7 +101,7 @@ flowchart TB
 | `src/client/index.ts` | 安装日志与 i18n、注册槽位、保留 GitLab 同步调度与宿主可选能力桥接（含语音、技能、模型目录注入桥接与就绪订阅、`uiSession` 审批交互） | 视图、i18n、logger |
 | `src/client/team/TeamRoot.tsx` | 启动加载（boot/app）、未登录打开本地 `u0` 库并进入工作台、登录成功入口、用户两库打开、`GET /me` 校验、401 清理与离线状态 | api、tokenStore、db、teamStore、WorkbenchRoot |
 | `src/client/team/views/LoginView.tsx` | 登录弹窗表单：服务地址与 Token 输入（`type=password`、显示/隐藏与清除），调用 `verifyLogin` 验证后回调登录 | api |
-| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区（透传 `identity`/`online`/`sessions`/`fileUpload`/`modelDirectories`/`uiSession`/`speech`/`skills`/`sessionHome` 到 `LedgerChatPanel`）；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签、用户管理与备份恢复，点击登录按钮才弹出 `LoginView` 弹窗；`system_admin` 在“用户管理”后看到“备份恢复” | 各视图、LoginView、ReminderBar、LedgerChatPanel |
+| `src/client/views/WorkbenchRoot.tsx` | 顶层容器：提醒栏（登录入口/当前用户/在线状态/退出登录通过 `auth` 插槽渲染在今日待办统计行）、标签页、错误边界、底部对话区（透传 `identity`/`online`/`sessions`/`fileUpload`/`modelDirectories`/`uiSession`/`speech`/`skills`/`sessionHome` 到 `LedgerChatPanel`）；标签顺序以待办提醒为首，默认展示待办提醒，未登录时隐藏团队标签、用户管理与备份恢复，点击登录按钮才弹出 `LoginView` 弹窗；`system_admin` 在“用户管理”后看到“备份恢复”；“帮助与反馈”始终追加在所有标签最后，未登录时显示登录提示 | 各视图、LoginView、ReminderBar、LedgerChatPanel |
 | `src/client/team/views/TeamLedgerView.tsx` | 团队台账：复用个人台账页的树形虚拟表格、列偏好/页面设置（含全局任务类型增删改与显示排序）、筛选、排序、行内编辑、完成弹窗、标签、批量归档、导入导出与日志；18 列映射团队 DTO，写操作经 `teamStore` API 并处理 409 | teamStore、perm、teamImport、useTeamTaskEdit、个人台账共享组件（FilterPanel/EditableCell/TagSelect/PageSettingsModal/CompleteTaskDialog/ResizeGuide/import/export）与 TaskDrawer |
 | `src/client/team/useTeamTaskEdit.ts` | 团队任务行内编辑与完成弹窗共用逻辑：字段校验、`PATCH /tasks/:id` + `base_rev`、409 冲突刷新缓存并提示、状态改“已完成”补填实际完成与工时；从 `teamRows.ts` 复用 `TeamEditableRow` | api、db、teamStore、CompleteTaskDialog、teamRows |
 | `src/client/team/teamRows.ts` | 团队任务 DTO → 个人台账字段模型映射与派生字段（延期/叶子/负责人名），供团队台账、待办提醒、顶部提醒栏与台账助手快照/动作规划复用 | compute、db、teamStore、types |
@@ -118,9 +118,13 @@ flowchart TB
 | `src/client/team/views/ArchiveView.tsx` | 归档视图：合并展示团队归档（`GET /archive`）与个人归档（`db.archive`），任务来源列徽标区分；团队支持历史、`/restore` 与 `DELETE /archive/{id}` 彻底删除并处理 409；个人支持按 `archiveBatch` 恢复与递归彻底删除；离线时仅展示/操作个人归档 | teamStore、db、hooks |
 | `src/client/team/views/UsersAdminView.tsx` | 用户管理（仅 `system_admin` 可见）：用户与 Token 生命周期、一次性 Token 弹窗、用户审计 | api、teamStore |
 | `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：页面按“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片布局，共用操作记录置后；备份列表/操作记录/GitLab 历史备份采用固定表格百分比列宽与限高滚动；顶部固定反馈区以 `tm-alert` 醒目展示操作结果（成功淡绿、错误红）；数据库手工备份/离线上传 `.db` 备份/恢复与操作详情；GitLab 迁移配置、测试连接、备份到 GitLab、进入页面按本地已保存完整配置自动静默刷新历史、历史快照详情、选择离线快照文件（本地 JSON 读取后复用校验预览/恢复，来源与 GitLab 互斥）、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
+| `src/client/userDisplay.ts` | 统一展示名称：系统管理员角色返回“系统管理员”，其他角色返回原姓名；供工作台顶部、团队/归档/用户管理/备份恢复/分配/助手等视图复用 | — |
+| `src/client/team/views/HelpFeedbackView.tsx` | “帮助与反馈”容器（始终位于标签栏最后）：顶部工具栏、在线/离线提示、“帮助”“反馈”子标签切换 | HelpPanel、FeedbackPanel |
+| `src/client/team/views/HelpPanel.tsx` | 帮助子页：`GET /api/v1/help` 读取与 `MarkdownText` 渲染；系统管理员上传本地 `.md`/`.markdown` 到编辑区预览后保存、手工编辑；非管理员只读；离线禁用写操作 | api、MarkdownText |
+| `src/client/team/views/FeedbackPanel.tsx` | 反馈子页：提交标题/正文、分页列表、关键字/提出人/日期/状态筛选、作者行内编辑、系统管理员关闭/重新打开/删除（二次确认） | api |
 | `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照；`readOfflineMigrationSnapshot` 解析本地快照 JSON 并兼容导出接口 `{snapshot}` 包装 | userStorage、fetch |
 | `src/client/team/perm.ts` | 前端按钮权限提示：按服务端同口径计算创建/修改提示，**非安全边界** | tokenStore、db |
-| `src/client/team/teamStyles.ts` | 团队视图样式（使用宿主 `--dsw-alias-*` token） | — |
+| `src/client/team/teamStyles.ts` | 团队视图样式（使用宿主 `--dsw-alias-*` token）；含帮助/反馈子标签、编辑器、反馈卡片与分页样式 | — |
 | `src/client/api.ts` | fetch 封装：Bearer 头、`credentials: 'omit'`、统一 `ApiRequestError`、401 清理并回调、`verifyLogin`；`api.upload` 以 `FormData`（`multipart/form-data` 的 `file` 字段）上传文件 | tokenStore、api-types |
 | `src/client/auth/tokenStore.ts` | `auth` 与 `identity` 快照存取、401/退出清理，**唯一接触 Token 的文件** | hostStorage |
 | `src/client/hostStorage.ts` | 启动时加载 `kv.json`、写队列与 `dbLoad`/`dbSave` 宿主路由调用 | 宿主存储路由 |

@@ -121,4 +121,16 @@ export const TEAM_CSS = `
 .tm-table--fixed .tm-cell-ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tm-cell-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; }
 .tm-op-detail { line-height: 1.7; }
+.tm-subtabs { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--dsw-alias-border-l1); flex-wrap: wrap; }
+.tm-textarea { width: 100%; box-sizing: border-box; resize: vertical; font-family: inherit; line-height: 1.5; }
+.tm-help-doc { padding: 12px 16px; font-size: 13px; line-height: 1.7; color: var(--dsw-alias-label-primary); }
+.tm-feedback-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tm-feedback-filters label { display: inline-flex; align-items: center; gap: 4px; }
+.tm-feedback-list { display: flex; flex-direction: column; gap: 10px; }
+.tm-feedback-card { border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; padding: 10px 12px; background: var(--dsw-alias-bg-base); display: flex; flex-direction: column; gap: 8px; }
+.tm-feedback-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tm-feedback-title { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.tm-feedback-content { white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-primary); }
+.tm-feedback-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.tm-pager { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; border-top: 1px solid var(--dsw-alias-border-l1); }
 `;

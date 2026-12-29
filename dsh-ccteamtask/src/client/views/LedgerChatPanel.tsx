@@ -310,6 +310,8 @@ export function LedgerChatPanel({
   const mountedAttachRef = useRef(false);
   const handledTurnRef = useRef(0);
   const sentRef = useRef(false);
+  const entriesRef = useRef<any[]>([]);
+  entriesRef.current = entries;
   const aliveRef = useRef(true);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -1017,6 +1019,14 @@ export function LedgerChatPanel({
         ...receipts.map(receiptId => ({ type: 'file' as const, receiptId })),
         { type: 'text' as const, text: finalPrompt },
       ];
+      // 记录发送前已存在的轮次结束位置，只解析本次发送后结束的轮次，避免把历史对话的动作块当成本次结果弹出。
+      let baselineTurnSeq = 0;
+      for (const entry of entriesRef.current) {
+        if (entry?.type === 'event' && entry.event?.type === 'turn/end') {
+          baselineTurnSeq = Number(entry.event.seq) || 0;
+        }
+      }
+      handledTurnRef.current = baselineTurnSeq;
       const result = await binding.session.prompt(parts, 'queue');
       if (result && result.ok === false) {
         if (snapshotSessionId) clearSnapshotCache(snapshotSessionId);

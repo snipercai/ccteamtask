@@ -126261,6 +126261,8 @@ function LedgerChatPanel({
   const mountedAttachRef = (0, import_react37.useRef)(false);
   const handledTurnRef = (0, import_react37.useRef)(0);
   const sentRef = (0, import_react37.useRef)(false);
+  const entriesRef = (0, import_react37.useRef)([]);
+  entriesRef.current = entries;
   const aliveRef = (0, import_react37.useRef)(true);
   const bodyRef = (0, import_react37.useRef)(null);
   const textareaRef = (0, import_react37.useRef)(null);
@@ -126903,6 +126905,13 @@ function LedgerChatPanel({
         ...receipts.map((receiptId) => ({ type: "file", receiptId })),
         { type: "text", text: finalPrompt }
       ];
+      let baselineTurnSeq = 0;
+      for (const entry of entriesRef.current) {
+        if (entry?.type === "event" && entry.event?.type === "turn/end") {
+          baselineTurnSeq = Number(entry.event.seq) || 0;
+        }
+      }
+      handledTurnRef.current = baselineTurnSeq;
       const result = await binding.session.prompt(parts, "queue");
       if (result && result.ok === false) {
         if (snapshotSessionId) clearSnapshotCache(snapshotSessionId);

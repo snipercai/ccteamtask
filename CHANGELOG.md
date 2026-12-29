@@ -2,6 +2,18 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-29（修复同步依赖跨线程使用 SQLite 连接异常）
+
+### 后端（ccteamtask）
+
+- `app/db.py`：`sqlite3.connect` 增加 `check_same_thread=False`。FastAPI 同步依赖 `get_db`、`get_current_user` 与同步路由均在 AnyIO 线程池执行，进入/退出依赖及路由处理可能落在不同线程，默认线程检查会在请求返回后的清理阶段 `conn.close()` 抛出 `sqlite3.ProgrammingError` 并记录 ASGI ERROR。每个请求独占连接并按顺序使用，不存在同一连接并发访问，SQLite serialized 线程模式下可安全跨线程使用；未引入 SQLAlchemy，保持设计方案排除约束。
+- 测试：新增 `tests/test_db.py` 跨线程执行查询并关闭连接的回归用例；后端 `pytest -q` **119 passed**。
+
+### 验证与未执行
+
+- 已通过：后端 `python -m pytest -q` 119 passed（含新增回归用例与真实 uvicorn HTTP 冒烟）。
+- 未执行：生产环境并发请求下复现验证；前端无改动，无需构建与 DSH 手工验收。
+
 ## 2026-12-28（台账助手扩展支持团队台账操作）
 
 ### 前端（dsh-ccteamtask）

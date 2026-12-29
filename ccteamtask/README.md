@@ -2,7 +2,7 @@
 
 ## 1. 当前状态
 
-已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、用户/Token 管理、权限、任务 CRUD、任务移动（`POST /api/v1/tasks/:id/move`）、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复与离线备份上传 API、自动备份调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 118 项 pytest 测试均已落地并通过。前端界面手工验收、真实 GitLab 仓库联调与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
+已按设计方案第十五章完成 M0–M3 及 M7 后端部分：FastAPI 应用、SQLite 迁移（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、用户/Token 管理、权限、任务 CRUD、任务移动（`POST /api/v1/tasks/:id/move`）、指派、审计、归档恢复、全局任务类型元数据接口（查/增/改/删）、仅系统管理员可用的在线备份/恢复与离线备份上传 API、自动备份调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照），以及 119 项 pytest 测试均已落地并通过。前端界面手工验收、真实 GitLab 仓库联调与生产环境定时自动备份实操尚未执行（详见根 [README](../README.md)）。
 
 ## 2. 目录职责
 
@@ -34,7 +34,7 @@
 | `app/routes/` | `me.py`、`users.py`（含 `/admin/users*`）、`tasks.py`、`archive.py`、`audit.py`、`backups.py`（`/admin/backups*`）、`migrations.py`（`/admin/migrations*`） |
 | `app/services/` | `task_service.py`、`user_service.py`、`audit_service.py`、`backup_service.py`（在线备份、离线上传、恢复校验与操作记录）、`migration_service.py`（GitLab 业务数据快照与离线快照导出、校验预览与恢复） |
 | `app/cli.py` | `init-admin --name` / `reset-admin --name` / `delete-admin --name`（Token 明文仅打印一次；`delete-admin` 软删除管理员并清空 Token） |
-| `tests/` | pytest 118 项（认证、权限、任务、统一任务 ID 与迁移、任务ID修改、任务类型元数据、指派、任务移动、审计、归档恢复、备份恢复/离线上传/清理与调度、GitLab 迁移快照导出/校验/恢复与离线快照、冲突/回滚、真实 uvicorn HTTP 冒烟） |
+| `tests/` | pytest 119 项（认证、权限、任务、统一任务 ID 与迁移、任务ID修改、任务类型元数据、指派、任务移动、审计、归档恢复、备份恢复/离线上传/清理与调度、GitLab 迁移快照导出/校验/恢复与离线快照、冲突/回滚、SQLite 连接跨线程使用回归、真实 uvicorn HTTP 冒烟） |
 | `Dockerfile` / `.dockerignore` | 生产镜像构建（`python:3.12-slim`、非 root 用户 `10001`、可选离线 wheelhouse 安装） |
 | `deploy/` | 部署资源：`k8s/` 清单（namespace/configmap/pvc/deployment/service）、`local/ccteamtask.service` 与说明 |
 
@@ -47,7 +47,7 @@ python -m venv .venv
 Copy-Item .env.example .env                                              # 统一配置：HOST/PORT/DB_PATH/CORS_ORIGINS/BACKUP_*
 .\.venv\Scripts\python.exe -m app.cli init-admin --name <名字>            # 首个系统管理员，Token 仅打印一次
 .\.venv\Scripts\python.exe -m app                                        # 按 .env 启动，默认每日 04:00 自动备份
-.\.venv\Scripts\python.exe -m pytest -q                                  # 118 passed
+.\.venv\Scripts\python.exe -m pytest -q                                  # 119 passed
 ```
 
 - 健康检查：`GET /health` → 200 `{"status":"ok"}`。
@@ -58,7 +58,7 @@ Copy-Item .env.example .env                                              # 统�
 ## 5. 关键约束
 
 - 技术栈：Python >=3.12 + FastAPI + Pydantic v2 + 标准库 `sqlite3`（同步）+ uvicorn + `python-multipart`（备份文件上传）+ pytest；原生 SQL，不引入 ORM 或设计方案排除的基础设施。
-- 路由使用同步 `def`，不使用 `async def` 或 `aiosqlite`。
+- 路由使用同步 `def`，不使用 `async def` 或 `aiosqlite`；SQLite 连接按请求独占、顺序使用，启用 `check_same_thread=False` 以适配 FastAPI 同步依赖与路由可能落在不同 AnyIO 线程。
 - 权限判断只在 `app/permissions.py` 实现；写操作在同一事务内完成权限校验、数据修改、`rev` 自增与审计写入。
 - Token 只存 SHA-256 哈希与前缀，明文仅在创建/重置响应或 `init-admin`/`reset-admin` 输出一次；日志、审计、错误不得出现明文或哈希。
 - 迁移只追加，已发布迁移不可修改；数据库文件必须在本地磁盘，单进程使用，不得多 worker 共用同一 `.db`。

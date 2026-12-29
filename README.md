@@ -5,7 +5,7 @@
 - GitHub 仓库：<https://github.com/snipercai/ccteamtask>
 - 项目设计方案（权威依据）：[ccteamtask设计方案V1.5.md](docs/ccteamtask设计方案V1.5.md)
 
-## 当前状态（2026-12-25）
+## 当前状态（2026-12-29）
 
 已按设计方案第十五章完成 M0–M6 代码开发与 M7 文档收尾；各阶段验证情况如下（区分已通过 / 未执行）：
 
@@ -19,8 +19,9 @@
 | M4–M6 | 前端登录、两库、团队台账、抽屉历史、增量同步、指派、归档、用户管理（“我的台账”Tab 已移除） | 部分验证：源码已实现且 `node build.mjs` 构建通过、`api-types.ts` 已由 OpenAPI 生成；**DSH 宿主内的界面手工验收尚未执行**（未将插件安装进当前 DSH profile） |
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），以及前端备份恢复页与 GitLab 数据迁移备份/恢复（后端 pytest 覆盖、前端构建通过；生产环境定时自动备份、真实 GitLab 仓库与 DSH 界面尚未验收） |
 | 运维增强 | 数据库在线备份/恢复、离线上传备份、离线迁移快照、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、离线上传与拒绝、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
+| 功能迭代 | 帮助与反馈标签页（全局 Markdown 帮助文档、反馈留言分页检索与作者编辑、系统管理员关闭/重开/删除） | 部分验证：后端 pytest 覆盖权限/校验/分页检索/审计/迁移 `005`；前端 `node build.mjs` 构建通过、`api-types.ts` 已重新生成；**DSH 宿主内界面手工验收尚未执行** |
 
-后端自动化测试：**119 passed**（`python -m pytest -q`，含任务类型元数据接口、任务ID修改、团队任务移动、统一任务内部 ID 迁移、在线备份/恢复/离线备份上传/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与离线快照、归档任务彻底删除、SQLite 连接跨线程使用回归与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
+后端自动化测试：**128 passed**（`python -m pytest -q`，含任务类型元数据接口、任务ID修改、团队任务移动、统一任务内部 ID 迁移、在线备份/恢复/离线备份上传/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与离线快照、归档任务彻底删除、帮助文档与反馈留言、SQLite 连接跨线程使用回归与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
 
 ## 主要功能（已实现）
 
@@ -32,6 +33,7 @@
 - **数据库备份与恢复**：仅系统管理员可通过 `/api/v1/admin/backups*` 手工备份、上传离线 `.db` 备份文件、选择备份整库恢复并查看备份/恢复操作明细；备份恢复页同时支持读取本地迁移快照 JSON 进行离线校验预览与恢复；默认每日 04:00 自动备份到数据库同级 `backup/YYYY-MM/`，可通过 `.env` 的 `BACKUP_ENABLED`/`BACKUP_TIME`/`BACKUP_DIR`/`BACKUP_RETENTION_DAYS` 配置；旧备份默认保留 30 天，在成功自动/手工备份后清理超期备份（始终保留最新至少 1 份，设为 0 关闭）；恢复前自动生成安全备份，恢复期间请求短暂等待且无需重启进程；备份/恢复历史独立保存，不会被整库恢复覆盖。
 - **备份恢复页与 GitLab 数据迁移**：前端新增仅系统管理员可见的“备份恢复”标签页，提供数据库手工备份/恢复、上传离线 `.db` 备份文件与操作详情，以及通过浏览器连接 GitLab 固定文件/提交历史的团队业务数据迁移备份/恢复；同时支持选择本地离线迁移快照 JSON 直接校验预览与恢复（无需连接 GitLab）；快照包含用户资料（不含 Token 凭据）、任务（含归档）、任务类型与审计日志，支持完全覆盖、合并导入、选择覆盖（用户资料/任务与任务类型/审计日志）、校验预览、本机安全备份与缺失用户拒绝；GitLab 配置与 Token 仅保存在当前管理员本地。设计见 [`docs/decisions/0002-gitlab-team-data-migration.md`](docs/decisions/0002-gitlab-team-data-migration.md) 与 [`docs/decisions/0003-offline-backup-upload.md`](docs/decisions/0003-offline-backup-upload.md)。
 - **数据隔离与离线**：个人库与团队缓存库按 `userId` 隔离；团队服务不可用时个人台账仍可用、团队台账只读并提示数据可能过期。
+- **帮助与反馈**：工作台最后一个标签页，含“帮助”“反馈”子页；帮助为单个全局 Markdown 文档（`MarkdownText` 安全渲染，系统管理员可上传 `.md` 到编辑区预览后保存或手工编辑，其他用户只读）；反馈支持提交标题/正文、分页查看全部留言、按关键字/提出人/日期/状态检索、作者修改自己的留言，系统管理员可关闭/重新打开/删除；后端新增 `help_document`/`feedback` 表与 `005_help_feedback.sql`，反馈软删除并写审计，帮助/反馈不进入 GitLab 迁移快照。
 
 ## 技术栈（实际）
 
@@ -54,7 +56,7 @@ ccteamtask/                        # 仓库根
 ├── ccteamtask/                    # 后端（FastAPI + SQLite）
 │   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
 │   ├── deploy/                    # 部署资源（K8s 清单、systemd 模板与说明）
-│   ├── tests/                     # pytest（119 用例）
+│   ├── tests/                     # pytest（128 用例）
 │   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南/模块决策）
 │   ├── Dockerfile / .dockerignore # 后端镜像构建
 │   ├── pyproject.toml
@@ -88,7 +90,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 119 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 128 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps

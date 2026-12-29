@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiRequestError } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
+import { displayUserName } from '../../userDisplay';
 import {
   applyTaskResponse,
   fetchArchive,
@@ -49,7 +50,8 @@ type ArchiveRow =
 function ownerName(users: readonly UserSummary[], id: number): string {
   const hit = users.find(u => u.id === id);
   if (!hit) return `用户#${id}`;
-  return hit.status === 'deleted' ? `${hit.name}（已删除）` : hit.name;
+  const name = displayUserName(hit.name, hit.role);
+  return hit.status === 'deleted' ? `${name}（已删除）` : name;
 }
 
 function formatTime(iso: string | null | undefined): string {
@@ -191,7 +193,7 @@ export function ArchiveView({ identity, online }: Props) {
         </button>
         <span className="tl-grow" />
         <span className="tm-muted">
-          当前用户 {identity.name} · 仅显示有权恢复的团队归档任务；个人归档保存在本机
+          当前用户 {displayUserName(identity.name, identity.role)} · 仅显示有权恢复的团队归档任务；个人归档保存在本机
         </span>
       </div>
       {error && <div className="tl-notice tl-notice--error" style={{ margin: '8px 12px' }}>{error}</div>}

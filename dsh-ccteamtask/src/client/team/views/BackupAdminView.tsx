@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiRequestError, api } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
-import { syncNow } from '../../teamStore';
+import { displayUserName } from '../../userDisplay';
+import { refreshUsers, syncNow, type UserSummary } from '../../teamStore';
 import {
   fetchMigrationSnapshot,
   getMigrationConfig,
@@ -126,7 +127,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function snapshotMeta(raw: unknown): {
+function snapshotMeta(raw: unknown, adminIds: Set<number> = new Set()): {
   schema: string;
   version: string;
   createdAt: string;
@@ -139,11 +140,13 @@ function snapshotMeta(raw: unknown): {
   const data = raw as Record<string, unknown>;
   const counts = (data.counts ?? {}) as Record<string, unknown>;
   const createdBy = (data.createdBy ?? {}) as Record<string, unknown>;
+  const creatorId = Number(createdBy.id);
+  const creatorName = adminIds.has(creatorId) ? '系统管理员' : String(createdBy.name ?? '—');
   return {
     schema: String(data.schema ?? '—'),
     version: String(data.version ?? '—'),
     createdAt: String(data.createdAt ?? '—'),
-    createdBy: `${String(createdBy.name ?? '—')}${createdBy.id ? `（#${String(createdBy.id)}）` : ''}`,
+    createdBy: `${creatorName}${createdBy.id ? `（#${String(createdBy.id)}）` : ''}`,
     databaseVersion: String(data.databaseVersion ?? '—'),
     counts: `用户 ${String(counts.users ?? '—')} / 类型 ${String(counts.taskTypes ?? '—')} / 任务 ${String(counts.tasks ?? '—')} / 审计 ${String(counts.auditLogs ?? '—')}`,
     checksum: String(data.checksum ?? '—'),
@@ -183,6 +186,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   const [backups, setBackups] = useState<BackupItem[]>([]);
   const [schedule, setSchedule] = useState<BackupSchedule | null>(null);
   const [operations, setOperations] = useState<OperationItem[]>([]);
+  const [adminIds, setAdminIds] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(true);
   const [reachable, setReachable] = useState(online);
   const [error, setError] = useState('');
@@ -211,13 +215,15 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
   const load = useCallback(async () => {
     setError('');
     try {
-      const [backupData, operationData] = await Promise.all([
+      const [backupData, operationData, users] = await Promise.all([
         api.get<{ backups: BackupItem[]; schedule: BackupSchedule }>('/api/v1/admin/backups'),
         api.get<{ operations: OperationItem[] }>('/api/v1/admin/backups/operations', { limit: 200 }),
+        refreshUsers().catch(() => [] as UserSummary[]),
       ]);
       setBackups(backupData.backups);
       setSchedule(backupData.schedule);
       setOperations(operationData.operations);
+      setAdminIds(new Set(users.filter(u => u.role === 'system_admin').map(u => u.id)));
       setReachable(true);
     } catch (err) {
       if (err instanceof ApiRequestError) {
@@ -390,7 +396,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
     setConfirmRestore(false);
     try {
       const data = await fetchMigrationSnapshot(config, commit.id);
-      const parsedMeta = snapshotMeta(data.snapshot);
+      const parsedMeta = snapshotMeta(data.snapshot, adminIds);
       if (!parsedMeta) throw new GitLabError('快照文件格式无效');
       setSelectedCommit(commit);
       setOfflineFile(null);
@@ -413,7 +419,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
     setConfirmRestore(false);
     try {
       const snapshot = await readOfflineMigrationSnapshot(file);
-      const parsedMeta = snapshotMeta(snapshot);
+      const parsedMeta = snapshotMeta(snapshot, adminIds);
       if (!parsedMeta) throw new GitLabError('快照文件格式无效');
       setSelectedCommit(null);
       setOfflineFile(file.name);
@@ -503,7 +509,7 @@ export function BackupAdminView({ identity, online, onLogout }: Props) {
         <strong>备份恢复</strong>
         <span className="tm-muted">数据库备份与 GitLab 数据迁移恢复</span>
         <span className="tl-grow" />
-        <span className="tm-muted">当前管理员 {identity.name}（{ROLE_LABELS[identity.role] ?? identity.role}）</span>
+        <span className="tm-muted">当前管理员 {displayUserName(identity.name, identity.role)}（{ROLE_LABELS[identity.role] ?? identity.role}）</span>
         <button className="tl-btn" disabled={loading} onClick={() => void load()}>
           刷新
         </button>

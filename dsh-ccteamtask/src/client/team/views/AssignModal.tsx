@@ -3,6 +3,7 @@ import { ApiRequestError } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
 import type { TeamTaskDto } from '../../db';
 import { applyTaskResponse, assignTeamTask, fetchAssignableUsers, type UserSummary } from '../../teamStore';
+import { displayUserName } from '../../userDisplay';
 
 interface Props {
   task: TeamTaskDto;
@@ -89,8 +90,11 @@ export function AssignModal({ task, identity, online, onClose, onAssigned }: Pro
             <label>当前负责人</label>
             <span>
               {latest.ownerId === identity.userId
-                ? `${identity.name}（我）`
-                : users.find(u => u.id === latest.ownerId)?.name ?? `用户#${latest.ownerId}`}
+                ? `${displayUserName(identity.name, identity.role)}（我）`
+                : (() => {
+                    const owner = users.find(u => u.id === latest.ownerId);
+                    return owner ? displayUserName(owner.name, owner.role) : `用户#${latest.ownerId}`;
+                  })()}
             </span>
           </div>
           <div className="tm-form-row" style={{ marginTop: 10 }}>
@@ -106,7 +110,7 @@ export function AssignModal({ task, identity, online, onClose, onAssigned }: Pro
               {!loading &&
                 users.map(u => (
                   <option key={u.id} value={String(u.id)}>
-                    {u.name}（{u.role}）
+                    {displayUserName(u.name, u.role)}（{u.role}）
                   </option>
                 ))}
             </select>

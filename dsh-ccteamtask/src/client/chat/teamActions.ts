@@ -3,6 +3,7 @@ import type { Identity } from '../auth/tokenStore';
 import { isValidStatus, parseDate, subtreeIds, type ValidationIssue } from '../compute';
 import type { TeamTaskDto } from '../db';
 import { tr } from '../i18n';
+import { displayUserName } from '../userDisplay';
 import {
   applyTaskResponse,
   archiveTeamTask,
@@ -138,7 +139,7 @@ function ownerUsers(ctx: TeamActionContext): UserSummary[] {
     ...ctx.users,
     {
       id: ctx.identity.userId,
-      name: ctx.identity.name,
+      name: displayUserName(ctx.identity.name, ctx.identity.role),
       role: ctx.identity.role,
       status: 'active',
     },

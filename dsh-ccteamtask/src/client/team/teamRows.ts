@@ -2,6 +2,7 @@ import { computeDelay } from '../compute';
 import type { TeamTaskDto } from '../db';
 import type { UserSummary } from '../teamStore';
 import { taskTypeCode, type TaskDerived, type TaskRecord, type TaskStatus } from '../types';
+import { displayUserName } from '../userDisplay';
 
 /** 团队任务行：复用个人台账 TaskDerived 字段模型，附带原始服务端 DTO 用于写操作。 */
 export interface TeamEditableRow extends TaskDerived {
@@ -13,7 +14,8 @@ export type TeamLedgerRow = TeamEditableRow;
 function ownerLabel(users: readonly UserSummary[], id: number): string {
   const hit = users.find(u => u.id === id);
   if (!hit) return `用户#${id}`;
-  return hit.status === 'deleted' ? `${hit.name}（已删除）` : hit.name;
+  const name = displayUserName(hit.name, hit.role);
+  return hit.status === 'deleted' ? `${name}（已删除）` : name;
 }
 
 /** 将团队任务 DTO 映射为个人台账字段模型并计算派生字段（延期/叶子）。 */

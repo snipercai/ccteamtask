@@ -467,7 +467,8 @@ def get_history(conn: sqlite3.Connection, task_id: str) -> dict:
     if task is None:
         raise ApiError(404, "task_not_found", "任务不存在")
     rows = conn.execute(
-        "SELECT * FROM audit_log WHERE entity_type = 'task' AND entity_id = ? ORDER BY id DESC",
+        "SELECT a.*, u.role AS actor_role FROM audit_log a LEFT JOIN users u ON u.id = a.actor_id"
+        " WHERE a.entity_type = 'task' AND a.entity_id = ? ORDER BY a.id DESC",
         (task_id,),
     ).fetchall()
     return {"taskId": task_id, "history": [audit_service.audit_to_dto(row) for row in rows]}

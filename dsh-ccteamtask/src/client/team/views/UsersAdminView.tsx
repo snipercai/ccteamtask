@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ApiRequestError, api } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
 import { refreshUsers, type HistoryEntry, type UserSummary } from '../../teamStore';
+import { displayUserName } from '../../userDisplay';
 
 interface Props {
   identity: Identity;
@@ -125,10 +126,10 @@ export function UsersAdminView({ identity, online }: Props) {
         name,
         role: newRole,
       });
-      setOneTime({ name: data.user.name, token: data.token });
+      setOneTime({ name: displayUserName(data.user.name, data.user.role), token: data.token });
       setCopied(false);
       setNewName('');
-      setNotice({ text: `已创建用户 ${data.user.name}` });
+      setNotice({ text: `已创建用户 ${displayUserName(data.user.name, data.user.role)}` });
       await load();
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) setNotice({ text: err.message, error: true });
@@ -142,25 +143,25 @@ export function UsersAdminView({ identity, online }: Props) {
       `reset-${u.id}`,
       async () => {
         const data = await api.post<{ user: UserSummary; token: string }>(`/api/v1/admin/users/${u.id}/token/reset`);
-        setOneTime({ name: data.user.name, token: data.token });
+        setOneTime({ name: displayUserName(data.user.name, data.user.role), token: data.token });
         setCopied(false);
       },
-      `已重置 ${u.name} 的 Token，旧 Token 立即失效`,
+      `已重置 ${displayUserName(u.name, u.role)} 的 Token，旧 Token 立即失效`,
     );
 
   const toggleToken = (u: UserSummary) =>
     u.tokenStatus === 'disabled'
       ? run(`token-${u.id}`, async () => {
           await api.post(`/api/v1/admin/users/${u.id}/token/enable`);
-        }, `已启用 ${u.name} 的 Token`)
+        }, `已启用 ${displayUserName(u.name, u.role)} 的 Token`)
       : run(`token-${u.id}`, async () => {
           await api.post(`/api/v1/admin/users/${u.id}/token/disable`);
-        }, `已禁用 ${u.name} 的 Token`);
+        }, `已禁用 ${displayUserName(u.name, u.role)} 的 Token`);
 
   const deleteToken = (u: UserSummary) =>
     run(`token-${u.id}`, async () => {
       await api.delete(`/api/v1/admin/users/${u.id}/token`);
-    }, `已删除 ${u.name} 的 Token`);
+    }, `已删除 ${displayUserName(u.name, u.role)} 的 Token`);
 
   const setUserStatus = (u: UserSummary, status: 'active' | 'disabled') =>
     run(
@@ -168,7 +169,7 @@ export function UsersAdminView({ identity, online }: Props) {
       async () => {
         await api.patch(`/api/v1/admin/users/${u.id}`, { status });
       },
-      `已${status === 'active' ? '启用' : '禁用'}用户 ${u.name}`,
+      `已${status === 'active' ? '启用' : '禁用'}用户 ${displayUserName(u.name, u.role)}`,
     );
 
   const deleteUser = (u: UserSummary) =>
@@ -177,17 +178,18 @@ export function UsersAdminView({ identity, online }: Props) {
       async () => {
         await api.delete(`/api/v1/admin/users/${u.id}`);
       },
-      `已删除用户 ${u.name}（软删除）`,
+      `已删除用户 ${displayUserName(u.name, u.role)}（软删除）`,
     );
 
   const saveEdit = (u: UserSummary) =>
     run(
       `edit-${u.id}`,
       async () => {
-        await api.patch(`/api/v1/admin/users/${u.id}`, { name: editName.trim(), role: editRole });
+        const nextName = editName.trim() || (u.role === 'system_admin' ? u.name : '');
+        await api.patch(`/api/v1/admin/users/${u.id}`, { name: nextName, role: editRole });
         setEditId(null);
       },
-      `已更新用户 ${u.name}`,
+      `已更新用户 ${displayUserName(u.name, u.role)}`,
     );
 
   const copyToken = async () => {
@@ -211,7 +213,7 @@ export function UsersAdminView({ identity, online }: Props) {
         <strong>用户管理</strong>
         <span className="tm-muted">创建用户、分配角色并管理 Access Token</span>
         <span className="tl-grow" />
-        <span className="tm-muted">当前管理员 {identity.name}</span>
+        <span className="tm-muted">当前管理员 {displayUserName(identity.name, identity.role)}</span>
         <button className="tl-btn" disabled={!online || loading} onClick={() => void load()}>
           刷新
         </button>
@@ -297,11 +299,12 @@ export function UsersAdminView({ identity, online }: Props) {
                                 <input
                                   className="tl-input"
                                   value={editName}
+                                  placeholder={u.role === 'system_admin' ? '系统管理员（不修改请留空）' : ''}
                                   onChange={e => setEditName(e.target.value)}
                                   style={{ width: '100%', boxSizing: 'border-box' }}
                                 />
                               ) : (
-                                u.name
+                                displayUserName(u.name, u.role)
                               )}
                             </td>
                             <td>
@@ -352,7 +355,7 @@ export function UsersAdminView({ identity, online }: Props) {
                                     disabled={!online}
                                     onClick={() => {
                                       setEditId(u.id);
-                                      setEditName(u.name);
+                                      setEditName(u.role === 'system_admin' ? '' : u.name);
                                       setEditRole(u.role);
                                     }}
                                   >

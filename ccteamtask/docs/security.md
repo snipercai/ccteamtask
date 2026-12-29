@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的信任边界、认证与 Token 安全、权限控制、输入校验、事务与审计安全、错误处理、传输与部署安全、管理员操作与已知风险。前端 Token 存储与界面安全见 [`../../dsh-ccteamtask/docs/security.md`](../../dsh-ccteamtask/docs/security.md)；权限矩阵细节见 [`api-design.md`](api-design.md) 第 5 节；权威要求见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第七章、第八章、第十二章。
 
-**当前状态（2026-12-29）**：后端认证、Token 生命周期、权限矩阵、负责人校验、任务移动（权限/防环/归档校验）、最后管理员保护、归档恢复与归档任务彻底删除、事务回滚、备份/恢复/旧备份清理、离线备份上传与 GitLab 迁移快照/离线快照校验恢复安全由 pytest 自动化覆盖（119 passed，含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移与 SQLite 连接跨线程使用回归）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
+**当前状态（2026-12-29）**：后端认证、Token 生命周期、权限矩阵、负责人校验、任务移动（权限/防环/归档校验）、最后管理员保护、归档恢复与归档任务彻底删除、事务回滚、备份/恢复/旧备份清理、离线备份上传与 GitLab 迁移快照/离线快照校验恢复安全由 pytest 自动化覆盖（128 passed，含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、帮助/反馈与 SQLite 连接跨线程使用回归）；离线发布资源（`Dockerfile`、`deploy/`）已补充但 Docker/K8s 与本地 Linux systemd 部署尚未实操验证；生产 HTTPS/反向代理、部署日志检查、真实 GitLab 仓库联调与生产环境定时备份/恢复尚未实操验证。
 
 安全目标：
 
@@ -71,6 +71,9 @@
   - 移动任务：需可修改目标任务且对新上级可建子任务（`can_move`）；移到根任务需 `can_create_root`（`task_owner` 不可移到根）；禁止移入自身/后代（409 `invalid_parent`）或已归档任务（409 `parent_archived`）。
   - 整树归档/恢复/彻底删除：`system_admin` 任意；`task_admin` 对根目标任务直接允许，其余要求子树/批次内每个节点满足 `can_modify`；`task_owner` 要求每个节点满足 `can_modify`；任一节点不满足整体 403，不产生部分成功。
   - 查看任务、历史、归档列表：所有已认证用户可访问；归档列表按恢复权限过滤；彻底删除权限复用 `can_restore_subtree`（同归档/恢复）。
+  - 展示脱敏：工作台所有位置展示系统管理员姓名时统一使用“系统管理员”代称，不显示具体用户名；后端 DTO 与前端展示层均按角色处理，用户管理编辑系统管理员时输入框不回显原名。
+- 帮助文档：所有已认证用户可查看；仅 `system_admin` 可保存（`can_manage_help`）。
+  - 反馈留言：所有已认证用户可创建、查看未删除留言；仅作者本人可编辑自己的未删除留言（`can_edit_feedback`）；仅 `system_admin` 可关闭、重新打开、软删除（`can_manage_feedback`），系统管理员不能编辑他人留言。
 - 负责人变更只能通过创建时指定或 `/assign`；上级变更只能通过 `/move`（权限、防环、归档校验与乐观锁在同一事务内完成）；`PATCH` 白名单不包含 `owner_id`/`parent_id`，`extra="forbid"` 拒绝非白名单字段（422）；`PATCH` 允许修改 `code`，校验去空白非空、≤100 字符及全局唯一（含已归档任务），重复返回 409 `task_code_exists`。
 - 已归档任务除恢复、彻底删除、历史、归档列表外视为不存在（404 `task_not_found`），防止对已删除数据继续修改；彻底删除校验 `deleted_at` 非空、整批/后代权限与 `base_rev`，未归档返回 409 `task_not_deleted`。
 
@@ -81,7 +84,9 @@
   - 用户名/任务名：去首尾空白后非空、长度上限（用户名 1–100，任务名 1–200）；显式 `null` 被拒绝（`name`/`role`/`status` 等必填语义字段）。
   - 角色、用户状态、任务状态使用枚举/`Literal` 校验；`status` 任务默认 `待启动`。
   - 日期字段严格 `YYYY-MM-DD`；`workload >= 0`；文本字段按模型限制长度（`task_type` 64、`task_tag`/`co_owners` 500、`progress`/`risk_next`/`deliverable` 5000）。
-  - 查询参数：`since >= 0`；`limit` 1–1000；`entity_type` 仅 `user`/`task`。
+  - 查询参数：`since >= 0`；`limit` 1–1000；`entity_type` 仅 `user`/`task`/`task_type`/`help`/`feedback`；反馈 `page >= 1`、`page_size` 1–100、`date_from`/`date_to` 为 `YYYY-MM-DD` 且开始不晚于结束。
+  - 帮助标题 1–200、正文 1–200000 字符；反馈标题 1–200、正文 1–5000 字符；去空白后不得为空，`extra="forbid"` 拒绝未知字段。
+  - 反馈 `keyword`/`author` 的 LIKE 模式转义 `%`、`_`、`\\` 并使用 `ESCAPE '\\'`，避免通配符注入；所有值仍使用参数绑定。
 - SQL 注入防护：所有值使用 SQLite 参数绑定（`?`）；`PATCH` 动态 `SET` 列名仅来自代码常量白名单 `BUSINESS_FIELDS` 与显式允许的 `code` 字段，不拼接用户输入；递归 CTE 使用绑定参数。
 - 路径/查询参数类型错误由 FastAPI 校验并映射为 422 `validation_error`。
 - 不返回 ORM/数据库异常细节；未处理异常由框架返回 500（不暴露堆栈给客户端，具体响应受 FastAPI/部署环境影响，需部署侧确认不返回调试信息）。
@@ -91,7 +96,7 @@
 - 所有写操作在 `db.write_tx`（`BEGIN IMMEDIATE`）内完成权限校验、业务校验、乐观锁校验、数据修改、全局 `rev` 自增与审计写入；任一步异常整体 `ROLLBACK`。
 - 任务修改/指派/移动使用 `WHERE id=? AND rev=?` 并检查 `rowcount=1`，防止校验后并发覆盖；冲突返回 409 `rev_conflict` 并附最新任务 DTO（仅含任务字段，不含敏感信息）。
 - 归档/恢复整树共享同一 `delete_batch` 与同一新 `rev`；恢复时父任务仍归档返回 409 `parent_deleted`；整树权限任一节点不满足整体 403，避免部分越权修改；彻底删除在单事务内完成权限校验、整批（含批次外归档后代）物理删除、`rev` 自增与 `purge` 审计写入，失败整体回滚。
-- 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希；实体类型支持 `task`、`user`、`task_type`。
+- 审计只追加：`audit_log` 无修改/删除 API；记录操作者 id/姓名快照、动作、实体、字段级 diff、影响数量备注；不记录 Token 明文或哈希；实体类型支持 `task`、`user`、`task_type`、`help`、`feedback`。帮助文档审计仅记录标题与内容长度变化，不重复保存整篇 Markdown；反馈创建/编辑审计记录标题与正文，删除为软删除并保留审计。
 - 全局任务类型元数据：读取对所有已认证用户开放；增删改仅 `can_manage_task_types`（`system_admin`/`task_admin`）允许；服务层在同一写事务内二次校验权限、未归档引用保护、自增 `rev` 与写审计；不记录敏感信息。
 - 无实际变化的写操作不增 `rev`、不写审计，避免审计噪音与版本膨胀。
 - 管理员 CLI 写操作同样使用 `write_tx`、`bump_rev` 与审计写入。
@@ -147,6 +152,7 @@
 | 备份路径越界/损坏/高版本拒绝且活动库不变；恢复自动生成安全备份并保留操作历史 | `test_backup.py` | 已通过 |
 | 离线备份上传仅系统管理员可访问；空文件/损坏/高版本/超限拒绝且不落盘，合法上传进入备份列表并可恢复 | `test_backup.py`（TC-BACKUP-11/12） | 已通过 |
 | 迁移接口仅系统管理员可访问；快照不含任何 Token 凭据；篡改/高版本/缺管理员等非法快照拒绝且数据库不变；离线快照恢复记录 `trigger=upload` | `test_migration.py`（TC-MIGRATE-01/02/03/09） | 已通过 |
+| 帮助仅系统管理员可编辑；反馈仅作者可编辑、仅系统管理员可关闭/重开/删除；越权请求 403，已删除留言 404；LIKE 通配符按字面匹配 | `test_help_feedback.py`（TC-HELP/TC-FEEDBACK） | 已通过 |
 | 生产 HTTPS/反向代理、日志检查、生产环境自动备份与恢复 | 部署环境验证 | 未执行 |
 
 ## 11. 已知风险与限制

@@ -5,6 +5,7 @@ import { getTeamDb, type TeamTaskDto } from '../../db';
 import { useOptionsVersion } from '../../hooks';
 import { tr } from '../../i18n';
 import { addCustomTaskTag, allTaskTags, removeCustomTaskTag } from '../../options';
+import { displayUserName } from '../../userDisplay';
 import {
   applyTaskResponse,
   archiveTeamTask,
@@ -63,7 +64,8 @@ function formatTime(iso: string | null | undefined): string {
 function userName(users: readonly UserSummary[], id: number): string {
   const hit = users.find(u => u.id === id);
   if (!hit) return `用户#${id}`;
-  return hit.status === 'deleted' ? `${hit.name}（已删除）` : hit.name;
+  const name = displayUserName(hit.name, hit.role);
+  return hit.status === 'deleted' ? `${name}（已删除）` : name;
 }
 
 function formatValue(field: string, value: unknown, users: readonly UserSummary[]): string {
@@ -658,13 +660,13 @@ export function TaskDrawer(props: Props) {
                   >
                     {identity.role === 'system_admin' && <option value="">{tr('team.drawer.selectOwner')}</option>}
                     {identity.role !== 'system_admin' && (
-                      <option value={String(identity.userId)}>{identity.name}（我）</option>
+                      <option value={String(identity.userId)}>{displayUserName(identity.name, identity.role)}（我）</option>
                     )}
                     {assignable
                       .filter(u => identity.role === 'system_admin' || u.id !== identity.userId)
                       .map(u => (
                         <option key={u.id} value={String(u.id)}>
-                          {u.name}
+                          {displayUserName(u.name, u.role)}
                         </option>
                       ))}
                   </select>

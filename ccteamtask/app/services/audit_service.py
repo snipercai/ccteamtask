@@ -5,6 +5,7 @@ import json
 import sqlite3
 
 from ..db import utc_now
+from ..display import display_user_name
 
 
 def write_audit(
@@ -41,11 +42,12 @@ def audit_to_dto(row: sqlite3.Row) -> dict:
     changes = None
     if row["changes"] is not None:
         changes = json.loads(row["changes"])
+    actor_role = row["actor_role"] if "actor_role" in row.keys() else None
     return {
         "id": row["id"],
         "at": row["at"],
         "actorId": row["actor_id"],
-        "actorName": row["actor_name"],
+        "actorName": display_user_name(row["actor_name"], actor_role),
         "action": row["action"],
         "entityType": row["entity_type"],
         "entityId": row["entity_id"],

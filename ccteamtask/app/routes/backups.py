@@ -47,7 +47,7 @@ def restore_backup(
 @router.get("/admin/backups/operations")
 def list_operations(
     limit: int = Query(default=200, ge=1, le=1000),
-    _conn: sqlite3.Connection = Depends(get_db),
+    conn: sqlite3.Connection = Depends(get_db),
     _actor: sqlite3.Row = Depends(require_backup_admin),
 ) -> dict:
-    return {"operations": backup_service.list_operations(limit)}
+    return {"operations": backup_service.list_operations(limit, conn)}

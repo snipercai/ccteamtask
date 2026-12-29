@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-29）**：后端测试已落地，本次执行命令 `python -m pytest -q`，结果 **119 passed**（Windows、Python 3.12.4）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-MOVE`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_move.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_db.py`（SQLite 连接跨线程使用回归）、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-29）**：后端测试已落地，本次执行命令 `python -m pytest -q`，结果 **128 passed**（Windows、Python 3.12.4）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-MOVE`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE`、`TC-HELP`、`TC-FEEDBACK` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_move.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_help_feedback.py`、`test_config.py`、`test_db.py`（SQLite 连接跨线程使用回归）、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -159,6 +159,19 @@
 | TC-MIGRATE-09 | 离线快照恢复 | 省略 `commit_id` 的恢复成功，操作记录 `trigger=upload`、`gitlabCommitId=null`；带 `commit_id` 仍为 `trigger=gitlab` | 已通过 |
 | TC-MIGRATE-10 | 校验和数值往返兼容 | 含整数工时（`5.0`）的导出快照经浏览器 JSON 往返变为 `5` 后校验通过；旧版按浮点计算的校验和经往返后仍通过；篡改工时后拒绝 | 已通过 |
 
+### 4.9 帮助与反馈（TC-HELP / TC-FEEDBACK）
+
+| 编号 | 测试场景 | 预期结果 | 状态 |
+|---|---|---|---|
+| TC-HELP-01 | 帮助查询与权限 | 未认证 401；普通用户可查看（初始 `help:null`）；非系统管理员保存 403；系统管理员保存成功、更新生效并写 `help.update` 审计与 `rev` | 已通过 |
+| TC-HELP-02 | 帮助无变化与校验 | 标题/正文无变化不增 `rev`/不写审计；空白标题/正文、超长、未知字段返回 422；审计不保存整篇 Markdown | 已通过 |
+| TC-HELP-03 | 系统管理员姓名展示脱敏 | 帮助 `updatedByName`、反馈 `authorName`（含按“系统管理员”检索）、反馈审计 `actorName`、备份操作 `actorName`、迁移快照 `createdBy`、任务历史操作人均显示“系统管理员”，不出现具体用户名 | 已通过 |
+| TC-FEEDBACK-01 | 创建、列表与分页检索 | 创建成功并写审计/`rev`；其他用户可见；按 `created_at DESC, id DESC` 排序；分页统计正确；关键字、提出人、UTC 日期范围、状态过滤正确；`%`/`_` 按字面匹配；非法日期/范围 422 | 已通过 |
+| TC-FEEDBACK-02 | 作者编辑与越权 | 作者修改成功并写字段级审计；非作者及系统管理员编辑他人留言 403；无变化不增 `rev`；已关闭仍可编辑且状态不变；已删除 404 | 已通过 |
+| TC-FEEDBACK-03 | 管理员关闭/重开/删除 | 普通用户与任务管理员 403；系统管理员关闭/重开成功并记录 `closedAt/closedBy` 与审计；重复操作无变化；删除后列表隐藏、后续操作 404；审计动作序列完整 | 已通过 |
+| TC-FEEDBACK-04 | 校验与管理审计查询 | 空白/超长/缺字段/未知字段 422；`/admin/audit?entity_type=feedback` 仅系统管理员可查并返回反馈审计 | 已通过 |
+| TC-MIG-05 | 迁移 `005_help_feedback.sql` | 保留既有审计行与实体引用；版本升至 5；新表可写；`audit_log` 接受 `help`/`feedback`；`foreign_key_check` 无违规；重复启动幂等 | 已通过 |
+
 ## 5. 测试执行方式（实际）
 
 - 在 `ccteamtask/` 目录执行 `.\.venv\Scripts\python.exe -m pytest -q`（依赖安装见 [`development-guide.md`](development-guide.md) 第 5 节）。
@@ -179,6 +192,7 @@
 | TC-CONC-01 至 TC-CONC-07 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验、`test_db.py` 跨线程连接创建/查询/关闭） |
 | TC-BACKUP-01 至 TC-BACKUP-12 | 无 | 已通过 | `test_backup.py`（权限、手工备份、离线备份上传与拒绝/超限、恢复回滚、校验拒绝、旧版本迁移、失败记录、自动调度辅助与配置、维护门控、按天清理与关闭清理） |
 | TC-MIGRATE-01 至 TC-MIGRATE-10 | 无 | 已通过 | `test_migration.py`（权限、快照导出排除凭据、校验与选择拒绝、完全覆盖/合并/选择覆盖、离线快照触发标记、校验和数值往返兼容、增量同步墓碑、管理员 Token 失效、安全备份与操作记录） |
+| TC-HELP-01 至 03、TC-FEEDBACK-01 至 04、TC-MIG-05 | 无 | 已通过 | `test_help_feedback.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`（帮助权限/保存/无变化/校验/审计，反馈分页检索/作者编辑/管理员管理/审计，管理员姓名脱敏，`005` 迁移保留审计） |
 
 ## 7. 通过标准
 

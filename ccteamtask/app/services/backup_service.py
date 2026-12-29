@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
 from .. import config, db, maintenance
+from ..display import SYSTEM_ADMIN_DISPLAY_NAME, actor_display_name
 from ..errors import ApiError
 
 OPERATIONS_FILE = "operations.jsonl"
@@ -389,7 +390,7 @@ def create_safety_backup(actor) -> tuple[dict, dict]:
         root=root,
         trigger="pre_restore",
         actor_id=int(actor["id"]),
-        actor_name=str(actor["name"]),
+        actor_name=actor_display_name(actor),
         prefix="pre-restore",
     )
 
@@ -406,7 +407,7 @@ def manual_backup(actor) -> dict:
                 root=root,
                 trigger="manual",
                 actor_id=int(actor["id"]),
-                actor_name=str(actor["name"]),
+                actor_name=actor_display_name(actor),
             )
     return {"backup": backup, "operation": operation}
 
@@ -430,7 +431,7 @@ def upload_backup(actor: dict, stream) -> dict:
     started_at = db.utc_now()
     started = time.monotonic()
     actor_id = int(actor["id"])
-    actor_name = str(actor["name"])
+    actor_name = actor_display_name(actor)
     temp_path: Path | None = None
     failure: ApiError | None = None
     try:
@@ -546,8 +547,19 @@ def list_backups() -> list[dict]:
     return backups
 
 
-def list_operations(limit: int = 200) -> list[dict]:
-    return list(reversed(_load_operations(_root())))[:limit]
+def list_operations(limit: int = 200, conn: sqlite3.Connection | None = None) -> list[dict]:
+    items = list(reversed(_load_operations(_root())))[:limit]
+    if conn is None:
+        return items
+    roles = {
+        int(row["id"]): row["role"]
+        for row in conn.execute("SELECT id, role FROM users").fetchall()
+    }
+    for item in items:
+        actor_id = item.get("actorId")
+        if isinstance(actor_id, int) and roles.get(actor_id) == "system_admin":
+            item["actorName"] = SYSTEM_ADMIN_DISPLAY_NAME
+    return items
 
 
 def _prune_old_backups(
@@ -706,7 +718,7 @@ def restore_backup(actor, backup_id: str) -> dict:
     source = _resolve_backup(root, backup_id)
     source_id = _relative_id(source, root)
     actor_id = int(actor["id"])
-    actor_name = str(actor["name"])
+    actor_name = actor_display_name(actor)
     with maintenance.exclusive():
         with _operation_lock:
             started_at = db.utc_now()

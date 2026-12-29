@@ -4,7 +4,7 @@
 
 依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)（下称“设计方案”）第十五章、第十六章 16.1–16.6 及各里程碑验收标准，规划后端模块 `ccteamtask/` 的测试范围、场景、执行方式与通过标准。
 
-**当前状态（2026-12-25）**：后端测试已落地，本次执行命令 `python -m pytest -q`，结果 **118 passed**（Windows、Python 3.12）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-MOVE`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_move.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
+**当前状态（2026-12-29）**：后端测试已落地，本次执行命令 `python -m pytest -q`，结果 **119 passed**（Windows、Python 3.12.4）。`TC-AUTH`、`TC-PERM`、`TC-ASSIGN`、`TC-MOVE`、`TC-AUDIT`、`TC-ARCH`、`TC-MIG`、`TC-BACKUP`、`TC-MIGRATE` 全部通过自动化覆盖；`TC-CONC-01` 为顺序模拟的冲突验证（未做真实双线程并发）、`TC-CONC-04`（归档期间并发修改）未单独执行。测试文件：`ccteamtask/tests/test_health.py`、`test_auth.py`、`test_permissions.py`、`test_tasks.py`、`test_assign.py`、`test_move.py`、`test_migrations.py`、`test_backup.py`、`test_migration.py`、`test_config.py`、`test_db.py`（SQLite 连接跨线程使用回归）、`test_http_smoke.py`（通过 `python -m app` 启动真实服务的 HTTP/CORS 冒烟）。
 
 前端本地库、离线与界面场景见 [`../../dsh-ccteamtask/docs/test-plan.md`](../../dsh-ccteamtask/docs/test-plan.md)，本文件不重复维护。
 
@@ -13,7 +13,7 @@
 | 项目 | 版本或配置 | 说明 |
 |---|---|---|
 | 操作系统 | Windows（本次开发环境） | — |
-| Python | >= 3.12（本次 3.13.2） | `pyproject.toml` 声明 `>=3.12` |
+| Python | >= 3.12（本次 3.12.4） | `pyproject.toml` 声明 `>=3.12` |
 | 测试框架 | pytest 9.2.0 | `pyproject.toml` 的 `[project.optional-dependencies].dev` |
 | 数据库 | 临时 SQLite 文件（每测试隔离） | 通过 `DB_PATH` 指向 `tmp_path`，连接启用 WAL 等 PRAGMA |
 | 测试客户端 | FastAPI TestClient + httpx 0.29.0；另含真实 uvicorn 冒烟 | `test_http_smoke.py` 启动 uvicorn 子进程验证真实 HTTP 与 CORS |
@@ -125,6 +125,7 @@
 | TC-CONC-04 | 归档期间并发修改 | 不产生数据不一致 | 未执行 |
 | TC-CONC-05 | 负责人变更与修改并发 | 不允许旧负责人越权成功 | 已通过 |
 | TC-CONC-06 | 每次写操作成功 | `meta.rev` 与任务 `rev` 按规则自增 | 已通过 |
+| TC-CONC-07 | SQLite 连接跨线程使用 | 在任意线程创建、查询并关闭同一连接不抛出 `sqlite3.ProgrammingError`（FastAPI 同步依赖与路由可能落在不同 AnyIO 线程） | 已通过 |
 
 ### 4.7 数据库备份与恢复（TC-BACKUP）
 
@@ -175,7 +176,7 @@
 | TC-ASSIGN-01 至 TC-ASSIGN-04 | 无 | 已通过 | `test_assign.py` |
 | TC-AUDIT-01 至 TC-AUDIT-04 | 无 | 已通过 | `test_tasks.py`（审计仅追加、diff、历史倒序、无修改入口） |
 | TC-ARCH-01 至 TC-ARCH-09 | 无 | 已通过 | `test_tasks.py`（整树同批、单条审计含数量、恢复父删 409、权限过滤、彻底删除整批/归档后代/审计/校验与权限） |
-| TC-CONC-01 至 TC-CONC-06 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验） |
+| TC-CONC-01 至 TC-CONC-07 | 无 | 部分通过 | `TC-CONC-01` 顺序模拟冲突、`TC-CONC-04` 未单独执行；其余通过（含事务回滚、负责人变更后旧负责人越权 403、`meta.rev` 校验、`test_db.py` 跨线程连接创建/查询/关闭） |
 | TC-BACKUP-01 至 TC-BACKUP-12 | 无 | 已通过 | `test_backup.py`（权限、手工备份、离线备份上传与拒绝/超限、恢复回滚、校验拒绝、旧版本迁移、失败记录、自动调度辅助与配置、维护门控、按天清理与关闭清理） |
 | TC-MIGRATE-01 至 TC-MIGRATE-10 | 无 | 已通过 | `test_migration.py`（权限、快照导出排除凭据、校验与选择拒绝、完全覆盖/合并/选择覆盖、离线快照触发标记、校验和数值往返兼容、增量同步墓碑、管理员 Token 失效、安全备份与操作记录） |
 
@@ -188,7 +189,7 @@
 ## 8. 风险与限制
 
 - `TC-CONC-01` 为顺序模拟同 `base_rev` 冲突（验证返回 409 并附最新行），未做真实双线程并发；`TC-CONC-04`（归档期间并发修改）未单独执行。
-- 测试在 Windows、Python 3.13.2、pytest 9.2.0 下执行；其他操作系统/Python 3.12 组合未验证。
+- 测试在 Windows、Python 3.12.4、pytest 9.2.0 下执行；其他操作系统/Python 版本组合未验证。
 - 生产部署相关项（反向代理/HTTPS、生产环境每日定时自动备份的真实等待触发、部署日志检查）不在 pytest 覆盖范围，尚未实操验证；备份/恢复 API 已在临时 SQLite 数据库验证。
 - 备份恢复未做大数据量耗时/超时与真实并发 HTTP 请求下的恢复压测；门控行为由线程单元测试验证。
 - GitLab 数据迁移测试使用导出的真实快照与本地 SQLite 执行，未连接真实 GitLab 仓库；GitLab Token/CORS/文件大小上限与真实浏览器端备份恢复需在 DSH 宿主内手工验收。
@@ -220,3 +221,4 @@
 | 2026-12-24 | 归档任务彻底删除：补充 TC-ARCH-07/08/09、API 与安全约束；执行结果更新（98 passed） |
 | 2026-12-24 | 备份恢复页支持离线上传数据库备份与离线迁移快照：补充 TC-BACKUP-11/12、TC-MIGRATE-09；执行结果更新（100 passed） |
 | 2026-12-24 | 修复 GitLab 备份快照恢复校验和不匹配：补充 TC-MIGRATE-10；执行结果更新（101 passed） |
+| 2026-12-29 | 修复同步依赖跨线程使用 SQLite 连接异常（`check_same_thread=False`）：新增 TC-CONC-07 与 `test_db.py`；执行结果更新（119 passed） |

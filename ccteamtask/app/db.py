@@ -17,7 +17,8 @@ def connect(path: str | None = None) -> sqlite3.Connection:
         db_file = Path(target).expanduser()
         db_file.parent.mkdir(parents=True, exist_ok=True)
         target = str(db_file)
-    conn = sqlite3.connect(target, isolation_level=None, timeout=5.0)
+    # 连接按请求独占、顺序使用，FastAPI 同步依赖与路由可能落在不同 AnyIO 线程。
+    conn = sqlite3.connect(target, isolation_level=None, timeout=5.0, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")

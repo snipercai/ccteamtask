@@ -20,7 +20,7 @@
 | M7 | 文档、CHANGELOG、备份说明、测试汇总 | 已完成文档同步；已新增系统管理员专属在线备份/恢复 API 与每日自动备份调度（pytest 覆盖），以及前端备份恢复页与 GitLab 数据迁移备份/恢复（后端 pytest 覆盖、前端构建通过；生产环境定时自动备份、真实 GitLab 仓库与 DSH 界面尚未验收） |
 | 运维增强 | 数据库在线备份/恢复、离线上传备份、离线迁移快照、自动备份配置、操作记录与旧备份按天清理 | 已通过：pytest（备份权限、手工备份、离线上传与拒绝、恢复回滚、校验拒绝、旧版本迁移、失败记录、调度辅助与门控、超期清理与关闭清理）；生产部署待验证 |
 
-后端自动化测试：**118 passed**（`python -m pytest -q`，含任务类型元数据接口、任务ID修改、团队任务移动、统一任务内部 ID 迁移、在线备份/恢复/离线备份上传/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与离线快照、归档任务彻底删除与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
+后端自动化测试：**119 passed**（`python -m pytest -q`，含任务类型元数据接口、任务ID修改、团队任务移动、统一任务内部 ID 迁移、在线备份/恢复/离线备份上传/旧备份清理、GitLab 业务数据迁移快照导出/校验/恢复与离线快照、归档任务彻底删除、SQLite 连接跨线程使用回归与启动真实 uvicorn 的 HTTP 冒烟）。前端构建：**通过**（`node build.mjs`）。前端没有自动化单测，界面场景按[前端测试计划](dsh-ccteamtask/docs/test-plan.md)待 DSH 手工验收；真实 GitLab 仓库与浏览器端迁移备份/恢复尚未联调验收。
 
 ## 主要功能（已实现）
 
@@ -54,7 +54,7 @@ ccteamtask/                        # 仓库根
 ├── ccteamtask/                    # 后端（FastAPI + SQLite）
 │   ├── app/                       # main/config/db/models/auth/permissions/errors/cli/routes/services/migrations
 │   ├── deploy/                    # 部署资源（K8s 清单、systemd 模板与说明）
-│   ├── tests/                     # pytest（118 用例）
+│   ├── tests/                     # pytest（119 用例）
 │   ├── docs/                      # 后端模块文档（功能需求/设计概览/架构/安全/API 设计/数据库设计/开发指南/测试计划/部署指南/模块决策）
 │   ├── Dockerfile / .dockerignore # 后端镜像构建
 │   ├── pyproject.toml
@@ -88,7 +88,7 @@ Copy-Item .env.example .env                                            # 统一�
 .\.venv\Scripts\python.exe -m app.cli init-admin --name admin           # 打印 Token 一次，请立即保存
 .\.venv\Scripts\python.exe -m app                                       # 按 .env 启动（等价 uvicorn app.main:app，使用 HOST/PORT）
 # 健康检查：GET http://127.0.0.1:8000/health -> 200 {"status":"ok"}
-.\.venv\Scripts\python.exe -m pytest -q                                # 118 passed
+.\.venv\Scripts\python.exe -m pytest -q                                # 119 passed
 
 # 前端（在 dsh-ccteamtask/ 目录）
 npm install --legacy-peer-deps

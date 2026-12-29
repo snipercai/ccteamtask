@@ -4,7 +4,7 @@
 
 本文档说明后端 `ccteamtask` 对外 REST API 的认证、请求/响应约定、接口清单、错误码、权限要求与并发语义，依据 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md) 第十章及 [`app/routes/`](../app/routes/)、[`app/models.py`](../app/models.py)、[`app/services/`](../app/services/) 实际实现整理。
 
-**当前状态（2026-12-25）**：全部接口（含任务移动 `/tasks/{id}/move`、数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 118 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、迁移校验/恢复与彻底删除测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
+**当前状态（2026-12-29）**：全部接口（含任务移动 `/tasks/{id}/move`、数据库备份/恢复、离线备份上传、GitLab 数据迁移备份/恢复管理接口与归档任务彻底删除接口）已实现；后端 `pytest -q` 119 项通过（含真实 uvicorn HTTP/CORS 冒烟、统一任务 ID 迁移、任务移动、备份恢复与离线上传、迁移校验/恢复、彻底删除与 SQLite 连接跨线程使用回归测试）；前端通过 `openapi-typescript` 从 `/openapi.json` 生成请求类型。生产 HTTPS/反向代理与前端界面验收尚未执行。
 
 ## 2. 基本约定
 

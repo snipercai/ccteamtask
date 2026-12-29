@@ -4,7 +4,7 @@
 
 本文档说明后端模块 `ccteamtask` 的总体架构、运行方式、模块划分与依赖、请求/写事务/同步/归档数据流、启动迁移与部署架构，是后端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，接口细节见 [`api-design.md`](api-design.md)，表结构见 [`database-design.md`](database-design.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-25）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、任务移动 `/tasks/{id}/move`、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 118 项 pytest 测试已落地并通过；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
+**当前状态（2026-12-29）**：M0–M3 后端代码、迁移脚本（`001`–`004`）、统一任务内部 ID（`T-YYYYMMDD-XXXXXXXX`）、全局任务类型元数据接口（查/增/改/删）、任务移动 `/tasks/{id}/move`、CLI、在线备份/恢复服务、离线备份上传、每日自动调度与旧备份自动清理、GitLab 业务数据迁移快照导出/校验预览/恢复（含离线快照）、归档任务彻底删除，以及 119 项 pytest 测试已落地并通过（含 SQLite 连接跨线程使用回归）；生产反向代理/HTTPS、生产环境每日定时自动备份实操与真实 GitLab 仓库联调尚未验证；前端界面手工验收尚未执行。
 
 架构目标：
 
@@ -68,7 +68,7 @@ flowchart TB
 2. 导入 `app.config` 时加载 `ccteamtask/.env`（进程环境变量优先），读取 `HOST`、`PORT`、`DB_PATH`、`CORS_ORIGINS`、`BACKUP_ENABLED`、`BACKUP_TIME`、`BACKUP_DIR`。
 3. FastAPI `lifespan` 启动阶段调用 `db.init_db()`：连接 `DB_PATH`，读取 `PRAGMA user_version`，按数字前缀升序执行未应用的 `app/migrations/NNN_*.sql`，每个脚本在事务内执行并更新 `user_version`。
 4. `create_app()` 注册 CORS 中间件、统一异常处理器（`ApiError`、`RequestValidationError`、Starlette HTTPException）、`/health` 与六个路由模块（`me`、`users`、`audit`、`tasks`、`archive`、`backups`）。
-5. 每个 API 请求通过依赖 `get_db` 创建独立 `sqlite3` 连接（启用 WAL 等 PRAGMA），请求结束关闭连接；路由使用同步 `def`，由 FastAPI 放入线程池执行。
+5. 每个 API 请求通过依赖 `get_db` 创建独立 `sqlite3` 连接（启用 WAL 等 PRAGMA、`check_same_thread=False`），请求结束关闭连接；路由使用同步 `def`，由 FastAPI 放入线程池执行。同步依赖进入/退出与路由可能落在不同 AnyIO 线程，连接按请求独占、顺序使用，因此关闭线程检查是安全的。
 6. 当 `BACKUP_ENABLED=true` 时，`lifespan` 启动 `backup_scheduler.run()` 后台任务，按服务器本地时间每日触发自动备份；关闭应用时取消该任务。自动备份只记录到备份目录操作文件，不修改业务数据库或递增 `rev`。
 
 ## 4. 模块划分与依赖
@@ -121,7 +121,7 @@ flowchart TB
 HTTP 请求
   → CORS 中间件
   → FastAPI 路由（同步 def，线程池）
-  → get_db 创建 sqlite3 连接（WAL/busy_timeout/foreign_keys）
+  → get_db 创建 sqlite3 连接（WAL/busy_timeout/foreign_keys，check_same_thread=False）
   → get_current_user 解析 Bearer Token → SHA-256 查询 users（active + token_status=active）
   → 服务层读取（tasks/audit/users）
   → 返回 camelCase DTO

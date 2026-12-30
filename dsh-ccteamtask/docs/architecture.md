@@ -136,7 +136,7 @@ flowchart TB
 | `src/client/api-types.ts` | 后端 OpenAPI 生成的请求类型（响应 DTO 由本地接口补充） | 生成产物 |
 | `src/client/chat/context.ts` | 台账快照与提示词组装：全量摘要常驻（含今天/本周/下周计划完成口径与未完成数）、意图识别（字段/状态/延期/日期/列表/统计/修改）、相关任务详细行（≤3000 字符/20 行）、核心字段清单（≤3500 字符/60 行）、最近更新兜底（8 行）、条件匹配摘要、增量变化字段级（`new` 核心行 / `changed` 仅 `chg` / `deleted`，≤2000 字符）与缓存 `v2`（保存上次发送行用于计算变化字段；增量截断时未发送的新任务下一轮继续提示）；支持 `scope: personal/team` 隔离缓存键、`summaryOnly` 仅摘要模式（不读写缓存）与双台账提示词（`ledger` 字段、团队 assign/move/归档/权限/离线规则） | compute、dashboard、types、userStorage |
 | `src/client/chat/teamActions.ts` | 团队动作规划与执行：解析任务引用、归一化字段、校验长度/日期/工时/状态/已完成规则/任务ID唯一性/负责人可指派/上级防环/权限提示/无变化；生成确认计划；执行时按计划 `rev` 作为 `base_rev` 逐条调用 `teamStore` API，409 刷新缓存并停止，返回部分成功数量 | teamStore、perm、teamRows、compute、types |
-| `src/client/views/LedgerChatPanel.tsx` | 底部台账助手面板：读取个人库与团队缓存（`teamTasks`/`users`/`taskTypes`）生成双台账快照；按台账意图选择 `summaryOnly`；解析 `ledger-actions` 并按 `ledger` 路由到个人 `actions.ts` 或团队 `teamActions.ts`；确认弹窗展示台账来源、字段前后值、归档后代数与阻塞问题，执行期间禁用按钮 | chat/context、chat/protocol、chat/actions、chat/teamActions、teamRows、db、hooks |
+| `src/client/views/LedgerChatPanel.tsx` | 底部台账助手面板：读取个人库与团队缓存（`teamTasks`/`users`/`taskTypes`）生成双台账快照；按台账意图选择 `summaryOnly`；解析 `ledger-actions` 并按 `ledger` 路由到个人 `actions.ts` 或团队 `teamActions.ts`；确认弹窗展示台账来源、字段前后值、归档后代数与阻塞问题，执行期间禁用按钮；展开态顶部拖拽条支持指针拖动与 ↑/↓ 键调整高度（160px 至主容器高度 - 160px）并按用户持久化 `dsh-ccteamtask:chat-height` | chat/context、chat/protocol、chat/actions、chat/teamActions、teamRows、db、hooks |
 | `src/client/views/ModelMenu.tsx` | 台账助手原生样式模型选择器：复用宿主 `modelDirectories` 会话目录，根菜单（模型/推理等级）、模型列表（提供方分组、搜索、推理档位过滤、失败提供方重试、加载/空/错误态）、选择中等待态与失败提示；打开时刷新目录 | chat/model、i18n |
 | `src/client/views/MarkdownText.tsx` | 助手回复轻量安全 Markdown 渲染（标题、列表、引用、代码块、行内代码、表格、链接、分隔线），React 节点输出不使用 HTML 注入 | react |
 | `src/client/views/ChatIcons.tsx` | 助手输入卡片图标（附件加号、发送箭头、停止方块、麦克风） | react |
@@ -197,7 +197,7 @@ flowchart TB
 
 | 文件 | 内容 | 说明 |
 |---|---|---|
-| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存、帮助文档缓存 `help-doc` 等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
+| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存、对话区高度 `dsh-ccteamtask:chat-height`、帮助文档缓存 `help-doc` 等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`）、`archive`（主键 `task.id`，含 `archivedAt`/`archiveBatch`） | 个人独立任务、GitLab 同步基准与本地归档任务；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 

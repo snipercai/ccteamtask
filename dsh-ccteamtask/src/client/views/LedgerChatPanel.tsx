@@ -54,7 +54,10 @@ import { ModelMenu } from './ModelMenu';
 
 const SESSION_KEY = 'dsh-ccteamtask:chat-session-id';
 const COLLAPSED_KEY = 'dsh-ccteamtask:chat-collapsed';
+const HEIGHT_KEY = 'dsh-ccteamtask:chat-height';
 const HINT_KEY = 'dsh-ccteamtask:chat-hint-dismissed';
+const CHAT_MIN_HEIGHT = 160;
+const CHAT_RESERVED_HEIGHT = 160;
 const TEAM_MENTION_RE = /团队台账|团队任务|团队/;
 const PERSONAL_MENTION_RE = /个人台账|个人任务|个人/;
 
@@ -138,6 +141,23 @@ function readFlag(key: string): boolean {
 function writeFlag(key: string, value: boolean): void {
   if (value) scopedSetItem(key, '1');
   else scopedRemoveItem(key);
+}
+
+function readChatHeight(): number | null {
+  const raw = scopedGetItem(HEIGHT_KEY);
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+
+function clampChatHeight(value: number, rootHeight: number): number {
+  const max = Math.max(CHAT_MIN_HEIGHT, rootHeight - CHAT_RESERVED_HEIGHT);
+  return Math.round(Math.min(Math.max(value, CHAT_MIN_HEIGHT), max));
+}
+
+function chatRootHeight(element: Element): number {
+  const root = element.closest('.tl-root') as HTMLElement | null;
+  return root?.clientHeight || window.innerHeight;
 }
 
 function textOf(content: unknown): string {
@@ -286,6 +306,8 @@ export function LedgerChatPanel({
   const [pendingApproval, setPendingApproval] = useState<PendingApprovalLike | null>(null);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState(() => readFlag(COLLAPSED_KEY));
+  const [chatHeight, setChatHeight] = useState<number | null>(() => readChatHeight());
+  const [resizingChat, setResizingChat] = useState(false);
   const [hintOpen, setHintOpen] = useState(() => !readFlag(HINT_KEY));
   const [attachments, setAttachments] = useState<PendingAttachment[]>([]);
   const [modelState, setModelState] = useState<ModelDirectoryStateLike | null>(null);
@@ -350,6 +372,14 @@ export function LedgerChatPanel({
   speechRef.current = speech;
   const dragDepthRef = useRef(0);
   const skillSessionRef = useRef<string | null>(null);
+  const chatResizeRef = useRef<{
+    pointerId: number;
+    startY: number;
+    startHeight: number;
+    rootHeight: number;
+    pending: number;
+    moved: boolean;
+  } | null>(null);
 
   const appendSystem = useCallback((text: string, error?: boolean) => {
     setSystemMessages(prev => [...prev, { id: `s-${Date.now()}-${prev.length}`, role: 'system', text, error }]);
@@ -1094,6 +1124,58 @@ export function LedgerChatPanel({
     });
   };
 
+  const beginChatResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (collapsed || (event.pointerType === 'mouse' && event.button !== 0)) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const chat = handle.closest('.tl-chat') as HTMLElement | null;
+    const startHeight = chat?.getBoundingClientRect().height ?? chatHeight ?? CHAT_MIN_HEIGHT;
+    chatResizeRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startHeight,
+      rootHeight: chatRootHeight(handle),
+      pending: Math.round(startHeight),
+      moved: false,
+    };
+    handle.setPointerCapture(event.pointerId);
+    setResizingChat(true);
+  };
+
+  const moveChatResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = chatResizeRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    const next = clampChatHeight(state.startHeight + (state.startY - event.clientY), state.rootHeight);
+    state.pending = next;
+    state.moved = true;
+    setChatHeight(next);
+  };
+
+  const endChatResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    const state = chatResizeRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    chatResizeRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setResizingChat(false);
+    if (state.moved) scopedSetItem(HEIGHT_KEY, String(state.pending));
+  };
+
+  const onChatResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const chat = handle.closest('.tl-chat') as HTMLElement | null;
+    const current = chat?.getBoundingClientRect().height ?? chatHeight ?? CHAT_MIN_HEIGHT;
+    const next = clampChatHeight(
+      current + (event.key === 'ArrowUp' ? 24 : -24),
+      chatRootHeight(handle),
+    );
+    setChatHeight(next);
+    scopedSetItem(HEIGHT_KEY, String(next));
+  };
+
   const dismissHint = () => {
     setHintOpen(false);
     writeFlag(HINT_KEY, true);
@@ -1235,6 +1317,21 @@ export function LedgerChatPanel({
     : voicePhase === 'transcribing'
       ? t('chat.voice.transcribing')
       : t('chat.voice.start');
+
+  const resizeHandle = !collapsed && React.createElement('div', {
+    className: 'tl-chat-resizer' + (resizingChat ? ' tl-chat-resizer--active' : ''),
+    role: 'separator',
+    'aria-orientation': 'horizontal',
+    'aria-label': t('chat.resize'),
+    title: t('chat.resize'),
+    tabIndex: 0,
+    onPointerDown: beginChatResize,
+    onPointerMove: moveChatResize,
+    onPointerUp: endChatResize,
+    onPointerCancel: endChatResize,
+    onLostPointerCapture: endChatResize,
+    onKeyDown: onChatResizeKeyDown,
+  });
 
   const head = React.createElement('div', { className: 'tl-chat-head' },
     React.createElement('span', { className: 'tl-chat-title' }, t('chat.title')),
@@ -1529,14 +1626,20 @@ export function LedgerChatPanel({
     addFiles(event.dataTransfer.files);
   };
 
+  const chatStyle = chatHeight === null
+    ? undefined
+    : ({ '--tl-chat-height': `${chatHeight}px` } as React.CSSProperties);
+
   return React.createElement(React.Fragment, null,
     React.createElement('div', {
       className: 'tl-chat' + (collapsed ? ' tl-chat--collapsed' : '') + (dragging ? ' tl-chat--dragging' : ''),
+      style: chatStyle,
       onDragEnter,
       onDragOver,
       onDragLeave,
       onDrop,
     },
+      resizeHandle,
       head,
       body,
       inputBar,

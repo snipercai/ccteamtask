@@ -386,6 +386,7 @@ var zh_default = {
   "chat.newSession": "\u65B0\u5EFA\u5BF9\u8BDD",
   "chat.collapse": "\u6536\u8D77",
   "chat.expand": "\u5C55\u5F00",
+  "chat.resize": "\u62D6\u52A8\u8C03\u6574\u5BF9\u8BDD\u533A\u9AD8\u5EA6",
   "chat.empty": "\u53EF\u4EE5\u95EE\uFF1A\u672C\u5468\u6709\u54EA\u4E9B\u5EF6\u671F\u4EFB\u52A1\uFF1F\u6216\uFF1A\u628A\u56E2\u961F\u4EFB\u52A1 SP-02 \u6307\u6D3E\u7ED9\u5F20\u4E09\u3002\u4E5F\u53EF\u4EE5\u8BF4\uFF1A\u628A SP-03 \u6807\u8BB0\u4E3A\u5DF2\u5B8C\u6210\uFF0C\u5B9E\u9645\u5B8C\u6210\u65E5\u671F\u4ECA\u5929\uFF0C\u5DE5\u4F5C\u91CF 6 \u5C0F\u65F6\u3002",
   "chat.thinking": "\u6B63\u5728\u56DE\u590D\u2026",
   "chat.thinkingTool": "\u6B63\u5728\u4F7F\u7528\u5DE5\u5177\uFF1A{name}\u2026",
@@ -1032,6 +1033,7 @@ var en_default = {
   "chat.newSession": "New chat",
   "chat.collapse": "Collapse",
   "chat.expand": "Expand",
+  "chat.resize": "Drag to resize the assistant",
   "chat.empty": "Try: which tasks are delayed this week? Or: assign team task SP-02 to Zhang San. You can also say: mark SP-03 as done with today's actual date and 6 hours workload.",
   "chat.thinking": "Replying\u2026",
   "chat.thinkingTool": "Using tool: {name}\u2026",
@@ -31132,10 +31134,26 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-viewport { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .tl-viewport > .tl-root { height: auto; flex: 1; min-height: 0; }
 .tl-chat {
-  flex: 0 0 auto; height: clamp(260px, 34vh, 360px); display: flex; flex-direction: column; min-height: 0;
+  flex: 0 0 auto; height: var(--tl-chat-height, clamp(260px, 34vh, 360px)); max-height: calc(100% - 120px);
+  display: flex; flex-direction: column; min-height: 0;
   background: var(--dsw-alias-bg-base);
 }
 .tl-chat--collapsed { height: 38px; }
+.tl-chat-resizer {
+  flex: none; height: 6px; cursor: row-resize; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.tl-chat-resizer::after {
+  content: ''; width: 36px; height: 3px; border-radius: 999px;
+  background: var(--dsw-alias-border-l2); opacity: .75;
+  transition: background-color .12s ease, opacity .12s ease;
+}
+.tl-chat-resizer:hover::after,
+.tl-chat-resizer:focus-visible::after,
+.tl-chat-resizer--active::after { opacity: 1; background: var(--dsw-alias-brand-primary); }
+.tl-chat-resizer:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)); outline-offset: -2px;
+}
 .tl-chat-head {
   display: flex; align-items: center; gap: 8px; padding: 4px 16px;
   border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);
@@ -126152,7 +126170,10 @@ function triggerAriaLabel(t2, model, effort) {
 // src/client/views/LedgerChatPanel.tsx
 var SESSION_KEY = "dsh-ccteamtask:chat-session-id";
 var COLLAPSED_KEY = "dsh-ccteamtask:chat-collapsed";
+var HEIGHT_KEY = "dsh-ccteamtask:chat-height";
 var HINT_KEY = "dsh-ccteamtask:chat-hint-dismissed";
+var CHAT_MIN_HEIGHT = 160;
+var CHAT_RESERVED_HEIGHT = 160;
 var TEAM_MENTION_RE = /团队台账|团队任务|团队/;
 var PERSONAL_MENTION_RE = /个人台账|个人任务|个人/;
 function isApprovalInteraction(value) {
@@ -126165,6 +126186,20 @@ function readFlag(key) {
 function writeFlag(key, value) {
   if (value) scopedSetItem(key, "1");
   else scopedRemoveItem(key);
+}
+function readChatHeight() {
+  const raw = scopedGetItem(HEIGHT_KEY);
+  if (!raw) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : null;
+}
+function clampChatHeight(value, rootHeight) {
+  const max4 = Math.max(CHAT_MIN_HEIGHT, rootHeight - CHAT_RESERVED_HEIGHT);
+  return Math.round(Math.min(Math.max(value, CHAT_MIN_HEIGHT), max4));
+}
+function chatRootHeight(element) {
+  const root = element.closest(".tl-root");
+  return root?.clientHeight || window.innerHeight;
 }
 function textOf(content) {
   if (!Array.isArray(content)) return "";
@@ -126315,6 +126350,8 @@ function LedgerChatPanel({
   const [pendingApproval, setPendingApproval] = (0, import_react37.useState)(null);
   const [activeSessionId, setActiveSessionId] = (0, import_react37.useState)(null);
   const [collapsed, setCollapsed] = (0, import_react37.useState)(() => readFlag(COLLAPSED_KEY));
+  const [chatHeight, setChatHeight] = (0, import_react37.useState)(() => readChatHeight());
+  const [resizingChat, setResizingChat] = (0, import_react37.useState)(false);
   const [hintOpen, setHintOpen] = (0, import_react37.useState)(() => !readFlag(HINT_KEY));
   const [attachments, setAttachments] = (0, import_react37.useState)([]);
   const [modelState, setModelState] = (0, import_react37.useState)(null);
@@ -126378,6 +126415,7 @@ function LedgerChatPanel({
   speechRef.current = speech;
   const dragDepthRef = (0, import_react37.useRef)(0);
   const skillSessionRef = (0, import_react37.useRef)(null);
+  const chatResizeRef = (0, import_react37.useRef)(null);
   const appendSystem = (0, import_react37.useCallback)((text3, error2) => {
     setSystemMessages((prev) => [...prev, { id: `s-${Date.now()}-${prev.length}`, role: "system", text: text3, error: error2 }]);
   }, []);
@@ -127049,6 +127087,54 @@ function LedgerChatPanel({
       return next;
     });
   };
+  const beginChatResize = (event) => {
+    if (collapsed || event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const chat = handle.closest(".tl-chat");
+    const startHeight = chat?.getBoundingClientRect().height ?? chatHeight ?? CHAT_MIN_HEIGHT;
+    chatResizeRef.current = {
+      pointerId: event.pointerId,
+      startY: event.clientY,
+      startHeight,
+      rootHeight: chatRootHeight(handle),
+      pending: Math.round(startHeight),
+      moved: false
+    };
+    handle.setPointerCapture(event.pointerId);
+    setResizingChat(true);
+  };
+  const moveChatResize = (event) => {
+    const state = chatResizeRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    const next = clampChatHeight(state.startHeight + (state.startY - event.clientY), state.rootHeight);
+    state.pending = next;
+    state.moved = true;
+    setChatHeight(next);
+  };
+  const endChatResize = (event) => {
+    const state = chatResizeRef.current;
+    if (!state || state.pointerId !== event.pointerId) return;
+    chatResizeRef.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setResizingChat(false);
+    if (state.moved) scopedSetItem(HEIGHT_KEY, String(state.pending));
+  };
+  const onChatResizeKeyDown = (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const handle = event.currentTarget;
+    const chat = handle.closest(".tl-chat");
+    const current = chat?.getBoundingClientRect().height ?? chatHeight ?? CHAT_MIN_HEIGHT;
+    const next = clampChatHeight(
+      current + (event.key === "ArrowUp" ? 24 : -24),
+      chatRootHeight(handle)
+    );
+    setChatHeight(next);
+    scopedSetItem(HEIGHT_KEY, String(next));
+  };
   const dismissHint = () => {
     setHintOpen(false);
     writeFlag(HINT_KEY, true);
@@ -127186,6 +127272,20 @@ function LedgerChatPanel({
   const issueCount = planRows.reduce((sum3, row) => sum3 + row.issues.length, 0);
   const showVoice = voicePhase !== "idle" || Boolean(speechApi);
   const voiceLabel = voicePhase === "recording" ? t2("chat.voice.stop") : voicePhase === "transcribing" ? t2("chat.voice.transcribing") : t2("chat.voice.start");
+  const resizeHandle = !collapsed && import_react37.default.createElement("div", {
+    className: "tl-chat-resizer" + (resizingChat ? " tl-chat-resizer--active" : ""),
+    role: "separator",
+    "aria-orientation": "horizontal",
+    "aria-label": t2("chat.resize"),
+    title: t2("chat.resize"),
+    tabIndex: 0,
+    onPointerDown: beginChatResize,
+    onPointerMove: moveChatResize,
+    onPointerUp: endChatResize,
+    onPointerCancel: endChatResize,
+    onLostPointerCapture: endChatResize,
+    onKeyDown: onChatResizeKeyDown
+  });
   const head = import_react37.default.createElement(
     "div",
     { className: "tl-chat-head" },
@@ -127516,6 +127616,7 @@ function LedgerChatPanel({
     }
     addFiles(event.dataTransfer.files);
   };
+  const chatStyle = chatHeight === null ? void 0 : { "--tl-chat-height": `${chatHeight}px` };
   return import_react37.default.createElement(
     import_react37.default.Fragment,
     null,
@@ -127523,11 +127624,13 @@ function LedgerChatPanel({
       "div",
       {
         className: "tl-chat" + (collapsed ? " tl-chat--collapsed" : "") + (dragging ? " tl-chat--dragging" : ""),
+        style: chatStyle,
         onDragEnter,
         onDragOver,
         onDragLeave,
         onDrop
       },
+      resizeHandle,
       head,
       body,
       inputBar

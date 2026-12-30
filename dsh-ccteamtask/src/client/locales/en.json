@@ -344,6 +344,7 @@
   "chat.newSession": "New chat",
   "chat.collapse": "Collapse",
   "chat.expand": "Expand",
+  "chat.resize": "Drag to resize the assistant",
   "chat.empty": "Try: which tasks are delayed this week? Or: assign team task SP-02 to Zhang San. You can also say: mark SP-03 as done with today's actual date and 6 hours workload.",
   "chat.thinking": "Replying…",
   "chat.thinkingTool": "Using tool: {name}…",

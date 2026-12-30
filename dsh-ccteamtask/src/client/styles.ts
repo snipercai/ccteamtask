@@ -201,10 +201,26 @@ table.tl-import-table { border-collapse: separate; border-spacing: 0; font-size:
 .tl-viewport { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .tl-viewport > .tl-root { height: auto; flex: 1; min-height: 0; }
 .tl-chat {
-  flex: 0 0 auto; height: clamp(260px, 34vh, 360px); display: flex; flex-direction: column; min-height: 0;
+  flex: 0 0 auto; height: var(--tl-chat-height, clamp(260px, 34vh, 360px)); max-height: calc(100% - 120px);
+  display: flex; flex-direction: column; min-height: 0;
   background: var(--dsw-alias-bg-base);
 }
 .tl-chat--collapsed { height: 38px; }
+.tl-chat-resizer {
+  flex: none; height: 6px; cursor: row-resize; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+.tl-chat-resizer::after {
+  content: ''; width: 36px; height: 3px; border-radius: 999px;
+  background: var(--dsw-alias-border-l2); opacity: .75;
+  transition: background-color .12s ease, opacity .12s ease;
+}
+.tl-chat-resizer:hover::after,
+.tl-chat-resizer:focus-visible::after,
+.tl-chat-resizer--active::after { opacity: 1; background: var(--dsw-alias-brand-primary); }
+.tl-chat-resizer:focus-visible {
+  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-brand-primary)); outline-offset: -2px;
+}
 .tl-chat-head {
   display: flex; align-items: center; gap: 8px; padding: 4px 16px;
   border-bottom: 1px solid var(--dsw-alias-border-l1); background: var(--dsw-alias-bg-base);

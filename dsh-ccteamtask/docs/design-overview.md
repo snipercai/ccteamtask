@@ -49,7 +49,7 @@
 - **构建与分发**：插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；宿主依赖外部化，`lib/client.js` 为提交的单 chunk 产物。
 - **团队台账复刻个人台账页**：团队台账复用个人台账页的树形虚拟表格、列偏好/页面设置、高级筛选、排序、行内编辑、标签、完成弹窗、日志、导入导出与详情抽屉；18 列映射团队字段，负责人只读并经指派变更，上级任务在编辑抽屉通过专用 `/move` 接口移动（不自动改任务 ID、不级联子任务 ID），批量删除改为批量归档，团队工时展示服务端值。详见模块决策 [`decisions/0001-team-ledger-reuse-personal.md`](decisions/0001-team-ledger-reuse-personal.md) 与公共决策 [`../../docs/decisions/0004-task-move.md`](../../docs/decisions/0004-task-move.md)。
 - **待办提醒分类本地可配置**：提醒页工具栏独立“分类设置”弹窗以草稿方式配置；内置四分类可改名、显隐、排序与恢复默认（不可删除），自定义分类复用高级筛选条件并仅命中个人与团队叶子任务（可重复命中）；配置写入 `useTablePrefs.reminderCategories`，随 `dsh-ccteamtask:table-prefs:u<userId>` 按用户隔离，不参与线上同步、不改后端。
-- **台账助手双台账**：同一底部助手支持个人与团队台账快照（独立缓存键、按台账意图裁剪 token）；团队动作带 `ledger:"team"`，确认后经 `teamStore` 服务端 API 执行，支持创建/修改/批量修改/指派/移动上级/归档；需登录且在线，离线只读；恢复/彻底删除、任务类型与用户管理不在范围；详见模块决策 [`decisions/0010-assistant-team-ledger.md`](decisions/0010-assistant-team-ledger.md)。
+- **台账助手双台账**：同一底部助手支持个人与团队台账快照（独立缓存键、按台账意图裁剪 token）；团队动作带 `ledger:"team"`，确认后经 `teamStore` 服务端 API 执行，支持创建/修改/批量修改/指派/移动上级/归档；需登录且在线，离线只读；恢复/彻底删除、任务类型与用户管理不在范围；对话区顶部拖拽条支持调整高度并按用户持久化；详见模块决策 [`decisions/0010-assistant-team-ledger.md`](decisions/0010-assistant-team-ledger.md)。
 
 ## 5. 关键设计要点与决策索引
 

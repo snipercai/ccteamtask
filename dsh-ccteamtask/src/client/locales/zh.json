@@ -344,6 +344,7 @@
   "chat.newSession": "新建对话",
   "chat.collapse": "收起",
   "chat.expand": "展开",
+  "chat.resize": "拖动调整对话区高度",
   "chat.empty": "可以问：本周有哪些延期任务？或：把团队任务 SP-02 指派给张三。也可以说：把 SP-03 标记为已完成，实际完成日期今天，工作量 6 小时。",
   "chat.thinking": "正在回复…",
   "chat.thinkingTool": "正在使用工具：{name}…",

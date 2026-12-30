@@ -282,15 +282,36 @@ export async function moveTeamTask(
   return task;
 }
 
+/** 从团队缓存移除目标任务及其缓存中的全部后代（不删 taskExt）。 */
+async function removeCachedSubtree(taskId: string): Promise<void> {
+  const db = getTeamDb();
+  const tasks = await db.teamTasks.toArray();
+  const ids = new Set<string>([taskId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const task of tasks) {
+      if (!ids.has(task.id) && task.parentId && ids.has(task.parentId)) {
+        ids.add(task.id);
+        grew = true;
+      }
+    }
+  }
+  await db.teamTasks.bulkDelete(Array.from(ids));
+}
+
 export async function archiveTeamTask(taskId: string, baseRev: number): Promise<TeamTaskDto> {
   const task = await api.delete<TeamTaskDto>(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
+  // 服务端整树归档只返回根任务 DTO，需同步移除缓存中的全部后代。
+  await removeCachedSubtree(taskId);
   await applyTaskResponse(task);
   return task;
 }
 
 export async function restoreTeamTask(taskId: string, baseRev: number): Promise<TeamTaskDto> {
   const task = await api.post<TeamTaskDto>(`/api/v1/tasks/${taskId}/restore`, { base_rev: baseRev });
-  await applyTaskResponse(task);
+  // 恢复按 delete_batch 整批生效，只返回根任务 DTO，全量同步带回同批子任务。
+  await fullSync();
   return task;
 }
 
@@ -298,7 +319,12 @@ export async function purgeTeamTask(
   taskId: string,
   baseRev: number,
 ): Promise<{ taskId: string; code: string; purgedCount: number }> {
-  return api.delete(`/api/v1/archive/${encodeURIComponent(taskId)}`, { base_rev: baseRev });
+  const result = await api.delete<{ taskId: string; code: string; purgedCount: number }>(
+    `/api/v1/archive/${encodeURIComponent(taskId)}`,
+    { base_rev: baseRev },
+  );
+  await removeCachedSubtree(taskId);
+  return result;
 }
 
 export async function fetchHistory(taskId: string): Promise<HistoryEntry[]> {

@@ -31928,18 +31928,40 @@ async function moveTeamTask(taskId, baseRev, parentId) {
   await applyTaskResponse(task);
   return task;
 }
+async function removeCachedSubtree(taskId) {
+  const db2 = getTeamDb();
+  const tasks = await db2.teamTasks.toArray();
+  const ids = /* @__PURE__ */ new Set([taskId]);
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const task of tasks) {
+      if (!ids.has(task.id) && task.parentId && ids.has(task.parentId)) {
+        ids.add(task.id);
+        grew = true;
+      }
+    }
+  }
+  await db2.teamTasks.bulkDelete(Array.from(ids));
+}
 async function archiveTeamTask(taskId, baseRev) {
   const task = await api.delete(`/api/v1/tasks/${taskId}`, { base_rev: baseRev });
+  await removeCachedSubtree(taskId);
   await applyTaskResponse(task);
   return task;
 }
 async function restoreTeamTask(taskId, baseRev) {
   const task = await api.post(`/api/v1/tasks/${taskId}/restore`, { base_rev: baseRev });
-  await applyTaskResponse(task);
+  await fullSync();
   return task;
 }
 async function purgeTeamTask(taskId, baseRev) {
-  return api.delete(`/api/v1/archive/${encodeURIComponent(taskId)}`, { base_rev: baseRev });
+  const result = await api.delete(
+    `/api/v1/archive/${encodeURIComponent(taskId)}`,
+    { base_rev: baseRev }
+  );
+  await removeCachedSubtree(taskId);
+  return result;
 }
 async function fetchHistory(taskId) {
   const data = await api.get(`/api/v1/tasks/${taskId}/history`);
@@ -42371,7 +42393,7 @@ function TeamLedgerView({ t: t2, identity: identity3, online }) {
     setNotice(null);
     setRefreshMsg(null);
     try {
-      await syncNow2();
+      await syncNow2(true);
       setRefreshMsg({ text: t2("team.synced") });
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) setRefreshMsg({ text: err.message, error: true });

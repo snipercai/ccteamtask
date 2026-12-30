@@ -117,7 +117,7 @@
 - 归档操作要求目标 `base_rev` 匹配，否则 409 `rev_conflict`。
 - 恢复按 `delete_batch` 整批恢复；权限同归档；任务未归档返回 409 `task_not_deleted`；父任务仍归档返回 409 `parent_deleted`；目标 `base_rev` 不匹配返回 409 `rev_conflict`；写一条 `restore` 审计。
 - 归档列表返回已归档任务（按归档时间倒序），系统管理员可见全部，其他用户按整批恢复权限过滤。
-- 彻底删除（`DELETE /api/v1/archive/{id}`，`base_rev` 必填）：仅允许删除已归档任务，任务未归档返回 409 `task_not_deleted`；不存在的任务返回 404 `task_not_found`；权限复用恢复权限（整批/子树任一节点不满足整体 403）；按 `delete_batch` 整批并递归包含该批节点全部已归档后代物理删除（后代优先删除以避开自引用外键），自增全局 `rev` 并写一条 `purge` 审计（`note` 记录数量，审计本身保留）；返回 `{taskId, code, purgedCount}`；删除后释放该任务 `code` 唯一占用。
+- 彻底删除（`DELETE /api/v1/archive/{id}`，`base_rev` 必填）：仅允许删除已归档任务，任务未归档返回 409 `task_not_deleted`；不存在的任务返回 404 `task_not_found`；权限复用恢复权限（待删子树任一节点不满足整体 403）；仅物理删除目标本身及其全部已归档后代（后代优先删除以避开自引用外键），删除子任务不影响其父任务与兄弟任务，删除父任务连同其下全部子任务一并删除；自增全局 `rev` 并写一条 `purge` 审计（`note` 记录数量，审计本身保留）；返回 `{taskId, code, purgedCount}`；删除后释放该任务 `code` 唯一占用。
 - 历史查询对已归档任务仍可用；彻底删除后任务行不存在，历史接口返回 404（审计仍保留在 `audit_log`）。
 
 ### 7.5 同步查询

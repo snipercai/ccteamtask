@@ -411,16 +411,11 @@ def purge_task(conn: sqlite3.Connection, actor: sqlite3.Row, task_id: str, base_
         if task["deleted_at"] is None:
             raise ApiError(409, "task_not_deleted", "任务未归档，无法彻底删除")
 
-        batch = task["delete_batch"]
-        if batch is not None:
-            base_nodes = conn.execute("SELECT * FROM tasks WHERE delete_batch = ?", (batch,)).fetchall()
-        else:
-            base_nodes = [task]
+        # 彻底删除仅作用于目标本身及其已归档后代，不牵连同批次的其他节点
         nodes_by_id: dict[str, sqlite3.Row] = {}
-        for node in base_nodes:
-            for sub in get_subtree(conn, node["id"]):
-                if sub["deleted_at"] is not None:
-                    nodes_by_id[sub["id"]] = sub
+        for sub in get_subtree(conn, task_id):
+            if sub["deleted_at"] is not None:
+                nodes_by_id[sub["id"]] = sub
         nodes = list(nodes_by_id.values())
         entries = [(node, get_ancestors(conn, node["id"])) for node in nodes]
         if not permissions.can_restore_subtree(actor, task, entries):

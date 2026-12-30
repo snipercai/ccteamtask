@@ -439,7 +439,8 @@ export function TeamLedgerView({ t, identity, online }: Props) {
     setNotice(null);
     setRefreshMsg(null);
     try {
-      await syncNow();
+      // 刷新按钮强制全量同步，清掉本地缓存中已归档/彻底删除的残留任务。
+      await syncNow(true);
       setRefreshMsg({ text: t('team.synced') });
     } catch (err) {
       if (err instanceof ApiRequestError && err.status !== 401) setRefreshMsg({ text: err.message, error: true });

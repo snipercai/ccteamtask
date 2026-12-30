@@ -133,7 +133,7 @@ HTTP 请求
 ```
 
 - 读请求不使用写事务；读取服务端最新数据用于权限判断与响应。
-- `GET /tasks?since=` 直接读取 `meta.rev` 与 `tasks`；`GET /tasks/{id}/history` 读取 `audit_log` 倒序；`GET /archive` 读取已归档任务并按恢复权限过滤；`DELETE /archive/{id}` 在同一写事务内校验并物理删除归档任务整批（含归档后代）。
+- `GET /tasks?since=` 直接读取 `meta.rev` 与 `tasks`；`GET /tasks/{id}/history` 读取 `audit_log` 倒序；`GET /archive` 读取已归档任务并按恢复权限过滤；`DELETE /archive/{id}` 在同一写事务内校验并物理删除归档目标任务及其全部已归档后代。
 
 ### 5.2 写请求（事务与一致性）
 
@@ -186,7 +186,7 @@ HTTP 写请求
 - 归档：收集目标及所有未归档后代 → 整树权限检查（任一不满足整体 403）→ 目标 `base_rev` 校验 → 生成 UUID `delete_batch` → 所有节点写同一 `deleted_at/deleted_by/delete_batch/rev/updated_by/updated_at` → 写一条 `archive` 审计（note 记录数量）。
 - 恢复：定位任务及所属 `delete_batch` 全部节点 → 整批恢复权限检查 → 父任务仍归档则 409 `parent_deleted` → 目标 `base_rev` 校验 → 整批清空删除字段并写同一新 `rev` → 写一条 `restore` 审计。
 - 归档列表按 `deleted_at DESC, id DESC` 返回；非系统管理员按所属批次整批恢复权限过滤。
-- 彻底删除：仅目标已归档时允许 → 收集同 `delete_batch` 节点并递归扩展全部已归档后代 → 复用 `can_restore_subtree` 整批权限校验 → 目标 `base_rev` 校验 → 自增全局 `rev` → 按后代优先顺序 `DELETE FROM tasks` → 写一条 `purge` 审计（审计保留，任务行删除后历史接口返回 404）。
+- 彻底删除：仅目标已归档时允许 → 收集目标本身及其全部已归档后代（不按 `delete_batch` 扩大范围；删除子任务不影响父/兄弟，删除父任务连同其下子任务） → 复用 `can_restore_subtree` 子树权限校验 → 目标 `base_rev` 校验 → 自增全局 `rev` → 按后代优先顺序 `DELETE FROM tasks` → 写一条 `purge` 审计（审计保留，任务行删除后历史接口返回 404）。
 
 ### 6.5 用户与管理员 CLI
 
@@ -228,7 +228,7 @@ HTTP 写请求
 
 - 路由使用同步 `def`，SQLite 使用同步 `sqlite3`；不改为 `async def` 或 `aiosqlite`。
 - 权限判断只在 `app/permissions.py` 实现；写操作必须在同一事务内完成权限校验、数据修改、`rev` 自增与审计写入。
-- 未归档任务不物理删除，已归档任务仅允许在归档页按批次彻底删除并写审计；用户软删除；审计只追加；不提供修改/删除审计的 API。
+- 未归档任务不物理删除，已归档任务仅允许在归档页按其已归档子树彻底删除并写审计；用户软删除；审计只追加；不提供修改/删除审计的 API。
 - 请求字段 snake_case、响应 DTO camelCase；错误统一 `{error:{code,message}}`。
 - 新增写接口或任务字段必须同步更新模型、迁移、白名单、DTO、审计、测试与文档（[`api-design.md`](api-design.md)、[`database-design.md`](database-design.md)）。
 

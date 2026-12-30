@@ -83,7 +83,7 @@
 | `PATCH /api/v1/task-types/{code}` | `can_manage_task_types` | `{code?, name?}`（至少一个） | 200 更新后 DTO；不存在 404 `task_type_not_found`；改名为空/非法编码 422；仅改名称不受引用限制；改编码时目标重复 409 `task_type_exists`、旧类型仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；有实际变化时自增 rev 并写 `task_type.update` 审计 |
 | `DELETE /api/v1/task-types/{code}` | `can_manage_task_types` | — | 200 被删除类型 DTO；不存在 404 `task_type_not_found`；仍被未归档任务引用 409 `task_type_in_use`（附 `count`）；自增 rev 并写 `task_type.delete` 审计 |
 | `GET /api/v1/archive` | 已认证 | — | `{"tasks":[...]}` 已删除任务，按当前用户恢复权限过滤 |
-| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | `{"taskId","code","purgedCount"}`；整批（含归档后代）物理删除并写 `purge` 审计；未归档 409 `task_not_deleted`、无权限 403、冲突 409 `rev_conflict`、不存在 404 |
+| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | `{"taskId","code","purgedCount"}`；仅删除目标及其已归档后代（父任务一并删除子任务，子任务不影响父/兄弟），写 `purge` 审计；未归档 409 `task_not_deleted`、无权限 403、冲突 409 `rev_conflict`、不存在 404 |
 | `GET /api/v1/admin/backups` | system_admin | — | `{"backups":[...], "schedule":{"enabled","time","nextRunAt","retentionDays"}}` |
 | `POST /api/v1/admin/backups` | system_admin | — | 201 `{"backup":{...}, "operation":{...}}`，同步创建手工备份 |
 | `POST /api/v1/admin/backups/upload` | system_admin | `multipart/form-data` 文件字段 `file`（`.db`，≤512 MB） | 201 `{"backup":{...}, "operation":{...}}`，校验后保存为 `upload-*.db` 并记 `trigger=upload` 操作；非法 422/409、超限 413 |

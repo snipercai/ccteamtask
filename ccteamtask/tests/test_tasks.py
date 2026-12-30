@@ -474,36 +474,61 @@ def test_archive_list_filtered_by_permission(client, admin, task_admin, owner1, 
     assert restore(client, owner1, o2_task["id"], d2["rev"]).status_code == 403
 
 
-def test_purge_archived_batch_and_audit(client, admin, task_admin, owner1):
+def test_purge_archived_child_only_removes_itself_and_parent_removes_subtree(client, admin, task_admin, owner1):
     root = make_root(client, task_admin, name="purge-root", owner=owner1)
     child = make_child(client, owner1, root["id"], name="purge-child")
+    sibling = make_child(client, owner1, root["id"], name="purge-sibling")
     archived = delete(client, owner1, root["id"], root["rev"]).json()
     rev_before = client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["rev"]
 
+    # 彻底删除子任务仅影响该子任务，父任务与兄弟子任务仍保留在归档中
     resp = purge(client, owner1, child["id"], archived["rev"])
     assert resp.status_code == 200, resp.text
     payload = resp.json()
-    assert payload == {"taskId": child["id"], "code": child["code"], "purgedCount": 2}
+    assert payload == {"taskId": child["id"], "code": child["code"], "purgedCount": 1}
 
     archive_ids = {t["id"] for t in client.get("/api/v1/archive", headers=admin["headers"]).json()["tasks"]}
-    assert root["id"] not in archive_ids and child["id"] not in archive_ids
+    assert child["id"] not in archive_ids
+    assert {root["id"], sibling["id"]}.issubset(archive_ids)
     active_ids = {t["id"] for t in client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["tasks"]}
-    assert root["id"] not in active_ids and child["id"] not in active_ids
+    assert child["id"] not in active_ids
+    assert client.get(f"/api/v1/tasks/{child['id']}/history", headers=owner1["headers"]).status_code == 404
+
+    conn = db.connect()
+    try:
+        assert conn.execute("SELECT 1 FROM tasks WHERE id = ?", (child["id"],)).fetchone() is None
+        assert conn.execute("SELECT 1 FROM tasks WHERE id IN (?, ?)", (root["id"], sibling["id"])).fetchone() is not None
+        audit = conn.execute(
+            "SELECT * FROM audit_log WHERE entity_type='task' AND entity_id=? AND action='purge'",
+            (child["id"],),
+        ).fetchall()
+        assert len(audit) == 1
+        assert "1" in audit[0]["note"]
+    finally:
+        conn.close()
+
+    assert client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["rev"] > rev_before
+
+    # 彻底删除父任务时连同其下剩余子任务一并删除
+    resp2 = purge(client, owner1, root["id"], archived["rev"])
+    assert resp2.status_code == 200, resp2.text
+    assert resp2.json() == {"taskId": root["id"], "code": root["code"], "purgedCount": 2}
+    archive_ids = {t["id"] for t in client.get("/api/v1/archive", headers=admin["headers"]).json()["tasks"]}
+    assert not ({root["id"], sibling["id"]} & archive_ids)
     assert client.get(f"/api/v1/tasks/{root['id']}/history", headers=owner1["headers"]).status_code == 404
 
     conn = db.connect()
     try:
-        assert conn.execute("SELECT 1 FROM tasks WHERE id IN (?, ?)", (root["id"], child["id"])).fetchone() is None
+        assert conn.execute("SELECT 1 FROM tasks WHERE id IN (?, ?)", (root["id"], sibling["id"])).fetchone() is None
         audit = conn.execute(
             "SELECT * FROM audit_log WHERE entity_type='task' AND entity_id=? AND action='purge'",
-            (child["id"],),
+            (root["id"],),
         ).fetchall()
         assert len(audit) == 1
         assert "2" in audit[0]["note"]
     finally:
         conn.close()
 
-    assert client.get("/api/v1/tasks?since=0", headers=admin["headers"]).json()["rev"] > rev_before
     reused = create(client, admin, code=root["code"], name="reuse-code", owner_id=owner1["id"])
     assert reused.status_code == 201, reused.text
 

@@ -77,7 +77,7 @@
 - **启动**：若 `auth` 与 `identity` 存在，先打开两库并渲染本地缓存（个人台账 + 团队缓存只读），同时异步 `GET /api/v1/me` 校验身份；校验成功记录 `me` 并执行同步（无 `lastRev` 全量，否则增量）；401 由 `api.ts` 清 `auth`/`identity`、关闭两库、打开本地 `u0` 库并回到未登录工作台；网络失败保留个人台账可用，团队台账只读并在顶部提示“服务不可用 · 团队数据只读（可能过期）”。无有效凭据时打开本地 `u0` 库并进入未登录工作台，默认展示待办提醒，不自动弹出登录框；点击顶部提醒栏统计行（今日待办数量所在行）或团队台账页的“登录”按钮才弹出登录框。
 - **登录**：`LoginView` 使用 `verifyLogin`（Bearer + `credentials: 'omit'`，验证前不持久化）验证 `GET /me`，成功后保存 `auth`/`identity` 到 `kv.json`、加载 `users/u<userId>/` 两库文件、全量同步 `since=0`，并启动 30s 定时 + 窗口 focus 增量同步。
 - **退出登录**：关闭两库连接（不清库）、清 `auth`/`identity`、打开本地 `u0` 库并回到未登录工作台（默认待办提醒，团队台账页显示登录提示）。
-- **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；写操作成功后用响应 DTO 更新缓存（归档响应为墓碑则移除缓存）；彻底删除团队归档任务调用 `purgeTeamTask`（`DELETE /api/v1/archive/:id`），不写活跃缓存；归档/删除任务不删 `taskExt`。
+- **同步**：`GET /tasks?since=lastRev`；已删除墓碑从 `teamTasks` 移除，`kv.lastRev` 取 max 推进；团队台账“刷新”按钮调用 `syncNow(true)` 强制全量同步重建缓存；写操作成功后用响应 DTO 更新缓存，归档与彻底删除额外移除缓存中目标及其全部后代（`removeCachedSubtree`），恢复成功后执行 `fullSync()` 带回同批子任务；归档/删除任务不删 `taskExt`。
 - **409 冲突**：抽屉保存（含先移动再修改）、指派弹窗、归档恢复与彻底删除遇到 `rev_conflict` 时用响应 `task` 刷新缓存与 `base_rev`，保留表单/选择草稿并提示重试，不自动合并。
 - **个人归档**：个人台账批量删除与对话助手删除通过 `archivePersonalTasks` 移入 `archive` 表（同批共享 `archiveBatch`）；归档页按批次恢复（父任务仍归档时拒绝）或递归彻底删除；活跃视图仅读 `tasks`，归档不参与 GitLab 同步。
 - **Token 安全**：输入框 `type=password`，提供显示/隐藏与“清除”（同时清理本地凭据）；Token 不进入 URL query、`console.log`、错误上报或 fetch query 参数。
@@ -168,4 +168,5 @@
 | 2026-12-24 | 个人台账助手迭代：修复模型无法选择（`index.ts` 新增 `modelDirectories` 注入桥接与就绪订阅，`LedgerChatPanel` 在服务就绪/会话恢复后补绑模型目录）；新增 `views/ModelMenu.tsx` 对齐 DSH 原生模型菜单（根菜单、提供方分组、搜索、推理等级、刷新/加载/失败重试、选中态与失败提示），扩展 `chat/model.ts` 搜索/分组/推理档位投影；`LedgerChatPanel.tsx` 改为原生对话框风格（圆角输入卡片、附件/语音/模型/圆形发送停止按钮、自适应输入框、用户气泡、`MarkdownText.tsx` 安全 Markdown 渲染、原生审批卡片与技能菜单），`styles.ts` 与中英文词典同步更新 |
 | 2026-12-24 | 个人台账助手提示词与快照裁剪：`chat/context.ts` 取消默认全量明细与每 6 轮全量重发，改为全量摘要（新增今天/本周/下周计划完成口径）+ 按意图选择相关任务详细行（≤3000 字符/20 行）或核心字段清单（≤3500 字符/60 行）+ 统计类条件匹配摘要 + 模糊问题最近更新 8 行；增量仅发送新任务核心行、变化字段 `chg` 与删除任务ID（≤2000 字符）；截断时提示匹配/总数并约束批量操作先缩小范围；快照缓存升级 `v2`（见 `dsh-ccteamtask-0009`） |
 | 2026-12-24 | 团队/个人台账勾选父任务时级联勾选/取消全部后代（团队台账跳过不可勾选与筛选禁用行）；`index.js` 宿主启动确保 `~/.dsh/ccteamtask` 目录存在修复助手会话落入“未分组”，`chat.workspaceTitle` 改为“团队台账”并在复用工作区时校正标题；待办提醒工具栏口径提示语靠左且`views/CompactHScroll.tsx` 统一封装隐藏原生横向滚动条与右下角短滚动条（内容超出时显示、可拖动/点击定位），待办提醒各分类、团队台账与个人台账共用（台账模式保留纵向滚动条并移除表格容器多余的 240px 占位宽度）；`UsersAdminView` 改为卡片布局（创建用户/用户列表/用户管理审计、语义徽标、单行紧凑操作列、`tm-actions-grid`）；团队台账刷新反馈移至刷新按钮后就近显示并精简为“已同步” |
+| 2026-12-30 | 修复团队台账归档彻底删除问题：`teamStore` 新增 `removeCachedSubtree`，归档/彻底删除成功后移除缓存中目标及其全部后代，恢复成功后执行 `fullSync()` 带回同批子任务；`TeamLedgerView` 刷新按钮改为 `syncNow(true)` 强制全量同步 |
 | 2026-12-24 | 待办提醒工具栏提示语前新增“团队 / 本人”单选筛选按钮：`ownerScope`（默认 `team`）状态提升至 `WorkbenchRoot`，团队=负责人为所有人（不过滤），本人=负责人等于当前登录用户 `identity.name`（未登录为空）；`ReminderView` 按筛选后的叶子任务渲染内置与自定义分类，`ReminderBar` 加载团队用户目录并同步按同一范围计算顶部统计；中英文词典新增 `reminder.filter.team` / `reminder.filter.personal` |

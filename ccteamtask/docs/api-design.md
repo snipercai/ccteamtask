@@ -155,7 +155,7 @@
 | `POST /api/v1/tasks/{id}/restore` | 同归档权限 | `{base_rev}` | 200 恢复后目标任务 DTO |
 | `GET /api/v1/tasks/{id}/history` | 已认证 | — | 200 `{"taskId": <id>, "history":[审计 DTO 倒序]}` |
 | `GET /api/v1/archive` | 已认证 | — | 200 `{"tasks":[已归档任务 DTO]}`（按当前用户恢复权限过滤） |
-| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | 200 `{"taskId": "...", "code": "...", "purgedCount": N}`；整批（含归档后代）物理删除并写 `purge` 审计；未归档 409 `task_not_deleted`、不存在 404、无权限 403、冲突 409 `rev_conflict` |
+| `DELETE /api/v1/archive/{id}` | 同归档/恢复权限 | `{base_rev}` | 200 `{"taskId": "...", "code": "...", "purgedCount": N}`；仅删除目标及其已归档后代（父任务含全部子任务，子任务不影响父/兄弟），写 `purge` 审计；未归档 409 `task_not_deleted`、不存在 404、无权限 403、冲突 409 `rev_conflict` |
 
 #### 4.4.1 创建任务（`POST /tasks`）
 
@@ -210,7 +210,7 @@
 - **归档列表** `GET /archive`：返回全部已归档任务，按 `deleted_at DESC, id DESC` 排序；系统管理员可见全部，其他用户按每条记录所属 `delete_batch` 的整批恢复权限过滤。
 - **彻底删除** `DELETE /archive/{id}`：请求体 `{base_rev}`。
   - 任务不存在（含已彻底删除）返回 404 `task_not_found`；任务未归档返回 409 `task_not_deleted`。
-  - 取所属 `delete_batch` 全部节点（无批次则仅该任务），并递归收集这些节点的全部已归档后代，按 `id` 去重。
+  - 收集目标本身及其全部已归档后代（按 `id` 去重）；不按 `delete_batch` 扩大范围，删除子任务不影响父任务与兄弟子任务，删除父任务连同其下全部已归档子任务一并删除。
   - 复用 `can_restore_subtree` 校验权限（任一节点不满足整体 403 `forbidden`）；目标 `rev` 与 `base_rev` 不一致返回 409 `rev_conflict`（附目标最新任务）。
   - 自增一次全局 `rev`；按后代优先（叶→根）顺序物理删除节点，避免 `tasks.parent_id` 自引用外键阻塞；写一条 `purge` 审计（实体为目标任务，`note` 记录“彻底删除归档任务，共 N 个任务”）；返回 `{"taskId", "code", "purgedCount"}`。
 

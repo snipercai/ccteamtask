@@ -2,6 +2,24 @@
 
 本文档只记录有依据的实际变更；尚未实现的功能不在此登记为已完成。
 
+## 2026-12-30（修复团队台账归档与彻底删除问题）
+
+### 后端（ccteamtask）
+
+- `task_service.purge_task`：彻底删除由“按 `delete_batch` 整批删除”改为仅删除目标本身及其全部已归档后代（后代优先）。删除子任务只影响该子任务，不再牵连同批次的父任务与兄弟任务；删除父任务仍连同其下全部已归档子任务一并删除。
+- 测试：更新 `test_purge_archived_child_only_removes_itself_and_parent_removes_subtree`（根+2 子任务归档后删子任务 `purgedCount=1` 且父/兄弟保留，再删父任务 `purgedCount=2`）；后端 `pytest -q` **128 passed**。
+
+### 前端（dsh-ccteamtask）
+
+- `teamStore`：新增 `removeCachedSubtree`；`archiveTeamTask` 归档成功后同步移除缓存中目标及其全部后代（服务端整树归档只返回根任务 DTO）；`purgeTeamTask` 彻底删除后移除缓存中目标子树；`restoreTeamTask` 成功后执行 `fullSync()` 带回同批次子任务。
+- `TeamLedgerView`：刷新按钮由增量同步改为 `syncNow(true)` 强制全量同步，清空并重建本地团队缓存，清除已归档/彻底删除任务的残留。
+- 文档同步：更新设计方案 §9.6/§12/§16.5、前后端功能需求/架构/API/安全/开发指南/测试计划/使用帮助/设计概览。
+
+### 验证与未执行
+
+- 已通过：后端 `pytest -q` 128 passed（需在测试环境清空 `BACKUP_DIR` 以避开本机 `.env` 的 `data/backup` 配置）；前端 `node build.mjs` 构建通过并产出 `lib/client.js`。
+- 未执行：DSH 宿主内界面手工验收、前端自动化测试（项目无测试框架）。后端与前端产物均有改动，需重启后端服务并重新加载/重启 DSH；旧缓存中已残留的孤立任务可在团队台账点击“刷新”强制全量同步清除。
+
 ## 2026-12-29（修复台账助手发送后立即弹出历史确认弹窗）
 
 ### 前端（dsh-ccteamtask）

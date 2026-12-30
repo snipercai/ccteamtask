@@ -542,7 +542,7 @@ token: token.disable / token.enable / token.delete
 
 `POST /api/v1/tasks/:id/restore`，body `{base_rev}`。按 `delete_batch` 恢复整批；父任务仍删除时返回 409；整树权限检查同删除。
 
-`DELETE /api/v1/archive/:id`，body `{base_rev}`。仅允许彻底删除已归档任务，权限同归档/恢复；按 `delete_batch` 整批并递归包含该批节点全部归档后代物理删除，校验 `base_rev`，自增全局 `rev` 并写一条 `purge` 审计（含影响数量），审计本身保留；未归档返回 409 `task_not_deleted`。
+`DELETE /api/v1/archive/:id`，body `{base_rev}`。仅允许彻底删除已归档任务，权限同归档/恢复；仅物理删除目标本身及其全部已归档后代（后代优先）；删除子任务不影响父任务与兄弟任务，删除父任务一并删除其下全部子任务；校验 `base_rev`，自增全局 `rev` 并写一条 `purge` 审计（含影响数量），审计本身保留；未归档返回 409 `task_not_deleted`。
 
 ### 9.7 完成
 
@@ -585,7 +585,7 @@ token: token.disable / token.enable / token.delete
 | `POST /api/v1/tasks/:id/move` | `{base_rev, parent_id}`（null 为根） | 权限矩阵 |
 | `DELETE /api/v1/tasks/:id` | `{base_rev}` 整子树软删 | 权限矩阵 + 整树检查 |
 | `POST /api/v1/tasks/:id/restore` | 恢复整批 | 权限矩阵 + 整树检查 |
-| `DELETE /api/v1/archive/:id` | `{base_rev}` 彻底删除归档任务整批（含归档后代） | 权限矩阵 + 整树检查 |
+| `DELETE /api/v1/archive/:id` | `{base_rev}` 彻底删除归档任务子树（目标及其已归档后代） | 权限矩阵 + 整树检查 |
 | `GET /api/v1/tasks/:id/history` | 操作历史与字段对比 | 全部 |
 | `GET /api/v1/archive` | 已删除任务，按权限过滤 | 全部 |
 
@@ -766,7 +766,7 @@ Token 使用安全随机数生成；数据库不保存明文；禁止日志记�
 创建/修改/指派/归档/恢复生成记录；修改只含变化字段；审计不可通过普通 API 修改或删除。
 
 ### 16.5 归档
-无子任务归档成功；含子任务整树同 batch 归档；子树任一节点无权限整体失败；归档任务可查可恢复；父仍删除时恢复 409；已归档任务新建子任务拒绝；归档任务普通修改拒绝；已归档任务可按批次彻底删除（含批次外归档后代），未归档任务彻底删除 409、无权限 403、过期 `base_rev` 409，删除后写 `purge` 审计并释放任务ID占用。
+无子任务归档成功；含子任务整树同 batch 归档；子树任一节点无权限整体失败；归档任务可查可恢复；父仍删除时恢复 409；已归档任务新建子任务拒绝；归档任务普通修改拒绝；已归档任务可彻底删除（删除父任务连同其下全部已归档后代，删除子任务仅影响该子任务子树），未归档任务彻底删除 409、无权限 403、过期 `base_rev` 409，删除后写 `purge` 审计并释放任务ID占用。
 
 ### 16.6 并发
 两用户同时修改同一任务：一个成功，一个 409；事务失败回滚；审计失败整体回滚；归档期间并发修改不产生不一致；负责人变化与修改并发不允许旧负责人越权。

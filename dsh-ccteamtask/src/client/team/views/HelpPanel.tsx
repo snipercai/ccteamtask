@@ -1,19 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ApiRequestError, api } from '../../api';
 import type { Identity } from '../../auth/tokenStore';
 import { MarkdownText } from '../../views/MarkdownText';
+import { isHelpChanged, readCachedHelp, writeCachedHelp, type HelpDoc } from '../helpCache';
 
 interface Props {
   identity: Identity;
   online: boolean;
-}
-
-interface HelpDoc {
-  title: string;
-  content: string;
-  updatedBy: number;
-  updatedByName: string | null;
-  updatedAt: string;
 }
 
 const MAX_UPLOAD_BYTES = 512 * 1024;
@@ -27,8 +20,8 @@ function formatTime(iso: string | null | undefined): string {
 
 export function HelpPanel({ identity, online }: Props) {
   const isAdmin = identity.role === 'system_admin';
-  const [help, setHelp] = useState<HelpDoc | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [help, setHelp] = useState<HelpDoc | null>(() => readCachedHelp());
+  const [loading, setLoading] = useState(() => help === null && online);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState<{ text: string; error?: boolean } | null>(null);
   const [editing, setEditing] = useState(false);
@@ -38,22 +31,41 @@ export function HelpPanel({ identity, online }: Props) {
   const [busy, setBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const data = await api.get<{ help: HelpDoc | null }>('/api/v1/help');
-      setHelp(data.help);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
+  // 每次进入/切回帮助子页先展示本地缓存；在线时再读取服务端，有变化才更新展示与缓存。
   useEffect(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    const cached = readCachedHelp();
+    setHelp(cached);
+    setError('');
+    if (!online) {
+      setLoading(false);
+      return () => {
+        alive = false;
+      };
+    }
+    setLoading(cached === null);
+    void (async () => {
+      try {
+        const data = await api.get<{ help: HelpDoc | null }>('/api/v1/help');
+        if (!alive) return;
+        const fresh = data.help ?? null;
+        if (isHelpChanged(cached, fresh)) {
+          setHelp(fresh);
+          writeCachedHelp(fresh);
+        }
+      } catch (err) {
+        if (!alive) return;
+        if (err instanceof ApiRequestError && err.status !== 401) {
+          setError(cached ? '无法连接服务，当前展示上次缓存的帮助文档。' : err.message);
+        }
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [online]);
 
   const startEdit = () => {
     setDraftTitle(help?.title ?? '');
@@ -124,6 +136,7 @@ export function HelpPanel({ identity, online }: Props) {
     try {
       const saved = await api.patch<HelpDoc>('/api/v1/admin/help', { title, content: draftContent });
       setHelp(saved);
+      writeCachedHelp(saved);
       setEditing(false);
       setPreview(false);
       setNotice({ text: '帮助文档已保存' });
@@ -136,7 +149,11 @@ export function HelpPanel({ identity, online }: Props) {
 
   return (
     <div className="tm-scroll" style={{ paddingTop: 8 }}>
-      {!online && <div className="tm-banner tm-banner--warn">服务不可用，帮助文档需要在线访问。</div>}
+      {!online && (
+        <div className="tm-banner tm-banner--warn">
+          {help ? '服务不可用，当前展示上次缓存的帮助文档。' : '服务不可用，暂无本地缓存的帮助文档。'}
+        </div>
+      )}
       {(error || notice) && (
         <div className="tm-feedback">
           {error && <div className="tm-alert tm-alert--error">{error}</div>}

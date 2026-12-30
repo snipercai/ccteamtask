@@ -43,7 +43,7 @@
 
 - **服务端唯一权威**：团队数据读写、权限判断、乐观锁与审计均在服务端完成；前端只调用 API 并缓存只读团队任务。
 - **本地存储与偏好隔离**：前端持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`；`users/u<userId>/personal.json` 与 `users/u<userId>/team-cache.json` 按 `userId` 隔离；个人台账键写入 `kv.json` 并经 `userStorage.ts` 追加 `:u<userId>` 后缀隔离且不做线上同步；旧浏览器 IndexedDB/localStorage 数据不读取、不迁移、不删除。
-- **离线降级**：团队服务不可用时个人台账可读写，团队台账只读并提示数据可能过期；不提供离线团队写队列。
+- **离线降级**：团队服务不可用时个人台账可读写，团队台账只读并提示数据可能过期；帮助文档展示上次按用户本地缓存的内容；不提供离线团队写队列。
 - **Token 集中管理**：Token 仅存 `kv.json` 的 `dsh-ccteamtask:auth`，由 `auth/tokenStore.ts` 唯一接触；首次打开默认展示待办提醒且不自动弹出登录框，点击登录按钮才弹出登录框；401 自动清理并回到未登录工作台；Token 不进入 URL、日志、错误或 fetch query。
 - **最小上传**：个人数据与历史本地 `taskExt` 永不上传；团队写操作必须经服务端 API，前端不绕过。
 - **构建与分发**：插件 id `dsh-ccteamtask` 在 `cordis.patch.yml`、`index.js`、`build.mjs`、`lib/client.js` 四处一致；宿主依赖外部化，`lib/client.js` 为提交的单 chunk 产物。

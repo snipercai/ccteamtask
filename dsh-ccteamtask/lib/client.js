@@ -44880,6 +44880,41 @@ function MarkdownText({ text: text3, className }) {
   return /* @__PURE__ */ (0, import_jsx_runtime14.jsx)("div", { className: className ? `tl-md ${className}` : "tl-md", children: blocks });
 }
 
+// src/client/team/helpCache.ts
+var HELP_CACHE_KEY = "dsh-ccteamtask:help-doc";
+function parseCachedHelp(raw) {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.title !== "string" || typeof parsed.content !== "string" || typeof parsed.updatedBy !== "number" || typeof parsed.updatedAt !== "string") {
+      return null;
+    }
+    return {
+      title: parsed.title,
+      content: parsed.content,
+      updatedBy: parsed.updatedBy,
+      updatedByName: typeof parsed.updatedByName === "string" ? parsed.updatedByName : null,
+      updatedAt: parsed.updatedAt
+    };
+  } catch {
+    return null;
+  }
+}
+function readCachedHelp() {
+  return parseCachedHelp(scopedGetItem(HELP_CACHE_KEY));
+}
+function writeCachedHelp(help) {
+  if (help === null) {
+    scopedRemoveItem(HELP_CACHE_KEY);
+    return;
+  }
+  scopedSetItem(HELP_CACHE_KEY, JSON.stringify(help));
+}
+function isHelpChanged(cached, fresh) {
+  if (cached === null || fresh === null) return cached !== fresh;
+  return cached.title !== fresh.title || cached.content !== fresh.content || cached.updatedBy !== fresh.updatedBy || cached.updatedByName !== fresh.updatedByName || cached.updatedAt !== fresh.updatedAt;
+}
+
 // src/client/team/views/HelpPanel.tsx
 var import_jsx_runtime15 = require("react/jsx-runtime");
 var MAX_UPLOAD_BYTES = 512 * 1024;
@@ -44891,8 +44926,8 @@ function formatTime5(iso) {
 }
 function HelpPanel({ identity: identity3, online }) {
   const isAdmin = identity3.role === "system_admin";
-  const [help, setHelp] = (0, import_react23.useState)(null);
-  const [loading, setLoading] = (0, import_react23.useState)(true);
+  const [help, setHelp] = (0, import_react23.useState)(() => readCachedHelp());
+  const [loading, setLoading] = (0, import_react23.useState)(() => help === null && online);
   const [error2, setError] = (0, import_react23.useState)("");
   const [notice, setNotice] = (0, import_react23.useState)(null);
   const [editing, setEditing] = (0, import_react23.useState)(false);
@@ -44901,21 +44936,40 @@ function HelpPanel({ identity: identity3, online }) {
   const [draftContent, setDraftContent] = (0, import_react23.useState)("");
   const [busy, setBusy] = (0, import_react23.useState)(false);
   const fileInputRef = (0, import_react23.useRef)(null);
-  const load = (0, import_react23.useCallback)(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await api.get("/api/v1/help");
-      setHelp(data.help);
-    } catch (err) {
-      if (err instanceof ApiRequestError && err.status !== 401) setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
   (0, import_react23.useEffect)(() => {
-    void load();
-  }, [load]);
+    let alive = true;
+    const cached = readCachedHelp();
+    setHelp(cached);
+    setError("");
+    if (!online) {
+      setLoading(false);
+      return () => {
+        alive = false;
+      };
+    }
+    setLoading(cached === null);
+    void (async () => {
+      try {
+        const data = await api.get("/api/v1/help");
+        if (!alive) return;
+        const fresh = data.help ?? null;
+        if (isHelpChanged(cached, fresh)) {
+          setHelp(fresh);
+          writeCachedHelp(fresh);
+        }
+      } catch (err) {
+        if (!alive) return;
+        if (err instanceof ApiRequestError && err.status !== 401) {
+          setError(cached ? "\u65E0\u6CD5\u8FDE\u63A5\u670D\u52A1\uFF0C\u5F53\u524D\u5C55\u793A\u4E0A\u6B21\u7F13\u5B58\u7684\u5E2E\u52A9\u6587\u6863\u3002" : err.message);
+        }
+      } finally {
+        if (alive) setLoading(false);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [online]);
   const startEdit = () => {
     setDraftTitle(help?.title ?? "");
     setDraftContent(help?.content ?? "");
@@ -44982,6 +45036,7 @@ function HelpPanel({ identity: identity3, online }) {
     try {
       const saved = await api.patch("/api/v1/admin/help", { title, content: draftContent });
       setHelp(saved);
+      writeCachedHelp(saved);
       setEditing(false);
       setPreview(false);
       setNotice({ text: "\u5E2E\u52A9\u6587\u6863\u5DF2\u4FDD\u5B58" });
@@ -44992,7 +45047,7 @@ function HelpPanel({ identity: identity3, online }) {
     }
   };
   return /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tm-scroll", style: { paddingTop: 8 }, children: [
-    !online && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tm-banner tm-banner--warn", children: "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5E2E\u52A9\u6587\u6863\u9700\u8981\u5728\u7EBF\u8BBF\u95EE\u3002" }),
+    !online && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tm-banner tm-banner--warn", children: help ? "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u5F53\u524D\u5C55\u793A\u4E0A\u6B21\u7F13\u5B58\u7684\u5E2E\u52A9\u6587\u6863\u3002" : "\u670D\u52A1\u4E0D\u53EF\u7528\uFF0C\u6682\u65E0\u672C\u5730\u7F13\u5B58\u7684\u5E2E\u52A9\u6587\u6863\u3002" }),
     (error2 || notice) && /* @__PURE__ */ (0, import_jsx_runtime15.jsxs)("div", { className: "tm-feedback", children: [
       error2 && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tm-alert tm-alert--error", children: error2 }),
       notice && /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("div", { className: "tm-alert" + (notice.error ? " tm-alert--error" : ""), children: /* @__PURE__ */ (0, import_jsx_runtime15.jsx)("span", { className: "tm-alert-text", children: notice.text }) })

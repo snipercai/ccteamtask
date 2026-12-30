@@ -4,7 +4,7 @@
 
 本文档说明前端插件模块 `dsh-ccteamtask/` 的开发环境、实现现状、实际结构、构建、类型生成与调试方式，适用于前端开发人员与 AI。
 
-**当前状态（2026-12-29）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能、帮助与反馈标签页源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由最新 OpenAPI 重新生成（含 `HelpUpdate`、`FeedbackCreate`、`FeedbackUpdate` 与帮助/反馈路径）。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
+**当前状态（2026-12-30）**：M0 已完成前端插件源码与构建链整理到本目录；M4–M6 团队功能、帮助与反馈标签页（含帮助文档本地缓存与打开时更新检查）源码已实现，`node build.mjs` 构建通过并产出 `lib/client.js`；`api-types.ts` 已由最新 OpenAPI 重新生成（含 `HelpUpdate`、`FeedbackCreate`、`FeedbackUpdate` 与帮助/反馈路径）。**DSH 宿主内界面手工验收尚未执行**（未修改本机 DSH profile 安装插件）；前端无自动化单测。
 
 公共协作要求（分支、提交、PR、通用检查）见根目录 [`CONTRIBUTING.md`](../../CONTRIBUTING.md)，本文档仅覆盖前端插件模块。
 
@@ -50,7 +50,7 @@
 
 - 前端全部持久化位于 `$DSH_HOME/storages/dsh-ccteamtask/`（未设置 `DSH_HOME` 时为 `~/.dsh/storages/dsh-ccteamtask/`），由 Host 半边 `index.js` 的 `POST /api/dsh-ccteamtask/storage` 读写 JSON 文件；浏览器 IndexedDB 与 localStorage 不再作为持久化介质。
 - `kv.json`：认证信息 `dsh-ccteamtask:auth = {baseUrl, token}` 与身份快照 `dsh-ccteamtask:identity = {userId, name, role, baseUrl}` 由 `src/client/auth/tokenStore.ts` 唯一管理，不写入仓库配置文件。
-- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。台账助手快照缓存分个人键 `dsh-ccteamtask:chat-snapshot:<sessionId>` 与团队键 `dsh-ccteamtask:chat-snapshot-team:<sessionId>`，清理时同时移除两边。
+- 个人台账键（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账与按台账独立配置/状态、日志、聊天会话与快照缓存、帮助文档缓存 `dsh-ccteamtask:help-doc` 等）由 `src/client/userStorage.ts` 统一追加 `:u<userId>` 后缀，按当前登录用户隔离；未登录时使用保留命名空间 `u0`；不做线上同步。GitLab 同步键包括 `dsh-ccteamtask:gitlab-sync-ledgers`（启用台账，默认仅 `personal`）、个人台账 `dsh-ccteamtask:gitlab-sync` / `dsh-ccteamtask:gitlab-sync-state`、团队台账 `dsh-ccteamtask:gitlab-sync:team` / `dsh-ccteamtask:gitlab-sync-state:team`。台账助手快照缓存分个人键 `dsh-ccteamtask:chat-snapshot:<sessionId>` 与团队键 `dsh-ccteamtask:chat-snapshot-team:<sessionId>`，清理时同时移除两边。
 - 两库 JSON 文件（均按 `userId` 隔离）：
   - `users/u<userId>/personal.json`：表 `tasks`（沿用个人版 `TaskRecord` 字段模型）、`sync`（个人台账 GitLab 同步基准）与 `archive`（`ArchivedPersonalTask { task, archivedAt, archiveBatch }`，本地归档任务，不参与 GitLab 同步）。
   - `users/u<userId>/team-cache.json`：表 `teamTasks`（只读缓存，主键为字符串任务 ID）、`kv`（`lastRev`、`taskCacheVersion`、`users`、`usersFetchedAt`、`me`）、`taskExt`（`teamTaskId/note/nextAction/personalStatus/updatedAt`，仅保留兼容既有文件、界面不再展示，永不上传；旧数字键不迁移不删除）。
@@ -170,3 +170,4 @@
 | 2026-12-24 | 团队/个人台账勾选父任务时级联勾选/取消全部后代（团队台账跳过不可勾选与筛选禁用行）；`index.js` 宿主启动确保 `~/.dsh/ccteamtask` 目录存在修复助手会话落入“未分组”，`chat.workspaceTitle` 改为“团队台账”并在复用工作区时校正标题；待办提醒工具栏口径提示语靠左且`views/CompactHScroll.tsx` 统一封装隐藏原生横向滚动条与右下角短滚动条（内容超出时显示、可拖动/点击定位），待办提醒各分类、团队台账与个人台账共用（台账模式保留纵向滚动条并移除表格容器多余的 240px 占位宽度）；`UsersAdminView` 改为卡片布局（创建用户/用户列表/用户管理审计、语义徽标、单行紧凑操作列、`tm-actions-grid`）；团队台账刷新反馈移至刷新按钮后就近显示并精简为“已同步” |
 | 2026-12-30 | 修复团队台账归档彻底删除问题：`teamStore` 新增 `removeCachedSubtree`，归档/彻底删除成功后移除缓存中目标及其全部后代，恢复成功后执行 `fullSync()` 带回同批子任务；`TeamLedgerView` 刷新按钮改为 `syncNow(true)` 强制全量同步 |
 | 2026-12-24 | 待办提醒工具栏提示语前新增“团队 / 本人”单选筛选按钮：`ownerScope`（默认 `team`）状态提升至 `WorkbenchRoot`，团队=负责人为所有人（不过滤），本人=负责人等于当前登录用户 `identity.name`（未登录为空）；`ReminderView` 按筛选后的叶子任务渲染内置与自定义分类，`ReminderBar` 加载团队用户目录并同步按同一范围计算顶部统计；中英文词典新增 `reminder.filter.team` / `reminder.filter.personal` |
+| 2026-12-30 | 帮助文档本地缓存：新增 `team/helpCache.ts`（缓存解析校验、按用户键 `dsh-ccteamtask:help-doc` 读写/清除、新旧文档差异判断）；`HelpPanel` 打开时先展示本地缓存，在线时调用 `GET /api/v1/help` 比较更新时间/标题/正文/更新人，有变化才刷新缓存与展示，离线或请求失败展示上次缓存并提示；系统管理员保存成功后同步更新缓存 |

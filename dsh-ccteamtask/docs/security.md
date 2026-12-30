@@ -4,7 +4,7 @@
 
 本文档说明 `dsh-ccteamtask` 前端插件的安全边界、身份与 Token 管理、权限提示、数据隔离、传输、渲染、日志与数据保留要求。团队数据的权限判断与事务安全以后端 `ccteamtask` 为准（见 [`../../ccteamtask/docs/design-overview.md`](../../ccteamtask/docs/design-overview.md) 与设计方案第十二章）；前端安全目标是降低 Token 泄露风险、避免越权展示误导、保护本地个人数据并确保团队数据只经服务端写入。
 
-**当前状态（2026-12-29）**：相关源码已实现（`auth/tokenStore.ts`、`api.ts`、`team/perm.ts`、`teamStore.ts`、`chat/teamActions.ts`、帮助与反馈视图等），`node build.mjs` 构建通过；DSH 宿主内安全相关界面手工验收尚未执行，前端无自动化测试。
+**当前状态（2026-12-30）**：相关源码已实现（`auth/tokenStore.ts`、`api.ts`、`team/perm.ts`、`teamStore.ts`、`chat/teamActions.ts`、帮助与反馈视图及帮助文档本地缓存等），`node build.mjs` 构建通过；DSH 宿主内安全相关界面手工验收尚未执行，前端无自动化测试。
 
 ## 2. 信任边界与资产
 
@@ -51,7 +51,7 @@
 - 展示脱敏：前端通过 `userDisplay.ts` 的 `displayUserName` 将所有系统管理员姓名统一显示为“系统管理员”；后端同时在审计、任务历史、帮助、反馈、备份/迁移操作记录与快照创建人等 DTO 中脱敏，避免仅靠前端隐藏。用户管理编辑系统管理员姓名时输入框不回显原名，留空表示不修改。
 - 帮助与反馈：帮助上传/编辑按钮仅 `system_admin` 显示，反馈关闭/重新打开/删除按钮仅 `system_admin` 显示，反馈编辑按钮仅作者本人显示；这些仅是界面提示，服务端仍按 `permissions.py` 强制校验（系统管理员也不能编辑他人反馈）。
 - 帮助正文使用 `MarkdownText` 以 React 节点渲染，不使用 `dangerouslySetInnerHTML` 或原始 HTML 注入；Markdown 中的链接仅作为普通链接展示；不渲染图片语法。上传 `.md` 文件由浏览器读取为文本后经 `PATCH /api/v1/admin/help` 提交，服务端再次校验标题/内容长度，不新增服务端文件上传入口。
-- 帮助/反馈请求复用 `api.ts` 的 Bearer 认证与 401 处理；反馈筛选值仅作为查询参数发送，不拼接到 URL 路径；页面不读取或写入个人台账/团队缓存库。
+- 帮助/反馈请求复用 `api.ts` 的 Bearer 认证与 401 处理；反馈筛选值仅作为查询参数发送，不拼接到 URL 路径；帮助文档仅按当前用户缓存到 `kv.json` 键 `dsh-ccteamtask:help-doc:u<userId>`（内容来自服务端，不缓存 Token），反馈不缓存；页面不读取或写入个人台账/团队缓存库。
 - 指派候选来自 `GET /users?assignable=true`，不包含系统管理员与禁用用户；前端不得自行把系统管理员加入候选。
 - 前端不提供待签收/签收/拒绝流程，不实现服务端权限替代逻辑。
 

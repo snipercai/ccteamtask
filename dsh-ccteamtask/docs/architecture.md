@@ -4,7 +4,7 @@
 
 本文档说明 `dsh-ccteamtask` 前端插件的运行架构、模块划分、依赖关系、数据流、本地存储与构建分发方式，是前端架构的实现依据；功能需求见 [`functional-requirements.md`](functional-requirements.md)，安全设计见 [`security.md`](security.md)，权威设计方案见 [`ccteamtask设计方案V1.5.md`](../../docs/ccteamtask设计方案V1.5.md)。
 
-**当前状态（2026-12-29）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地（含帮助与反馈标签页与 `api-types.ts` 重新生成），`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
+**当前状态（2026-12-30）**：M0、M4–M6 前端源码与构建产物 `lib/client.js` 已落地（含帮助与反馈标签页、帮助文档本地缓存与更新检查、`api-types.ts` 重新生成），`node build.mjs` 构建通过，`npm pack --dry-run` 清单校验通过；DSH 宿主内界面手工验收尚未执行，前端未配置自动化测试，npm 发布与 DSH 安装/卸载均未执行。
 
 架构目标：
 
@@ -43,7 +43,7 @@ flowchart TB
   end
 
   subgraph STORAGE["$DSH_HOME/storages/dsh-ccteamtask/"]
-    KV[("kv.json<br/>auth / identity / 个人偏好等")]
+    KV[("kv.json<br/>auth / identity / 个人偏好 / 帮助缓存等")]
     PERSONAL[("users/u&lt;userId&gt;/personal.json<br/>个人库")]
     TEAMCACHE[("users/u&lt;userId&gt;/team-cache.json<br/>团队缓存库")]
   end
@@ -120,7 +120,8 @@ flowchart TB
 | `src/client/team/views/BackupAdminView.tsx` | 备份恢复（仅 `system_admin` 可见）：页面按“1. 数据库备份与恢复”“2. GitLab 数据迁移备份/恢复”两场景卡片布局，共用操作记录置后；备份列表/操作记录/GitLab 历史备份采用固定表格百分比列宽与限高滚动；顶部固定反馈区以 `tm-alert` 醒目展示操作结果（成功淡绿、错误红）；数据库手工备份/离线上传 `.db` 备份/恢复与操作详情；GitLab 迁移配置、测试连接、备份到 GitLab、进入页面按本地已保存完整配置自动静默刷新历史、历史快照详情、选择离线快照文件（本地 JSON 读取后复用校验预览/恢复，来源与 GitLab 互斥）、三种恢复模式预览/确认与结果展示；当前管理员恢复后 Token 失效提示 | api、teamStore、gitlabMigration |
 | `src/client/userDisplay.ts` | 统一展示名称：系统管理员角色返回“系统管理员”，其他角色返回原姓名；供工作台顶部、团队/归档/用户管理/备份恢复/分配/助手等视图复用 | — |
 | `src/client/team/views/HelpFeedbackView.tsx` | “帮助与反馈”容器（始终位于标签栏最后）：顶部工具栏、在线/离线提示、“帮助”“反馈”子标签切换 | HelpPanel、FeedbackPanel |
-| `src/client/team/views/HelpPanel.tsx` | 帮助子页：`GET /api/v1/help` 读取与 `MarkdownText` 渲染；系统管理员上传本地 `.md`/`.markdown` 到编辑区预览后保存、手工编辑；非管理员只读；离线禁用写操作 | api、MarkdownText |
+| `src/client/team/views/HelpPanel.tsx` | 帮助子页：进入时先展示本地缓存，在线时 `GET /api/v1/help` 检查更新（比较更新时间/标题/正文/更新人，有变化才刷新缓存与展示），离线或请求失败展示上次缓存并提示；`MarkdownText` 渲染；系统管理员上传本地 `.md`/`.markdown` 到编辑区预览后保存（同步更新缓存）、手工编辑；非管理员只读；离线禁用写操作 | api、MarkdownText、helpCache、userStorage |
+| `src/client/team/helpCache.ts` | 帮助文档本地缓存：`HelpDoc` 类型、缓存解析校验（非法视为无缓存）、按用户键 `dsh-ccteamtask:help-doc` 读写/清除与新旧文档差异判断 | userStorage |
 | `src/client/team/views/FeedbackPanel.tsx` | 反馈子页：提交标题/正文、分页列表、关键字/提出人/日期/状态筛选、作者行内编辑、系统管理员关闭/重新打开/删除（二次确认） | api |
 | `src/client/team/gitlabMigration.ts` | 浏览器端 GitLab 迁移客户端：按用户隔离的本地配置（`dsh-ccteamtask:gitlab-migration`）、项目/分支/用户校验、固定文件读写、`last_commit_id` 并发重试、`queryToken` 兼容、提交历史与按提交读取快照；`readOfflineMigrationSnapshot` 解析本地快照 JSON 并兼容导出接口 `{snapshot}` 包装 | userStorage、fetch |
 | `src/client/team/perm.ts` | 前端按钮权限提示：按服务端同口径计算创建/修改提示，**非安全边界** | tokenStore、db |
@@ -196,12 +197,13 @@ flowchart TB
 
 | 文件 | 内容 | 说明 |
 |---|---|---|
-| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
+| `kv.json` | 全局键 `dsh-ccteamtask:auth`（`{ baseUrl, token }`）、`dsh-ccteamtask:identity`（`{ userId, name, role, baseUrl }`）；按用户键 `dsh-ccteamtask:*:u<userId>`（列偏好、待办提醒分类配置（随 `table-prefs`）、筛选、自定义类型/标签、常用人名、类型排序、提醒打卡、GitLab 同步启用台账 `gitlab-sync-ledgers`、个人/团队台账各自独立的同步配置与状态 `gitlab-sync` / `gitlab-sync:team` 及对应 state、日志、聊天会话与快照缓存、帮助文档缓存 `help-doc` 等） | 认证/身份全局；其余键统一追加 `:u<userId>` 后缀 |
 | `users/u<userId>/personal.json` | `tasks`（主键 `id`）、`sync`（主键 `key`）、`archive`（主键 `task.id`，含 `archivedAt`/`archiveBatch`） | 个人独立任务、GitLab 同步基准与本地归档任务；不含团队字段；未登录时使用保留命名空间 `users/u0/personal.json` |
 | `users/u<userId>/team-cache.json` | `teamTasks`（主键 `id`）、`kv`（主键 `key`）、`taskExt`（主键 `teamTaskId`） | 团队任务只读缓存、同步/用户目录元数据、历史本地扩展（仅保留数据，界面已不再展示） |
 
 - 团队缓存 `kv` 键：`lastRev`、`taskCacheVersion`（当前 `2`）、`users`、`usersFetchedAt`、`me`。
 - 台账助手快照缓存：个人键 `dsh-ccteamtask:chat-snapshot:<sessionId>`，团队键 `dsh-ccteamtask:chat-snapshot-team:<sessionId>`；均按 `userId` 隔离，`clearSnapshotCache()` 同时清理两边。
+- 帮助文档缓存：键 `dsh-ccteamtask:help-doc`（按 `userId` 隔离为 `:u<userId>`），保存最近一次成功读取或系统管理员保存的 `HelpDoc`（`title/content/updatedBy/updatedByName/updatedAt`）；服务端返回无文档时清除缓存。
 - `taskExt` 字段：`teamTaskId`、`note`、`nextAction`、`personalStatus`、`updatedAt`；随“我的台账”Tab 页移除不再提供界面读写，仅保留以兼容既有本地缓存文件，永不上传。
 - `userStorage.ts` 在打开用户两库时激活当前 `userId` 命名空间、在关闭两库时停用；未登录时打开保留命名空间 `u0`，个人台账与偏好写入 `:u0` 键，不读写任何真实用户数据。
 - 切换用户时先关闭旧用户内存库再加载新用户文件，不删除旧用户文件；`WorkbenchRoot` 以 `key={identity.userId}` 重新挂载，避免命中旧用户状态。
